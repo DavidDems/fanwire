@@ -1068,7 +1068,12 @@ class TestDebtCli:
         put(repo, "wiki/a.md", "x\n")
         result = run("graph", "--root", str(repo), "--orphans", "--json")
         assert result.returncode == 0, result.stderr
-        assert json.loads(result.stdout) == {"orphans": ["wiki/a.md"], "dangling": [], "frozen": []}
+        assert json.loads(result.stdout) == {
+            "orphans": ["wiki/a.md"],
+            "dangling": [],
+            "frozen": [],
+            "planned": [],
+        }
 
     def test_check_passes_with_a_one_line_summary(self, checked):
         repo, base = checked
