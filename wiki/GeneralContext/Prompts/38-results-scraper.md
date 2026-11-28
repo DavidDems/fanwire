@@ -48,7 +48,7 @@ Verify: `git log origin/main`, `gh pr list`,
 - `nba-eoin/` holds **whole-history** files: `Games.csv` has every season.
 - `SportsDataLoad` accepts only `{"seasons": [...]}`
   (`load_handler._seasons`); deliverable 5 widens it.
-- Unit specs `EVENTS-018`–`022`, `INFRA-010`: `.ai/tasks/`.
+- Unit specs: `.ai/tasks/`; run order: [`38-results-scraper-run-order.md`](38-results-scraper-run-order.md).
 
 ## Decisions already made (the human, 2026-11-19; don't re-open)
 
