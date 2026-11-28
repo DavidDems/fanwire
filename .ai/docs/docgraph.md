@@ -101,7 +101,10 @@ afresh and write nothing.
 - **dangling** edges: an edge to a `missing` node, or to a `pattern` that
   matches no tracked file (`*` stops at `/`, as the guard matches);
 - **frozen** edges: dangling edges whose source is a decision (frontmatter
-  `type: decision`), listed apart.
+  `type: decision`), listed apart;
+- **planned** edges: an `allowed_paths` or `required_context` edge to a file
+  that doesn't exist yet, from a `task.json` whose task isn't COMPLETE (its
+  `state.json` says otherwise, or there is none), listed apart.
 
 Roots are docs read by name or by convention rather than found by a link:
 any `index.md`, `README.md`, `AGENTS.md` or `CLAUDE.md`;
@@ -114,6 +117,12 @@ A merged decision is immutable, and doclint does not check its links, so a
 decision's dangling edge is history rather than debt: deleting a finished
 prompt that an ADR links to cannot be repaired in the ADR. Frozen edges are
 never baseline keys. A new decision's dead links are doclint's to catch.
+
+A spec merges before its unit runs, so it grants and reads files the unit
+creates: a new module's folder, its tests, its module reference. Those edges
+are planned until the task is COMPLETE, and never baseline keys. From then on
+a missing grant is stale and dangles like any other. A brief's Markdown link
+to a file that doesn't exist yet is still dangling: name it in backticks.
 
 ## The ratchet and CI
 
