@@ -35,3 +35,4 @@ The module's sections live in one part file each:
 - [[0x02b-events-loading]]: the dataset loader, the `SportsDataLoad` function and the daily `SportsDataRefresh` that feeds it, the schedule (`ScheduledGame` and its route) and the scale generator
 - [[0x02c-events-routes]]: the public API routes: teams, games, the game detail, players and seasons
 - [[0x02d-events-records]]: the records library: the registry, aggregate tables, the three records routes, the edge cache and the indexes
+- [[0x02e-events-results]]: the results scraper (`app/results/`, run on the human's PC): balldontlie to nba.com game and team ids
