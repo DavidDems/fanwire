@@ -63,7 +63,9 @@ Verify: `git log origin/main`, `gh pr list`, `agentctl status`.
 One PR each, test-first (a failing Vitest first, per `verification.md`; no
 snapshots), with a browser pass reported per `verification-browser.md`.
 
-0. **Specs (Director PR).** The human's answers are [ADR 0040](../Decisions/0040-predictions-track-answers.md) items 12–14:
+0. **Done 2026-11-28:** the unit specs `FRONTEND-061`–`064` are in `.ai/tasks/`
+   ([ADR 0048](../Decisions/0048-predictions-unit-spec-answers.md)). The original
+   ask: **Specs (Director PR).** The human's answers are [ADR 0040](../Decisions/0040-predictions-track-answers.md) items 12–14:
    - the game page shows text, then a neutral split bar, then the link;
    - the upcoming-game card on the Schedule tab carries the forecast and the
      pick buttons (there is no Picks tab);

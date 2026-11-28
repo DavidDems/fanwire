@@ -59,7 +59,9 @@ Verify: `git log origin/main`, `gh pr list`, `agentctl status`.
 
 One PR each, test-first, each with a browser pass.
 
-0. **Specs (Director PR).** The human's answers are [ADR 0040](../Decisions/0040-predictions-track-answers.md) items 15–18; don't
+0. **Done 2026-11-28:** the unit specs `FRONTEND-065`–`068`, `INFRA-012` are in `.ai/tasks/`
+   ([ADR 0048](../Decisions/0048-predictions-unit-spec-answers.md)). The original
+   ask: **Specs (Director PR).** The human's answers are [ADR 0040](../Decisions/0040-predictions-track-answers.md) items 15–18; don't
    re-ask them. Navigation unit (`FRONTEND-0xx`, first):
    - a new top-level **Rankings** route;
    - the phone bottom bar becomes Home, Schedule, Rankings, Stats, Sign out

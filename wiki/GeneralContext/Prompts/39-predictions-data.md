@@ -54,7 +54,7 @@ One run, under an advisory lock (`PREDICTIONS_LOCK_KEY`, not the load's):
    - **final**, with the same teams → `won`/`lost`, and the prediction becomes
      `final`;
    - **final with other teams**, **absent from both tables**, or **not final
-     48 h after its lock** → `void`.
+     96 h after its lock** (`prediction_void_after_hours`, ADR 0048) → `void`.
 3. **Reconcile the ledger per pick.** The target is `points_if_correct` for
    `won` and 0 otherwise. If the ledger's sum differs, insert one entry with
    the difference. A second run inserts nothing.

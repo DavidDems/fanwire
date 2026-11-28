@@ -48,7 +48,7 @@ Verify: `git log origin/main`, `gh pr list`,
 - `nba-eoin/` holds **whole-history** files: `Games.csv` has every season.
 - `SportsDataLoad` accepts only `{"seasons": [...]}`
   (`load_handler._seasons`); deliverable 5 widens it.
-- The unit specs `EVENTS-018`–`EVENTS-022` and `INFRA-010` are written (`.ai/tasks/`), and `tzdata` is in `backend/pyproject.toml` for Windows.
+- Unit specs `EVENTS-018`–`022`, `INFRA-010`: `.ai/tasks/`.
 
 ## Decisions already made (the human, 2026-11-19; don't re-open)
 
