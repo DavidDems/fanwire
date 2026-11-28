@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "task_id": "PREDICTIONS-004",
+  "objective": "Settlement, safe to rerun (ADR 0038 item 5): app.predictions.settlement decides each open pick and prediction from the stored result through app.events.service.game_outcomes, voids postponed, cancelled and changed games, reconciles the points ledger per pick with one entry for any difference, and reverses a corrected result. The advisory lock PREDICTIONS_LOCK_KEY is exposed as its own context manager; run() takes no lock and publishes nothing; the caller commits, then publishes one PicksSettled per changed user through settlement.publish. scripts/predictions_run.py settle does exactly that.",
+  "acceptance_criteria": [
+    "Start gate: this spec's Director PR has merged into main, PREDICTIONS-003 has merged, and agent/PREDICTIONS-004 is cut from a main that holds it.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because app.predictions.settlement and scripts/predictions_run.py do not exist.",
+    "`PREDICTIONS_LOCK_KEY = 8_315_402_771_010` in app/predictions/settlement.py. A test asserts it differs from app.migrate.MIGRATION_LOCK_KEY and app.events.load_handler.LOAD_LOCK_KEY, and that no two `*_LOCK_KEY = <int>` assignments under backend/app share a value (read from the source, so a key a later unit adds is checked too).",
+    "`settlement.locked(session)` is a context manager holding a session-level `pg_try_advisory_lock(PREDICTIONS_LOCK_KEY)` on a dedicated connection from session.get_bind() for the whole block (so it spans the caller's commits) and releasing it with pg_advisory_unlock in a finally. When the lock is held elsewhere it raises `SettlementLocked` (a RuntimeError) at entry, before the block runs, and nothing is written.",
+    "`settlement.run(session) -> SettlementResult` takes no lock, does not commit and publishes nothing. It reads the clock once (SELECT now()) and the games through game_outcomes only. SettlementResult is a frozen dataclass: picks_won, picks_lost, picks_voided, picks_corrected, ledger_entries, predictions_final, predictions_void (ints) and users: tuple[UserSettlement, ...]; UserSettlement is a frozen dataclass with exactly user_id, season, won, lost, voided, points, voided_nba_game_ids (tuple of ints).",
+    "Scope of a run: every open pick and open prediction, plus won/lost picks and final predictions whose game_date is within the last 14 days (US Eastern, against the run's clock), plus, with run(session, recheck_season=\"2026-27\"), every pick and prediction of that season. Picks are re-read FOR UPDATE for the games being decided, so a concurrent PUT cannot change a pick between the decision and the write.",
+    "Decisions per game: final with the same teams (a pick's picked_team_id is the final's team on its side; a prediction's home and away team ids both match) -> the pick is won when its side scored more, else lost, and an open prediction becomes final with home_won; final with other teams -> void; absent from game_outcomes -> void; scheduled and now() >= lock_at(outcome) + 96 hours -> void; scheduled before that -> unchanged. Void is final for a pick: a void pick is never re-decided.",
+    "The void window is `Settings.prediction_void_after_hours` (env `PREDICTION_VOID_AFTER_HOURS`), default 96 (ADR 0048 item 5): results can arrive 24–48 h late until the scraper is live, and a voided prediction can never become final again. A test pins the default, and one with the setting at 48 voids a game at lock + 48 h.",
+    "Corrections: a won pick whose stored final now says lost becomes lost, a lost one won, and a final prediction whose winner or teams changed goes final -> void (home_won unchanged, the only move the trigger allows); a settled pick whose game is now absent or scheduled is left as it is.",
+    "Ledger reconciliation per decided pick: the target is points_if_correct for won and 0 for lost or void; when the ledger's current sum differs, one row with the difference is inserted (kind award when positive, reversal when negative, season and game_date from the pick, created_at now()). Status changes set settled_at = now() and never touch updated_at.",
+    "Per user: one UserSettlement per user with at least one pick whose status changed in the run; won/lost/voided count those picks; points is the net of the ledger rows written for them; season is the latest season among them; voided_nba_game_ids lists the games of the voided ones in ascending order.",
+    "`settlement.publish(result, bus: PostEventBus) -> int` publishes one `PicksSettled` (constant PICKS_SETTLED = \"PicksSettled\") per UserSettlement with detail exactly {user_id, season, won, lost, voided, points, voided_nba_game_ids}; a publish error is logged (event name and exception type only) and counted, never raised; it returns the number published.",
+    "`backend/scripts/predictions_run.py settle [--recheck-season YYYY-YY]` builds the session from get_settings(), and does, in this order: `with settlement.locked(session):` run, commit; then publish through app.dependencies.get_event_bus(). It prints the result as one JSON object and exits 0; when locked it prints a message containing 'already running' and exits 1; any failure message is passed through app.migrate.redact so no database URL is printed. An unknown command exits 2.",
+    "Tests against testcontainers Postgres with the fixed clock (tests/predictions/db_clock.py): won and lost (award of points_if_correct, no ledger row for a loss); each void cause (other teams, absent from both tables, not final at lock + 96 h, and still open at lock + 96 h minus 1 second); a void of a won pick writes a reversal of its award; a second run writes nothing and returns no users; a correction moves won -> lost with one reversal (ledger sum 0) and voids the final prediction; a deactivated user's pick still settles; recheck_season re-examines an older pick.",
+    "Lock tests: while another connection holds PREDICTIONS_LOCK_KEY, entering locked() raises SettlementLocked and no row changes; inside locked(), another connection's pg_try_advisory_lock returns false, also after a commit inside the block; after the block it returns true. Two locked runs never double-award: the second fails fast.",
+    "Publish tests with InMemoryEventPublisher: one PicksSettled per changed user with the exact detail keys; a publisher that raises is counted, the committed picks stay settled; the CLI publishes only after its commit (a test whose publisher checks the picks are visible from a second connection).",
+    "Nothing in the package imports app.events.models or app.users.models. No route, schema or migration change: backend/openapi.json is unchanged.",
+    "Proof: CI's backend-test is green; ruff check and mypy app are clean. No new dependency.",
+    "wiki/CodeContext/Modules/0x09-predictions.md gains 'Settlement': the lock (key, session-level, fail fast), the scope, every decision and void rule, the ledger rule, corrections, the result and PicksSettled's detail, the caller's order (lock, run, commit, publish), and the CLI."
+  ],
+  "allowed_paths": [
+    "backend/app/predictions/settlement.py",
+    "backend/app/predictions/service.py",
+    "backend/scripts/predictions_run.py",
+    "backend/tests/**",
+    "wiki/CodeContext/Modules/0x09-predictions.md",
+    "backend/app/settings.py"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "backend/app/predictions/models.py",
+    "backend/app/predictions/schemas.py",
+    "backend/app/predictions/routes.py",
+    "backend/app/events/**",
+    "backend/app/users/**",
+    "backend/alembic/**",
+    "backend/openapi.json",
+    "backend/pyproject.toml",
+    "frontend/**",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x09-predictions.md",
+    "wiki/CodeContext/Modules/0x02-events.md",
+    "wiki/CodeContext/Modules/0x02b-events-loading.md",
+    "wiki/CodeContext/Modules/0x00-architecture.md",
+    "wiki/CodeContext/Standards/design-principles.md"
+  ],
+  "required_skills": [
+    "backend-testing",
+    "fastapi-module",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

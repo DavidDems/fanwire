@@ -397,6 +397,8 @@ ROOT_GLOBS = (
     ".ai/tasks/*/brief.md",
     FIXTURES + "**",
 )
+# The spec edges a unit may point at files it has yet to create.
+SPEC_PATH_KINDS = ("allowed_paths", "required_context")
 MODULE = ".ai/agentlib/docgraph.py"
 REMEDY = "run `python .ai/bin/agentctl.py docs graph` and commit .ai/graph.json"
 
@@ -408,12 +410,20 @@ def is_root(path: str) -> bool:
     )
 
 
-def debt_of(graph: dict, tracked: list[str], decisions: frozenset[str] = frozenset()) -> dict:
+def debt_of(
+    graph: dict,
+    tracked: list[str],
+    decisions: frozenset[str] = frozenset(),
+    unfinished: frozenset[str] = frozenset(),
+) -> dict:
     """Orphan docs and dangling edges of `graph`, `tracked` deciding patterns.
 
     A dangling edge is listed once per (source, target, kind): two line
     citations of one missing file are one finding. One whose source is in
-    `decisions` goes to `frozen` instead: listed, never a baseline key.
+    `decisions` goes to `frozen` instead: listed, never a baseline key. A
+    `task.json` in `unfinished` grants and reads files its unit has yet to
+    create, so its `allowed_paths` and `required_context` edges go to
+    `planned`: listed, never a baseline key, until the task is COMPLETE.
     """
     kinds = _kinds(graph)
     reached = {e["target"] for e in graph["edges"] if e["source"] != e["target"]}
@@ -432,10 +442,15 @@ def debt_of(graph: dict, tracked: list[str], decisions: frozenset[str] = frozens
             cause = "missing" if kind == "missing" else "pattern"
             dangling.add((e["source"], e["target"], e["kind"], cause))
     rows = [{"source": s, "target": t, "kind": k, "cause": c} for s, t, k, c in sorted(dangling)]
+
+    def planned(row: dict) -> bool:
+        return row["source"] in unfinished and row["kind"] in SPEC_PATH_KINDS
+
     return {
         "orphans": orphans,
-        "dangling": [r for r in rows if r["source"] not in decisions],
+        "dangling": [r for r in rows if r["source"] not in decisions and not planned(r)],
         "frozen": [r for r in rows if r["source"] in decisions],
+        "planned": [r for r in rows if planned(r)],
     }
 
 
@@ -454,11 +469,33 @@ def decisions(root: Path, graph: dict) -> frozenset[str]:
     )
 
 
+def unfinished_specs(root: Path, graph: dict) -> frozenset[str]:
+    """The `task.json` nodes whose task is not COMPLETE.
+
+    Read from the task's `state.json` in the tree; a task with none has not
+    started (a spec merges before its unit runs).
+    """
+    found = set()
+    for n in graph["nodes"]:
+        path = n["path"]
+        if not path.startswith(".ai/tasks/") or not path.endswith("/task.json"):
+            continue
+        try:
+            state = json.loads((root / path).parent.joinpath("state.json").read_text("utf-8"))
+        except (OSError, ValueError):
+            state = {}
+        if not isinstance(state, dict) or state.get("state") != "COMPLETE":
+            found.add(path)
+    return frozenset(found)
+
+
 def debt(root: Path) -> dict:
     """Orphans and dangling edges of the tree at `root` as it is (a fresh build)."""
     root = Path(root).resolve()
     graph = build(root)
-    return debt_of(graph, doccorpus._tracked(root), decisions(root, graph))
+    return debt_of(
+        graph, doccorpus._tracked(root), decisions(root, graph), unfinished_specs(root, graph)
+    )
 
 
 def debt_keys(found: dict) -> set[str]:
@@ -499,7 +536,14 @@ def check(root: Path, *, base: str) -> dict:
         raise ValueError(f"{BASELINE} not found") from None
     baseline = doclint.read_baseline(text)
     previous = _previous(root, base, baseline)
-    actual = debt_keys(debt_of(graph, doccorpus._tracked(root), decisions(root, graph)))
+    actual = debt_keys(
+        debt_of(
+            graph,
+            doccorpus._tracked(root),
+            decisions(root, graph),
+            unfinished_specs(root, graph),
+        )
+    )
     return {
         "stale": committed != dumps(graph).encode("ascii"),
         "errors": doclint.ratchet(actual, baseline, previous),

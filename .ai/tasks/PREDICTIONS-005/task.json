@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "task_id": "PREDICTIONS-005",
+  "objective": "The predictions reads and the leaderboards for real (ADR 0038 item 4, ADR 0040 items 1, 2 and 4): GET /predictions/games and /games/{nba_game_id}, /me/picks, /users/{user_id}/record and /leaderboards, computed on read with a fixed number of statements; the two boards x two periods x two scopes with the minimums 15/50/10 and the verified-email rule on global boards, shared ranks, keyset paging, and open picks hidden from everyone but their owner until the lock. GET /model keeps its null body until PREDICTIONS-010. The boards are measured on a seeded season of 10,000 users x 100 picks and the p95 is recorded in 0x09.",
+  "acceptance_criteria": [
+    "Start gate: this spec's Director PR has merged into main, PREDICTIONS-004 and USERS-012 have merged, and agent/PREDICTIONS-005 is cut from a main that holds them.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because the five routes still return PREDICTIONS-001's stubs and app.predictions.boards does not exist.",
+    "GET /predictions/games?season=&date_from=&date_to=&team_id= reads the games through app.events.service.season_schedule (an unknown season or team answers 404 {\"detail\": \"Season or team not found\"}; date_from after date_to answers 422) and returns {\"games\": [...]} in the schedule's order, leaving out games with an undecided team. GET /predictions/games/{nba_game_id} reads one game through game_outcomes and answers 404 {\"detail\": \"Game not found\"} when absent or undecided.",
+    "Each PredictionGameOut: lock_at = lock_at(game); state open (not final, now() < lock_at), locked (not final, now() >= lock_at, before lock_at + 96 h), void (not final, now() >= lock_at + 96 h) or settled (final); our_prediction is the featured model's non-void prediction or null; points_if_correct is SCORING_RULE at p for home and 1 - p for away ({home: 10, away: 10} without a prediction); my_pick is the caller's non-void pick (PickOut) or null, always null for a guest; community is null before the lock and after it {home_share, away_share, picks} over the game's non-void picks of active users (deactivated accounts' picks left out with app.users.service.inactive_user_ids), shares rounded to 4 places, and null when picks is 0. now() is read once per request from the database.",
+    "Statement counts, recorded with before_cursor_execute: GET /predictions/games issues the same number of statements for a 1-game and a 30-game window, as a guest and signed in (signed in may add exactly the one my-picks statement); GET /predictions/leaderboards issues the same number for 3 qualifying users and for 60.",
+    "GET /predictions/me/picks: the caller's picks (any status), newest id first, 25 a page; `season` filters; state=open is status open, state=settled is won, lost or void; before_id returns ids below it; next_before_id is the last item's id when more remain, else null. Each MyPickOut carries lock_at and the picked_team and opponent refs from game_outcomes (one call for the page); a pick whose game is no longer in game_outcomes has picked_team and opponent null.",
+    "GET /predictions/users/{user_id}/record?season=: 404 {\"detail\": \"User not found\"} for an unknown or deactivated user (get_public_profiles); otherwise settled picks only: won, lost, voided (status counts), points (the ledger's sum), accuracy won/(won+lost) or null, vs_model {won, lost} over settled picks with model_prob < 0.5. An open pick is never counted, whoever asks.",
+    "Boards, in app/predictions/boards.py: board=points ranks by the ledger's sum in the period; board=beat_model ranks by won - lost over settled picks with model_prob < 0.5 (a pick with no prediction, or exactly 0.5, does not count) and accepts period=season only (period=month answers 422 {\"detail\": \"beat_model_is_season_only\"}). period=month takes key YYYY-MM and counts picks whose game_date is in that calendar month; period=season takes key YYYY-YY (consecutive years) and counts that season; a malformed key answers 422.",
+    "Global boards list only accounts that are active and have a verified email (app.users.service.verified_user_ids) and have at least the minimum settled (won + lost) picks in the period: 15 for a month, 50 for a season, 10 disagreements for beat_model (ADR 0040 item 1). `minimum` in the response states it. scope=following lists the viewer and the active users they follow (app.users.service.active_followed_user_ids) with no minimum and no email rule, and answers 401 {\"detail\": \"sign_in_required\"} for a guest.",
+    "Order and ranks: points descending with a shared competition rank on equal points (1, 2, 2, 4); inside a tie, accuracy descending (null last), then username case-folded, then user id. Ties are never broken by time.",
+    "Paging: 50 entries a page. next_before_rank is null on the last page; otherwise it is the cursor of the page's last row: the URL-safe base64 (no padding) of the compact JSON array [points, accuracy rounded to 4 places or null, casefolded username, user_id]. A request with before_rank returns the rows whose sort key comes after the cursor's, so a tie split across two pages keeps its shared rank on both and no row is repeated or skipped. A cursor that does not decode answers 422 {\"detail\": \"bad_cursor\"}.",
+    "me: null for a guest; otherwise the viewer's own row for the board, computed whether or not they qualify: rank (null when not listed), points, won, lost, accuracy, picks_to_qualify = max(0, minimum - settled picks), needs_verified_email true on a global board when the viewer is not verified. model_row is null (PREDICTIONS-010 fills it).",
+    "Hidden open picks (ADR 0040 item 4) pinned by tests: another user's open pick is absent from my_pick, from community before the lock, from the record and from every board; after the lock it counts in community; the owner sees it in my_pick and /me/picks.",
+    "Board tests cover: shared ranks; the three minimums exactly at and one below the threshold; an unverified user left out of global and present on following; a deactivated user left out everywhere; a month board counts only that month; beat_model counts only p < 0.5; a correction's reversal lowers points; paging across a tie at the page boundary.",
+    "Measurement: backend/scripts/measure_predictions_boards.py seeds (refusing unless ENVIRONMENT is exactly development or perf, idempotent, its own ids: teams 9_500_000_000 + n, games 9_510_000_000 + n, users with cognito_sub predperf-user-<n>) 10,000 users (90 percent verified, each following 50 others) with 100 settled picks each over one season and their ledger rows, ANALYZEs, then times 50 warm in-process calls of each of: points/month/global, points/season/global, beat_model/season/global, points/month/following, and prints p50 and p95 per board. A test runs it at a tiny scale (--users 20 --picks 5) and checks the refusal, the idempotency and the output's board names.",
+    "The measured p95s, the machine and the date are recorded in 0x09. If any p95 is over 300 ms the unit stops before the docs commit and reports it to the Director (materializing is not in this unit).",
+    "Nothing in the package imports app.events.models or app.users.models. backend/openapi.json and frontend/src/api/schema.d.ts are unchanged; if a change proves necessary both are regenerated (export_openapi.py, npm run gen:api-types) and the PR says why.",
+    "Proof: CI's backend-test is green; ruff check and mypy app are clean. No new dependency, no migration.",
+    "wiki/CodeContext/Modules/0x09-predictions.md gains 'Reads and boards': each route's rules, the game states, the community split, the board rules, minimums and email rule, ranks and the cursor format, the hidden-open-picks rule, the statement counts and the measured p95."
+  ],
+  "allowed_paths": [
+    "backend/app/predictions/boards.py",
+    "backend/app/predictions/service.py",
+    "backend/app/predictions/routes.py",
+    "backend/scripts/measure_predictions_boards.py",
+    "backend/tests/**",
+    "backend/openapi.json",
+    "frontend/src/api/schema.d.ts",
+    "wiki/CodeContext/Modules/0x09-predictions.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "backend/app/predictions/models.py",
+    "backend/app/events/**",
+    "backend/app/users/**",
+    "backend/alembic/**",
+    "backend/pyproject.toml",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x09-predictions.md",
+    "wiki/CodeContext/Modules/0x01-users.md",
+    "wiki/CodeContext/Modules/0x01d-users-follow.md",
+    "wiki/CodeContext/Modules/0x02-events.md",
+    "wiki/CodeContext/Modules/0x02b-events-loading.md",
+    "wiki/CodeContext/Standards/design-principles.md"
+  ],
+  "required_skills": [
+    "backend-testing",
+    "fastapi-module",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

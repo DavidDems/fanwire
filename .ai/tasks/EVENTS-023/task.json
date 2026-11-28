@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "task_id": "EVENTS-023",
+  "objective": "Give predictions/ the three reads it needs from events/ without importing app.events.models (ADR 0037, connection rule): game_outcomes(session, nba_game_ids) for settlement and the pick lock, upcoming_games(session, start, end) for the forecasts of coming games, and final_games(session, from_season) for the Elo replay. Plain functions in app.events.service returning frozen dataclasses, batched, with fixed query counts like game_final_previews, and one shared conversion of the schedule's naive US Eastern times to aware instants with zoneinfo.",
+  "acceptance_criteria": [
+    "Start gate: this spec's Director PR has merged into main, and agent/EVENTS-023 is cut from a main that holds it. No other unit is a prerequisite; it may run beside PREDICTIONS-001 and USERS-012.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because app.events.service has no game_outcomes, upcoming_games, final_games, eastern_instant, FinalOutcome, ScheduledOutcome, UpcomingGame or FinalGame.",
+    "app.events.service gains `EASTERN = ZoneInfo(\"America/New_York\")` and `eastern_instant(naive: datetime) -> datetime`, which reads a naive datetime as US Eastern wall time (fold=0) and returns it as an aware UTC datetime; an aware argument raises ValueError. Pinned: 2027-03-14 19:30 -> 2027-03-14T23:30:00+00:00; 2027-03-14 00:00 -> 2027-03-14T05:00:00+00:00; 2027-11-07 19:30 -> 2027-11-08T00:30:00+00:00; 2027-11-07 00:00 -> 2027-11-07T04:00:00+00:00; 2026-12-25 12:00 -> 2026-12-25T17:00:00+00:00.",
+    "FinalOutcome is a frozen dataclass with exactly: nba_game_id, season, game_type (str|None), date (the stored naive US Eastern datetime), starts_at (aware), home_team (TeamRef), away_team (TeamRef), home_score, away_score. ScheduledOutcome is a frozen dataclass with exactly: nba_game_id, season, game_type, date (naive US Eastern), starts_at (aware, the current tip-off), time_tbd, home_team (TeamRef|None), away_team (TeamRef|None; None while undecided). TeamRef is the existing app.events.service.TeamRef (id, name, abbreviation). `GameOutcome = FinalOutcome | ScheduledOutcome`.",
+    "`game_outcomes(session, nba_game_ids: Collection[int]) -> dict[int, GameOutcome]`: an id with a completed `games` row (`Game.completed`) maps to a FinalOutcome; otherwise an id with a `scheduled_games` row maps to a ScheduledOutcome; otherwise it is absent from the dict. A game in both tables is final (played wins, as season_schedule). starts_at is eastern_instant of the row's `date`; a time_tbd row's starts_at is 00:00 Eastern on its date.",
+    "`upcoming_games(session, start: datetime, end: datetime) -> list[UpcomingGame]`: the scheduled_games rows that are not stored games, have both teams decided, and whose starts_at is in [start, end); ordered by starts_at then nba_game_id. UpcomingGame is a frozen dataclass with exactly: nba_game_id, season, date (naive US Eastern, as stored), time_tbd, game_type, starts_at (aware), home_team_id (int), away_team_id (int). A naive start or end raises ValueError.",
+    "`final_games(session, from_season: str) -> list[FinalGame]`: every completed game (Game.completed, so no 0-0 or unplayed row) whose season is from_season or later, ordered by date then nba_game_id. FinalGame is a frozen dataclass with exactly: nba_game_id, season, date (naive US Eastern, as stored), game_type, starts_at (aware), home_team_id, away_team_id, home_score, away_score. A malformed season (not YYYY-YY with consecutive years) raises ValueError.",
+    "Query counts, recorded with before_cursor_execute as tests/events/test_attachment_previews.py does: game_outcomes issues 0 statements for no ids and exactly 2 for 1 id and for 25 ids (each of the two joins its teams; no per-row team lookup); upcoming_games issues exactly 1 for a 1-day and a 30-day window; final_games issues exactly 1 for one season and for three.",
+    "Tests in a new backend/tests/events/test_prediction_reads.py against testcontainers Postgres cover: final, scheduled and absent ids in one call; a game in both tables is final; an uncompleted games row is not final; a time_tbd row; an undecided-team schedule row is in game_outcomes (home_team/away_team None) and not in upcoming_games; upcoming_games' half-open bounds (a game exactly at end is out, exactly at start is in); a played schedule row is not upcoming; both 2027 DST switches; final_games' season bound and order; each dataclass is frozen.",
+    "app/events/models.py and every existing events read are unchanged; no migration; backend/openapi.json is unchanged.",
+    "Proof: CI's backend-test is green; ruff check and mypy app are clean. No new dependency (zoneinfo is stdlib; tzdata is already a Windows-only dependency).",
+    "wiki/CodeContext/Modules/0x02-events.md gains a section 'The predictions interface (EVENTS-023)' listing the three functions, the four dataclasses, eastern_instant, the played-wins rule and the query counts."
+  ],
+  "allowed_paths": [
+    "backend/app/events/service.py",
+    "backend/tests/**",
+    "wiki/CodeContext/Modules/0x02-events.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "backend/app/events/models.py",
+    "backend/alembic/**",
+    "backend/openapi.json",
+    "backend/pyproject.toml",
+    "frontend/**",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x02-events.md",
+    "wiki/CodeContext/Modules/0x02a-events-schema.md",
+    "wiki/CodeContext/Modules/0x02b-events-loading.md",
+    "wiki/CodeContext/Modules/0x00-architecture.md",
+    "wiki/CodeContext/Standards/design-principles.md"
+  ],
+  "required_skills": [
+    "backend-testing",
+    "fastapi-module",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

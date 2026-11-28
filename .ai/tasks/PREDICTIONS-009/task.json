@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "task_id": "PREDICTIONS-009",
+  "objective": "Run `elo-mov-1` live: PREDICTIONS-006's no-op `PredictionModel` hook in `app.predictions.batch_handler` becomes `app.predictions.live.refresh_forecasts(session, now=...)`, which, after settlement in the same run, replays every final game, writes new `team_ratings` rows (rewriting the model's rows when a resolved correction changed the past), stores the model's `prediction_backtests` row on its first run, and upserts an `open` `model_predictions` row for every game with both teams decided whose tip-off is within the next 7 days and hasn't passed, never touching a row once its tip-off has passed (ADR 0039). A data migration registers `elo-mov-1` as `live` and `featured`. The batch runs whatever `PREDICTIONS_ENABLED` says.",
+  "acceptance_criteria": [
+    "Start gate: this spec's Director PR has merged into main, and agent/PREDICTIONS-009 is cut from a main that holds it, PREDICTIONS-008 and PREDICTIONS-006.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because `app.predictions.live` does not exist, the batch's model hook does nothing, and no migration inserts the `prediction_models` row with key `elo-mov-1`.",
+    "One new Alembic data migration (down_revision is the single head on main when the unit starts; `alembic heads` shows one before and after) inserts one `prediction_models` row: key `elo-mov-1`, name `Elo with margin of victory`, description `Team ratings from past results only: no player or injury data.`, status `live`, featured true, `code_ref` `app.predictions.forecasting.elo.EloMov1`, and `params` written as a literal in the migration. A test asserts the stored `params` equal `EloMov1().params()` at head, so code and row cannot drift.",
+    "The migration's downgrade deletes the row and its `team_ratings` and `prediction_backtests` rows; when any `model_predictions` row references the model it raises `RuntimeError` starting `elo-mov-1 has <n> stored predictions` and deletes nothing (the record is public, ADR 0039). Migration tests in `backend/tests/test_migrations_elo_mov_1.py` cover upgrade, downgrade, the refusal and a downgrade/upgrade round trip, each from an empty schema.",
+    "`backend/app/predictions/live.py` `refresh_forecasts(session, *, now: datetime) -> list[ForecastRunReport]` runs every `prediction_models` row with status `live` through `app.predictions.forecasting.registry.MODELS`; a live key missing from the registry raises `LookupError` naming the key. Each `ForecastRunReport` holds `model_key`, `games_replayed`, `ratings_written`, `ratings_rewritten` (bool), `backtest_stored` (bool), `inserted`, `refreshed`, `unchanged`, `skipped_locked`, and the batch logs it as one line starting `elo-mov-1:`.",
+    "Replay reads only `app.events.service.final_games(session, REPLAY_FROM_SEASON)` (`\"2003-04\"`, from `app.predictions.backtest`); upcoming games come only from `app.events.service.upcoming_games`. No module under `app/predictions/` imports `app.events.models` or queries `games`/`scheduled_games` (a test greps the package's sources).",
+    "`team_ratings`: one row per team per replayed game (`model_id`, `team_id`, `nba_game_id`, `game_date` (the game's ET date), `season`, `rating_before`, `rating_after` from the `RatedGame`). A run inserts only rows not yet stored. When a stored row's ratings differ from the replay after rounding to the column's scale, or a stored row's game is no longer replayed, the run deletes that model's rows and inserts the full set in the same transaction, sets `ratings_rewritten`, and logs the first differing `nba_game_id`.",
+    "Backtest row: when the model has no `prediction_backtests` row, the run calls `backtest.run_backtest` and inserts one row: `first_season` 2005-06, `last_season` 2025-26, `games`, `accuracy`, `brier`, `log_loss`, `calibration` (the 9 `CalibrationBin.as_json()` objects), `code_ref` (the registry's `module.qualname` of the class), `ran_at` = now. It is skipped, and logged, when 0 games are scored; a later run stores it. A second run stores no second row.",
+    "Window: each upcoming game's `tipoff_at` is the same instant PREDICTIONS-003 computes as the pick's `lock_at` (one helper, never a second ET conversion): the ET `date` via `zoneinfo(\"America/New_York\")`, 00:00 ET on its date when `time_tbd`. A game is forecast when now < `tipoff_at` <= now + 7 days. Tests: a game at now + 6 days 23 hours gets a row; one at now + 7 days 1 hour and one whose tip-off passed do not; a time-TBD game on 2027-01-15 gets `tipoff_at` 2027-01-15T05:00:00Z.",
+    "Upsert per game: one SELECT of the model's non-void rows for the window's `nba_game_id`s, then batched writes. No row: INSERT status `open`, `home_win_prob` quantized to 4 places and `expected_margin` to 1 place with `ROUND_HALF_UP`, `expected_total` null, `inputs` = `Forecast.inputs`, `computed_at` = now, `season`, team ids and `tipoff_at`. An `open` row with stored `tipoff_at` > now whose probability, margin, inputs, teams or tip-off differ: UPDATE those and `computed_at`. Equal values: no write. A row whose stored `tipoff_at` <= now: never written, counted in `skipped_locked`, logged with its `nba_game_id`, and the run continues.",
+    "Test, refresh before tip-off: after a first run, a new final game for one team is stored and the run repeats with the same `now`; that team's coming game's row has a new `home_win_prob` and a later `computed_at`, its `inputs[\"last_game\"]` is the new game's `nba_game_id`, and the row count is unchanged.",
+    "Test, after tip-off: an `open` row whose stored `tipoff_at` is 1 hour before `now`, while `upcoming_games` now shows the game 2 days later, keeps every column unchanged after a run, the run completes and reports `skipped_locked == 1`; and a direct `UPDATE model_predictions SET home_win_prob = 0.5` on that row raises the PREDICTIONS-002 trigger's error.",
+    "Test, undecided team: a scheduled game in the window with `away_team_id` null gets no `model_predictions` row.",
+    "Test, rerun: a second run with the same data and `now` inserts and updates nothing (`inserted`, `refreshed` and `ratings_written` 0, every `computed_at` unchanged, still one `prediction_backtests` row).",
+    "Test, correction: after a run, one past game's stored score is changed so its winner flips; the next run reports `ratings_rewritten`, that game's and every later game's `team_ratings` rows match a fresh replay, and a `final` `model_predictions` row with a past `tipoff_at` is unchanged in every column.",
+    "Order in the batch: settlement (PREDICTIONS-004) runs, commits and publishes `PicksSettled` first; `refresh_forecasts` then runs in its own transaction under the same `PREDICTIONS_LOCK_KEY` advisory lock (never a second key). Tests: a game final in this run has its prediction `final` (by settlement) and untouched by the forecast step; when `refresh_forecasts` raises, settlement's rows stay committed, `PicksSettled` was published once, and the handler reports every record in `batchItemFailures`.",
+    "Query count: with ratings already stored, the forecast step issues the same number of statements for 2 and for 12 upcoming games (pinned like `tests/events/test_recent_games.py`'s statement-count test).",
+    "The batch writes forecasts while `PREDICTIONS_ENABLED` is false (a test runs the handler with the flag off and finds the rows). No route changes; `backend/openapi.json` unchanged.",
+    "Proof: CI's backend-test is green; ruff and mypy are clean. `scripts/predictions_run.py` (PREDICTIONS-004's CLI) gains a `forecast` subcommand that calls `refresh_forecasts` with the current UTC time, commits and prints each report line; a test runs it against testcontainers Postgres. The PR body pastes one local `predictions_run.py forecast` run against the full local load showing the `elo-mov-1:` line, its runtime and the stored backtest row. No new dependency.",
+    "`wiki/CodeContext/Modules/0x09-predictions.md` documents the live run: the order (settle, commit, publish, forecast), the 7-day window, the locked-row rule, the `inputs` keys, the ratings rewrite on a correction, the backtest-on-first-run rule, the registry, the migration, and the measured runtime per run."
+  ],
+  "allowed_paths": [
+    "backend/app/predictions/live.py",
+    "backend/app/predictions/batch_handler.py",
+    "backend/app/predictions/*.py",
+    "backend/scripts/predictions_run.py",
+    "backend/alembic/versions/**",
+    "backend/tests/**",
+    "wiki/CodeContext/Modules/0x09-predictions.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "backend/app/events/**",
+    "backend/app/predictions/forecasting/**",
+    "backend/app/predictions/routes.py",
+    "backend/app/predictions/schemas.py",
+    "backend/openapi.json",
+    "backend/pyproject.toml",
+    "frontend/**",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x09-predictions.md",
+    "wiki/CodeContext/Modules/0x02-events.md",
+    "wiki/CodeContext/Modules/0x02b-events-loading.md",
+    "wiki/CodeContext/Modules/0x00-architecture.md",
+    "wiki/CodeContext/Standards/design-principles.md",
+    "wiki/CodeContext/Standards/gof-patterns.md"
+  ],
+  "required_skills": [
+    "backend-testing",
+    "fastapi-module",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

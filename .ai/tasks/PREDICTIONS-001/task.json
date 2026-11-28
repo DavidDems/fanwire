@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "task_id": "PREDICTIONS-001",
+  "objective": "Fix the predictions API contract before any behaviour exists (ADR 0037): a new package backend/app/predictions/ with every Pydantic schema and every route of the contract mounted under /predictions, always in the OpenAPI schema, and answering 404 on every route while the new setting PREDICTIONS_ENABLED is false (the default), through one router-level dependency. Route bodies are stubs that later units fill. Creates the module reference wiki/CodeContext/Modules/0x09-predictions.md.",
+  "acceptance_criteria": [
+    "Start gate: this spec's Director PR has merged into main, and agent/PREDICTIONS-001 is cut from a main that holds it. No other unit is a prerequisite.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because app.predictions does not exist, no /predictions path is in app.openapi(), and Settings has no predictions_enabled field.",
+    "app/settings.py: Settings gains `predictions_enabled: bool = False`, read from PREDICTIONS_ENABLED. Settings() with nothing set has it False; PREDICTIONS_ENABLED=true makes it True.",
+    "The package is backend/app/predictions/ with __init__.py, schemas.py, routes.py and dependencies.py (models.py, service.py, scoring.py, rate_limit.py, settlement.py and boards.py come with later units). app/main.py includes `app.predictions.routes.router` after search_router.",
+    "app.predictions.dependencies.require_predictions_enabled(settings: Settings = Depends(get_settings)) -> None raises HTTPException(404, detail=\"Not Found\") when settings.predictions_enabled is false, so a disabled route answers exactly what an unknown path answers: 404 {\"detail\": \"Not Found\"}.",
+    "routes.py builds one `APIRouter(prefix=\"/predictions\", tags=[\"predictions\"], dependencies=[Depends(require_predictions_enabled)])`. No route repeats the check, and no other code reads predictions_enabled.",
+    "With the flag off, each of these answers 404 {\"detail\": \"Not Found\"} with no Authorization header, with a valid token, and (for PUT) with the body {\"side\": \"middle\"}: GET /predictions/games?season=2026-27, GET /predictions/games/22600001, PUT /predictions/picks/22600001, DELETE /predictions/picks/22600001, GET /predictions/me/picks, GET /predictions/users/1/record, GET /predictions/leaderboards?period=season&key=2026-27, GET /predictions/model. No database statement is issued for any of them (the session dependency is never resolved: a test overrides get_session with a function that fails the test if called).",
+    "With the flag on: GET /predictions/model answers 200 {\"key\": null, \"name\": null, \"description\": null, \"mov_formula_verified\": null, \"backtest\": null, \"live\": null}; PUT /predictions/picks/22600001 with no token answers 401, with a deactivated caller 403 {\"detail\": \"account_deactivated\"}, and with {\"side\": \"middle\"} 422.",
+    "app.openapi() lists these eight operations under these exact paths, each tagged predictions: GET /predictions/games, GET /predictions/games/{nba_game_id}, PUT /predictions/picks/{nba_game_id}, DELETE /predictions/picks/{nba_game_id}, GET /predictions/me/picks, GET /predictions/users/{user_id}/record, GET /predictions/leaderboards, GET /predictions/model.",
+    "Query parameters, by name and type: /games takes `season` (required, pattern ^\\d{4}-\\d{2}$), `date_from` and `date_to` (optional dates), `team_id` (optional int); /me/picks takes `season` (optional, same pattern), `state` (optional, enum open|settled; settled means won, lost or void; absent means all), `before_id` (optional int >= 1); /users/{user_id}/record takes `season` (optional); /leaderboards takes `board` (enum points|beat_model, default points), `period` (enum month|season, required), `key` (required string), `scope` (enum global|following, default global) and `before_rank` (optional opaque string cursor, see brief.md).",
+    "Component schemas exist in app.openapi() with exactly these names and fields (all field names snake_case): PickIn {side: enum home|away}; PickOut {id, nba_game_id, season, game_date (date), side (enum home|away), picked_team_id, points_if_correct (int), model_prob (number|null), status (enum open|won|lost|void), created_at, updated_at, settled_at (date-time|null)}; OurPredictionOut {model_key, home_win_prob (number), expected_margin (number), computed_at}; PickPointsOut {home (int), away (int)}; CommunitySplitOut {home_share (number, 0..1), away_share (number, 0..1), picks (int, the non-void picks counted)}; PredictionGameOut {nba_game_id, season, lock_at (date-time), state (enum open|locked|settled|void), our_prediction (OurPredictionOut|null), points_if_correct (PickPointsOut), my_pick (PickOut|null), community (CommunitySplitOut|null)}; PredictionGamesOut {games: PredictionGameOut[]}; MyPickOut {id, nba_game_id, season, game_date (date), lock_at (date-time), side (enum home|away), picked_team (TeamRefOut|null), opponent (TeamRefOut|null; both null only when the game is no longer in the events data), points_if_correct (int), model_prob (number|null), status (enum open|won|lost|void), settled_at (date-time|null)}, where TeamRefOut is app.events.schemas.TeamRefOut (id, name, abbreviation) reused, not redefined; MyPicksOut {picks: MyPickOut[] (25 a page), next_before_id (int|null, null on the last page)}; VsModelOut {won, lost}; PickRecordOut {won, lost, voided, points, accuracy (number|null), vs_model (VsModelOut)}.",
+    "Board and model schemas exist with exactly these names and fields: PredictionBoardUserOut {id, username, profile_picture_key (string|null), avatar_inner_color, avatar_outer_color} using app.users.schemas.AvatarInnerColor/AvatarOuterColor as feed's AuthorView does; PredictionBoardEntryOut {rank (int), user (PredictionBoardUserOut), points (int), won (int), lost (int), accuracy (number|null)}; PredictionBoardMeOut {rank (int|null), user, points, won, lost, accuracy (number|null), picks_to_qualify (int), needs_verified_email (bool)}; PredictionModelRowOut {model_key, name, points, won, lost, accuracy (number|null)}; PredictionBoardOut {entries: PredictionBoardEntryOut[], me (PredictionBoardMeOut|null), minimum (int), model_row (PredictionModelRowOut|null), next_before_rank (string|null, null on the last page; 50 entries a page)}; CalibrationBinOut {low, high, n (int), mean_forecast, observed}; BacktestOut {first_season, last_season, games (int), accuracy, brier, log_loss, calibration: CalibrationBinOut[], ran_at}; LiveRecordOut {since (date-time|null), games (int), won (number: games whose favourite won, a 0.5 forecast counting as half), accuracy (number|null), brier (number|null), calibration: CalibrationBinOut[], small_sample (bool, true under 100 games, ADR 0039 item 4)}; PredictionModelOut {key, name, description (each string|null), mov_formula_verified (bool|null; ADR 0040 item 8), backtest (BacktestOut|null), live (LiveRecordOut|null)}.",
+    "Response models and status codes per route: GET /games -> PredictionGamesOut (200), 404, 422; GET /games/{nba_game_id} -> PredictionGameOut, 404; PUT /picks/{nba_game_id} -> PickOut (200), declared 404, 409, 422, 429; DELETE /picks/{nba_game_id} -> 204 with no body, declared 404 and 409; GET /me/picks -> MyPicksOut; GET /users/{user_id}/record -> PickRecordOut, 404; GET /leaderboards -> PredictionBoardOut, 401, 422; GET /model -> PredictionModelOut. Probabilities, shares and accuracy are JSON numbers (float, rounded to 4 decimal places), never Decimal strings.",
+    "Auth per route: PUT and DELETE /picks and GET /me/picks depend on app.users.dependencies.get_current_user; GET /games, GET /games/{nba_game_id} and GET /leaderboards depend on get_optional_current_user; GET /users/{user_id}/record and GET /model take no caller. backend/tests/test_route_auth.py passes with no ALLOWLIST change.",
+    "Stub bodies with the flag on, replaced by later units: GET /games returns {\"games\": []}; GET /games/{nba_game_id}, PUT and DELETE /picks raise 404 {\"detail\": \"Game not found\"}; GET /me/picks returns {\"picks\": [], \"next_before_id\": null}; GET /users/{user_id}/record returns zeros with accuracy null; GET /leaderboards returns empty entries, me null, model_row null, next_before_rank null and `minimum` per the rule in brief.md; GET /model returns the all-null body above.",
+    "No schema name in app.openapi() is prefixed with a module path (no 'app__predictions__'); every new name is distinct from the existing LeaderBoardOut, RecordOut and GameOut.",
+    "Connection rule test: no file under backend/app/predictions/ imports app.events.models, app.users.models, app.posts.models, app.media.models or app.notifications.models (a test reads the package's source and checks its import lines). It stays in the suite for every later predictions unit.",
+    "backend/openapi.json is regenerated with `python scripts/export_openapi.py` (from backend/) and frontend/src/api/schema.d.ts with `npm run gen:api-types` (from frontend/); CI's openapi-drift job passes. No other frontend file changes.",
+    "tests/test_main_routes.py gains a test that /predictions/games, /predictions/picks/{nba_game_id} and /predictions/leaderboards are in the schema.",
+    "Proof: CI's backend-test is green; ruff check and mypy app are clean. No new dependency, no migration.",
+    "wiki/CodeContext/Modules/0x09-predictions.md is created (frontmatter `type: reference`): purpose, the package layout and which unit adds each file, the PREDICTIONS_ENABLED switch and its one dependency, the route table with auth, status codes and error strings, the schema names, and the connection rule. 0x00-architecture.md's module tree gains a `predictions/` line."
+  ],
+  "allowed_paths": [
+    "backend/app/predictions/**",
+    "backend/app/main.py",
+    "backend/app/settings.py",
+    "backend/tests/**",
+    "backend/openapi.json",
+    "frontend/src/api/schema.d.ts",
+    "wiki/CodeContext/Modules/0x09-predictions.md",
+    "wiki/CodeContext/Modules/0x00-architecture.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "backend/alembic/**",
+    "backend/pyproject.toml",
+    "backend/app/users/**",
+    "backend/app/events/**",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x00-architecture.md",
+    "wiki/CodeContext/Modules/0x01b-users-auth.md",
+    "wiki/CodeContext/Standards/design-principles.md"
+  ],
+  "required_skills": [
+    "backend-testing",
+    "fastapi-module",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

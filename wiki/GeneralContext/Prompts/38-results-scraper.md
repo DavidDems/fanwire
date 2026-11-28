@@ -48,7 +48,7 @@ Verify: `git log origin/main`, `gh pr list`,
 - `nba-eoin/` holds **whole-history** files: `Games.csv` has every season.
 - `SportsDataLoad` accepts only `{"seasons": [...]}`
   (`load_handler._seasons`); deliverable 5 widens it.
-- Next free ids: `EVENTS-018` and ADR `0047` (check both).
+- Unit specs `EVENTS-018`–`022`, `INFRA-010`: `.ai/tasks/`.
 
 ## Decisions already made (the human, 2026-11-19; don't re-open)
 
@@ -83,7 +83,7 @@ Verify: `git log origin/main`, `gh pr list`,
 One PR each, test-first per `AGENTS.md` Workflow (failing tests committed
 alone, then the code, then the module reference).
 
-1. **ADR 0047** (Director; the next free number): a second data source for the current season's
+1. **ADR 0047** (Director; **written 2026-11-28**, [0047](../Decisions/0047-results-scraper-second-source.md)): a second data source for the current season's
    final scores, the legal basis, balldontlie's free tier, the decisions
    above. It amends ADR 0032's "one sports-data source".
 2. **ID mapping** (`app/results/ids.py`). Game: schedule row by ET tip-off

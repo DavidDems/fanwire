@@ -25,6 +25,9 @@ dependencies = [
     "python-multipart>=0.0.12",     # FastAPI file upload parsing
     "email-validator>=2.2",         # Pydantic EmailStr for registration
     "kagglehub>=1.0.3",             # EVENTS-008: scheduled dataset refresh; 1.0.3 pins the certifi fix
+    # The results scraper (ADR 0047) runs on Windows, whose Python has no IANA
+    # time-zone data for zoneinfo. Linux (the Lambda image) has it, so not there.
+    "tzdata>=2025.1; sys_platform == 'win32'",
 ]
 
 [project.optional-dependencies]

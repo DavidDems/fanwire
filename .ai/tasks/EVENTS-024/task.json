@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "task_id": "EVENTS-024",
+  "objective": "After every successful sports-data load, the SportsDataLoad Lambda (app.events.load_handler) publishes one SportsDataLoaded event on PostEventBus, after its transaction has committed, with detail {seasons, source, games_written}. A publish failure is logged and counted as a metric and never fails, rolls back or changes the committed load (ADR 0037; brief 40 deliverable 1). This is the trigger PredictionsBatch settles on.",
+  "acceptance_criteria": [
+    "Start gate: this spec's Director PR has merged into main, and agent/EVENTS-024 is cut from a main that holds it. If EVENTS-021 (the optional \"source\" key) has merged, the branch is cut from a main that holds it too; if it has not, EVENTS-021 later starts from a main holding this unit. Both touch app/events/load_handler.py.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because app.events.load_handler has no SPORTS_DATA_LOADED constant and no `_event_bus` seam, and a successful handler() call publishes nothing.",
+    "app/events/load_handler.py defines SPORTS_DATA_LOADED = \"SportsDataLoaded\" (the detail-type, owned here like POST_CREATED in app.posts.facade) and DEFAULT_LOAD_SOURCE = \"kaggle\", and adds both to `__all__`. The event's EventBridge `source` is PostEventBus.SOURCE (\"fanwire\"), unchanged: the handler calls `PostEventBus.publish(SPORTS_DATA_LOADED, detail)` and never picks a source of its own.",
+    "The bus comes from a module-level function `_event_bus() -> PostEventBus` that returns `app.dependencies.get_event_bus()`, the one composition root. load_handler builds no EventBridgePublisher and no boto3 events client itself. Tests replace `load_handler._event_bus` with a function returning `PostEventBus(InMemoryEventPublisher())`.",
+    "On success the handler publishes exactly one event whose detail equals {\"seasons\": <the event's seasons, sorted>, \"source\": <source>, \"games_written\": <sum of games_loaded + games_updated over every SeasonReport in the LoadReport>} plus the `published_at` key PostEventBus adds, and nothing else.",
+    "`source` is DEFAULT_LOAD_SOURCE (\"kaggle\") for an event with no \"source\" key. If EVENTS-021 has merged, an event carrying \"source\": \"scraper\" publishes \"source\": \"scraper\"; the value is the one EVENTS-021's validation already admitted, never re-read from the raw event.",
+    "The publish happens after load_nba_history has returned (it commits once, at its end), after the `_load_lock` block has exited and the temporary directory is gone. A test whose publisher records `pg_try_advisory_lock(LOAD_LOCK_KEY)` from a second connection at publish time sees the lock free, and sees the loaded games through a fresh session.",
+    "Nothing is published for a bad event (InvalidLoadEvent), an unset bucket or database, a locked load (SportsDataLoadLocked), a missing S3 object or a loader error (SportsDataLoadFailed). One test per case asserts the recording publisher is empty.",
+    "A publisher that raises (a RuntimeError, and an EventBridgePublishError) leaves the handler's return value identical to a run with a working publisher, raises nothing, and leaves the loaded rows in place. The handler logs one error-level record \"SportsDataLoaded was not published\" whose `reason` is `<ExceptionType>: <message passed through app.migrate.redact>`.",
+    "Metric: the handler emits `SportsDataLoadedPublishFailed` (namespace Fanwire/SportsData, unit Count) on every successful load: 1 when the publish raised, 0 when it succeeded, flushed in the same `metrics.flush_metrics()` as GamesConflicting. A failed or locked load emits neither metric, as today.",
+    "Redaction still holds: a publisher whose exception message contains the database URL (with the test password `n0t-a-real-password-LEAKCANARY`) leaves no copy of the password in caplog, capsys or the return value. The existing tests in backend/tests/events/test_load_handler.py pass unchanged.",
+    "The return value keeps its exact keys (teams_created, players_created, seasons, schedules, lines): no new key.",
+    "Proof: CI's backend-test (the gate job) is green; ruff check and mypy app are clean. backend/openapi.json is unchanged (no route changes).",
+    "No new dependency, no infra change (INFRA-011 gives SportsDataLoad POST_EVENT_BUS_NAME and events:PutEvents; until then get_event_bus() returns InMemoryEventPublisher on Lambda and the publish goes nowhere, harmlessly), no change outside the allowed paths.",
+    "Docs: wiki/CodeContext/Modules/0x02b-events-loading.md \"The load function\" gains the event (detail shape, after the commit, the default source, the failure metric and why it never fails the load). wiki/CodeContext/Modules/0x00-architecture.md \"PostEventBus implementation\" lists events/ as a publisher of SportsDataLoaded."
+  ],
+  "allowed_paths": [
+    "backend/app/events/load_handler.py",
+    "backend/tests/**",
+    "wiki/CodeContext/Modules/0x02b-events-loading.md",
+    "wiki/CodeContext/Modules/0x00-architecture.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "backend/app/eventbus.py",
+    "backend/app/dependencies.py",
+    "backend/app/events/nba_history.py",
+    "backend/openapi.json",
+    "backend/pyproject.toml",
+    "frontend/**",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x00-architecture.md",
+    "wiki/CodeContext/Modules/0x02-events.md",
+    "wiki/CodeContext/Modules/0x02b-events-loading.md",
+    "wiki/CodeContext/Standards/design-principles.md",
+    "wiki/CodeContext/Standards/security.md"
+  ],
+  "required_skills": ["backend-testing", "fastapi-module", "git-workflow"],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "task_id": "EVENTS-022",
+  "objective": "Shadow mode, then go-live (brief 38 deliverable 6, ADR 0047 decision 7): backend/scripts/results_compare.py compares every scraped game with the app's public GET /events/seasons/{season}/schedule once Kaggle has it and prints the proven measures (14 game days, 100 games, zero mismatches on game id, teams and final score, every game written within two sweeps of turning Final, a failure restarting the count). The go-live switch is the sweep's --invoke-load argument, which the human adds to the two scheduled tasks after confirming the measures: with it, a run that uploaded changed files invokes SportsDataLoad asynchronously with {\"seasons\": [<season>], \"source\": \"scraper\"}; without it (shadow, the default) nothing is invoked.",
+  "acceptance_criteria": [
+    "Start gate: this spec's Director PR has merged into main, EVENTS-021 and INFRA-010 have merged, and agent/EVENTS-022 is cut from a main that holds all three.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because `app.results.compare` and backend/scripts/results_compare.py do not exist and results_sweep.py rejects `--invoke-load` (argparse exits 2).",
+    "results_sweep.py `sweep` and `recheck` accept `--invoke-load`. Without it no Lambda client is created (a test patches `boto3.client` and asserts no \"lambda\" call) and the sweeps.jsonl line has `\"invoked\": false`.",
+    "With `--invoke-load`, `LOAD_FUNCTION_NAME` is required (exit 2 when unset, the name in one line). After `upload_season` uploaded at least one file, or when `uploaded.json`'s last invoked digest differs from its last uploaded digest (an earlier invoke failed), the run calls `invoke(FunctionName=<LOAD_FUNCTION_NAME>, InvocationType=\"Event\", Payload=json.dumps({\"seasons\": [season], \"source\": \"scraper\"}).encode())` once and records the digest. A run that uploaded nothing and has nothing outstanding invokes nothing. Tests with a recording fake Lambda client cover each case and the exact payload.",
+    "A failed invoke (ClientError, or the AWS sign-in errors of EVENTS-021) exits 4 with one line, keeps the files, and the next `--invoke-load` run invokes again; a test proves it.",
+    "app/results/compare.py: `compare(store: RawStore, sweep_log: Path, schedule: dict, season: str) -> CompareReport`, pure (no network). For each stored game, the API game with the same `nba_game_id` and `status` \"final\" is compared on `home_team.abbreviation`/`away_team.abbreviation` (the stored nba team ids through `dataset.TEAMS`) and `home_score`/`away_score`; a game the API lists \"scheduled\" or not at all is \"awaiting Kaggle\" and not counted. Every API \"final\" game on an ET date the sweep log shows a sweep requested, absent from the store, is \"missing\".",
+    "Lateness from sweeps.jsonl: a game's lateness is the number of sweep lines after the last line that saw its `status_state` not \"final\", up to and including the line that wrote it; with no such line, counted from the first line at which it was due. On time means lateness of 2 or less. A test builds a log where a game turns Final between two sweeps and is written by the next (lateness 1), one written two sweeps late (2, on time) and one three late (3, a failure).",
+    "A failure is a mismatch, a missing game or a late game. The count restarts after the latest failure: game days (distinct ET dates with at least one compared game) and games compared are counted only from games written after the latest failure's write time (a missing game's time is the end of its date's last sweep). `CompareReport.proven` is true when, since the restart, game days >= 14, games >= 100 and failures = 0.",
+    "backend/scripts/results_compare.py `--api-base URL [--season YYYY-YY]` (season default `current_season` of today's ET date) makes exactly one GET of `<api-base>/events/seasons/<season>/schedule` with stdlib urllib (timeout 30 s, no credentials) and prints, in this order: \"games compared: N (awaiting Kaggle: K)\", \"game days: D\", \"mismatches: M\", \"missing: S\", \"late: L\", one \"MISMATCH <nba_game_id> scraped <AWAY> <a> @ <HOME> <h>, app <AWAY> <a> @ <HOME> <h>\" line per mismatch, one \"MISSING <nba_game_id> <date>\" and one \"LATE <nba_game_id> <n> sweeps\" line each, then \"proven: yes\" or \"proven: no (needs 14 game days, 100 games, 0 failures since <time>)\". Exit 0 with no failure, 1 with any, 3 when the API cannot be read. A test runs `main` with a fake opener and asserts the lines.",
+    "Tests use synthetic stores, logs and schedule responses shaped like ScheduleOut (backend/app/events/schemas.py `ScheduleGameOut`: nba_game_id, status, date, home_team, away_team, home_score, away_score); a test asserts the fake response validates against `app.events.schemas.ScheduleOut`. No test opens a socket.",
+    "The key and AWS credentials are never printed: a test runs compare and a `--invoke-load` sweep with BALLDONTLIE_API_KEY set and asserts its value is in no output line or written file.",
+    "Proof: CI's backend-test is green; ruff and mypy are clean; backend/openapi.json is unchanged; no Alembic revision; no new dependency; the import-boundary test still passes (compare imports `app.events.schemas` only in tests, never in app/results).",
+    "The PR body states the go-live as manual steps for after the human confirms \"proven: yes\": one `Set-ScheduledTask` line per task adding `--invoke-load` to its arguments, setting `LOAD_FUNCTION_NAME` (the SportsDataLoadFunctionArn output of INFRA-010) as a user environment variable, and the rollback (the same lines without `--invoke-load`). After go-live the compare reads back the scraper's own writes, so the loader's `SportsDataConflictsAlarm` is the check from then on; the PR says so.",
+    "Docs: wiki/CodeContext/Modules/0x02e-events-results.md states shadow and go-live, the switch, the invoke rule and payload, the compare's measures, lateness and restart rules, and that after go-live the conflict alarm is the check. wiki/CodeContext/Modules/0x02b-events-loading.md names the PC as the second invoker of SportsDataLoad (with source scraper)."
+  ],
+  "allowed_paths": [
+    "backend/app/results/compare.py",
+    "backend/app/results/sweep.py",
+    "backend/app/results/upload.py",
+    "backend/scripts/results_sweep.py",
+    "backend/scripts/results_compare.py",
+    "backend/tests/results/**",
+    "wiki/CodeContext/Modules/0x02e-events-results.md",
+    "wiki/CodeContext/Modules/0x02b-events-loading.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "backend/app/events/**",
+    "backend/alembic/**",
+    "backend/openapi.json",
+    "backend/pyproject.toml",
+    "frontend/**",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x02b-events-loading.md",
+    "wiki/CodeContext/Modules/0x02c-events-routes.md",
+    "wiki/CodeContext/Modules/0x02e-events-results.md",
+    "wiki/CodeContext/Standards/design-principles.md",
+    "wiki/CodeContext/Standards/security.md"
+  ],
+  "required_skills": ["backend-testing", "git-workflow"],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

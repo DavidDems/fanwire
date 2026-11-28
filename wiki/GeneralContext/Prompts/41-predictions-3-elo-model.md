@@ -54,6 +54,9 @@ Verify: `git log origin/main`, `gh pr list`, `agentctl status`.
 
 One PR each, test-first.
 
+**Specs written 2026-11-28:** `PREDICTIONS-007`–`010` in `.ai/tasks/` (deliverable 0
+below is part of `PREDICTIONS-007`). Read each unit's `brief.md` first.
+
 0. **Check the margin formula against 538's data (no human step).** The
    article is quoted in `41-elo-model-spec.md` "Sources"; only its footnoted
    margin-of-victory formula is unconfirmed. Replay 538's own `nba-elo`
@@ -124,9 +127,10 @@ launch has a record to show.
 
 ## Mechanics learned the hard way
 
-- **0–0 games are stored with no box score** (22400627, 22400988): the loader
-  writes them 0–0, and `Game.completed` is false. Exclude them from replay and
-  scoring.
+- **0–0 games are never stored** (22400627, 22400988): the loader skips
+  them as games without a final score (`nba_history.py`, `0x02b` "Skipped and
+  counted"), so replay never sees them. A replay test still refuses a scored
+  tie, which no NBA game can be.
 - **`game_type` comes from the id prefix**; preseason and All-Star are never
   loaded, but the Cup final (`6`) and play-in (`5`) are.
 - **`date` is naive US Eastern**, the tip-off date. Order replay by it, then

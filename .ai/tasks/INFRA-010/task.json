@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "task_id": "INFRA-010",
+  "objective": "SportsDataLoad may read the results scraper's prefix (ADR 0047, brief 38 deliverable 5): one new statement on its role, Sid ReadScraperResults, s3:GetObject on the sports-data bucket's nba-scraper/* objects only, beside the unchanged ReadSportsDataset. No other role gains anything on nba-scraper/, no ALLOW_LIST entry is added, and App gains an output naming the load function's ARN for the PC's permission set.",
+  "acceptance_criteria": [
+    "Start gate: this spec's Director PR has merged into main, and agent/INFRA-010 is cut from a main that holds it. It runs alongside EVENTS-021 (no shared file); both merge, and this one deploys, before EVENTS-022's go-live is switched on.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because SportsDataLoad's role has no statement with Sid ReadScraperResults and no resource containing \"/nba-scraper/*\".",
+    "infra/lib/storage-stack.ts gains `static readonly SCRAPER_PREFIX = 'nba-scraper/'` beside SPORTS_DATA_PREFIX, documented as app.results.upload.SCRAPER_PREFIX's twin. The Fanwire-Storage template is unchanged (a test or the synth diff shows it).",
+    "`sportsDataLoad()` in infra/lib/app-stack.ts adds, after ReadSportsDataset, `new iam.PolicyStatement({ sid: 'ReadScraperResults', actions: ['s3:GetObject'], resources: [bucket.arnForObjects(`${StorageStack.SCRAPER_PREFIX}*`)] })`. A test asserts: Effect Allow, Action exactly the string \"s3:GetObject\", Resource a single value (not an array) containing SportsDataBucket and \"/nba-scraper/*\", no Condition.",
+    "The two existing tests in app-stack.test.ts's \"sports data load (EVENTS-002)\" block change deliberately, named in the tests commit: the policy is the five common statements plus ReadSportsDataset and ReadScraperResults (7, in that order); and \"it cannot list, write or delete anything\" asserts the set of its s3: actions equals {\"s3:GetObject\"} (two statements now carry it) and no action contains \"*\".",
+    "No other role in any stack names nba-scraper: a test walks every AWS::IAM::Policy in the App stack and asserts only SportsDataLoad's mentions it; the SportsDataRefresh block's tests pass unchanged (its only wildcard resources stay nba-eoin/* objects).",
+    "App gains `new cdk.CfnOutput(this, 'SportsDataLoadFunctionArn', { value: load.functionArn, description: ... })` naming its use (the PC permission set's lambda:InvokeFunction resource, and LOAD_FUNCTION_NAME on the PC). A test asserts the output exists and references SportsDataLoad's Arn.",
+    "The IAM gate (infra/test/iam-policy.test.ts) passes in every domain mode with no new ALLOW_LIST entry: the new resource is matched by the existing s3-object-arns entry (one `*`, the final segment, after a concrete bucket reference). infra/iam/** is unchanged.",
+    "EXPECTED_ALARM_COUNT in infra/test/alarms.test.ts is unchanged; no function, rule, alarm or EventInvokeConfig is added or changed.",
+    "npm run build, npm run lint, npm test -- --maxWorkers=2 and npm run synth pass in infra/. Nobody runs cdk deploy.",
+    "The PR body carries the expected cdk diff (Fanwire-App only: SportsDataLoad's role policy modified, one output added; nothing removed or replaced) and the manual steps, each one PowerShell line, for the human to create the IAM Identity Center permission set FanwireResultsScraper with the inline policy given in this unit's brief.",
+    "Docs: wiki/CodeContext/Modules/0x00a-architecture-infra.md's Fanwire-App row names the SportsDataLoadFunctionArn output; wiki/CodeContext/Modules/0x02b-events-loading.md's load-function IAM line names the second statement on nba-scraper/*; wiki/CodeContext/Modules/0x00b-architecture-iam-gaps.md is unchanged unless a gate entry changed (none should)."
+  ],
+  "allowed_paths": [
+    "infra/lib/app-stack.ts",
+    "infra/lib/storage-stack.ts",
+    "infra/test/**",
+    "wiki/CodeContext/Modules/0x00a-architecture-infra.md",
+    "wiki/CodeContext/Modules/0x02b-events-loading.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "infra/iam/**",
+    "infra/package.json",
+    "infra/package-lock.json",
+    "infra/cdk.json",
+    "backend/**",
+    "frontend/**",
+    "docker/**",
+    "docker-compose.yml"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x00-architecture.md",
+    "wiki/CodeContext/Modules/0x00a-architecture-infra.md",
+    "wiki/CodeContext/Modules/0x00b-architecture-iam-gaps.md",
+    "wiki/CodeContext/Modules/0x02b-events-loading.md",
+    "wiki/CodeContext/Standards/security.md",
+    "wiki/CodeContext/Standards/aws-stack.md"
+  ],
+  "required_skills": ["infra-cdk", "git-workflow"],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

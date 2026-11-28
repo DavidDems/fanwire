@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "task_id": "INFRA-011",
+  "objective": "Wire PredictionsBatch in CDK (ADR 0037, ADR 0046 item 5): the function on the shared image in the VPC with its own role and no reserved concurrency, PredictionsQueue with a DLQ and a DLQ-depth alarm, PredictionsRule on PostEventBus for detail-type SportsDataLoaded, PredictionsDailyRunSchedule at 15:00 UTC (ADR 0040 item 5), an SQS trigger capped at maxConcurrency 2, and events:PutEvents for both SportsDataLoad and PredictionsBatch.",
+  "acceptance_criteria": [
+    "Start gate: this spec's Director PR has merged into main, and PREDICTIONS-006 (app.predictions.batch_handler) has merged. agent/INFRA-011 is cut from a main that holds both. If INFRA-010 or NOTIFICATIONS-003 (which also edit sportsDataLoad() and messaging-stack.ts) has merged, the branch holds it too.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because Fanwire-App has no function whose ImageConfig Command is [\"app.predictions.batch_handler.handler\"] and Fanwire-Messaging has no queue tagged purpose=predictions.",
+    "Fanwire-Messaging: `queueWithDlq('Predictions', 'predictions', CONSUMER_TIMEOUTS.predictions, 5)`, where CONSUMER_TIMEOUTS gains `predictions: cdk.Duration.minutes(5)`. PredictionsQueue has VisibilityTimeout 1800, a RedrivePolicy to its DLQ with maxReceiveCount 5, and KMS encryption with the CMK. The DLQ keeps 14 days and is tagged purpose=predictions-dlq, and the DLQ-depth alarm comes with it. MessagingStack exposes `readonly predictionsQueue: sqs.Queue`.",
+    "Fanwire-Messaging: `PredictionsRule` on PostEventBus with EventPattern exactly {\"detail-type\": [\"SportsDataLoaded\"]} (no source filter) and one target, PredictionsQueue's Arn, with no Input.",
+    "Fanwire-Messaging: `PredictionsDailyRunSchedule` on the default bus (no EventBusName), ScheduleExpression exactly \"cron(0 15 * * ? *)\", one target: PredictionsQueue's Arn with Input exactly the JSON {\"detail-type\": \"PredictionsDailyRun\", \"source\": \"fanwire\", \"detail\": {}} (RuleTargetInput.fromObject).",
+    "PredictionsQueue's policy allows sqs:SendMessage to events.amazonaws.com in two statements, Sid AllowEventBridgeRule (aws:SourceArn ArnEquals PredictionsRule's Arn) and Sid AllowPredictionsDailyRunSchedule (ArnEquals the schedule's Arn), plus the existing TLS-only deny. `routeRuleToQueue` gains optional `sid` (default 'AllowEventBridgeRule') and `input` parameters, so the notification and media-scan-result queue policies and rule targets are byte-for-byte unchanged.",
+    "Fanwire-App: a backendFunction 'PredictionsBatch', command app.predictions.batch_handler.handler, readsDatabase true, timeout 300 s (CONSUMER_TIMEOUTS.predictions), memorySize 1024, in the VPC like the api function (same VpcConfig), no FunctionName, no ReservedConcurrentExecutions (ADR 0046 item 5; the existing 'no reserved concurrency' sweep covers it), environment the common variables plus POST_EVENT_BUS_NAME and the database variables, and no ENVIRONMENT variable.",
+    "PredictionsBatch's role holds the five statements every database function has, plus ConsumePredictions (sqs:ReceiveMessage, sqs:DeleteMessage, sqs:ChangeMessageVisibility, sqs:GetQueueAttributes on PredictionsQueue's Arn) and PublishDomainEvents (events:PutEvents on PostEventBus's Arn): 7 statements and nothing else.",
+    "`sqsTrigger` gains an optional fifth parameter `opts?: { maxConcurrency?: number }` passed to lambda.EventSourceMapping. 'PredictionsTrigger' maps PredictionsQueue to PredictionsBatch with BatchSize 10, FunctionResponseTypes [\"ReportBatchItemFailures\"] and ScalingConfig {\"MaximumConcurrency\": 2}. The notification and media-scan-result mappings keep no ScalingConfig and are otherwise unchanged.",
+    "SportsDataLoad gains POST_EVENT_BUS_NAME (PostEventBus's name) in its environment and the PublishDomainEvents statement (events:PutEvents on PostEventBus's Arn) on its role. It keeps no invoker but the refresh's grant: the invoker sweep in app-stack.test.ts still finds none.",
+    "No function other than Api, SportsDataLoad and PredictionsBatch holds events:PutEvents. A test asserts that set.",
+    "app-stack.test.ts is updated to the new truth: HANDLERS gains predictionsBatch, DATABASE_FUNCTIONS gains it, eight image functions share one image URI, three SQS event source mappings (media, notifications, predictions), and the SportsDataLoad environment and statement-count tests account for POST_EVENT_BUS_NAME and PublishDomainEvents. messaging-stack.test.ts counts three work queues (6 queues), each with its own DLQ.",
+    "EXPECTED_ALARM_COUNT in infra/test/alarms.test.ts rises by exactly 3 from its value on main (25 today, so 28): one DLQ alarm in Messaging and the derived Errors and Throttles alarms on PredictionsBatch. Its comment lists PredictionsBatch among the functions and the predictions DLQ among the DLQs, and the 'two DLQs' test expects three.",
+    "The IAM gate (infra/test/iam-policy.test.ts) passes in every domain mode with no new ALLOW_LIST entry. The new function's VPC ENI statements match the existing lambda-vpc-eni entry, and its generated name keeps the Fanwire-App- prefix the self-deny matches (only Migration sets FunctionName). infra/test/local-dispatch-env.test.ts passes unchanged.",
+    "npm run build, npm run lint, npm test -- --maxWorkers=2 and npm run synth pass in infra/. Nobody runs cdk deploy.",
+    "The PR body carries the expected cdk diff. Fanwire-Messaging adds two SQS queues, one queue policy, two AWS::Events::Rule and one alarm, and modifies only PostEventBus's Description. Fanwire-App adds one function, its role, policy and log group, one event source mapping and two alarms, and modifies only SportsDataLoad's environment and policy. No resource is removed or replaced.",
+    "The PR body's manual checks after the deploy, one PowerShell line each: the next SportsDataLoad run is followed within a minute by a PredictionsBatch log line \"settled 0 picks, 0 voided\"; the next 15:00 UTC produces one more; both DLQs (Notification, Predictions) read ApproximateNumberOfMessagesVisible 0.",
+    "Docs: wiki/CodeContext/Modules/0x00a-architecture-infra.md's stack table (Messaging: the predictions queue and its two rules; App: PredictionsBatch), the database-credentials paragraph (seven database functions) and the Alarms paragraph (the new count, the list) are updated. wiki/CodeContext/Modules/0x00b-architecture-iam-gaps.md's lambda-vpc-eni list names seven VPC-attached functions including PredictionsBatch. wiki/CodeContext/Modules/0x09-predictions.md's batch section names the queue, rule, schedule, maxConcurrency 2, timeout, memory and alarms."
+  ],
+  "allowed_paths": [
+    "infra/lib/app-stack.ts",
+    "infra/lib/messaging-stack.ts",
+    "infra/test/**",
+    "wiki/CodeContext/Modules/0x00a-architecture-infra.md",
+    "wiki/CodeContext/Modules/0x00b-architecture-iam-gaps.md",
+    "wiki/CodeContext/Modules/0x09-predictions.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "infra/iam/**",
+    "infra/package.json",
+    "infra/package-lock.json",
+    "infra/cdk.json",
+    "backend/**",
+    "frontend/**",
+    "docker/**",
+    "docker-compose.yml"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x00-architecture.md",
+    "wiki/CodeContext/Modules/0x00a-architecture-infra.md",
+    "wiki/CodeContext/Modules/0x00b-architecture-iam-gaps.md",
+    "wiki/CodeContext/Modules/0x09-predictions.md",
+    "wiki/CodeContext/Standards/aws-stack.md",
+    "wiki/CodeContext/Standards/security.md"
+  ],
+  "required_skills": ["infra-cdk", "git-workflow"],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

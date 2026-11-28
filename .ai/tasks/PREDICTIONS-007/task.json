@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "task_id": "PREDICTIONS-007",
+  "objective": "Give predictions its first model, `elo-mov-1`: a `PredictionModel` Strategy (`replay(final_games) -> Ratings`, `predict(game, ratings) -> Forecast`) and `EloMov1`, 538's published NBA Elo with the margin-of-victory multiplier, as pure functions over the plain dataclasses `app.events.service.final_games`/`upcoming_games` return, with every constant named and sourced. Deliverable 0 of track 41 ships with it: `backend/scripts/elo_538_check.py` checks the margin formula against 538's own game-by-game ratings, and the measured match rate is recorded in `0x09` (ADR 0040 item 8). No database writes, no routes, no ML library.",
+  "acceptance_criteria": [
+    "Start gate: this spec's Director PR has merged into main, and agent/PREDICTIONS-007 is cut from a main that holds it, PREDICTIONS-002 and EVENTS-023.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because `app.predictions.forecasting` does not exist (ImportError on `from app.predictions.forecasting.elo import EloMov1`) and `backend/scripts/elo_538_check.py` does not exist.",
+    "New package `backend/app/predictions/forecasting/`: `base.py` holds the frozen dataclasses `Forecast` (`home_win_prob: float`, `expected_margin: float`, `expected_total: float | None`, `inputs: Mapping[str, object]`), `TeamRating` (`team_id`, `rating: float`, `season: str`, `last_nba_game_id: int`), `RatedGame` (`nba_game_id`, `season`, `game_type`, `home_team_id`, `away_team_id`, `home_score`, `away_score`, `home_before`, `home_after`, `away_before`, `away_after`, `forecast: Forecast`) and `Ratings` (`first_season: str | None`, `teams: Mapping[int, TeamRating]`, `games: tuple[RatedGame, ...]`, `last_nba_game_id: int | None`), and the `typing.Protocol` `PredictionModel` with `key: str`, `replay(self, final_games: Iterable[FinalGame]) -> Ratings` and `predict(self, game: UpcomingGame, ratings: Ratings) -> Forecast`. `FinalGame` and `UpcomingGame` are the dataclasses EVENTS-023 defines in `app.events.service` (whatever names it gave them); nothing under `app/predictions/` imports `app.events.models`.",
+    "`backend/app/predictions/forecasting/elo.py` declares module constants with a source comment each: `K = 20`, `HOME_ADVANTAGE = 100`, `START_RATING = 1500`, `NEW_FRANCHISE_RATING = 1300`, `SEASON_CARRYOVER = 0.75`, `SEASON_MEAN = 1505`, `MARGIN_DIVISOR = 28.6`, `NEUTRAL_GAME_TYPES = frozenset({\"cup-final\"})`, `MOV_FORMULA_VERIFIED: bool` (set from deliverable 0's result). No other number appears in the formulas.",
+    "`elo.py` exposes pure functions used by both `EloMov1` and the 538 check: `win_probability(home_rating, away_rating, home_advantage) -> float` = 1 / (1 + 10^(-(home_rating + home_advantage - away_rating) / 400)); `mov_multiplier(margin, winner_diff) -> float` = (margin + 3)^0.8 / (7.5 + 0.006 * winner_diff); `home_rating_change(home_rating, away_rating, home_score, away_score, home_advantage) -> float` = K * M * (S - p_home) with winner_diff = winner's rating minus loser's, home advantage included; `expected_margin(home_rating, away_rating, home_advantage) -> float` = (home_rating + home_advantage - away_rating) / 28.6; `season_carryover(rating) -> float` = 0.75 * rating + 0.25 * 1505.",
+    "Worked example, a home win, in `backend/tests/predictions/test_elo.py`: home 1500, away 1500, H = 100, home wins 110-100. The test asserts, to 4 decimal places (`pytest.approx(x, abs=5e-5)`): `win_probability` = 0.6401, winner_diff = 100, `mov_multiplier(10, 100)` = 0.9609, home change = +6.9171, home after = 1506.9171, away after = 1493.0829, `expected_margin` = 3.4965.",
+    "Worked example, an upset: home 1600, away 1450, H = 100, away wins 105-95. Asserted to 4 decimal places: `win_probability` = 0.8083, winner_diff = -250 (away 1450 minus home 1700), `mov_multiplier(10, -250)` = 1.2972, home change = -20.9708, home after = 1579.0292, away after = 1470.9708, `expected_margin` = 8.7413.",
+    "Worked example, a neutral Cup final: a `FinalGame` with `game_type` `cup-final`, home 1550, away 1500, home wins 120-110, so H = 0. Asserted: p_home = 0.5715, `mov_multiplier(10, 50)` = 0.9978, home change = +8.5522, `expected_margin` = 1.7483; and `predict` on an `UpcomingGame` with `game_type` `cup-final` returns the same 0.5715 and `inputs[\"home_advantage\"] == 0`.",
+    "Worked example, season carryover: `season_carryover(1754)` = 1691.75 (538's article example, rounded there to 1692) and `season_carryover(1700)` = 1651.25.",
+    "Worked replay, a new franchise: `EloMov1().replay` over three games, G1 2003-04 (A home vs B, A wins 110-100), G2 2004-05 (A home vs C, C's first game, A wins 100-90), G3 later in 2004-05 (C home vs B, B wins 105-95). Asserted to 4 decimal places: after G1 A = 1506.9171, B = 1493.0829; G2's `home_before` = 1506.4378 (A reverted) and `away_before` = 1300.0 (C, NEW_FRANCHISE_RATING because its first game's season is later than `first_season`), A after = 1508.8763, C after = 1297.5615; G3's `away_before` = 1496.0622 (B reverted), C after = 1290.5984, B after = 1503.0253. `ratings.first_season` == \"2003-04\" and `ratings.teams[C].season` == \"2004-05\".",
+    "Start rule: a team whose first replayed game is in `first_season` starts at 1500 with no carryover; a team first seen in a later season starts at 1300 with no carryover; carryover applies only when a team's previous game is in a different season than the current one. A test pins each case.",
+    "Zero-sum: for every `RatedGame` of a 20-game replay over 4 teams, `home_after - home_before == -(away_after - away_before)` exactly, and within one season with no new team the sum of all ratings stays 4 * 1500 to 1e-9.",
+    "Deterministic order: replay sorts its input by (`date`, `nba_game_id`) itself. The same games passed sorted, reversed and shuffled (seeded) return equal `Ratings`; two games on the same date are applied in `nba_game_id` order whatever their input order.",
+    "A `FinalGame` with `home_score + away_score == 0` (the `Game.completed` rule) is skipped by replay and appears in no `RatedGame`; a scored tie (`home_score == away_score > 0`) raises `ValueError` naming its `nba_game_id`.",
+    "`predict(game, ratings)` applies the same rules as replay: carryover when the team's `TeamRating.season` differs from `game.season`, 1300 or 1500 for a team absent from `ratings` per the start rule, H = 0 for `NEUTRAL_GAME_TYPES`. It returns `expected_total` None and `inputs` with exactly the keys `home_rating`, `away_rating` (the ratings used, after carryover, rounded to 4 places), `home_advantage`, `home_last_game`, `away_last_game` (each team's `last_nba_game_id` or None) and `last_game` (`ratings.last_nba_game_id`). `json.dumps(forecast.inputs)` succeeds.",
+    "Each `RatedGame.forecast` equals what `predict` returns for that game from the ratings as they stood before it (a test compares them for every game of a short replay), so walk-forward forecasts and live forecasts are one code path.",
+    "`EloMov1.key == \"elo-mov-1\"` and `EloMov1.params()` returns a JSON-safe dict with keys `k`, `home_advantage`, `start_rating`, `new_franchise_rating`, `season_carryover`, `season_mean`, `margin_divisor`, `neutral_game_types`, `mov_formula`, `mov_formula_verified`, each equal to the constant. `isinstance(EloMov1(), PredictionModel)` holds with `@runtime_checkable`.",
+    "Performance: replay over 30,000 synthetic games (30 teams, 23 seasons) finishes in under 10 s in the test container; the test prints the time.",
+    "Deliverable 0: `backend/scripts/elo_538_check.py PATH [--from-year 2004] [--to-year 2015]` reads a local copy of 538's `nbaallelo.csv` (kept outside the repo; the path is an argument), stdlib `csv` only. It checks the header for `gameorder`, `_iscopy`, `year_id`, `team_id`, `fran_id`, `pts`, `opp_pts`, `elo_i`, `elo_n`, `opp_elo_i`, `game_location`, `forecast` and exits 2 naming every missing column.",
+    "For each row with `_iscopy` 0 and `year_id` in range, the script computes the team's `elo_n` from `elo_i`, `opp_elo_i`, `game_location` (H: +100 to the team, A: +100 to the opponent, N: 0), `pts` and `opp_pts` with `elo.home_rating_change` (never a second copy of the formula), and the team's win probability with `elo.win_probability`. It prints the file's sha256, the rows checked, `elo_n matched within 0.1: <m> of <n> (<pct>%)` with pct to one decimal, `forecast matched within 0.001: ...` and the largest absolute difference of each, the carryover check (each franchise's first game of a season against 0.75 * previous `elo_n` + 0.25 * 1505, within 0.1) and up to 20 mismatching rows. It exits 0 when the elo_n match rate is at least 99.0 %, else 1.",
+    "Script tests in `backend/tests/predictions/test_elo_538_check.py` build small CSVs in `tmp_path` with the published header: rows generated from `elo.py` itself match 4 of 4 and exit 0; one row whose `elo_n` is off by 0.5 prints `elo_n matched within 0.1: 3 of 4 (75.0%)` and exits 1; an N row uses no home advantage; a header without `forecast` exits 2 naming it; rows with `_iscopy` 1 or `year_id` outside the range are not counted.",
+    "Proof: the PR body pastes the script's full output on 538's real `nbaallelo.csv` (from github.com/fivethirtyeight/data, `nba-elo/`), and `MOV_FORMULA_VERIFIED` is true only if it exited 0. If it exits 1, the unit stops and reports to the Director (the worked-example numbers above pin the formula, so a changed formula is a spec amendment, not an implementation edit).",
+    "CI's backend-test is green; ruff and mypy are clean. No new dependency (no numpy, pandas, scipy or ML library), no migration, no route, `backend/openapi.json` unchanged.",
+    "`wiki/CodeContext/Modules/0x09-predictions.md` gains a section `The model: elo-mov-1` listing every constant with its source, the start, carryover and neutral rules, the protocol, and deliverable 0's measured result (date, file sha256, rows checked, match rate, forecast match), marking the margin formula unverified if the check failed."
+  ],
+  "allowed_paths": [
+    "backend/app/predictions/forecasting/**",
+    "backend/scripts/elo_538_check.py",
+    "backend/tests/predictions/**",
+    "wiki/CodeContext/Modules/0x09-predictions.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "backend/app/events/**",
+    "backend/alembic/**",
+    "backend/openapi.json",
+    "backend/pyproject.toml",
+    "frontend/**",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x09-predictions.md",
+    "wiki/CodeContext/Modules/0x02-events.md",
+    "wiki/CodeContext/Modules/0x02a-events-schema.md",
+    "wiki/CodeContext/Standards/gof-patterns.md",
+    "wiki/CodeContext/Standards/design-principles.md"
+  ],
+  "required_skills": ["backend-testing", "git-workflow"],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

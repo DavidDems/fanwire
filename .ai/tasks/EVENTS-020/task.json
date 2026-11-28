@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "task_id": "EVENTS-020",
+  "objective": "The results scraper's sweep runner (brief 38 deliverable 4, ADR 0047): backend/scripts/results_sweep.py sweep|recheck, run every 30 minutes and at 10:00 by the PC's Task Scheduler, decides in code whether it is inside the ET sweep window (weekdays 21:30-02:00, weekends 15:00-02:00) and which games are due (tip-off + 3 h, not yet written), asks the source only when a game is due, writes each Final game through the raw store and rebuilds the season's files. A due game not Final is tried each sweep at most 8 times, then only by the 10:00 recheck; one still not Final after it is reported. Window and due logic are tested with a fixed clock across both 2027 DST switches.",
+  "acceptance_criteria": [
+    "Start gate: this spec's Director PR has merged into main, EVENTS-019 has merged, and agent/EVENTS-020 is cut from a main that holds both.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because `app.results.window`, `app.results.sweep` and backend/scripts/results_sweep.py do not exist, and `app.events.dataset` has no `current_season`.",
+    "`current_season(today: date) -> str` moves unchanged from app/events/refresh_handler.py to app/events/dataset.py; refresh_handler imports it from there and keeps it in its `__all__`, so `from app.events.refresh_handler import current_season` still works. backend/tests/events/test_refresh_handler.py has no diff and passes; a new backend/tests/events/test_current_season_shared.py asserts `dataset.current_season is refresh_handler.current_season`.",
+    "app/results/window.py: `ET = ZoneInfo(\"America/New_York\")`; `window_day(now: datetime) -> date | None` takes an aware instant, converts it to ET with zoneinfo and compares wall times: it returns D when the ET wall time is on D at or after 21:30 (D Monday to Friday) or 15:00 (D Saturday or Sunday), or on D+1 at or before 02:00; otherwise None. A naive `now` raises ValueError.",
+    "Window tests (UTC instants in, ET day or None out): 2027-01-14T02:29Z None and 02:30Z 2027-01-13 (Wednesday 21:29 and 21:30 EST); 2027-01-14T07:00Z 2027-01-13 and 07:30Z None (02:00 and 02:30); 2027-01-15T20:00Z None (Friday 15:00); 2027-01-16T19:30Z None and 20:00Z 2027-01-16 (Saturday 14:30 and 15:00); 2027-01-16T05:30Z 2027-01-15 (Saturday 00:30 belongs to Friday); 2027-01-18T06:30Z 2027-01-17 (Monday 01:30 belongs to Sunday).",
+    "DST tests: 2027-03-14T06:30Z returns 2027-03-13 (01:30 EST) and 2027-03-14T07:00Z returns None (03:00 EDT; 02:00 never happens). 2027-11-07T05:30Z (01:30 EDT), 06:30Z (01:30 EST, the repeated hour) and 07:00Z (02:00 EST) return 2027-11-06; 07:30Z returns None. Counting every :00 and :30 UTC instant, the window of 2027-03-13 holds 22 sweeps, the window of 2027-11-06 holds 25, and the window of 2027-11-13 holds 23.",
+    "`due_at(row: ScheduleRow) -> datetime` returns an aware UTC instant: the tip-off localized to ET with zoneinfo, converted to UTC, plus 3 hours of elapsed time (never `aware + timedelta` on the ET wall clock). A `time_tbd` row is due at its date's window start. Tests: a 2027-11-06 23:30 tip-off is due at 2027-11-07T06:30Z (01:30 EST, the second one), not 07:30Z; a 2027-03-13 23:30 tip-off is due at 2027-03-14T07:30Z, which is outside that night's window, so only the 2027-03-14 recheck can try it.",
+    "app/results/sweep.py `run_sweep(now, *, source: ResultsSource, data_dir: Path) -> RunReport`: outside the window it returns at once with no source call and no file written. Inside, for day D and season `current_season(D)`, it reads `<data_dir>/schedule/<schedule_file_name(season)>` with `ids.read_schedule`, finds D's pending games (stored type, due at `now`, not in the raw store, not stopped, fewer than 8 attempts) and calls `source.games([D])` once only if there is one. A test asserts zero source calls when nothing is due.",
+    "For each returned game: `parse_game` (LayoutDrift is a reported problem for that game only); Final games go through `ids.match_game` and `RawStore.put` (UnmatchedGame and RawConflict are reported problems; nothing is written for them); a game whose `stops_retries` is true marks its (nba_game_id, date) stopped without counting an attempt; every pending game still not written after the call, returned or not, gains one attempt. When anything was written, `write_season` rebuilds `<data_dir>/out/<season>/`.",
+    "State: `<data_dir>/state/<season>.json`, canonical JSON (`sort_keys=True`), keyed \"<nba_game_id>@<YYYY-MM-DD>\" with `attempts`, `stopped` (null, \"postponed\" or \"canceled\") and `last_status_state`. Keyed by date on purpose: a postponed game that reappears in a later schedule file on a new date is pending again on that date (a test proves it).",
+    "Retry tests: a due game the fake source keeps `in_progress` is requested by 8 consecutive sweeps and by no 9th (zero source calls when it is the day's only pending game); `run_recheck` then requests it; a game still not Final after the recheck is reported as \"still not Final a day later\" and the run exits 1. A `postponed` or `canceled` game is never requested again for that date and its attempts stay 0.",
+    "`run_recheck(now, *, source, data_dir, day: date | None = None) -> RunReport` targets `day` or, by default, the ET date of `now` minus one day; it requests that day once if any of its games is unwritten and not stopped, ignores the 8-attempt cap and adds no attempt.",
+    "Each run that is inside the window or is a recheck appends one line to `<data_dir>/sweeps.jsonl`: `{\"at\": <UTC ISO 8601 with Z>, \"mode\": \"sweep\"|\"recheck\", \"day\": \"YYYY-MM-DD\", \"season\": \"YYYY-YY\", \"requested\": bool, \"due\": [nba ids], \"games\": [{\"bdl_game_id\", \"nba_game_id\" (or null), \"status_state\", \"written\": bool, \"problem\" (or null)}]}`. EVENTS-022's compare reads it; a test pins the keys.",
+    "backend/scripts/results_sweep.py: `main(argv=None, *, now=None, source=None) -> int`, subcommands `sweep` and `recheck [--date YYYY-MM-DD]`. It reads `RESULTS_DATA_DIR` (required) and builds `BalldontlieSource.from_environment()` unless a source is injected. Exit codes: 0 done (outside the window and nothing due included); 1 a game problem was reported; 2 configuration (an unset variable or no schedule copy, named in one line on stderr); 3 the source failed (SourceUnavailable or SourceRefused, one line, no traceback). A test asserts each code and that no traceback reaches stderr.",
+    "A second run while `<data_dir>/run.lock` exists and is younger than 15 minutes prints \"another results run is in progress\" and exits 0, writing nothing; an older lock is replaced; the lock is removed when the run ends, also on error. Tests cover both.",
+    "The key never appears: a test runs `sweep` and `recheck` with BALLDONTLIE_API_KEY set and asserts its value is in no stdout or stderr line and no file under the data dir.",
+    "Proof: CI's backend-test is green; ruff and mypy are clean; backend/openapi.json is unchanged; no Alembic revision; no new dependency; the import-boundary test still passes.",
+    "Docs: wiki/CodeContext/Modules/0x02e-events-results.md gains the window, due and retry rules with the DST behaviour (both 2027 nights' sweep counts), the state, log, lock and exit codes, and the data directory's layout. wiki/CodeContext/Modules/0x02b-events-loading.md's \"Current season\" line says the rule now lives in `app.events.dataset.current_season`."
+  ],
+  "allowed_paths": [
+    "backend/app/results/window.py",
+    "backend/app/results/sweep.py",
+    "backend/scripts/results_sweep.py",
+    "backend/app/events/dataset.py",
+    "backend/app/events/refresh_handler.py",
+    "backend/tests/results/**",
+    "backend/tests/events/test_current_season_shared.py",
+    "wiki/CodeContext/Modules/0x02e-events-results.md",
+    "wiki/CodeContext/Modules/0x02b-events-loading.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "backend/tests/events/test_refresh_handler.py",
+    "backend/app/events/load_handler.py",
+    "backend/app/events/nba_history.py",
+    "backend/alembic/**",
+    "backend/openapi.json",
+    "backend/pyproject.toml",
+    "frontend/**",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x02b-events-loading.md",
+    "wiki/CodeContext/Modules/0x02e-events-results.md",
+    "wiki/CodeContext/Standards/design-principles.md"
+  ],
+  "required_skills": ["backend-testing", "git-workflow"],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

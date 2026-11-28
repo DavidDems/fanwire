@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "task_id": "PREDICTIONS-002",
+  "objective": "The predictions module's six tables (bigint identity keys, ADR 0037), their constraints and indexes in one Alembic migration, the database trigger that freezes a model prediction at tip-off (ADR 0039 item 1), and app.predictions.service.remove_account_predictions, called by account deletion after the user's posts and before the user row (ADR 0046 item 4).",
+  "acceptance_criteria": [
+    "Start gate: this spec's Director PR has merged into main, PREDICTIONS-001 has merged, and agent/PREDICTIONS-002 is cut from a main that holds both.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because app.predictions.models, the six tables, the model_predictions_guard trigger and remove_account_predictions do not exist.",
+    "app/predictions/models.py declares six ORM classes on app.db.Base: ModelVersion (table prediction_models; the name PredictionModel is reserved for PREDICTIONS-007's Strategy), Backtest (prediction_backtests), TeamRating (team_ratings), ModelPrediction (model_predictions), Pick (picks), LedgerEntry (points_ledger). Every id is BigInteger Identity(always=True). FKs to teams and users are bare strings (ForeignKey(\"teams.id\"), ForeignKey(\"users.id\")): the module imports neither app.events.models nor app.users.models.",
+    "prediction_models: key text not null (uq_prediction_models_key), name text not null, description text not null, params jsonb not null default '{}', code_ref text not null, status text not null (ck_prediction_models_status: backtest|live|retired), featured boolean not null default false, created_at timestamptz not null default now(); partial unique index ux_prediction_models_featured on (featured) WHERE featured.",
+    "prediction_backtests: model_id bigint not null FK prediction_models, first_season text not null, last_season text not null, games integer not null, accuracy numeric(5,4) not null, brier numeric(5,4) not null, log_loss numeric(6,4) not null, calibration jsonb not null, code_ref text not null, ran_at timestamptz not null default now(); index ix_prediction_backtests_model_id_ran_at (model_id, ran_at).",
+    "team_ratings: model_id bigint not null FK prediction_models, team_id bigint not null FK teams, nba_game_id bigint not null (no FK), game_date date not null, season text not null, rating_before numeric(7,2) not null, rating_after numeric(7,2) not null; unique uq_team_ratings_model_team_game (model_id, team_id, nba_game_id).",
+    "model_predictions: model_id bigint not null FK prediction_models, nba_game_id bigint not null (no FK), season text not null, home_team_id and away_team_id bigint not null FK teams, tipoff_at timestamptz not null, home_win_prob numeric(5,4) not null (ck_model_predictions_home_win_prob: between 0 and 1), expected_margin numeric(5,1) not null, expected_total numeric(5,1) null, inputs jsonb not null default '{}', computed_at timestamptz not null default now(), status text not null default 'open' (ck_model_predictions_status: open|final|void), home_won boolean null (ck_model_predictions_home_won: open has null, final has a value, void either); partial unique ux_model_predictions_model_game_live (model_id, nba_game_id) WHERE status <> 'void'; index ix_model_predictions_nba_game_id_status (nba_game_id, status).",
+    "picks: user_id bigint not null FK users, nba_game_id bigint not null (no FK), season text not null, game_date date not null (US Eastern), picked_side text not null (ck_picks_picked_side: home|away), picked_team_id bigint not null FK teams, model_prediction_id bigint null FK model_predictions, model_prob numeric(5,4) null, points_if_correct smallint not null (ck_picks_points_if_correct: 10 to 20), status text not null default 'open' (ck_picks_status: open|won|lost|void), created_at and updated_at timestamptz not null default now() with NO onupdate, settled_at timestamptz null; ck_picks_model_prob: model_prediction_id and model_prob are both null or both set.",
+    "picks indexes: partial unique ux_picks_user_game_live (user_id, nba_game_id) WHERE status <> 'void'; ix_picks_nba_game_id_status (nba_game_id, status); ix_picks_user_id_season (user_id, season); ix_picks_user_id_updated_at (user_id, updated_at) for the 300/h limiter; partial ix_picks_season_game_date_settled (season, game_date, user_id) WHERE status IN ('won','lost') for the boards.",
+    "points_ledger: user_id bigint not null FK users, pick_id bigint not null FK picks, delta integer not null, kind text not null, season text not null, game_date date not null, created_at timestamptz not null default now(); ck_points_ledger_kind_sign: (kind = 'award' AND delta > 0) OR (kind = 'reversal' AND delta < 0); index ix_points_ledger_season_game_date_user_id (season, game_date, user_id); index ix_points_ledger_pick_id (pick_id).",
+    "The trigger: function model_predictions_guard() (plpgsql, CREATE OR REPLACE, no SET search_path) and trigger trg_model_predictions_guard BEFORE UPDATE OR DELETE ON model_predictions FOR EACH ROW. DELETE always raises. An UPDATE with OLD.tipoff_at > now() passes untouched. Otherwise: any change to id, model_id, nba_game_id, season, home_team_id, away_team_id, tipoff_at, home_win_prob, expected_margin, expected_total, inputs or computed_at raises; a no-op (same status, same home_won) passes; open->final with home_won set, open->void with home_won null, and final->void with home_won unchanged pass; every other transition raises. Every raise's message starts with 'model_prediction_locked'.",
+    "The trigger exists under Base.metadata.create_all too: models.py attaches the function and trigger DDL to ModelPrediction.__table__ with an after_create event, and the migration writes the same SQL out. Its tests run against both a create_all schema and an alembic-upgraded schema.",
+    "Trigger tests against testcontainers Postgres, with the database clock fixed by the test helper described in brief.md (tests/predictions/db_clock.py): before tip-off, an UPDATE of home_win_prob and an INSERT ... ON CONFLICT (model_id, nba_game_id) WHERE status <> 'void' DO UPDATE both pass; at exactly tipoff_at and after it, an UPDATE of home_win_prob, expected_margin, inputs or tipoff_at is refused; open->final, open->void and final->void pass; final->open, void->open, void->final and a flipped home_won on a final row are refused; DELETE is refused before and after tip-off.",
+    "One Alembic revision creates the six tables, every constraint and index named above, the function and the trigger; downgrade drops the trigger, the function and the tables in reverse order. down_revision is the single head on main when the unit starts (`alembic heads` shows one). Migration tests in backend/tests/test_migrations_predictions.py: upgrade creates every named table, index and constraint and the trigger (pg_trigger); downgrade one step removes them and the function (pg_proc); upgrade again succeeds (round trip); ScriptDirectory.get_heads() returns one head.",
+    "backend/alembic/env.py imports app.predictions.models, and backend/tests/conftest.py registers it (aliased import with noqa F401, as the other modules).",
+    "`app.predictions.service.remove_account_predictions(session, user_id: int) -> None` deletes the user's points_ledger rows, then their picks, without committing. Tests: the account's picks and ledger rows go and another user's stay; a rerun is a no-op with no error; model_predictions rows are untouched.",
+    "app.account_deletion._cleanup calls it after remove_account_posts and before remove_account_user (ADR 0046 item 4). A test patches the six cleanup functions on app.account_deletion to record calls and asserts the order clear_account_picture, remove_account_notifications, remove_account_media, remove_account_posts, remove_account_predictions, remove_account_user; a lifecycle_case test deletes an account holding picks and ledger rows and the deletion completes; every existing deletion test still passes.",
+    "No route or schema change: backend/openapi.json is unchanged.",
+    "Proof: CI's backend-test is green; ruff check and mypy app are clean. No new dependency.",
+    "wiki/CodeContext/Modules/0x09-predictions.md gains the schema (every table, column type, constraint and index name), the trigger's rules and its error prefix, the deletion hook and its place in _cleanup."
+  ],
+  "allowed_paths": [
+    "backend/app/predictions/models.py",
+    "backend/app/predictions/service.py",
+    "backend/app/account_deletion.py",
+    "backend/alembic/env.py",
+    "backend/alembic/versions/**",
+    "backend/tests/**",
+    "wiki/CodeContext/Modules/0x09-predictions.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "backend/app/users/**",
+    "backend/app/events/**",
+    "backend/app/posts/**",
+    "backend/app/predictions/routes.py",
+    "backend/app/predictions/schemas.py",
+    "backend/openapi.json",
+    "backend/pyproject.toml",
+    "frontend/**",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x09-predictions.md",
+    "wiki/CodeContext/Modules/0x00-architecture.md",
+    "wiki/CodeContext/Modules/0x01a-users-schema.md",
+    "wiki/CodeContext/Standards/design-principles.md"
+  ],
+  "required_skills": ["backend-testing", "fastapi-module", "git-workflow"],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

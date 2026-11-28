@@ -1466,9 +1466,13 @@ def _graph_orphans(args) -> int:
         print("frozen (in merged decisions, not debt):")
     for d in found["frozen"]:
         print(f"  frozen    {d['source']} -> {d['target']}  ({d['kind']}, {d['cause']})")
+    if found["planned"]:
+        print("planned (an unfinished task's files to come, not debt):")
+    for d in found["planned"]:
+        print(f"  planned   {d['source']} -> {d['target']}  ({d['kind']}, {d['cause']})")
     print(
         f"docs graph: {len(found['orphans'])} orphans, {len(found['dangling'])} dangling,"
-        f" {len(found['frozen'])} frozen"
+        f" {len(found['frozen'])} frozen, {len(found['planned'])} planned"
     )
     return OK
 

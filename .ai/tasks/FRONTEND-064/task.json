@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "task_id": "FRONTEND-064",
+  "objective": "The pick control in the Schedule page's upcoming-game card (ADR 0040 items 13 and 14): two buttons in a radio group reading \"TOR +16\" and \"BOS +10\", named \"Pick Boston Celtics, 10 points if correct\", through every state (open with \"Locks 7:30 PM ET\" and \"Remove pick\", locked, settled \"Won +14\" or \"Lost\", void \"Postponed, not counted\"), \"Sign in to pick\" for guests, \"This game has started\" and a refetch on a 409, and an optimistic pick that rolls back on failure. With the flag off nothing of it renders.",
+  "acceptance_criteria": [
+    "Start gate: this spec's Director PR has merged into main, FRONTEND-062 has merged into main, and agent/FRONTEND-064 is cut from a main that holds it (and FRONTEND-063 if it merged first: both edit 0x08l).",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because features/predictions/PickControl.tsx does not exist, so no upcoming card holds a radio group named \"Pick the winner\".",
+    "For a signed-in active member (`useAccount()` status \"active\"), an upcoming card whose state is \"open\" holds, under its \"Our prediction\" line, a `role=\"radiogroup\"` named \"Pick the winner\" with exactly two `role=\"radio\"` buttons, away then home: visible text \"TOR +16\" and \"BOS +10\" (abbreviation, a space, + and `points_if_correct` for that side), accessible names that start with the visible text (WCAG 2.5.3, `accessibility.md` A14; ADR 0048 item 1 amends ADR 0040 item 14): \"TOR +16: pick Toronto Raptors, 16 points if correct\" and \"BOS +10: pick Boston Celtics, 10 points if correct\".",
+    "The picked side's radio has `aria-checked=\"true\"` and the other \"false\"; with no pick both are \"false\". The forecast line stays visible whatever the pick (ADR 0039: a pick never hides the forecast).",
+    "Open state also shows \"Locks 7:30 PM ET\": `lock_at` formatted in America/New_York whatever the process zone (pinned with the process in Asia/Tokyo, for one EST and one EDT `lock_at`), with any U+202F from Intl replaced by a space; a time-TBD game's lock (00:00 Eastern) reads \"Locks 12:00 AM ET\".",
+    "Choosing a radio sends `PUT /predictions/picks/{nba_game_id}` with {\"side\": \"home\"} or {\"side\": \"away\"} through FRONTEND-061's `savePick`; the radio reads checked at once (optimistic, from the mutation's pending `variables`), stays checked after the 200 and the refetch `invalidateAfterPick` starts, and choosing the other radio changes the pick with a second PUT. Choosing the already checked radio sends nothing.",
+    "The community split (ADR 0040 item 4, ADR 0048 item 2): in the \"locked\" and \"settled\" states, when the game's `community` is non-null and `community.picks` > 0, the card shows one text line under the pick, \"64 % of fans picked BOS\", naming the side with the larger share (the shares rounded half up to whole percent, the two summing to 100), or \"Fans split 50–50\" on an exact tie. It is absent in the \"open\" and \"void\" states, when `community` is null, and when `community.picks` is 0. It is plain text, never conveyed by colour alone, and its tests cover each case.",
+    "With a pick in the open state a `Button` ghost sm \"Remove pick\" sends `DELETE /predictions/picks/{nba_game_id}`; both radios read unchecked at once, the button disappears, and focus moves to the first radio. Without a pick there is no \"Remove pick\".",
+    "Writes for one game run one after another (`useMutation`'s `scope` id \"pick-<nba_game_id>\"), so the last choice is the one the server keeps.",
+    "Rollback: when a write fails the radios return to the pick from before it. A 409 shows the `InlineAlert` \"This game has started\" and refetches the day (the card then shows the locked state); a 429 shows `RATE_LIMITED_MESSAGE` from lib/messages.ts; any other failure shows \"Your pick could not be saved. Try again.\" The alert clears on the next choice.",
+    "Keyboard (ARIA radio group): the group is one tab stop, on the checked radio or else the first; ArrowRight and ArrowDown move focus to the next radio and choose it, ArrowLeft and ArrowUp the previous, wrapping between the two; Space and Enter choose the focused radio; Tab leaves the group.",
+    "Locked state: both radios are `disabled`, the picked one still `aria-checked=\"true\"`, and a `Badge` neutral \"Locked\" shows; no \"Locks\" line and no \"Remove pick\". A final card in the locked state with a pick shows \"You picked BOS\" and \"Locked\" inside its link.",
+    "Settled state, on the final card inside its link: \"You picked BOS\" and a `Badge` outline \"Won +14\" (`my_pick.points_if_correct`) or a `Badge` neutral \"Lost\". Void state with a pick: a `Badge` neutral \"Postponed, not counted\", and no radios. Settled or void with no pick: nothing of the control.",
+    "A guest (useAccount status \"anonymous\") sees, in place of the radios, the link \"Sign in to pick\" to /sign-in carrying `state.from` (the current location, as routes/guards.tsx sends it) and sends no write. Loading, deactivated, no-profile and unavailable accounts see the forecast and nothing of the control.",
+    "The 404 switch (FRONTEND-061): with every predictions read answering 404, no card shows a radio, \"Sign in to pick\", \"Locks\" or any badge, and the Schedule page's text and link names are those of main.",
+    "Every radio is at least 44 px tall (`--target-min`, A6), its checked state is shown by more than colour (a 2 px border and weight, A7), and under `@media (forced-colors: active)` the checked radio keeps a visible edge (A20); predictions-css.test.ts reads it from the module CSS.",
+    "No badge variant is added: features/predictions uses `Badge`'s existing `neutral` and `outline`, and frontend/src/components/ui is unchanged.",
+    "frontend/src/test/bundle-budgets/FRONTEND-064.ts, in the test commit, declares every lazy output this unit changes (measured with bundle-budget.test.ts's build on the finished implementation, rounded up to the next 100 B); the entry stays within tolerance.",
+    "No new dependency: `frontend/package.json` and `frontend/package-lock.json` are unchanged.",
+    "wiki/CodeContext/Modules/0x08l-frontend-predictions.md records the control, its states and copy, the keyboard, the optimistic rule and the refusals; 0x08h-frontend-search-games.md's Schedule section records the pick control in the upcoming card."
+  ],
+  "allowed_paths": [
+    "frontend/src/features/predictions/**",
+    "frontend/src/features/schedule/SchedulePage.tsx",
+    "frontend/src/features/schedule/schedule-picks.test.tsx",
+    "frontend/src/test/predictions.ts",
+    "frontend/src/test/bundle-budgets/FRONTEND-064.ts",
+    "wiki/CodeContext/Modules/0x08l-frontend-predictions.md",
+    "wiki/CodeContext/Modules/0x08h-frontend-search-games.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "AGENTS.md",
+    "backend/**",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "frontend/scripts/**",
+    "frontend/src/api/schema.d.ts",
+    "frontend/src/components/ui/**",
+    "frontend/src/styles/**",
+    "frontend/src/features/games/**"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x08l-frontend-predictions.md",
+    "wiki/CodeContext/Modules/0x08h-frontend-search-games.md",
+    "wiki/CodeContext/Modules/0x08b-frontend-auth.md",
+    "wiki/CodeContext/Modules/0x08f-frontend-feed.md",
+    "wiki/CodeContext/Modules/0x09-predictions.md",
+    "wiki/CodeContext/FrontendUI/components-shared.md",
+    "wiki/CodeContext/FrontendUI/components-map-pages.md",
+    "wiki/CodeContext/FrontendUI/accessibility.md",
+    "wiki/CodeContext/FrontendUI/verification.md"
+  ],
+  "required_skills": [
+    "frontend-unit",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

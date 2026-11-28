@@ -59,7 +59,9 @@ Verify: `git log origin/main`, `gh pr list`, `agentctl status`.
 
 One PR each, test-first.
 
-0. **Specs (Director PR).** The human's answers are [ADR 0040](../Decisions/0040-predictions-track-answers.md) items 5–7: the
+0. **Done 2026-11-28:** the unit specs `EVENTS-024`, `PREDICTIONS-006`, `INFRA-011`, `NOTIFICATIONS-003`, `POSTS-011` are in `.ai/tasks/`
+   ([ADR 0048](../Decisions/0048-predictions-unit-spec-answers.md)). The original
+   ask: **Specs (Director PR).** The human's answers are [ADR 0040](../Decisions/0040-predictions-track-answers.md) items 5–7: the
    daily run at 15:00 UTC; the wording "Your picks: 6 won, 4 lost · +68
    points" (plus "· 1 not counted"); and a void that notifies on its own. Don't
    re-ask them.

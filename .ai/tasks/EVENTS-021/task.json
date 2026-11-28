@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "task_id": "EVENTS-021",
+  "objective": "On-PC validation and upload (brief 38 deliverable 5, ADR 0047): the refresh's private _check becomes the public app.events.upload_check.check_upload, shared by the refresh (behaviour unchanged) and the scraper, which runs it before every upload to its own prefix nba-scraper/. Each sweep downloads the season's schedule copy from nba-eoin/ and uploads changed files. SportsDataLoad gains an optional event key \"source\" from a fixed allowlist ({\"scraper\"}), checked before any S3 call: with it the load reads nba-scraper/ and inserts new games only; without it the load behaves exactly as today. Nothing invokes the load with it yet (EVENTS-022).",
+  "acceptance_criteria": [
+    "Start gate: this spec's Director PR has merged into main, EVENTS-020 has merged, and agent/EVENTS-021 is cut from a main that holds both. If EVENTS-024 (which also edits load_handler.py) has merged, the branch is cut from a main that holds it too.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because `app.events.upload_check` and `app.results.upload` do not exist, and `load_handler.handler({\"seasons\": [\"2025-26\"], \"source\": \"scraper\"}, None)` raises InvalidLoadEvent.",
+    "New app/events/upload_check.py: `UploadRejected(ValueError)` and `check_upload(s3, bucket: str, key: str, path: Path, required_columns: Sequence[str]) -> None`, the body of refresh_handler's `_check` and `_existing` moved there. Its rules and its message are unchanged: \"<file name> rejected, <why>: downloaded <n> bytes, bucket copy <m|none> bytes\", for empty, a header unlike the bucket copy's, smaller than the bucket copy, and (with no object) a header lacking a required column. It imports only the stdlib and botocore, never nba_history, schedule or models.",
+    "Absence is decided by a listing: `check_upload` calls `list_objects_v2(Bucket=bucket, Prefix=key, MaxKeys=1)` and treats the key as absent unless the listing returns exactly that key; only then does it call head_object and get_object. A test with a stub client whose head_object raises a 403 ClientError for a missing key and whose listing is empty proves the absent path needs no head_object (the refresh's and the PC's ListBucket grants carry an `s3:prefix` condition, which a HeadObject on a missing key does not satisfy).",
+    "refresh_handler.py calls `check_upload(s3, bucket, f\"nba-eoin/{name}\", path, REQUIRED_COLUMNS.get(name, SCHEDULE_COLUMNS))` and turns `UploadRejected` into `DatasetRefreshRejected(str(exc))` raised `from None`. backend/tests/events/test_refresh_handler.py has no diff and passes; `_check` and `_existing` no longer exist in refresh_handler.",
+    "backend/tests/events/test_upload_check.py (moto) covers the four rejections, a grown file and a same-size file accepted, a first-ever upload, and that the bucket object is untouched after each rejection.",
+    "load_handler: the event is `{\"seasons\": [...]}` or `{\"seasons\": [...], \"source\": <str>}`. `_SOURCES = {\"scraper\": \"nba-scraper/\"}`; any other key, a non-string source or a source not in `_SOURCES` raises InvalidLoadEvent ('\"source\" must be one of: scraper') before any S3 call or database connection (the existing `_no_aws` and `_no_database` helpers prove it). Absent source reads `DATASET_PREFIX` (\"nba-eoin/\") exactly as today.",
+    "With `\"source\": \"scraper\"` the handler downloads the four files and each season's schedule file from `nba-scraper/` (same 404 rule for a schedule file) and calls `load_nba_history(session, data_dir, seasons, insert_only=True)`. The returned result has the same keys as a default load. Every existing test in backend/tests/events/test_load_handler.py passes unchanged.",
+    "nba_history: `load_nba_history(session, data_dir, seasons=None, *, insert_only: bool = False)`. With insert_only, `_write_games` inserts new games as today, still reports a stored game whose teams or score disagree in `games_conflicting`, and counts every other stored game `games_already_present` without changing any of its columns or box-score rows. Default False is today's behaviour: every existing nba_history and load test passes unchanged.",
+    "Insert-only tests (Postgres): a Kaggle-shaped load stores a game with line scores, venue and box score; a scraper-shaped load of the same game with blank line scores leaves `home_line_score`, `away_line_score`, `venue`, `date` and the PlayerGameStats row count unchanged and reports it already present; a scraper-shaped load with a different score reports one GameConflict and changes nothing; a scraper-shaped load of a new game inserts it.",
+    "New app/results/upload.py: `SCRAPER_PREFIX = \"nba-scraper/\"`; `SCHEDULE_PREFIX = \"nba-eoin/\"`; `download_schedule(s3, bucket, season, dest_dir) -> Path` fetches `nba-eoin/<schedule_file_name(season)>` to a temporary file and replaces the local copy only on success; `upload_season(s3, bucket, out_dir, season, uploaded_path: Path) -> list[str]` runs `check_upload` then `upload_file` to `nba-scraper/<name>` for Games.csv, PlayerStatistics.csv, TeamStatistics.csv, Players.csv and the schedule copy, in that order, skipping a file whose sha256 equals the one recorded in `uploaded_path` (the sweep passes `<data_dir>/uploaded.json`) after its last upload. A rejection uploads nothing further and raises UploadRejected. Tests (moto) cover a first upload, a second run uploading nothing, a grown Games.csv uploading only it, a rejection, and no key written outside `nba-scraper/`.",
+    "The sweep and the recheck (results_sweep.py) build an S3 client from the default credential chain (`AWS_PROFILE`, region `AWS_DEFAULT_REGION`) and read `SPORTS_DATA_BUCKET` (required, exit 2 when unset). Each run that would request the source first refreshes the schedule copy with `download_schedule`; when that fails it uses the existing copy and says so in one line. After writing, it calls `upload_season`. It never creates a Lambda client (a test asserts `boto3.client(\"lambda\")` is never called).",
+    "AWS sign-in: NoCredentialsError, SSOTokenLoadError, UnauthorizedSSOTokenError, TokenRetrievalError (botocore.exceptions) and an AccessDenied ClientError end the run with exit 4 and one line naming `aws sso login --profile fanwire-results-scraper` and that the files are kept and upload on the next run; no traceback. UploadRejected exits 5 with its message. The built files and the raw store are untouched by either. Tests cover both and the next run uploading after a failed one.",
+    "The import-boundary test allows `app.events.upload_check` beside `app.events.dataset`; nothing in app/results imports load_handler, refresh_handler, nba_history, schedule or models.",
+    "Proof: CI's backend-test is green; ruff and mypy are clean; backend/openapi.json is unchanged; no Alembic revision; no new dependency; no infra change (INFRA-010 grants the load its read of nba-scraper/*).",
+    "Docs: 0x02b-events-loading.md states the optional `source` key and its allowlist, the nba-scraper/ key layout the load reads (the same five names as nba-eoin/), the insert-only rule and why, and that the shared check lives in `app.events.upload_check` and decides absence by a listing. 0x02e-events-results.md states the upload, the schedule download, `uploaded.json`, the exit codes 4 and 5. 0x02-events.md's \"One source\" sentence names the second writer (ADR 0047)."
+  ],
+  "allowed_paths": [
+    "backend/app/events/upload_check.py",
+    "backend/app/events/refresh_handler.py",
+    "backend/app/events/load_handler.py",
+    "backend/app/events/nba_history.py",
+    "backend/app/results/upload.py",
+    "backend/app/results/sweep.py",
+    "backend/scripts/results_sweep.py",
+    "backend/tests/events/**",
+    "backend/tests/results/**",
+    "wiki/CodeContext/Modules/0x02-events.md",
+    "wiki/CodeContext/Modules/0x02b-events-loading.md",
+    "wiki/CodeContext/Modules/0x02e-events-results.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "backend/tests/events/test_refresh_handler.py",
+    "backend/tests/fixtures/nba_data/**",
+    "backend/alembic/**",
+    "backend/openapi.json",
+    "backend/pyproject.toml",
+    "frontend/**",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x02-events.md",
+    "wiki/CodeContext/Modules/0x02b-events-loading.md",
+    "wiki/CodeContext/Modules/0x02e-events-results.md",
+    "wiki/CodeContext/Modules/0x00b-architecture-iam-gaps.md",
+    "wiki/CodeContext/Standards/design-principles.md",
+    "wiki/CodeContext/Standards/security.md"
+  ],
+  "required_skills": ["backend-testing", "git-workflow"],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

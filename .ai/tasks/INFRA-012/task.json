@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "task_id": "INFRA-012",
+  "objective": "The predictions launch (ADR 0040 item 18): the Api function's environment gains PREDICTIONS_ENABLED \"true\", and no other function's does, pinned by a synth test; the human's deploy approval is the launch control.",
+  "acceptance_criteria": [
+    "Start gate: this spec's Director PR has merged into main, and agent/INFRA-012 is cut from a main that holds it and every other unit of tracks 39-43: PREDICTIONS-001 to PREDICTIONS-010, EVENTS-023, USERS-012, EVENTS-024, INFRA-011, NOTIFICATIONS-003, POSTS-011 and FRONTEND-061 to FRONTEND-068, each merged and deployed by deploy.yml.",
+    "Start gate, track 38 live (ADR 0046 item 1): EVENTS-022's go-live has merged and deployed, the human has confirmed the shadow measures, and the scraper's sweeps are invoking SportsDataLoad. If any of this is not true, the unit does not start, and the session stops after FRONTEND-068 and says so.",
+    "Test-first: commit the failing test alone before the implementation. It fails today because the Api function's environment (`infra/lib/app-stack.ts:179-188`) has no `PREDICTIONS_ENABLED` key.",
+    "`infra/lib/app-stack.ts` adds `PREDICTIONS_ENABLED: 'true'` to the Api function's own `environment` block, beside `POST_EVENT_BUS_NAME`, not to `common` (`app-stack.ts:150-158`), with a one-line comment naming ADR 0040 item 18.",
+    "A new test `infra/test/predictions-launch.test.ts`, run for every entry of `DOMAIN_MODES` (as `infra/test/account-lifecycle.test.ts` does), finds the function whose image command is `app.main.handler` and asserts its `Environment.Variables.PREDICTIONS_ENABLED` equals the string \"true\".",
+    "The same test asserts that no other `AWS::Lambda::Function` in any synthesized stack has a `PREDICTIONS_ENABLED` variable: the Media, Notifications, Migration, SportsDataLoad, account-deletion reconciler and PredictionsBatch functions are unchanged. Settlement runs whatever the flag says (brief 40 \"Done\"); only the routes read it.",
+    "No IAM statement, alarm, rule, queue or other resource changes. `EXPECTED_ALARM_COUNT` in `infra/test/alarms.test.ts` is unchanged, and the IAM gate (`infra/test/iam-policy.test.ts`) passes in every domain mode with no new `ALLOW_LIST` entry.",
+    "The PR body carries the expected `cdk diff`: Fanwire-App only, the Api function's `AWS::Lambda::Function` modified in `Environment.Variables` alone, nothing added, removed or replaced.",
+    "The PR body carries the human's post-deploy checks as an ordered list, each command a single PowerShell line in its own block, as this spec's brief lists them, and names the rollback: revert this PR and approve that deploy, after which every `/predictions` route answers 404 again, the UI hides itself, and no data is lost.",
+    "`npm run build`, `npm run lint`, `npm test -- --maxWorkers=2` and `npm run synth` pass in `infra/`. Nobody runs `cdk deploy`.",
+    "`wiki/CodeContext/Modules/0x00a-architecture-infra.md` names `PREDICTIONS_ENABLED` on the Api function only, and why the batch has none; `wiki/CodeContext/Modules/0x09-predictions.md` records that the flag is on in production, from this unit."
+  ],
+  "allowed_paths": [
+    "infra/lib/app-stack.ts",
+    "infra/test/predictions-launch.test.ts",
+    "wiki/CodeContext/Modules/0x00a-architecture-infra.md",
+    "wiki/CodeContext/Modules/0x09-predictions.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "AGENTS.md",
+    "infra/iam/**",
+    "infra/package.json",
+    "infra/package-lock.json",
+    "infra/cdk.json",
+    "backend/**",
+    "frontend/**",
+    "docker/**",
+    "docker-compose.yml"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x00-architecture.md",
+    "wiki/CodeContext/Modules/0x00a-architecture-infra.md",
+    "wiki/CodeContext/Modules/0x09-predictions.md",
+    "wiki/CodeContext/Standards/build-deployment.md",
+    "wiki/CodeContext/Standards/aws-stack.md"
+  ],
+  "required_skills": [
+    "infra-cdk",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}
