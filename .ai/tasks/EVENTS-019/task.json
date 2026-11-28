@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "task_id": "EVENTS-019",
+  "objective": "The results scraper's source and writer (brief 38 deliverable 3, ADR 0047): a ResultsSource protocol, the balldontlie free-tier client behind it (stdlib urllib, key from BALLDONTLIE_API_KEY and never emitted, at most 4 requests a minute, backing off on 429, cursor paging, strict parsing), a raw-response store on disk, and a writer that rebuilds the season's four Kaggle-shaped CSVs from the stored responses with byte-equal output on every run. The written files load through load_nba_history twice, the second writing nothing, and a later Kaggle-shaped load of the same game adds its box score.",
+  "acceptance_criteria": [
+    "Start gate: this spec's Director PR has merged into main, EVENTS-018 has merged, and agent/EVENTS-019 is cut from a main that holds both.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because `app.results.source`, `app.results.balldontlie`, `app.results.store` and `app.results.csv_writer` do not exist (ModuleNotFoundError).",
+    "app/results/source.py: `ResultsSource` is a `typing.Protocol` with one method, `games(self, dates: Sequence[date]) -> list[dict[str, Any]]`, returning every raw game object the source has for those ET dates, all pages. Tests use a fake implementing it; no test opens a socket (a fixture monkeypatches `socket.socket` and `urllib.request.urlopen` to raise).",
+    "app/results/source.py: `parse_game(raw: dict) -> ApiGame` (frozen) is strict. Required: `id` int, `datetime` str with a `Z` or an explicit offset, `status_state` in `STATUS_STATES` = {\"scheduled\", \"in_progress\", \"final\", \"postponed\", \"canceled\", \"delayed\", \"suspended\", \"abandoned\", \"unknown\"}, `home_team` and `visitor_team` objects each with int `id` and str `abbreviation`, int `home_team_score` and `visitor_team_score`, int `season`, bool `postseason`. Optional: `postponed` bool; `home_q1`..`home_q4`, `home_ot1`..`home_ot3` and the same six-plus-one `visitor_` fields, each int or null. A missing or mistyped required field, a naive datetime or an unknown status_state raises `LayoutDrift` naming the game id (when readable) and the field. `status` (free text) is never read. Tests cover each.",
+    "`ApiGame.is_final` is true only when `status_state` equals \"final\"; `ApiGame.stops_retries` is true when `status_state` is \"postponed\" or \"canceled\" or `postponed` is true. Overtime is never inferred from `period` (a test gives an overtime final with `period` 4).",
+    "app/results/balldontlie.py: `BalldontlieSource(api_key, *, base_url=\"https://api.balldontlie.io\", games_path=\"/nba/v1/games\", opener=urllib.request.urlopen, limiter=None)` implements ResultsSource (the Adapter of wiki/CodeContext/Standards/gof-patterns.md). `BalldontlieSource.from_environment()` reads `BALLDONTLIE_API_KEY` (required; unset or blank raises `SourceConfigError` naming the variable, never a value), `BALLDONTLIE_BASE_URL` and `BALLDONTLIE_GAMES_PATH` (optional overrides of the two defaults, so the first call's answer on the path is configuration, not a code change).",
+    "Requests: GET `<base_url><games_path>` with query `dates[]=YYYY-MM-DD` (one per date, the literal key `dates[]`), `per_page=100` and, after the first page, `cursor=<meta.next_cursor>`; header `Authorization: <key>` (no Bearer prefix) and a fixed `User-Agent`; timeout 30 s. Paging stops when `meta.next_cursor` is absent or null. A test with a fake opener returns two pages and asserts both URLs and the concatenated games.",
+    "`RateLimiter(max_requests=4, per_seconds=60.0, clock=time.monotonic, sleep=time.sleep)`: every request, retries included, passes through it, and no 60-second window ever holds more than 4. A test with a fake clock makes 5 requests and asserts the 5th waited until 60 s after the 1st.",
+    "Retries: 429 waits `Retry-After` seconds when the header is a whole number, else 60 s, then retries, at most 3 times for one request, then raises `SourceUnavailable`. 401 and 403 raise `SourceRefused` at once (\"the key was refused or the endpoint is outside the free tier\"). Any other HTTP error, a URLError, a timeout or a body that is not JSON with a `data` list raises `SourceUnavailable` at once (the next sweep is the retry). Tests cover each.",
+    "The key is never emitted: a test with key \"BDL-SECRET-0123\" drives a success, a 401, a 429 exhaustion and a URLError whose message quotes the key, and asserts the key is in no log record (caplog), no stdout/stderr (capsys), no raised message, no `repr` of the source, and no file written under tmp_path; every error raised from an exception quoting it is raised `from None` with the key replaced by \"[redacted]\".",
+    "app/results/store.py: `RawStore(root: Path)` keeps one file per Final game at `<root>/raw/<season>/<bdl game id>.json`, holding `{\"nba_game_id\": int, \"schedule_row\": {<the ScheduleRow fields as strings/ints>}, \"game\": <the raw game object>}` written as `json.dumps(record, sort_keys=True, separators=(\",\", \":\"), ensure_ascii=True) + \"\\n\"` through a temporary file and `os.replace`. `put` returns True when it wrote, False when an identical record exists, and raises `RawConflict` (leaving the stored file untouched) when a different record exists for that id: the first writer's score stands, so files only grow. `records(season)` returns them sorted by `nba_game_id`.",
+    "app/results/csv_writer.py: `GAMES_HEADER`, `TEAM_STATS_HEADER`, `PLAYER_STATS_HEADER` and `PLAYERS_HEADER` are tuples equal, column for column, to the header lines of backend/tests/fixtures/nba_data/Games.csv, TeamStatistics.csv, PlayerStatistics.csv and Players.csv; a test asserts each equals the fixture header and contains every column of `app.events.nba_history.REQUIRED_COLUMNS` for its file.",
+    "`write_season(store: RawStore, season: str, schedule_path: Path, out_dir: Path) -> list[Path]` writes Games.csv, TeamStatistics.csv, PlayerStatistics.csv, Players.csv and a byte-for-byte copy of the schedule file named `schedule_file_name(season)` into out_dir, each through a temporary file and `os.replace`. Format: UTF-8 without BOM, `csv.writer(lineterminator=\"\\n\")`, QUOTE_MINIMAL, integers without a decimal point, `gameDateTimeEst` as `%Y-%m-%d %H:%M:%S` of the API datetime converted to America/New_York (naive), Games.csv rows by gameId ascending, TeamStatistics.csv two rows per game (home first), PlayerStatistics.csv and Players.csv the header line only.",
+    "Games.csv columns filled: gameId, gameDateTimeEst, hometeamCity, hometeamName, hometeamId, awayteamCity, awayteamName, awayteamId, homeScore, awayScore, winner (the winning nba team id), gameLabel, gameSubLabel, seriesGameNumber, arenaName, arenaCity, arenaState (city, name, arena and labels from the stored schedule row's raw text); every other column blank. TeamStatistics.csv filled: gameId, gameDateTimeEst, teamCity, teamName, teamId, opponentTeamCity, opponentTeamName, opponentTeamId, home (1/0), win (1/0), teamScore, opponentScore, gameLabel, gameSubLabel, seriesGameNumber; every other column blank, numMinutes included.",
+    "Line scores: q1Points..q4Points, ot1Points, ot2Points and otAllPoints (the sum of ot1..ot3, blank with no overtime) are written for both teams only when all eight quarter fields are ints and, for each team, quarters plus overtimes equal its final score; otherwise every period column of both rows is blank. Tests: quarters present; quarter fields absent from the response; a 3OT game (otAllPoints = ot1+ot2+ot3); a sum that disagrees (blank).",
+    "Byte-equal: two `write_season` runs over the same store, one into each of two directories, give byte-identical files; so does a run over a store whose files were created in reverse order. A test asserts it with `filecmp.cmp(shallow=False)` on all five files.",
+    "Loads: in backend/tests/results/test_results_load.py against the suite's `postgres_url` Postgres, the files `write_season` wrote load through `load_nba_history(session, out_dir, [season])`: the first run stores the game with the API's teams and score and an empty box score (reported in `missing_box_scores`); a second run reports it `games_already_present` and writes nothing; then a Kaggle-shaped directory for the same gameId with box-score rows and quarter scores loads as `games_updated`, adds its PlayerGameStats rows and its line scores, and leaves the score unchanged with no `games_conflicting`.",
+    "backend/scripts/results_probe.py `--date YYYY-MM-DD [--teams] [--out PATH]` makes exactly one games request (two with --teams: one `GET` of the teams path, the games path with its last segment `games` replaced by `teams`, with `per_page=100`) through BalldontlieSource.from_environment(), and prints: the URL path used, the HTTP outcome, the number of games, the sorted key set of the first game, whether any `home_q1` and `postponed` key is present, the first game's raw `datetime`, and with --teams every team's id and abbreviation. It never prints the key; --out writes the raw JSON outside the repo. A test runs its `main` with a fake source and asserts the output lines and the key's absence.",
+    "The first-call step, after the implementation commit and before the module doc: the human runs the probe once with the key set (the session never sees it) and the unit records in 0x02e which path answered (`/nba/v1/games` or `/v1/games`, the second set by BALLDONTLIE_GAMES_PATH), whether quarter fields and `postponed` are present, the `datetime` format, and whether the 30 team ids match `ids.TEAM_TABLE`. A wrong team id is corrected in ids.py in its own commit. A `datetime` without a zone stops the unit for a Director decision.",
+    "Proof: CI's backend-test is green; ruff and mypy are clean; backend/openapi.json is unchanged; no Alembic revision; no new dependency (urllib, json, csv, os from the stdlib only); the import-boundary test of EVENTS-018 still passes.",
+    "Docs: wiki/CodeContext/Modules/0x02e-events-results.md gains the source protocol, the client (endpoint, environment variables, limiter, retry rules, the key rule), the strict parse, the raw store's layout and first-writer rule, the writer's columns and format, the line-score rule, the byte-equal guarantee, and the first call's recorded answers with their date."
+  ],
+  "allowed_paths": [
+    "backend/app/results/source.py",
+    "backend/app/results/balldontlie.py",
+    "backend/app/results/store.py",
+    "backend/app/results/csv_writer.py",
+    "backend/app/results/ids.py",
+    "backend/scripts/results_probe.py",
+    "backend/tests/results/**",
+    "wiki/CodeContext/Modules/0x02e-events-results.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "backend/app/events/**",
+    "backend/tests/fixtures/nba_data/**",
+    "backend/alembic/**",
+    "backend/openapi.json",
+    "backend/pyproject.toml",
+    "frontend/**",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x02-events.md",
+    "wiki/CodeContext/Modules/0x02b-events-loading.md",
+    "wiki/CodeContext/Modules/0x02e-events-results.md",
+    "wiki/CodeContext/Standards/design-principles.md",
+    "wiki/CodeContext/Standards/gof-patterns.md",
+    "wiki/CodeContext/Standards/security.md"
+  ],
+  "required_skills": ["backend-testing", "git-workflow"],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

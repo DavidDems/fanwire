@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "task_id": "EVENTS-018",
+  "objective": "Start the results scraper (ADR 0047, brief 38 deliverable 2): a new package backend/app/results/ whose ids.py maps a balldontlie game to its nba.com gameId through the season's LeagueSchedule file (ET tip-off date + home + away) and a balldontlie team to its nba.com team id through a fixed table checked against app.events.dataset.TEAMS. Pure code: no network, no AWS, no database. An unmatched game is an exception the caller reports; it never yields a row.",
+  "acceptance_criteria": [
+    "Start gate: this spec's Director PR has merged into main, ADR 0047 is on main, and agent/EVENTS-018 is cut from a main that holds both.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because the package `app.results` does not exist, so `from app.results import ids` raises ModuleNotFoundError.",
+    "New package backend/app/results/: `__init__.py` holds only a docstring (what the package is, ADR 0047, that it runs on the human's PC, and that it imports from app.events only `app.events.dataset`, never models, the database or another module's service); ids.py is the only other file this unit adds.",
+    "`ids.TEAM_TABLE` is a tuple of 30 frozen `BdlTeam(bdl_id: int, abbreviation: str, nba_team_id: int)`. A test asserts: the set of `nba_team_id` equals `set(app.events.dataset.TEAMS)`; each `abbreviation` equals `TEAMS[nba_team_id].abbreviation`; the 30 `bdl_id` values are distinct; the 30 abbreviations are distinct.",
+    "`ids.nba_team_id(bdl_id: int, abbreviation: str) -> int` returns the table's nba.com id. An id not in the table, or an id whose abbreviation differs from the table's, raises `ids.UnknownTeam` whose message names the bdl id and the abbreviation received. Tests cover a hit, an unknown id (for example 37, a historical franchise) and a mismatched abbreviation.",
+    "`ids.SCHEDULE_READ_COLUMNS` equals the tuple (\"gameId\", \"gameDateTimeEst\", \"homeTeamId\", \"awayTeamId\", \"homeTeamCity\", \"homeTeamName\", \"awayTeamCity\", \"awayTeamName\", \"arenaName\", \"arenaCity\", \"arenaState\", \"gameLabel\", \"gameSubLabel\", \"seriesGameNumber\"). A test asserts every one is in the header line of backend/tests/fixtures/nba_data/LeagueSchedule25_26.csv.",
+    "`ids.read_schedule(path: Path, season: str) -> ScheduleIndex` reads the file with `app.events.dataset.read_rows(path, SCHEDULE_READ_COLUMNS)` (a missing column raises `DatasetError`). It keeps rows whose gameId prefix is in `dataset.STORED_GAME_TYPES` (preseason `1` and All-Star `3` are dropped), raises `DatasetError` for a row whose id is of another season (`dataset.season_of`/`season_label`), and parses `gameDateTimeEst` with `dataset.game_datetime`.",
+    "`ids.ScheduleRow` is frozen: `nba_game_id: int`, `tip_off: datetime` (naive US Eastern, as written), `time_tbd: bool` (start 00:00:00), `home_nba_team_id: int | None`, `away_nba_team_id: int | None` (0 or blank is None), and the copy fields `home_team_city`, `home_team_name`, `away_team_city`, `away_team_name`, `arena_name`, `arena_city`, `arena_state`, `game_label`, `game_sub_label`, `series_game_number` as the exact text in the file (str, '' when blank), so the CSV writer of EVENTS-019 can copy them byte for byte.",
+    "`ids.tip_off_date(when: datetime) -> date` converts an aware datetime to America/New_York with `zoneinfo.ZoneInfo` and returns its date; a naive datetime raises ValueError. Tests: 2027-01-06T03:30:00+00:00 returns 2027-01-05 (a 22:30 EST tip-off whose UTC date is the next day); 2027-07-01T23:00:00+00:00 returns 2027-07-01 (EDT).",
+    "`ScheduleIndex.match(day: date, home_nba_team_id: int, away_nba_team_id: int) -> ScheduleRow` returns the one row on that ET date with those teams. No row raises `ids.NoScheduleRow`; two or more raise `ids.AmbiguousScheduleRows` listing the candidate gameIds in ascending order. Both subclass `ids.UnmatchedGame` (as does `UnknownTeam`), and each message names the date and both nba team ids. A row with an undecided team never matches.",
+    "`ScheduleIndex.on_date(day: date) -> list[ScheduleRow]` returns that ET date's rows, ordered by `tip_off` then `nba_game_id`, undecided-team rows included (the sweep needs their tip-off).",
+    "`ids.match_game(index, when: datetime, home: tuple[int, str], away: tuple[int, str]) -> ScheduleRow` is the one entry point the sweep calls: team ids through `nba_team_id`, the date through `tip_off_date`, then `index.match`.",
+    "backend/tests/results/test_ids.py (and an empty backend/tests/results/__init__.py) writes its schedule CSVs into tmp_path with the fixture's exact 17-column header and covers: a match; no schedule row; two candidate rows; a game whose UTC date is the day after its ET tip-off date; a postponed game's new date (an old file with the row on 2027-01-10 and a new file with the same gameId on 2027-02-20: the API game on 2027-02-20 matches in the new file and raises NoScheduleRow in the old one); a preseason row and an undecided-team row never matched; a wrong-season row raises DatasetError; teams swapped (home/away reversed) raises NoScheduleRow.",
+    "An import-boundary test parses every backend/app/results/*.py with `ast` and asserts each `app.` import is `app.events.dataset` or under `app.results`, and that none imports sqlalchemy, `app.db` or `app.events.models`.",
+    "ids.py opens no network connection, calls no AWS and writes no file; a test runs `read_schedule` and `match_game` with `socket.socket` monkeypatched to raise.",
+    "Proof: CI's backend-test is green; ruff and mypy are clean; backend/openapi.json is unchanged; no Alembic revision; no new dependency.",
+    "Docs: new wiki/CodeContext/Modules/0x02e-events-results.md (frontmatter `type: reference`, \"Agent-facing. Part of [[0x02-events]]\") states the package's purpose and the connection rule it keeps, the team table and how it is checked, the matching rule (ET tip-off date + home + away, never the API's `date`), the three unmatched cases, and that an unmatched game writes nothing. wiki/CodeContext/Modules/0x02-events.md's \"Parts\" list gains a line for it."
+  ],
+  "allowed_paths": [
+    "backend/app/results/__init__.py",
+    "backend/app/results/ids.py",
+    "backend/tests/results/**",
+    "wiki/CodeContext/Modules/0x02e-events-results.md",
+    "wiki/CodeContext/Modules/0x02-events.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "backend/app/events/**",
+    "backend/alembic/**",
+    "backend/openapi.json",
+    "backend/pyproject.toml",
+    "backend/scripts/**",
+    "frontend/**",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x02-events.md",
+    "wiki/CodeContext/Modules/0x02b-events-loading.md",
+    "wiki/CodeContext/Standards/design-principles.md",
+    "wiki/CodeContext/Standards/gof-patterns.md"
+  ],
+  "required_skills": ["backend-testing", "git-workflow"],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "task_id": "PREDICTIONS-003",
+  "objective": "Picks: PUT and DELETE /predictions/picks/{nba_game_id} for real, with the tip-off lock enforced in the same SQL statement that writes the pick, against the database clock (ADR 0039 item 2); the ScoringRule Strategy with ADR 0038's points table pinned column by column; the stored model_prob and points_if_correct; and a 300-an-hour per-user write limit (ADR 0040 item 3).",
+  "acceptance_criteria": [
+    "Start gate: this spec's Director PR has merged into main, PREDICTIONS-002 and EVENTS-023 have merged, and agent/PREDICTIONS-003 is cut from a main that holds them.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because PUT /predictions/picks/{nba_game_id} is PREDICTIONS-001's stub (404 for every game) and app.predictions.scoring, app.predictions.rate_limit and app.predictions.service.lock_at do not exist.",
+    "app/predictions/scoring.py: `ScoringRule` (abc.ABC) with `points_if_correct(self, p: Decimal | None) -> int`; `FlatPlusUpsetBonus(ScoringRule)` implements ADR 0038 item 2: 10, plus round(20 x (0.5 - p)) half up with Decimal, capped at 10, when p < 0.5; 10 when p is None or p >= 0.5. A p below 0 or above 1 raises ValueError; a float raises TypeError. `SCORING_RULE: ScoringRule = FlatPlusUpsetBonus()` is the one instance callers use.",
+    "The points table, pinned by a parametrized test (p -> points): None 10; 1.0000 10; 0.9999 10; 0.5000 10; 0.4999 10; 0.4751 10; 0.4750 11; 0.4749 11; 0.4500 11; 0.4250 12; 0.4000 12; 0.3500 13; 0.3000 14; 0.2500 15; 0.2000 16; 0.1000 18; 0.0251 19; 0.0250 20; 0.0000 20.",
+    "`app.predictions.service.lock_at(game) -> datetime` is public and takes any of EVENTS-023's FinalOutcome, ScheduledOutcome or UpcomingGame: it returns the game's starts_at as an aware UTC datetime, which for a time_tbd game is 00:00 US Eastern on its date (ADR 0039 item 2). Pinned: 2027-03-14 19:30 ET -> 2027-03-14T23:30Z; TBD 2027-03-14 -> 2027-03-14T05:00Z; 2027-11-07 19:30 ET -> 2027-11-08T00:30Z; TBD 2027-11-07 -> 2027-11-07T04:00Z.",
+    "PUT /predictions/picks/{nba_game_id} with {\"side\": \"home\"|\"away\"}, in this order: an unknown game (absent from game_outcomes) answers 404 {\"detail\": \"Game not found\"}; a final game answers 409 {\"detail\": \"pick_locked\"} whatever the schedule says; a scheduled game with an undecided team answers 409 {\"detail\": \"teams_not_decided\"}; a caller over the limit answers 429 {\"detail\": \"pick rate limit exceeded\"}; then one statement writes the pick only while now() < lock_at, and a statement that writes no row answers 409 {\"detail\": \"pick_locked\"}.",
+    "The write is one INSERT ... SELECT ... WHERE now() < :lock_at ON CONFLICT (user_id, nba_game_id) WHERE status <> 'void' DO UPDATE SET picked_side, picked_team_id, model_prediction_id, model_prob, points_if_correct, updated_at = now() WHERE picks.status = 'open' AND now() < :lock_at RETURNING the row. created_at and updated_at are now() in the statement (never a Python datetime, never CURRENT_TIMESTAMP). lock_at comes from lock_at(outcome) in the same request, from the current schedule.",
+    "The stored values: model_prediction_id and model_prob come from the featured model's (prediction_models.featured) non-void model_predictions row for the game, read before the write; model_prob is home_win_prob for home and 1 - home_win_prob for away (Decimal, numeric(5,4)); points_if_correct is SCORING_RULE.points_if_correct(model_prob), so 10 with no prediction. game_date is the Eastern date of the game's starts_at; season and picked_team_id come from the outcome.",
+    "200 returns PickOut of the written row; model_prob is a JSON number or null.",
+    "DELETE /predictions/picks/{nba_game_id}: an unknown game answers 404 {\"detail\": \"Game not found\"}; a final game answers 409 {\"detail\": \"pick_locked\"}; otherwise one statement DELETE FROM picks WHERE user_id = :u AND nba_game_id = :g AND status = 'open' AND now() < :lock_at hard-deletes the open row and answers 204. When it deletes nothing, now() >= lock_at answers 409 {\"detail\": \"pick_locked\"} and anything else (no open pick) answers 204. DELETE is not rate-limited.",
+    "The limiter, in app/predictions/rate_limit.py: `PickRateLimiter` (abc.ABC) with `is_allowed(user_id) -> bool`, `PickCountRateLimiter(session, per_hour)` counting in one statement SELECT count(*) FROM picks WHERE user_id = :user_id AND updated_at > now() - interval '1 hour' (strict >, every status), allowed while the count is below per_hour, and `FakePickRateLimiter(verdict)`. Settings gains `pick_rate_limit_per_hour: PositiveInt = 300`. app.predictions.dependencies.get_pick_rate_limiter wires it, as app.media.dependencies.get_upload_rate_limiter does.",
+    "Limiter tests on testcontainers Postgres: 299 rows in the last hour allowed, 300 refused, a row exactly 1 hour old (fixed clock) not counted; a settled pick whose status changed counts only by its updated_at.",
+    "Route tests with the fixed database clock (tests/predictions/db_clock.py from PREDICTIONS-002): one second before the lock 200, exactly at the lock 409 pick_locked, after it 409; a time-TBD game on 2027-03-14 locks at 05:00Z and on 2027-11-07 at 04:00Z; evening games on both 2027 DST switch days lock at 23:30Z and 00:30Z the next day; a game final in games while its schedule row is in the future answers 409; a guest answers 401; a deactivated user 403 {\"detail\": \"account_deactivated\"}; an unknown game 404; a bad side 422.",
+    "Re-pick tests: home then away keeps the same pick id and stores side away, picked_team_id the away team, model_prob 1 - p and the away points; a re-pick after the prediction was refreshed stores the new p. A game whose pick is void (status set directly) and whose schedule moved to a future date accepts a new pick: a second row is inserted, 200, and the void row is unchanged.",
+    "DELETE tests: before the lock 204 and the row is gone; a second DELETE 204; after the lock 409 and the row stays; another user's pick is never deleted.",
+    "Nothing here reads app.events.models or app.users.models (PREDICTIONS-001's connection test still passes). backend/openapi.json and frontend/src/api/schema.d.ts are unchanged.",
+    "Proof: CI's backend-test is green; ruff check and mypy app are clean. No new dependency, no migration.",
+    "wiki/CodeContext/Modules/0x09-predictions.md gains: ScoringRule and the points table, lock_at, the write statement and its check order with every status and detail, the void re-pick, DELETE, and the limiter with its accepted gap (brief.md)."
+  ],
+  "allowed_paths": [
+    "backend/app/predictions/scoring.py",
+    "backend/app/predictions/rate_limit.py",
+    "backend/app/predictions/service.py",
+    "backend/app/predictions/routes.py",
+    "backend/app/predictions/dependencies.py",
+    "backend/app/settings.py",
+    "backend/tests/**",
+    "wiki/CodeContext/Modules/0x09-predictions.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "backend/app/predictions/models.py",
+    "backend/app/predictions/schemas.py",
+    "backend/app/events/**",
+    "backend/app/users/**",
+    "backend/alembic/**",
+    "backend/openapi.json",
+    "backend/pyproject.toml",
+    "frontend/**",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x09-predictions.md",
+    "wiki/CodeContext/Modules/0x02-events.md",
+    "wiki/CodeContext/Modules/0x01b-users-auth.md",
+    "wiki/CodeContext/Modules/0x04-media.md",
+    "wiki/CodeContext/Standards/design-principles.md",
+    "wiki/CodeContext/Standards/gof-patterns.md"
+  ],
+  "required_skills": ["backend-testing", "fastapi-module", "git-workflow"],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

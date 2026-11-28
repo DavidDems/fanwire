@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "task_id": "FRONTEND-065",
+  "objective": "The shell's navigation follows ADR 0040 item 15: a Rankings item (to /rankings, shown only while predictions are available), the phone bar Home, Schedule, Rankings, Stats, Sign out, Notifications moved to a header icon left of the avatar on phones, and the sidebar from 40em listing every item, still one <nav aria-label=\"Primary\"> whose DOM never changes shape between widths.",
+  "acceptance_criteria": [
+    "Start gate: this spec's Director PR has merged into main, FRONTEND-064 has merged, and agent/FRONTEND-065 is cut from a main that holds both.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because the nav's links are Home, Stats, Schedule, Search, Notifications (`routes/AppLayout.tsx:253-271`), there is no Rankings link, and the header holds no Notifications link.",
+    "The one `<nav aria-label=\"Primary\">` lists, in DOM order: Home (`/`), Schedule (`/schedule`), Rankings (`/rankings`), Stats (`/stats`, still current on `/players/*`), Search (`/search`), Notifications (`/notifications`), then the Sign out `<button>` as the last list item when it is shown today. No item is added, removed or reordered by CSS (`order`, `flex-direction: *-reverse` or grid placement are not used on the list or its items).",
+    "The Rankings item uses `NavItem` with label \"Rankings\" and a new `TrophyIcon` (lucide `trophy`, copied into `src/components/ui/icons/index.tsx` from the same lucide commit 1fae58d0a9c661a338036838caf3399b5507bab6 as the others, the header comment's count becoming \"twenty Lucide icons in all\").",
+    "The whole navigation change waits for the launch (ADR 0048 item 3): while predictions are unavailable (the availability read pending, answering 404, or failing), the nav, the header and their DOM and tab order are exactly as on main before this unit (nav Home, Stats, Schedule, Search, Notifications, Sign out; Search alone in the phone header; no header Notifications link), and every existing shell test passes unchanged against that state. The criteria below that change order, cells or the header describe the available state (the read answers 200). A test pins both states.",
+    "The Rankings item renders only while predictions are available: it is absent while the availability read is pending, answers 404, or fails, and present once it answers 200. The read is FRONTEND-061's switch as `wiki/CodeContext/Modules/0x08l-frontend-predictions.md` names it; if that file names no app-wide availability read, `features/predictions/api.ts` gains `usePredictionsAvailable()` reading `GET /predictions/model` with `retry: false` and `staleTime: Infinity`, under the key FRONTEND-063's record page reads the model with. A test pins each of the three answers.",
+    "Below 40em the bar shows exactly Home, Schedule, Rankings, Stats and Sign out (five cells for a member with predictions available); the nav's Search and Notifications items carry `styles.sidebarOnly` and resolve to `display: none` there and to `display: block` from 40em. With predictions unavailable the bar is today's: Home, Stats, Schedule, Notifications, Sign out.",
+    "The header's end group holds, in DOM and tab order: the Search icon link, then a new Notifications icon link (`NavLink` to `/notifications`, `BellIcon` 24 px `aria-hidden`, its label \"Notifications\" in `.visually-hidden`, at least `--target-min` square, `aria-current=\"page\"` on `/notifications`), then the Account menu or Sign in. Both header links are `display: none` from 40em. It is shown to the same visitors as the nav's Notifications item today (anonymous ones included).",
+    "There is no unread badge: the API has no read state (`NotificationOut` has no read or count field, `backend/app/notifications/schemas.py:23-31`), so the header Notifications link is the icon and its hidden label only, and no new request is made for it.",
+    "Every Notifications and Search link query in a test is scoped with `within()` to the header or the nav; the tests pin that a phone reader meets exactly one Notifications link and one Search link (the other `display: none`), and from 40em the reverse.",
+    "For the available state, new cases are added beside these pinned name lists in the test commit, the lists themselves keep pinning the unavailable state, and no other test changes: `routes/AppLayout.test.tsx` (NAV_ITEMS at lines 190-199, the aria-current CASES at 420-433 plus a `/rankings` case, the header-ends cases from line 1256), `routes/sidebar-nav.test.tsx` (NAV_LINKS at 138-143, the order test at 211, the list-item counts at 225 and 244, the header tab-order tests at 341-380, the phone-bar test at 987, the sidebar test at 1046), `routes/schedule-nav.test.tsx` (lines 63-75 and 80-94: sidebar-only items become [\"Search\", \"Notifications\"]), `routes/compose-modal.test.tsx` (735-750) and `components/ui/icons/icons.test.tsx` (ICONS gains trophy; line 129's count becomes twenty).",
+    "`frontend/src/test/server.ts`'s default handlers answer every `*/predictions/*` GET with 404 unless FRONTEND-061 already added an equivalent default, so every existing app-route test sees predictions off and makes no unhandled request (`setupTests.ts:187` fails on one).",
+    "The skip link is still the first focusable element; Tab order is skip link, brand, header Search, header Notifications, Account menu or Sign in, then the nav's items in DOM order, then `main`.",
+    "No horizontal overflow is added at 320 px: the phone header keeps the brand (105 px), two 44 px icon links and the avatar on one row, and still wraps its end group under large text (`layout.md` §2).",
+    "No new dependency: `frontend/package.json` is unchanged.",
+    "`frontend/src/test/bundle-budgets/FRONTEND-065.ts` declares the entry growth this unit measures (the shell and its availability read are in the entry), at most 1000 bytes gzip; no lazy output changes.",
+    "`npm run typecheck`, `npm run lint` and the frontend suite pass in `frontend-test`, the suite run alone.",
+    "`wiki/CodeContext/Modules/0x08-frontend.md` (the routes row) and `wiki/CodeContext/Modules/0x08l-frontend-predictions.md` record the nav order per width, the gate on availability, and the two header icon links."
+  ],
+  "allowed_paths": [
+    "frontend/src/routes/AppLayout.tsx",
+    "frontend/src/routes/AppLayout.module.css",
+    "frontend/src/components/ui/icons/index.tsx",
+    "frontend/src/features/predictions/api.ts",
+    "frontend/src/features/predictions/available.ts",
+    "frontend/src/routes/AppLayout.test.tsx",
+    "frontend/src/routes/sidebar-nav.test.tsx",
+    "frontend/src/routes/schedule-nav.test.tsx",
+    "frontend/src/routes/compose-modal.test.tsx",
+    "frontend/src/routes/rankings-nav.test.tsx",
+    "frontend/src/components/ui/icons/icons.test.tsx",
+    "frontend/src/test/server.ts",
+    "frontend/src/test/predictions.ts",
+    "frontend/src/test/bundle-budgets/FRONTEND-065.ts",
+    "wiki/CodeContext/Modules/0x08-frontend.md",
+    "wiki/CodeContext/Modules/0x08l-frontend-predictions.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "AGENTS.md",
+    "backend/**",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "frontend/src/routes/routes.tsx"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x08-frontend.md",
+    "wiki/CodeContext/Modules/0x08a-frontend-shell.md",
+    "wiki/CodeContext/Modules/0x08l-frontend-predictions.md",
+    "wiki/CodeContext/FrontendUI/layout.md",
+    "wiki/CodeContext/FrontendUI/components-map-pages.md",
+    "wiki/CodeContext/FrontendUI/components-shared.md",
+    "wiki/CodeContext/FrontendUI/accessibility.md",
+    "wiki/CodeContext/FrontendUI/verification.md",
+    "wiki/CodeContext/FrontendUI/verification-browser.md"
+  ],
+  "required_skills": [
+    "frontend-unit",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

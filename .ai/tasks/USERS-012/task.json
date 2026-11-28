@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "task_id": "USERS-012",
+  "objective": "users/ learns whether an account's email is verified without a Cognito call per row (ADR 0040 item 2 and Consequences, ADR 0046 item 6): VerifiedIdentity gains email_verified from the ID token's claim (absent is false), a stored users.email_verified flag is written on an authenticated request only when the claim differs from it, and two batched reads serve predictions: verified_user_ids (the global boards' rule) and inactive_user_ids (the community split leaves deactivated accounts out).",
+  "acceptance_criteria": [
+    "Start gate: this spec's Director PR has merged into main, and agent/USERS-012 is cut from a main that holds it. No other unit is a prerequisite; it may run beside PREDICTIONS-001 and EVENTS-023.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because VerifiedIdentity has no email_verified field, users has no email_verified column, and app.users.service has no sync_email_verified, verified_user_ids or inactive_user_ids.",
+    "app.users.auth.VerifiedIdentity gains `email_verified: bool = False`. CognitoTokenVerifier.verify sets it to `claims.get(\"email_verified\") is True`: the JSON boolean true is True; false, an absent claim and the string \"true\" are all False. Pinned in tests/users/test_auth.py with tokens signed by the existing test key.",
+    "User gains `email_verified: Mapped[bool]`, Boolean, nullable=False, server_default false(). One new Alembic revision adds the column with that server default, so every existing row reads false; downgrade drops it. Its down_revision is the single head on main when the unit starts (`alembic heads` shows one), and a test asserts ScriptDirectory.get_heads() still returns one head.",
+    "`app.users.service.sync_email_verified(session, user: User, email_verified: bool) -> None`: when user.email_verified already equals the claim it issues no statement; otherwise it executes one UPDATE users SET email_verified = :claim WHERE id = :id AND email_verified IS DISTINCT FROM :claim, keeps updated_at unchanged (the values set updated_at to its own column), commits, and sets the attribute on the passed object.",
+    "Where it runs in the request path: app.users.dependencies.get_own_account calls sync_email_verified after it resolves the row (so get_current_user and every write and private read sync), and get_optional_current_user calls it after it resolves an active row. get_current_identity alone does not sync, so DELETE /users/me/data and GET /users/me/data-operation (identity-only) never write the users row.",
+    "POST /users stores the claim at creation: create_user gains `email_verified: bool = False` and the route passes identity.email_verified.",
+    "Route tests with FakeTokenVerifier: GET /users/me with email_verified=True on a row holding false leaves the row true; a later request with email_verified=False sets it back to false (the flag follows the claim both ways); GET /feed with a token (get_optional_current_user) syncs the same way; updated_at does not move on a sync.",
+    "An unchanged claim writes nothing: with before_cursor_execute recording statements, a GET /users/me whose claim equals the stored flag issues no statement containing 'UPDATE users'.",
+    "`verified_user_ids(session, user_ids: Collection[int]) -> set[int]`: the given ids whose row exists, is active (deleted_at null) and has email_verified true. 0 statements for no ids, exactly 1 for 1 id and for 25 ids.",
+    "`inactive_user_ids(session) -> set[int]`: the ids of every deactivated user (deleted_at not null), exactly 1 statement. A removed account has no row and is not in it.",
+    "No API schema change: MeOut and PublicUserOut do not gain the flag, and backend/openapi.json is unchanged.",
+    "Existing tests keep passing unchanged in meaning: FakeTokenVerifier identities default to email_verified False, which equals the column default, so no existing route test issues a new UPDATE.",
+    "Proof: CI's backend-test is green; ruff check and mypy app are clean. No new dependency.",
+    "Docs: 0x01-users.md's public read interface lists verified_user_ids and inactive_user_ids; 0x01a-users-schema.md's User table gains the email_verified row and its 'never a copy of password/verification state' line says the one exception (a flag synced from the ID token, ADR 0046 item 6); 0x01b-users-auth.md's 'The local User row does not store Cognito verification state' is replaced by the sync rule (claim name, absent = false, write only on change, get_own_account and get_optional_current_user)."
+  ],
+  "allowed_paths": [
+    "backend/app/users/auth.py",
+    "backend/app/users/dependencies.py",
+    "backend/app/users/models.py",
+    "backend/app/users/service.py",
+    "backend/app/users/routes.py",
+    "backend/alembic/versions/**",
+    "backend/tests/**",
+    "wiki/CodeContext/Modules/0x01-users.md",
+    "wiki/CodeContext/Modules/0x01a-users-schema.md",
+    "wiki/CodeContext/Modules/0x01b-users-auth.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "backend/app/users/schemas.py",
+    "backend/app/users/lifecycle.py",
+    "backend/openapi.json",
+    "backend/pyproject.toml",
+    "frontend/**",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x01-users.md",
+    "wiki/CodeContext/Modules/0x01a-users-schema.md",
+    "wiki/CodeContext/Modules/0x01b-users-auth.md",
+    "wiki/CodeContext/Standards/design-principles.md",
+    "wiki/CodeContext/Standards/security.md"
+  ],
+  "required_skills": ["backend-testing", "fastapi-module", "git-workflow"],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

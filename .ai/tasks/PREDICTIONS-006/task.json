@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "task_id": "PREDICTIONS-006",
+  "objective": "app.predictions.batch_handler.handler, the PredictionsBatch Lambda's entry point: an SQS batch of SportsDataLoaded or PredictionsDailyRun events is collapsed into one run per invocation. The run holds PREDICTIONS_LOCK_KEY, settles (PREDICTIONS-004's settlement), commits, publishes one PicksSettled per user whose picks changed, then calls a PredictionModel hook that does nothing until PREDICTIONS-009. Per-record failures are reported through batchItemFailures (ADR 0037; brief 40 deliverable 2).",
+  "acceptance_criteria": [
+    "Start gate: this spec's Director PR has merged into main, and PREDICTIONS-004 (settlement) and EVENTS-024 (SportsDataLoaded) have both merged. agent/PREDICTIONS-006 is cut from a main that holds all three.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because the module app.predictions.batch_handler does not exist.",
+    "app/predictions/batch_handler.py defines handler(event, context) -> dict, and the constants ACCEPTED_DETAIL_TYPES = frozenset({\"SportsDataLoaded\", \"PredictionsDailyRun\"}) and DAILY_RUN = \"PredictionsDailyRun\". Each SQS record's `body` is an EventBridge-shaped JSON object, and the handler reads only its `detail-type`. INFRA-011's schedule sends exactly {\"detail-type\": \"PredictionsDailyRun\", \"source\": \"fanwire\", \"detail\": {}}.",
+    "One run per invocation: a batch of 10 valid records, any mix of the two detail-types, calls settlement exactly once and the model hook exactly once. A test counts the calls with a spy.",
+    "A record whose body is not JSON, has no `detail-type`, or has a detail-type outside ACCEPTED_DETAIL_TYPES is reported in `batchItemFailures` by its `messageId`. The other records still run. A batch with no valid record runs nothing and returns every record's id.",
+    "The run holds the advisory lock PREDICTIONS_LOCK_KEY (PREDICTIONS-004's key, not app.events.load_handler.LOAD_LOCK_KEY) from before settlement until after the model hook, taken once. A spy probing `pg_try_advisory_lock(PREDICTIONS_LOCK_KEY)` from a second connection sees it held during settlement and during the hook, and free after handler() returns.",
+    "While another connection holds PREDICTIONS_LOCK_KEY, handler() writes nothing, publishes nothing, calls neither settlement nor the hook, logs \"a predictions run is already running\" at warning level, and returns every valid record's messageId in batchItemFailures, so SQS redelivers them after the visibility timeout.",
+    "Settlement commits before anything is published. Then exactly one PicksSettled (detail-type \"PicksSettled\", through `app.dependencies.get_event_bus()`, behind a module-level `_event_bus` seam) is published per user whose picks or ledger changed in this run, with detail {\"user_id\", \"season\", \"won\", \"lost\", \"voided\", \"points\", \"voided_nba_game_ids\"} plus `published_at`. If PREDICTIONS-004's run already publishes it, the batch adds none: a test asserts exactly one event per changed user either way.",
+    "PicksSettled values, pinned by a test with one user who has a pick won, a pick lost and a pick voided in one run, and a second user with nothing changed: won = picks that became won, lost = picks that became lost, voided = picks that became void, points = the signed sum of points_ledger deltas inserted for that user in this run, season = the latest season among those picks, and voided_nba_game_ids = the voided picks' nba_game_id values in ascending order. The second user gets no event.",
+    "A settlement exception rolls back, publishes nothing, does not call the hook, and returns every valid record's messageId in batchItemFailures. The log line carries the exception type and a message passed through app.migrate.redact, never the database URL. A test with the leak-canary password in the exception message checks caplog and capsys.",
+    "A duplicate delivery changes nothing: invoking handler() a second time with the same SportsDataLoaded record after a run that settled picks writes no pick, prediction or ledger row (row counts before and after are equal), publishes no PicksSettled, and returns an empty batchItemFailures.",
+    "A publish that raises after the commit fails no record. The handler logs \"PicksSettled was not published\" (error level, exception type only) and emits the metric `PicksSettledPublishFailed` (namespace Fanwire/Predictions, unit Count) with the number of failed publishes, 0 on a clean run, and the run's other users are still published.",
+    "The model hook is a module-level function `run_model_step(session: Session) -> None` whose body does nothing; its docstring says PREDICTIONS-009 fills it with the PredictionModel replay and forecasts. It is called after settlement's commit and the publishes, inside the lock. If it raises, the run's valid records are all reported in batchItemFailures, and the settled rows and published events stay as they are.",
+    "Every completed run logs one info line \"settled {won + lost} picks, {voided} voided\" (totals over all users; \"settled 0 picks, 0 voided\" when there was nothing) and returns {\"batchItemFailures\": []} when all records were valid.",
+    "The handler ignores PREDICTIONS_ENABLED: it settles with the flag off (a test sets it false and still sees a pick settled). It opens its session with app.dependencies.open_session and closes it in a `finally`.",
+    "app.predictions imports no other module's models (0x00-architecture.md Connection rule): batch_handler.py imports app.predictions.*, app.dependencies, app.eventbus, app.migrate and the standard library only.",
+    "Proof: CI's backend-test (the gate job) is green; ruff check and mypy app are clean; backend/openapi.json is unchanged.",
+    "No new dependency, no infra change (INFRA-011 wires the function), no change outside the allowed paths.",
+    "wiki/CodeContext/Modules/0x09-predictions.md gains a \"The batch\" section: the two triggers and their bodies, one run per invocation, the lock, the order (settle, commit, publish, hook), the PicksSettled detail shape, batchItemFailures, the redelivery on a held lock, the metric, and the log line."
+  ],
+  "allowed_paths": [
+    "backend/app/predictions/**",
+    "backend/tests/**",
+    "wiki/CodeContext/Modules/0x09-predictions.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "backend/app/events/**",
+    "backend/app/notifications/**",
+    "backend/app/posts/**",
+    "backend/app/eventbus.py",
+    "backend/app/dependencies.py",
+    "backend/alembic/**",
+    "backend/openapi.json",
+    "backend/pyproject.toml",
+    "frontend/**",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x00-architecture.md",
+    "wiki/CodeContext/Modules/0x02b-events-loading.md",
+    "wiki/CodeContext/Modules/0x05-notifications.md",
+    "wiki/CodeContext/Modules/0x09-predictions.md",
+    "wiki/CodeContext/Standards/design-principles.md",
+    "wiki/CodeContext/Standards/gof-patterns.md"
+  ],
+  "required_skills": ["backend-testing", "fastapi-module", "git-workflow"],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

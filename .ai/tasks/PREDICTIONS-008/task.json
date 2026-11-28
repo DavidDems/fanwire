@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "task_id": "PREDICTIONS-008",
+  "objective": "Measure `elo-mov-1` honestly out of sample: `app.predictions.metrics` (accuracy with half credit at 0.5, Brier, log loss, calibration bins on the favourite's side, margin MAE), `app.predictions.backtest` (a walk-forward over every stored final game, burn-in 2003-04 and 2004-05, scored 2005-06 to 2025-26) and the read-only CLI `backend/scripts/predictions_backtest.py --model elo-mov-1`, whose printed report (overall, by game type, per season, calibration, margin MAE) the PR shows as measured on the full local load (ADR 0039, ADR 0040 items 9-11). No tuning, no ML library, no database writes.",
+  "acceptance_criteria": [
+    "Start gate: this spec's Director PR has merged into main, and agent/PREDICTIONS-008 is cut from a main that holds it and PREDICTIONS-007.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because `app.predictions.metrics`, `app.predictions.backtest` and `backend/scripts/predictions_backtest.py` do not exist (ImportError, and the script path is missing).",
+    "`backend/app/predictions/metrics.py`, pure functions over a sequence of `(home_win_prob: float, home_won: bool)` pairs, each returning None for an empty sequence: `accuracy` (1 when the side above 0.5 won, 0 when it lost, 0.5 when p is exactly 0.5), `brier` (mean of (p - y)^2), `log_loss` (mean of -(y ln p + (1 - y) ln(1 - p)), natural log, p clipped to [1e-15, 1 - 1e-15]), and `home_win_rate`.",
+    "Known answers in `backend/tests/predictions/test_metrics.py` for the set [(0.8, True), (0.3, True), (0.5, False), (0.6, False)]: `accuracy` = 0.375, `brier` = 0.285, `log_loss` = 0.7591 (to 4 places: (0.2231 + 1.2040 + 0.6931 + 0.9163) / 4), `home_win_rate` = 0.5, and the home-win-rate baseline Brier h(1 - h) = 0.25. A single pair (1.0, False) gives a finite `log_loss` (the clip) of about 34.54.",
+    "`metrics.calibration(pairs) -> list[CalibrationBin]` returns exactly 9 bins, always all of them, in order: [0.50, 0.55), [0.55, 0.60), [0.60, 0.65), [0.65, 0.70), [0.70, 0.75), [0.75, 0.80), [0.80, 0.85), [0.85, 0.90), [0.90, 1.00]. Each game counts once, on the favourite's side: q = max(p, 1 - p) rounded to 4 places, outcome 1 if that side won (0.5 when p is exactly 0.5). `CalibrationBin` is a frozen dataclass `low`, `high`, `n`, `mean_forecast`, `observed` (both None when n = 0) with `as_json()` returning those five keys, the shape `prediction_backtests.calibration` stores.",
+    "Calibration known answer for [(0.62, True), (0.58, False), (0.40, False), (0.93, True), (0.97, True), (0.05, False)]: bin 0.55-0.60 n = 1, mean 0.58, observed 0.0; bin 0.60-0.65 n = 2, mean 0.61, observed 1.0 (0.40 counts as the away side at 0.60, which won); bin 0.90-1.00 n = 3, mean 0.95, observed 1.0; the other six bins n = 0. Edges: q = 0.55 lands in 0.55-0.60, q = 0.90 and q = 1.0 in 0.90-1.00, p = 0.45 in 0.55-0.60 on the away side, p = 0.5 in 0.50-0.55 with observed 0.5.",
+    "`metrics.mean_absolute_error(pairs of (expected, actual))`: [(3.5, 10), (-2.0, -5), (10.0, 4)] gives 5.1667 to 4 places; empty gives None.",
+    "`backend/app/predictions/backtest.py` declares `REPLAY_FROM_SEASON = \"2003-04\"`, `BURN_IN_SEASONS = (\"2003-04\", \"2004-05\")`, `FIRST_SCORED_SEASON = \"2005-06\"`, `LAST_SCORED_SEASON = \"2025-26\"` and `run_backtest(model: PredictionModel, final_games) -> BacktestReport`, pure: it calls `model.replay` once and scores each `RatedGame.forecast` whose season is in the scored range, so every forecast is made only from games before it (walk-forward). Burn-in games and games after 2025-26 are never scored.",
+    "`BacktestReport` (frozen) holds `model_key`, `games_replayed`, `first_season`, `last_season`, `overall`, `by_game_type` (keyed by `regular`, `cup-final`, `play-in`, `playoffs`, only those present), `by_season` (keyed by season, ascending), `new_franchises` (team ids whose first replayed game is after `REPLAY_FROM_SEASON`, each with that game's `nba_game_id` and season) and `params` (`model.params()`). Each score block holds `games`, `accuracy`, `brier`, `log_loss`, `home_win_rate`, `baseline_brier`, `margin_mae` (expected margin against home score minus away score) and `calibration`.",
+    "`run_backtest` tests on synthetic games: a game in 2004-05 is replayed but not counted; a game in 2026-27 is replayed but not counted; the scored count equals the in-range games; `overall.brier` equals `metrics.brier` over the in-range forecasts; a team first seen in 2004-05 is listed in `new_franchises`; a stub `PredictionModel` returning fixed forecasts gives hand-computed totals (the backtest is model-agnostic).",
+    "`backend/scripts/predictions_backtest.py --model elo-mov-1` reads only through `app.events.service.final_games(session, REPLAY_FROM_SEASON)` on `Settings().database_url` (the local full load on port 5433 in practice), resolves the model through `app.predictions.forecasting.registry.MODELS` (`{\"elo-mov-1\": EloMov1}`, added by this unit), and writes nothing. An unknown `--model` exits 2 listing the known keys.",
+    "The printed report has, in order: a header line with the model key, games replayed, the replay start and the scored range; `new franchises (started at 1300):` with each team id, first game and season; `overall` with games, accuracy as a percent to one decimal, Brier to 4 places beside `coin flip 0.2500` and the home-win-rate baseline, log loss to 4 places, margin MAE to 2 places; `by game type`, one row per type present; `by season`, one row per scored season; `calibration`, 9 rows of range, n, mean forecast and observed (blank when n = 0); and `elapsed` in seconds.",
+    "`format_report(report) -> str` is tested on a hand-built `BacktestReport` for those headings, the 9 calibration rows and the number formats. One end-to-end test runs `main([\"--model\", \"elo-mov-1\"])` against testcontainers Postgres with 2 teams and a few games seeded in 2003-04, 2004-05 and 2005-06, exits 0, prints the headings, and leaves `prediction_backtests`, `team_ratings` and `model_predictions` empty.",
+    "Proof: the PR body pastes the full report from a run against the full local load (2003-04 to 2025-26, loaded once with `scripts/load_nba_history.py` into Postgres on port 5433, never reloaded between runs), and states the weaknesses it shows (for example playoffs or the Cup final) as candidate backlog rows, changing no parameter (ADR 0040 item 11). The new-franchises line names exactly one team, Charlotte's `teams.id`; if it names any other, the unit reports it instead of changing the start rule.",
+    "CI's backend-test is green; ruff and mypy are clean. No new dependency (no numpy, pandas, scipy, scikit-learn), no migration, no route, `backend/openapi.json` unchanged, nothing under `app/predictions/forecasting/` changes except the new `registry.py`.",
+    "`wiki/CodeContext/Modules/0x09-predictions.md` gains `Metrics and the backtest`: each metric's definition, the bins, the seasons, the command, and the measured numbers from the PR (overall, by game type, the calibration table, margin MAE, runtime, the date and season range of the data)."
+  ],
+  "allowed_paths": [
+    "backend/app/predictions/metrics.py",
+    "backend/app/predictions/backtest.py",
+    "backend/app/predictions/forecasting/registry.py",
+    "backend/scripts/predictions_backtest.py",
+    "backend/tests/predictions/**",
+    "wiki/CodeContext/Modules/0x09-predictions.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "backend/app/events/**",
+    "backend/app/predictions/forecasting/elo.py",
+    "backend/app/predictions/forecasting/base.py",
+    "backend/alembic/**",
+    "backend/openapi.json",
+    "backend/pyproject.toml",
+    "frontend/**",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x09-predictions.md",
+    "wiki/CodeContext/Modules/0x02-events.md",
+    "wiki/CodeContext/Modules/0x02b-events-loading.md",
+    "wiki/CodeContext/Standards/design-principles.md"
+  ],
+  "required_skills": ["backend-testing", "git-workflow"],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

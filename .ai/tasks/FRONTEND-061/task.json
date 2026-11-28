@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "task_id": "FRONTEND-061",
+  "objective": "The predictions data layer in the frontend: the generated types for the /predictions routes PREDICTIONS-001 fixed, a new features/predictions/api.ts (typed fetchers, TanStack Query keys and options, the pick writes and their refusals, invalidation after a pick), the 404 switch (a 404 from any predictions read is null, and null means render nothing), the msw kit with a fixture for every state, and the new module part 0x08l-frontend-predictions.md. No page changes: nothing imports the module yet, so the app looks and behaves exactly as before.",
+  "acceptance_criteria": [
+    "Start gate: this spec's Director PR has merged into main, PREDICTIONS-001 has merged into main (backend/openapi.json lists every /predictions route of its contract), and agent/FRONTEND-061 is cut from a main that holds both.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because frontend/src/features/predictions/api.ts does not exist, so every import of it in features/predictions/api.test.ts fails to resolve.",
+    "`npm run gen:api-types` (it reads ../backend/openapi.json and writes src/api/schema.d.ts) is run from frontend/ at the start; src/api/schema.d.ts is committed only if it changed (PREDICTIONS-001 should already have committed it, because CI's openapi-drift job fails a route change without it). schema.d.ts is never hand-edited.",
+    "features/predictions/api.ts exports the local aliases `PredictionGame` (one game of `GET /predictions/games`), `PredictionPick` (its `my_pick`), `PickSide` (\"home\" | \"away\") and `ModelRecord` (`GET /predictions/model`), each an alias of `components[\"schemas\"][...]` from ../../api/schema, with no hand-written response shape.",
+    "`PREDICTIONS_KEY_ROOT` equals [\"predictions\"], and `predictionKeys.games()` equals [\"predictions\", \"games\"], `predictionKeys.day(\"2026-11-07\")` equals [\"predictions\", \"games\", \"day\", \"2026-11-07\"], `predictionKeys.game(22600152)` equals [\"predictions\", \"games\", \"one\", 22600152] and `predictionKeys.model()` equals [\"predictions\", \"model\"]. No key carries the viewer: sign-out already resets every query (`auth/account.ts` `useSignOut`).",
+    "`fetchPredictionDay(day)` sends exactly one `GET /predictions/games` with `date_from` and `date_to` both equal to `day` and no other query parameter, and returns the day's games as a `PredictionGame[]`.",
+    "`fetchPredictionGame(nbaGameId)` sends `GET /predictions/games/{nba_game_id}` and returns one `PredictionGame`; `fetchModelRecord()` sends `GET /predictions/model` and returns the `ModelRecord`.",
+    "The 404 switch: each of `fetchPredictionDay`, `fetchPredictionGame` and `fetchModelRecord` returns null when the API answers 404 (the flag is off, or the game is unknown), and throws on any other non-2xx answer (500 rejects), so a 404 is never retried.",
+    "`predictionDayQuery(day)`, `predictionGameQuery(nbaGameId)` and `modelRecordQuery()` are `queryOptions` over those fetchers with their keys; the two game reads have `staleTime` 0 (read again on mount, so a sign-in shows the viewer's own pick) and the model read `staleTime` 300000.",
+    "`savePick(nbaGameId, side)` sends `PUT /predictions/picks/{nba_game_id}` with the JSON body {\"side\": side} and resolves to the returned `PredictionPick` on 200; `removePick(nbaGameId)` sends `DELETE /predictions/picks/{nba_game_id}` and resolves on 204.",
+    "Both writes reject with `PickRefused`, whose `reason` is \"started\" for 409, \"rate_limited\" for 429, \"unknown_game\" for 404 and \"failed\" for any other non-2xx answer or a network failure. `PickRefused` never carries the server's text.",
+    "`invalidateAfterPick(queryClient)` invalidates every query under `predictionKeys.games()` (day and game entries) and leaves `predictionKeys.model()` valid.",
+    "frontend/src/test/predictions.ts holds the msw kit, typed against the generated schema: fixtures for an open game with no pick, an open game with a home pick, a locked game with a pick, a locked game with no pick, a settled won pick, a settled lost pick, a void pick, a game with `our_prediction` null, a model record with both sections, one with `backtest` and `live` null, and one live record of 99 games; and stubs for the day read, the game read, the model read and the two pick writes, each recording its requests and able to answer 404, 409, 429 or 500.",
+    "frontend/src/test/server.ts's default `handlers` answer every `*/predictions/*` request with 404 {\"detail\": \"Not Found\"}, production's state while PREDICTIONS_ENABLED is off, so no existing test meets an unhandled predictions request once a page starts reading them.",
+    "features/predictions/predictions-isolation.test.ts proves from disk that no shipped file under features/predictions imports another feature folder, and that its HTTP goes through `api/client` (`apiClient`) only.",
+    "No other file changes behaviour: no page, route or component imports features/predictions yet, and the existing suite passes unchanged.",
+    "If bundle-budget.test.ts fails, frontend/src/test/bundle-budgets/FRONTEND-061.ts declares the change in the test commit; nothing imports the module yet, so none is expected.",
+    "No new dependency: `frontend/package.json` and `frontend/package-lock.json` are unchanged.",
+    "wiki/CodeContext/Modules/0x08l-frontend-predictions.md exists (type reference, a part of 0x08) and records the aliases, the keys, the stale times, the 404 switch rule every predictions component follows, the write refusals and the test kit; 0x08-frontend.md lists the part under Parts and features/predictions in its table."
+  ],
+  "allowed_paths": [
+    "frontend/src/api/schema.d.ts",
+    "frontend/src/features/predictions/api.ts",
+    "frontend/src/features/predictions/api.test.ts",
+    "frontend/src/features/predictions/predictions-isolation.test.ts",
+    "frontend/src/test/predictions.ts",
+    "frontend/src/test/server.ts",
+    "frontend/src/test/bundle-budgets/FRONTEND-061.ts",
+    "wiki/CodeContext/Modules/0x08l-frontend-predictions.md",
+    "wiki/CodeContext/Modules/0x08-frontend.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "AGENTS.md",
+    "backend/**",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "frontend/scripts/**"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x08-frontend.md",
+    "wiki/CodeContext/Modules/0x08a-frontend-shell.md",
+    "wiki/CodeContext/Modules/0x08h-frontend-search-games.md",
+    "wiki/CodeContext/Modules/0x09-predictions.md",
+    "wiki/CodeContext/FrontendUI/verification.md"
+  ],
+  "required_skills": [
+    "frontend-unit",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

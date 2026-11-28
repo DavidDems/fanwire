@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "task_id": "PREDICTIONS-010",
+  "objective": "Serve the model's record and put it on the boards: `GET /predictions/model` returns the featured model's latest stored backtest and its live record (only frozen, final predictions; `games` is n; a `small_sample` flag under 100 games, ADR 0039 item 4), each with its 9 calibration bins, computed on read with `app.predictions.metrics`; and the leaderboards' `model_row` (the ghost row) becomes the featured model's own picks, the side it rated at 0.5 or above, scored by ADR 0038's `ScoringRule` at its own p, so it never earns an upset bonus.",
+  "acceptance_criteria": [
+    "Start gate: this spec's Director PR has merged into main, and agent/PREDICTIONS-010 is cut from a main that holds it, PREDICTIONS-009 and PREDICTIONS-005.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because PREDICTIONS-005 returns `GET /predictions/model` with null `backtest` and `live` fields and an empty `model_row` until track 41.",
+    "With `PREDICTIONS_ENABLED` true, `GET /predictions/model` answers 200 for guests and signed-in users with the featured `prediction_models` row's `key`, `name` and `description`, and `backtest` built from that model's latest `prediction_backtests` row by `ran_at` (`first_season`, `last_season`, `games`, `accuracy`, `brier`, `log_loss`, `calibration` with its 9 bins, `ran_at`); `backtest` is null when the model has no row. With the flag false it still answers 404 (PREDICTIONS-001's dependency, unchanged).",
+    "`live` counts only the featured model's `model_predictions` rows with status `final` and `home_won` not null: `games` (n), `accuracy`, `brier` and `calibration` computed by `app.predictions.metrics` from the stored `home_win_prob` and `home_won`, and `since` = the US Eastern date of the model's earliest `computed_at` over all its predictions (null when it has none). A test with 3 final, 2 open and 2 void rows reports `games` 3 and metrics equal to `metrics.brier`/`metrics.accuracy` over those 3 only; a final row of another, non-featured model is not counted.",
+    "`live.small_sample` is true when `games` < 100 and false at 100: a test seeds 99 final rows (true), then one more (false). With 0 final rows `games` is 0, `accuracy` and `brier` are null, `calibration` has 9 bins with n 0, and `small_sample` is true.",
+    "If PREDICTIONS-001's response schema lacks `live.small_sample` (or `backtest.log_loss`), this unit adds it as a required field, regenerates `backend/openapi.json` with `backend/scripts/export_openapi.py`, and the PR names the schema change for FRONTEND-061's types; no other field changes.",
+    "`GET /predictions/model` issues the same number of statements with 3 and with 300 final predictions (at most 3: model, latest backtest, the final rows' two columns), pinned by a statement-count test.",
+    "Ghost row: on `board=points`, for `period=month` and `season` and both scopes, `model_row` holds the featured model's `points`, `won`, `lost` and `accuracy` over its `final` predictions in the period: it picks home when `home_win_prob >= 0.5`, else away; it won when that side won; its points come from PREDICTIONS-003's `ScoringRule` called with that side's own probability (never a hard-coded 10). `accuracy` is won / (won + lost), null at 0. On `board=beat_model`, `model_row` is null (the model never disagrees with itself).",
+    "Ghost tests: a game at exactly 0.5000 that home won counts as won for 10 points; a game where home is 0.30 and home won counts as lost for 0 (no 14, no upset bonus); a correct pick at 0.70 is worth 10; `open` and `void` predictions and another model's predictions are not counted; a prediction whose `tipoff_at` is 2026-12-01T03:30:00Z (22:30 ET on 2026-11-30) counts in month `2026-11`, not `2026-12`; season uses the row's `season` column.",
+    "The ghost row is never in `entries`, never changes a user's rank, and is shown whatever the board's minimum; if PREDICTIONS-005's `model_row` schema has a `rank`, it is 1 + the number of qualifying entries with more points (the shared-rank rule), computed without paging. Adding it costs one fixed extra statement per leaderboard request (statement-count test for 2 and 20 users).",
+    "No new dependency, no migration, no change under `app/predictions/forecasting/`, `metrics.py`, `backtest.py` or `live.py`. CI's backend-test is green; ruff and mypy are clean; `backend/openapi.json` matches `export_openapi.py` output.",
+    "Proof: the PR body pastes `GET /predictions/model` from `backend-dev` with the flag on, after `seed_dev.py`, the full local load and one batch run; its `backtest` numbers equal those PREDICTIONS-008's PR published.",
+    "`wiki/CodeContext/Modules/0x09-predictions.md` documents the record route (which rows count, `since`, `small_sample` under 100, the statement count) and the ghost row (side, scoring, month by ET tip-off date, null on Beat the model)."
+  ],
+  "allowed_paths": [
+    "backend/app/predictions/*.py",
+    "backend/openapi.json",
+    "backend/tests/**",
+    "wiki/CodeContext/Modules/0x09-predictions.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "backend/app/events/**",
+    "backend/app/predictions/forecasting/**",
+    "backend/app/predictions/metrics.py",
+    "backend/app/predictions/backtest.py",
+    "backend/app/predictions/live.py",
+    "backend/alembic/**",
+    "backend/pyproject.toml",
+    "frontend/**",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x09-predictions.md",
+    "wiki/CodeContext/Modules/0x00-architecture.md",
+    "wiki/CodeContext/Standards/design-principles.md",
+    "wiki/CodeContext/Standards/gof-patterns.md"
+  ],
+  "required_skills": ["backend-testing", "fastapi-module", "git-workflow"],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}
