@@ -172,7 +172,8 @@ class TestOrchestratorBookkeeping:
     agent-guard unpassable on every real agent PR, and it is a required check.
 
     The resolution is narrow: exactly the two bookkeeping paths, scoped to the
-    task the branch belongs to. Everything else under `.ai/` stays forbidden.
+    task the branch belongs to, plus the generated docs graph, which CI holds
+    to a fresh build. Everything else under `.ai/` stays forbidden.
     """
 
     def test_a_tasks_own_state_file_is_bookkeeping(self):
@@ -187,6 +188,19 @@ class TestOrchestratorBookkeeping:
         assert guard.is_orchestrator_bookkeeping(
             ".ai/telemetry/runs/DEMO-001/123-code_agent-a1.json", "DEMO-001"
         )
+
+    def test_the_generated_docs_graph_is_bookkeeping(self):
+        # A unit's module-doc edit changes the docs graph, and docs-lint
+        # (required by `gate`) fails until `.ai/graph.json` is rebuilt on the
+        # same branch, so without this no doc-touching agent PR could pass
+        # both checks. Safe because docs-lint rejects any graph.json that is
+        # not byte-equal to a fresh build: the file carries nothing a worker
+        # chose. Only that one file; the baselines stay forbidden.
+        assert guard.is_orchestrator_bookkeeping(".ai/graph.json", "DEMO-001")
+        assert not guard.is_orchestrator_bookkeeping(".ai/graph-baseline.json", "DEMO-001")
+        assert not guard.is_orchestrator_bookkeeping(".ai/docs-baseline.json", "DEMO-001")
+        assert not guard.is_orchestrator_bookkeeping(".ai/x/graph.json", "DEMO-001")
+        assert guard.is_always_forbidden(".ai/graph.json")
 
     def test_another_tasks_state_is_not(self):
         # A task branch may not reach into a different task's records.

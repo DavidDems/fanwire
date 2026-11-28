@@ -146,6 +146,11 @@ the lint step failed.
 
 - **Stale graph**: run `python .ai/bin/agentctl.py docs graph` and commit
   `.ai/graph.json`, as the last commit of the change.
+  On an `agent/*` branch too: `agent-guard` admits `.ai/graph.json` as task
+  bookkeeping (`guard.is_orchestrator_bookkeeping`), because this check
+  holds it to a fresh build. The baselines stay forbidden there. The
+  orchestrator's and worker's own bash `.ai/` gates do not admit it yet, so
+  an `auto` unit that edits docs still stops there.
 - **New orphan**: link the doc from the file that owns its subject, or
   delete it and name where its fact went.
 - **New dangling edge**: fix the link, citation or spec path, or remove it.

@@ -34,6 +34,9 @@ export class StorageStack extends cdk.Stack {
   /** Key prefix of the NBA dataset's CSVs (app.events.load_handler.DATASET_PREFIX). */
   static readonly SPORTS_DATA_PREFIX = 'nba-eoin/';
 
+  /** Key prefix the PC's results scraper writes (app.results.upload.SCRAPER_PREFIX's twin, ADR 0047). */
+  static readonly SCRAPER_PREFIX = 'nba-scraper/';
+
   constructor(scope: Construct, id: string, props: StorageStackProps) {
     super(scope, id, props);
     const { config } = props;

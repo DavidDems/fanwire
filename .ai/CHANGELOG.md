@@ -15,3 +15,4 @@ type: changelog
 - 2026-11-27 | 1.7.0 | `agentctl docs graph`: a dangling edge from a decision (`type: decision`) is frozen history, not graph debt; `--orphans` lists it apart and the baseline drops such entries | [doclint reference](docs/doclint.md)
 - 2026-11-27 | 1.8.0 | `docs graph` reads a Markdown path mention relative to the mentioning file's folder when it is not a root path, so skill references count as linked | [graph reference](docs/docgraph.md)
 - 2026-11-28 | 1.9.0 | `agentctl docs graph`: an unfinished task's `allowed_paths` and `required_context` edges to files its unit will create are planned, not graph debt, until the task is COMPLETE; `--orphans` lists them apart | [graph reference](docs/docgraph.md)
+- 2026-11-28 | 1.10.0 | `agent-guard` admits `.ai/graph.json` on an `agent/*` PR as task bookkeeping, since docs-lint holds it to a fresh build; the baselines stay forbidden | [graph reference](docs/docgraph.md)

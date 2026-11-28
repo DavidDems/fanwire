@@ -40,10 +40,16 @@ ALWAYS_FORBIDDEN: tuple[str, ...] = (
 # under `.ai/`, so the PR-level guard would otherwise flag them as a boundary
 # breach — it did, on the first real agent PR, and agent-guard is a required
 # check, so nothing could have merged. Deliberately the narrowest possible
-# carve-out: two paths, scoped to one task.
+# carve-out: two paths, scoped to one task, and the generated docs graph.
+# `.ai/graph.json` changes whenever a unit's module doc adds a link, and
+# docs-lint (required by `gate`) fails until it is rebuilt on the same branch;
+# it is admitted because that same check rejects any graph.json that is not
+# byte-equal to a fresh build, so it carries nothing a worker chose. Its
+# baselines are not admitted: only a Director may shrink them.
 _BOOKKEEPING = (
     ".ai/tasks/{task_id}/state.json",
     ".ai/telemetry/runs/{task_id}/*.json",
+    ".ai/graph.json",
 )
 
 # The role whose grants are merged in when a task sets
@@ -85,7 +91,8 @@ def is_always_forbidden(path: str) -> bool:
 
 
 def is_orchestrator_bookkeeping(path: str, task_id: str) -> bool:
-    """Is this the workflow's own state/telemetry for *this* task?
+    """Is this the workflow's own state/telemetry for *this* task, or the
+    generated docs graph (which CI holds to a fresh build)?
 
     Used only by the PR-level check in `.github/workflows/agent-guard.yml`,
     which sees a whole branch. A worker's own diff must still never contain

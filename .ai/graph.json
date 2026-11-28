@@ -3733,6 +3733,7 @@
     {"source": "wiki/CodeContext/Modules/0x02b-events-loading.md", "target": "wiki/CodeContext/Modules/0x00-architecture.md", "kind": "wikilink"},
     {"source": "wiki/CodeContext/Modules/0x02b-events-loading.md", "target": "wiki/CodeContext/Modules/0x02-events.md", "kind": "wikilink"},
     {"source": "wiki/CodeContext/Modules/0x02b-events-loading.md", "target": "wiki/CodeContext/Standards/build-deployment-post-deploy.md", "kind": "wikilink"},
+    {"source": "wiki/CodeContext/Modules/0x02b-events-loading.md", "target": "wiki/GeneralContext/Decisions/0047-results-scraper-second-source.md", "kind": "wikilink"},
     {"source": "wiki/CodeContext/Modules/0x02c-events-routes.md", "target": "wiki/CodeContext/Modules/0x02-events.md", "kind": "wikilink"},
     {"source": "wiki/CodeContext/Modules/0x02c-events-routes.md", "target": "wiki/CodeContext/Modules/0x02b-events-loading.md", "kind": "wikilink"},
     {"source": "wiki/CodeContext/Modules/0x02c-events-routes.md", "target": "wiki/CodeContext/Modules/0x02d-events-records.md", "kind": "wikilink"},

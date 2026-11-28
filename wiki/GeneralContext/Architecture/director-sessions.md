@@ -34,7 +34,7 @@ says, and `agent-guard` will hold it to the task spec.
 3. **Review it yourself, verify the red is red for the right reason**, commit the tests alone. Distinguish "red because the thing under test does not exist" from "red because the test file is broken".
 4. **Delegate the implementation to a second subagent.** Its contract is the committed tests. `allow_test_edits_during_impl` is false on every spec: a diff touching a test file is discarded wholesale. Tell it to run `prettier --write` on **named files only**: a glob such as `src/features/feed/*.tsx` also matches the committed tests, which then have to be restored before commit.
 5. **Review, run every gate yourself, commit the implementation separately.**
-6. **Update the relevant `wiki/CodeContext/Modules/0x0N-*.md`** if the unit changed a documented decision. A subagent handed no wiki path cannot do this — it is yours.
+6. **Update the relevant `wiki/CodeContext/Modules/0x0N-*.md`** if the unit changed a documented decision. A subagent handed no wiki path cannot do this — it is yours. If the edit adds or removes a link or a doc, run `python .ai/bin/agentctl.py docs graph` and commit `.ai/graph.json` as the branch's last content commit; `agent-guard` admits it as bookkeeping, and docs-lint fails without it.
 7. **Push, open the PR, hand to the human. Merge nothing.**
 8. **Record the finish**: `python .ai/bin/agentctl.py hand finish <TASK> --pr <N>` with the PR's number, then commit `state.json` and push it to the PR (`COMPLETE`, with `pr` recorded). It is task bookkeeping, so `agent-guard` passes it.
 

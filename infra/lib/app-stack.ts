@@ -324,6 +324,11 @@ export class AppStack extends cdk.Stack {
 
     // --- the NBA dataset load, on demand only (EVENTS-002)
     const sportsLoad = this.sportsDataLoad(image, keyRef, common, storage.sportsDataBucket);
+    new cdk.CfnOutput(this, 'SportsDataLoadFunctionArn', {
+      value: sportsLoad.functionArn,
+      description:
+        "The PC's results scraper: the FanwireResultsScraper permission set's lambda:InvokeFunction resource, and LOAD_FUNCTION_NAME on the PC",
+    });
 
     // --- the daily Kaggle refresh, outside the VPC, invokes the load (EVENTS-008)
     this.sportsDataRefresh(image, keyRef, storage.sportsDataBucket, data.kaggleApiTokenSecret, sportsLoad);
@@ -546,9 +551,10 @@ export class AppStack extends cdk.Stack {
    * 2048 MB is about three times that peak and buys CPU; the four files are
    * ~440 MB, over the 512 MB of `/tmp` a function gets by default.
    *
-   * One grant beyond what backendFunction gives every database function:
-   * `s3:GetObject` on the dataset prefix. It knows the four file names, so
-   * no `s3:ListBucket`. The bucket is encrypted with the CMK
+   * Two grants beyond what backendFunction gives every database function:
+   * `s3:GetObject` on the dataset prefix, and on the scraper's prefix for a
+   * `"source": "scraper"` load (ADR 0047). It knows the file names, so no
+   * `s3:ListBucket`. The bucket is encrypted with the CMK
    * `DecryptEnvironmentAndData` already names.
    */
   private sportsDataLoad(
@@ -571,6 +577,11 @@ export class AppStack extends cdk.Stack {
           sid: 'ReadSportsDataset',
           actions: ['s3:GetObject'],
           resources: [bucket.arnForObjects(`${StorageStack.SPORTS_DATA_PREFIX}*`)],
+        }),
+        new iam.PolicyStatement({
+          sid: 'ReadScraperResults',
+          actions: ['s3:GetObject'],
+          resources: [bucket.arnForObjects(`${StorageStack.SCRAPER_PREFIX}*`)],
         }),
       ],
     });

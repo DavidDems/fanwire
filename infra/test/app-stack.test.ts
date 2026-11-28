@@ -724,13 +724,18 @@ describe('App stack: sports data load (EVENTS-002)', () => {
   });
 
   // INFRA-008: four, with the ENI self-deny beside the ENI allow.
-  test('its policy is the five every database function has plus s3:GetObject on nba-eoin/* of the bucket', () => {
+  // INFRA-010 (deliberate change): 6 -> 7, ReadScraperResults after ReadSportsDataset.
+  test('its policy is the five every database function has plus ReadSportsDataset and ReadScraperResults', () => {
     const statements = statementsForRole(roleOf(load()));
     const common = statementsForRole(roleOf(fn('migration')[1]));
     // ADR 0045: the four, plus reading the database secret.
     expect(common).toHaveLength(5);
-    expect(statements).toHaveLength(6);
-    expect(statements.slice(0, 5).map((st) => st.Sid)).toEqual(common.map((st) => st.Sid));
+    expect(statements).toHaveLength(7);
+    expect(statements.map((st) => st.Sid)).toEqual([
+      ...common.map((st) => st.Sid),
+      'ReadSportsDataset',
+      'ReadScraperResults',
+    ]);
 
     const extra = statements[5]!;
     expect(extra.Effect).toBe('Allow');
@@ -741,10 +746,39 @@ describe('App stack: sports data load (EVENTS-002)', () => {
     expect(Array.isArray(extra.Resource)).toBe(false);
   });
 
+  // INFRA-010 (deliberate change): two statements now carry s3:GetObject, and
+  // actionsForRole flattens without deduplicating, so compare the set.
   test('it cannot list, write or delete anything', () => {
     const actions = actionsForRole(roleOf(load()));
-    expect(actions.filter((a) => a.startsWith('s3:'))).toEqual(['s3:GetObject']);
+    expect(new Set(actions.filter((a) => a.startsWith('s3:')))).toEqual(new Set(['s3:GetObject']));
     expect(actions.filter((a) => a.includes('*'))).toEqual([]);
+  });
+
+  // INFRA-010 (ADR 0047): the load reads the results scraper's nba-scraper/ prefix.
+  test('ReadScraperResults: s3:GetObject on nba-scraper/* of the bucket only, no condition', () => {
+    const st = statementsForRole(roleOf(load())).find((s) => s.Sid === 'ReadScraperResults');
+    expect(st).toBeDefined();
+    expect(st!.Effect).toBe('Allow');
+    expect(st!.Action).toBe('s3:GetObject');
+    expect(Array.isArray(st!.Resource)).toBe(false);
+    const resource = JSON.stringify(st!.Resource);
+    expect(resource).toContain('SportsDataBucket');
+    expect(resource).toContain('/nba-scraper/*');
+    expect(st!.Condition).toBeUndefined();
+  });
+
+  test('no role but the load function names nba-scraper in the App stack', () => {
+    const loadRole = roleOf(load());
+    const naming = Object.values(resourcesOfType(raw(), 'AWS::IAM::Policy'))
+      .filter((p) => JSON.stringify(p.Properties?.PolicyDocument).includes('nba-scraper'))
+      .map((p) => p.Properties?.Roles);
+    expect(naming).toEqual([[{ Ref: loadRole }]]);
+  });
+
+  test('App outputs SportsDataLoadFunctionArn, the load function ARN', () => {
+    const outputs = (raw().Outputs ?? {}) as Record<string, { Value?: unknown }>;
+    expect(Object.keys(outputs)).toContain('SportsDataLoadFunctionArn');
+    expect(outputs.SportsDataLoadFunctionArn?.Value).toEqual({ 'Fn::GetAtt': [fn('sportsDataLoad')[0], 'Arn'] });
   });
 
   test('no other role in the App stack is granted anything on the bucket', () => {
