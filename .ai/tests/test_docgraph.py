@@ -56,6 +56,11 @@ def spec(repo, task, **fields):
     put(repo, f".ai/tasks/{task}/task.json", json.dumps({"task_id": task, **fields}))
 
 
+def finished(repo, task):
+    """Mark a task COMPLETE: its spec's grants now name files that should exist."""
+    put(repo, f".ai/tasks/{task}/state.json", json.dumps({"task_id": task, "state": "COMPLETE"}))
+
+
 def nodes(graph):
     return {n["path"]: n["kind"] for n in graph["nodes"]}
 
@@ -857,6 +862,7 @@ class TestDangling:
 
     def test_a_stale_literal_allowed_path_is_dangling(self, repo):
         spec(repo, "T-1", allowed_paths=["backend/app/gone.py", "backend/app/here.py"])
+        finished(repo, "T-1")
         put(repo, "backend/app/here.py", "x = 1\n")
         assert docgraph.debt(repo)["dangling"] == [
             {
@@ -874,6 +880,7 @@ class TestDangling:
             allowed_paths=["backend/app/posts/**", "backend/app/*.py", "frontend/src/gone/**"],
             required_context=["wiki/CodeContext/*.md"],
         )
+        finished(repo, "T-1")
         put(repo, "backend/app/posts/deep/x.py", "x = 1\n")
         put(repo, "backend/app/posts/y.py", "x = 1\n")
         put(repo, "wiki/CodeContext/a.md", "x\n")
@@ -895,6 +902,7 @@ class TestDangling:
 
     def test_an_untracked_file_does_not_satisfy_a_glob(self, repo):
         spec(repo, "T-1", allowed_paths=["backend/app/**"])
+        finished(repo, "T-1")
         (repo / "backend/app").mkdir(parents=True)
         (repo / "backend/app/x.py").write_text("x = 1\n", encoding="utf-8")
         assert [d["cause"] for d in docgraph.debt(repo)["dangling"]] == ["pattern"]
@@ -902,6 +910,7 @@ class TestDangling:
     def test_keys_are_stable_text(self, repo):
         put(repo, "wiki/a.md", "[gone](gone.md)\n")
         spec(repo, "T-1", allowed_paths=["frontend/src/gone/**"])
+        finished(repo, "T-1")
         assert debt_keys(repo) == [
             "dangling:.ai/tasks/T-1/task.json -> frontend/src/gone/** (allowed_paths)",
             "dangling:wiki/a.md -> wiki/gone.md (link)",
@@ -1043,6 +1052,7 @@ class TestDebtCli:
     def test_orphans_text(self, repo):
         put(repo, "wiki/a.md", "[gone](gone.md)\n")
         spec(repo, "T-1", allowed_paths=["frontend/src/gone/**"])
+        finished(repo, "T-1")
         result = run("graph", "--root", str(repo), "--orphans")
         assert result.returncode == 0, result.stderr
         lines = result.stdout.splitlines()
@@ -1051,7 +1061,7 @@ class TestDebtCli:
             line.split() for line in lines
         ]
         assert any("frontend/src/gone/**" in line and "pattern)" in line for line in lines)
-        assert lines[-1] == "docs graph: 1 orphans, 2 dangling, 0 frozen"
+        assert lines[-1] == "docs graph: 1 orphans, 2 dangling, 0 frozen, 0 planned"
         assert not (repo / GRAPH).exists()
 
     def test_orphans_json(self, repo):
@@ -1182,10 +1192,87 @@ class TestFrozenDecisions:
         row = ["frozen", "wiki/Decisions/0001-x.md", "->", "wiki/gone.md", "(link,", "missing)"]
         assert row in [line.split() for line in lines]
         assert not any(line.split()[:1] == ["dangling"] for line in lines)
-        assert lines[-1] == "docs graph: 0 orphans, 0 dangling, 1 frozen"
+        assert lines[-1] == "docs graph: 0 orphans, 0 dangling, 1 frozen, 0 planned"
         data = json.loads(run("graph", "--root", str(repo), "--orphans", "--json").stdout)
         assert data["dangling"] == []
         assert [d["target"] for d in data["frozen"]] == ["wiki/gone.md"]
+
+
+class TestPlannedSpecPaths:
+    """A spec is written and merged before its unit runs, so its grants and
+    context name files the unit will create. Until the task is COMPLETE, such
+    an edge is planned, not debt: listed by `--orphans`, never a baseline key.
+    A finished task's missing grant is stale and stays dangling (TestDangling)."""
+
+    def test_an_unfinished_specs_missing_paths_are_planned(self, repo):
+        spec(
+            repo,
+            "T-1",
+            allowed_paths=["backend/app/new/**", "backend/app/new/x.py"],
+            required_context=["wiki/CodeContext/Modules/0x09-new.md"],
+        )
+        found = docgraph.debt(repo)
+        assert found["dangling"] == []
+        assert found["planned"] == [
+            {
+                "source": ".ai/tasks/T-1/task.json",
+                "target": "backend/app/new/**",
+                "kind": "allowed_paths",
+                "cause": "pattern",
+            },
+            {
+                "source": ".ai/tasks/T-1/task.json",
+                "target": "backend/app/new/x.py",
+                "kind": "allowed_paths",
+                "cause": "missing",
+            },
+            {
+                "source": ".ai/tasks/T-1/task.json",
+                "target": "wiki/CodeContext/Modules/0x09-new.md",
+                "kind": "required_context",
+                "cause": "missing",
+            },
+        ]
+        assert debt_keys(repo) == []
+
+    @pytest.mark.parametrize("state", ["DRAFT", "HAND_RUNNING", "ESCALATED"])
+    def test_any_state_but_complete_is_unfinished(self, repo, state):
+        spec(repo, "T-1", allowed_paths=["backend/app/new.py"])
+        put(repo, ".ai/tasks/T-1/state.json", json.dumps({"state": state}))
+        assert [d["target"] for d in docgraph.debt(repo)["planned"]] == ["backend/app/new.py"]
+
+    def test_a_finished_specs_missing_paths_stay_dangling(self, repo):
+        spec(repo, "T-1", allowed_paths=["backend/app/new.py"])
+        finished(repo, "T-1")
+        found = docgraph.debt(repo)
+        assert found["planned"] == []
+        assert [d["target"] for d in found["dangling"]] == ["backend/app/new.py"]
+
+    def test_a_brief_link_to_a_missing_file_stays_dangling(self, repo):
+        spec(repo, "T-1", allowed_paths=["backend/app/new.py"])
+        put(repo, ".ai/tasks/T-1/brief.md", "[x](../../../backend/app/new.py)\n")
+        found = docgraph.debt(repo)
+        assert [(d["source"], d["kind"]) for d in found["dangling"]] == [
+            (".ai/tasks/T-1/brief.md", "link")
+        ]
+
+    def test_a_new_spec_for_new_files_passes_the_ratchet(self, checked):
+        repo, base = checked
+        spec(repo, "T-9", allowed_paths=["backend/app/new/**"])
+        regen(repo)
+        result = docgraph.check(repo, base=base)
+        assert result["errors"] == [] and result["stale"] is False
+
+    def test_orphans_cli_lists_planned_edges_apart(self, repo):
+        spec(repo, "T-1", allowed_paths=["backend/app/new.py"])
+        result = run("graph", "--root", str(repo), "--orphans")
+        assert result.returncode == 0, result.stderr
+        lines = result.stdout.splitlines()
+        row = ["planned", ".ai/tasks/T-1/task.json", "->", "backend/app/new.py"]
+        assert row in [line.split()[:4] for line in lines]
+        assert lines[-1] == "docs graph: 0 orphans, 0 dangling, 0 frozen, 1 planned"
+        data = json.loads(run("graph", "--root", str(repo), "--orphans", "--json").stdout)
+        assert [d["target"] for d in data["planned"]] == ["backend/app/new.py"]
 
 
 def test_this_module_names_its_baseline_so_a_base_can_be_told_apart():
