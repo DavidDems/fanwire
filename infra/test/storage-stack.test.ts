@@ -1,4 +1,5 @@
 import { Match } from 'aws-cdk-lib/assertions';
+import { StorageStack } from '../lib/storage-stack';
 import { DOMAIN_MODES, STACK_NAMES, resourcesOfType, synthFanwire, CfnResource } from './helpers';
 
 const tpl = () => synthFanwire().template(STACK_NAMES.storage);
@@ -136,6 +137,13 @@ describe('Storage stack', () => {
           Condition: { Bool: { 'aws:SecureTransport': 'false' } },
         }),
       ]);
+    });
+
+    // INFRA-010: app.results.upload.SCRAPER_PREFIX's twin. The Storage template
+    // is unchanged by it: the existing assertions in this file still pin it.
+    test('SCRAPER_PREFIX is nba-scraper/, beside SPORTS_DATA_PREFIX', () => {
+      expect(StorageStack.SCRAPER_PREFIX).toBe('nba-scraper/');
+      expect(StorageStack.SPORTS_DATA_PREFIX).toBe('nba-eoin/');
     });
 
     test('no GuardDuty plan protects it', () => {
