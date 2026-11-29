@@ -87,6 +87,7 @@ def create_user(
     preferred_team_id: int | None = None,
     avatar_inner_color: AvatarInnerColor | None = None,
     avatar_outer_color: AvatarOuterColor | None = None,
+    email_verified: bool = False,
 ) -> User:
     """Persist and return a new User row. A duplicate cognito_sub/username
     is left to surface as IntegrityError — the DB unique constraint is the
@@ -102,10 +103,31 @@ def create_user(
         preferred_team_id=preferred_team_id,
         avatar_inner_color=avatar_inner_color,
         avatar_outer_color=avatar_outer_color,
+        email_verified=email_verified,
     )
     session.add(user)
     session.commit()
     return user
+
+
+def sync_email_verified(session: Session, user: User, email_verified: bool) -> None:
+    """Store the ID token's email_verified claim on `user` when it differs
+    (ADR 0046 item 6), so global leaderboards never ask Cognito per row.
+
+    An unchanged claim issues no statement. A changed one is a single
+    conditional UPDATE in its own committed transaction: it never moves
+    updated_at (a verification is not a profile edit), and a later failure
+    in the route neither loses it nor depends on it. The session's
+    expire_on_commit=False keeps `user` loaded for the route."""
+    if user.email_verified == email_verified:
+        return
+    session.execute(
+        update(User)
+        .where(User.id == user.id, User.email_verified.is_distinct_from(email_verified))
+        .values(email_verified=email_verified, updated_at=User.updated_at)
+    )
+    session.commit()
+    user.email_verified = email_verified
 
 
 def soft_delete_user(session: Session, user_id: int) -> None:
@@ -297,6 +319,30 @@ def active_followed_user_ids(session: Session, user_id: int) -> list[int]:
             .where(Follow.follower_user_id == user_id, User.deleted_at.is_(None))
         ).all()
     )
+
+
+def verified_user_ids(session: Session, user_ids: Collection[int]) -> set[int]:
+    """The given ids whose row exists, is active and has a verified email, in
+    one query. Public read helper for predictions/' global leaderboards (ADR
+    0040 item 2): one call covers both of the board's users rules."""
+    if not user_ids:
+        return set()
+    return set(
+        session.scalars(
+            select(User.id).where(
+                User.id.in_(user_ids),
+                User.deleted_at.is_(None),
+                User.email_verified.is_(True),
+            )
+        )
+    )
+
+
+def inactive_user_ids(session: Session) -> set[int]:
+    """The ids of every deactivated user, in one query. Public read helper
+    for predictions/' community split, which leaves their picks out. A
+    removed account has no row, so it is not here."""
+    return set(session.scalars(select(User.id).where(User.deleted_at.is_not(None))))
 
 
 @dataclass(frozen=True)
