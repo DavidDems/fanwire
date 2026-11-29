@@ -8,7 +8,7 @@ type: reference
 
 ## The package (`EVENTS-018`)
 
-`backend/app/results/` is the results scraper ([[wiki/GeneralContext/Decisions/0047-results-scraper-second-source|ADR 0047]]). It puts a game's final score on the schedule tab the night it is played, using balldontlie's free tier. It runs on the human's PC, not in the deployed app, and never touches the database. **Connection rule:** from `app.events` it imports only `app.events.dataset`, never `app.events.models`, `app.db`, SQLAlchemy or another module's service. It does not import `app.events.schedule` either, because that file imports the models. `tests/results/test_ids.py` parses every `app/results/*.py` with `ast` to pin this. Today the package holds `ids.py` only; the client, the writer, the sweep and the upload come in `EVENTS-019`–`EVENTS-022`.
+`backend/app/results/` is the results scraper ([[wiki/GeneralContext/Decisions/0047-results-scraper-second-source|ADR 0047]]). It puts a game's final score on the schedule tab the night it is played, using balldontlie's free tier. It runs on the human's PC, not in the deployed app, and never touches the database. **Connection rule:** from `app.events` it imports only `app.events.dataset`, never `app.events.models`, `app.db`, SQLAlchemy or another module's service. It does not import `app.events.schedule` either, because that file imports the models. `tests/results/test_ids.py` parses every `app/results/*.py` with `ast` to pin this. The package holds the ids (`EVENTS-018`), and the source, the raw store and the writer (`EVENTS-019`). The sweep and the upload come in `EVENTS-020`–`EVENTS-022`.
 
 ## Ids: balldontlie to nba.com (`ids.py`)
 
@@ -30,3 +30,59 @@ balldontlie has its own game and team ids, and no nba.com id. Every stored row i
 
   Each message names the date or team concerned. The caller reports the game and writes no row for it.
 - **Windows.** `zoneinfo` needs the `tzdata` package on the PC (`backend/pyproject.toml`, Windows marker). CI's Linux containers have a system time-zone database, so CI cannot catch its absence.
+
+## The source (`source.py`, `balldontlie.py`, `EVENTS-019`)
+
+- **The protocol.** `ResultsSource` is a `typing.Protocol` with one method, `games(dates)`: every raw game object the source has for those ET dates, all pages. The sweep depends on it, never on the vendor. `BalldontlieSource` is the Adapter behind it ([[wiki/CodeContext/Standards/gof-patterns|GoF patterns]]).
+- **The strict parse.** `parse_game(raw)` returns a frozen `ApiGame`:
+  - **Required:** `id`, `datetime` (with `Z` or an explicit offset), `status_state` (one of `STATUS_STATES`), both teams' `id` and `abbreviation`, both scores, `season` and `postseason`.
+  - **Optional:** `postponed`, and `home_q1`…`home_q4`, `home_ot1`…`home_ot3` and the visitor's, each an int or null.
+
+  A missing or mistyped field, a naive `datetime` or an unknown state raises `LayoutDrift`, naming the game and the field. A bool is never accepted as an int. `status` (free text) is never read. `is_final` is `status_state == "final"`. `stops_retries` is true for `postponed`, `canceled`, or `postponed: true`. Overtime is never inferred from `period`.
+- **The client.** It sends `GET <base_url><games_path>?dates[]=…&per_page=100`, adds `cursor=<meta.next_cursor>` after the first page, and stops when that is absent or null. Requests carry the key as the bare `Authorization` header and a fixed `User-Agent`, with a 30 s timeout. `from_environment()` reads three variables:
+  - `BALLDONTLIE_API_KEY` (required; unset or blank is `SourceConfigError`, naming the variable);
+  - `BALLDONTLIE_BASE_URL` (optional; default `https://api.balldontlie.io`);
+  - `BALLDONTLIE_GAMES_PATH` (optional; default `/nba/v1/games`).
+
+  Every request, retries included, passes one `RateLimiter`: at most 4 in any 60 s, under the free tier's 5.
+- **Retries.** A 429 waits `Retry-After` when it is a whole number, else 60 s, and retries at most 3 times before `SourceUnavailable`. A 401 or 403 is `SourceRefused` at once (the key was refused, or the endpoint is outside the tier). Every other failure is `SourceUnavailable` at once, and the next sweep is the retry. That covers other HTTP statuses, network errors, timeouts, and a body that is not JSON with a `data` list.
+- **The key is never emitted.** It is only ever in the request header: never in a message, a log, a file or the source's `repr`. An exception whose text could quote it is re-raised `from None`, with the key replaced by `[redacted]`.
+
+## The raw store (`store.py`)
+
+`RawStore(root)` keeps one file per Final game at `<root>/raw/<season>/<balldontlie game id>.json`. Each file holds `nba_game_id`, the matched `schedule_row` and the raw `game` object. It is serialised with sorted keys, compact separators and ASCII, plus a newline, and written through a temporary file and `os.replace`. The store is the source of truth: the CSVs are rebuilt from it.
+
+**The first writer stands.** `put` returns True when it wrote and False when an identical record exists. A different record for a stored id is a `RawConflict`, and the stored file stays as it is. So the store, and every file rebuilt from it, only grows. `put` refuses a game that is not Final.
+
+On the PC the root is under `RESULTS_DATA_DIR` (`C:\data\nba-results`), outside the repo.
+
+## The writer (`csv_writer.py`)
+
+`write_season(store, season, schedule_path, out_dir)` writes five files, the loader's input ([[0x02b-events-loading]]):
+- `Games.csv`, `TeamStatistics.csv`, `PlayerStatistics.csv` and `Players.csv`;
+- a byte-for-byte copy of the schedule file. `schedule_copy_name` builds its name; it is the twin of `schedule.schedule_file_name`, which the connection rule keeps out of reach.
+
+The headers are the fixture files' own, column for column. The format:
+- UTF-8 without BOM, LF line endings, minimal quoting, integers without a decimal point;
+- `gameDateTimeEst` is the API `datetime` in America/New_York;
+- `Games.csv` rows are sorted by `gameId`, with two team rows per game, home first;
+- the player files hold the header line only.
+
+**What gets filled.** Teams, scores, `winner`, `home` and `win` come from the API. The copy fields (city, name, arena, labels, series game number) are the stored schedule row's raw text. Every other column is blank, `numMinutes` included.
+
+**Line scores.** `q1Points`…`q4Points`, `ot1Points`, `ot2Points` and `otAllPoints` (ot1+ot2+ot3, blank with no overtime) are written for both teams only when all eight quarters are ints and each team's periods add up to its score. Otherwise every period column of both rows is blank. A 4OT game fails the sum, because balldontlie stops at ot3. A blank line score means none is stored, and Kaggle's later load sets it.
+
+**Byte-equal.** Two runs over one store give identical bytes, whatever order the store's files were written in.
+
+**The loader round trip** (`tests/results/test_results_load.py`). The written files load with the game, its score and an empty box score. A second load changes nothing. A later Kaggle load of the same game adds its box score and line scores, with no conflict.
+
+## The first call (2026-11-29)
+
+`scripts/results_probe.py --date 2026-11-25 --teams` was run once by the human, with the key set. It answered as follows:
+- **Path.** `/nba/v1/games` answered 200 (the default), as did `/nba/v1/teams`. `meta` on the single page was `{"per_page": 100}`, with no `next_cursor`.
+- **Fields.** Every game carries `home_q1`…`home_q4`, `home_ot1`…`home_ot3` and the visitor's. The overtime fields are `null` in a game without overtime, not `0`. Every game also carries `postponed` (a bool), along with `home_in_bonus`, `home_timeouts_remaining` and the visitor's, which nothing reads.
+- **Time.** `datetime` is UTC with milliseconds and `Z` (`2026-11-26T00:30:00.000Z`). Eight of the nine games had a UTC date one day after their ET date. `season` is the start year (`2026` for 2026-27).
+- **Teams.** The 30 franchises are ids 1–30 and match `ids.TEAM_TABLE` exactly. The teams listing also holds historical and exhibition teams (ids 37 and up). One of them, id 42, reuses `WAS`, so `nba_team_id` rejects it on the id.
+- All nine games parsed, matched their teams and gave a line score.
+
+None of the nine went to overtime, so the overtime fields' values in an overtime game remain unobserved. The sum check covers them.
