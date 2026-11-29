@@ -47,6 +47,22 @@ MAX_ATTEMPTS = 8
 STILL_NOT_FINAL = "still not Final a day later"
 
 
+def schedule_dir(data_dir: Path) -> Path:
+    """Where the season schedule copies live."""
+    return data_dir / "schedule"
+
+
+def season_out_dir(data_dir: Path, season: str) -> Path:
+    """Where write_season leaves the season's five files."""
+    return data_dir / "out" / season
+
+
+def recheck_day(now: datetime, day: date | None) -> date:
+    """The day a recheck at `now` targets: `day`, or the day before `now`'s
+    ET date."""
+    return day if day is not None else to_et(now).date() - timedelta(days=1)
+
+
 class ScheduleCopyMissing(Exception):
     """The season's schedule copy is not in the data directory."""
 
@@ -76,7 +92,7 @@ class _Day:
         self.data_dir = data_dir
         self.day = day
         self.season = current_season(day)
-        self.schedule_path = data_dir / "schedule" / schedule_copy_name(self.season)
+        self.schedule_path = schedule_dir(data_dir) / schedule_copy_name(self.season)
         if not self.schedule_path.is_file():
             raise ScheduleCopyMissing(
                 f"no schedule copy {self.schedule_path.name} in {self.schedule_path.parent}"
@@ -124,7 +140,7 @@ class _Day:
         for nba_game_id, stop in outcome.stopped.items():
             self.entry(nba_game_id)["stopped"] = stop
         if outcome.written:
-            out_dir = self.data_dir / "out" / self.season
+            out_dir = season_out_dir(self.data_dir, self.season)
             out_dir.mkdir(parents=True, exist_ok=True)
             write_season(self.store, self.season, self.schedule_path, out_dir)
         return outcome
@@ -253,7 +269,7 @@ def run_recheck(
     now: datetime, *, source: ResultsSource, data_dir: Path, day: date | None = None
 ) -> RunReport:
     """The daily recheck of `day` (default: the day before `now`'s ET date)."""
-    target_day = day if day is not None else to_et(now).date() - timedelta(days=1)
+    target_day = recheck_day(now, day)
     day_run = _Day(data_dir, target_day)
     targets = day_run.open_rows()
 

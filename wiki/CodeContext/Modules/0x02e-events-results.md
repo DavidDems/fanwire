@@ -8,7 +8,7 @@ type: reference
 
 ## The package (`EVENTS-018`)
 
-`backend/app/results/` is the results scraper ([[wiki/GeneralContext/Decisions/0047-results-scraper-second-source|ADR 0047]]). It puts a game's final score on the schedule tab the night it is played, using balldontlie's free tier. It runs on the human's PC, not in the deployed app, and never touches the database. **Connection rule:** from `app.events` it imports only `app.events.dataset`, never `app.events.models`, `app.db`, SQLAlchemy or another module's service. It does not import `app.events.schedule` either, because that file imports the models. `tests/results/test_ids.py` parses every `app/results/*.py` with `ast` to pin this. The package holds the ids (`EVENTS-018`), the source, the raw store and the writer (`EVENTS-019`), and the sweep (`EVENTS-020`). The upload and the load switch come in `EVENTS-021`–`EVENTS-022`.
+`backend/app/results/` is the results scraper ([[wiki/GeneralContext/Decisions/0047-results-scraper-second-source|ADR 0047]]). It puts a game's final score on the schedule tab the night it is played, using balldontlie's free tier. It runs on the human's PC, not in the deployed app, and never touches the database. **Connection rule:** from `app.events` it imports only `app.events.dataset`, never `app.events.models`, `app.db`, SQLAlchemy or another module's service. It does not import `app.events.schedule` either, because that file imports the models. `tests/results/test_ids.py` parses every `app/results/*.py` with `ast` to pin this. The package holds the ids (`EVENTS-018`), the source, the raw store and the writer (`EVENTS-019`), and the sweep (`EVENTS-020`). The upload (`EVENTS-021`) and the load switch (`EVENTS-022`) follow.
 
 ## Ids: balldontlie to nba.com (`ids.py`)
 
@@ -97,6 +97,15 @@ The headers are the fixture files' own, column for column. The format:
 **Exit codes** (Task Scheduler's "Last Run Result"): 0 done or nothing to do; 1 a game problem (one stderr line each); 2 configuration (`RESULTS_DATA_DIR` unset or not a directory, no key, no schedule copy); 3 the source failed. Configuration and source failures are one stderr line, never a traceback. The key is never printed.
 
 **The data directory** (`RESULTS_DATA_DIR`, `C:\data\nba-results` on the PC): `raw\<season>\<bdl id>.json`, `out\<season>\` (the five files), `schedule\LeagueSchedule<YY>_<YY>.csv`, `state\<season>.json`, `sweeps.jsonl`, `run.lock`.
+
+## The upload (`upload.py`, `EVENTS-021`)
+
+A sweep inside a window and every recheck use S3; a sweep outside every window makes no AWS call. The client comes from the default credential chain (`AWS_PROFILE=fanwire-results-scraper`, `AWS_DEFAULT_REGION`), and `SPORTS_DATA_BUCKET` is required (exit 2 when unset). No Lambda client is ever created before `EVENTS-022`'s switch.
+
+- **Schedule refresh, first.** `download_schedule` fetches `nba-eoin/LeagueSchedule<YY>_<YY>.csv` to a temporary file beside the copy and replaces the copy only when the download completes. When it fails and a copy exists, one line says the existing copy is used; with no copy, the run is exit 2 "no schedule copy".
+- **Upload, after the run**, whenever `out/<season>/` exists: `upload_season` checks (`app.events.upload_check.check_upload`, the refresh's own guard) and uploads `Games.csv`, `PlayerStatistics.csv`, `TeamStatistics.csv`, `Players.csv` and the schedule copy, in that order, to `nba-scraper/<name>`. A file whose sha256 equals the one in `uploaded.json` (`{"nba-scraper/<name>": sha256}`, written after each upload) is skipped, so a run that failed part-way leaves the rest to the next run. A rejection uploads nothing further.
+- **Exit 4**, AWS sign-in failed or refused: `NoCredentialsError`, `SSOTokenLoadError`, `UnauthorizedSSOTokenError`, `TokenRetrievalError`, a `ClientError` `AccessDenied` or `ExpiredToken`, or boto3's `S3UploadFailedError`. One stderr line names `aws sso login --profile fanwire-results-scraper` and says the files are kept and upload on the next run. **Exit 5**: an upload rejected by the guard, with its message. The raw store and built files are untouched by either.
+- `nba-scraper/` holds one season's five files at a time, the same names as `nba-eoin/`.
 
 ## The first call (2026-11-29)
 
