@@ -330,3 +330,41 @@ def test_auth_module_no_longer_depends_on_python_jose():
     imports = [line for line in source.splitlines() if line.startswith(("import ", "from "))]
 
     assert not any("jose" in line for line in imports)
+
+
+# --- USERS-012: the email_verified claim ----------------------------------
+
+
+def test_verify_sets_email_verified_true_for_the_json_boolean_true(rsa_keys):
+    verifier = CognitoTokenVerifier(jwks=rsa_keys["jwks"], audience=AUDIENCE, issuer=ISSUER)
+
+    identity = verifier.verify(_make_token(rsa_keys, email_verified=True))
+
+    assert identity.email_verified is True
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
+        pytest.param({"email_verified": False}, id="json-false"),
+        pytest.param({}, id="absent"),
+        pytest.param({"email_verified": "true"}, id="string-true"),
+    ],
+)
+def test_verify_fails_closed_to_email_verified_false(rsa_keys, claim):
+    """Only Cognito's JSON boolean true counts: false, a missing claim and the
+    string "true" some federated IdPs send all read as unverified."""
+    verifier = CognitoTokenVerifier(jwks=rsa_keys["jwks"], audience=AUDIENCE, issuer=ISSUER)
+
+    identity = verifier.verify(_make_token(rsa_keys, **claim))
+
+    assert identity.email_verified is False
+
+
+def test_verified_identity_email_verified_defaults_to_false():
+    """FakeTokenVerifier callers and VerifiedIdentity literals keep working,
+    and default to the column default, so no existing test syncs."""
+    identity = VerifiedIdentity(sub="cognito-sub-123")
+
+    assert identity.email_verified is False
+    assert FakeTokenVerifier(identity).verify("any").email_verified is False
