@@ -225,6 +225,58 @@
         "title": "AuthorView",
         "type": "object"
       },
+      "BacktestOut": {
+        "properties": {
+          "accuracy": {
+            "title": "Accuracy",
+            "type": "number"
+          },
+          "brier": {
+            "title": "Brier",
+            "type": "number"
+          },
+          "calibration": {
+            "items": {
+              "$ref": "#/components/schemas/CalibrationBinOut"
+            },
+            "title": "Calibration",
+            "type": "array"
+          },
+          "first_season": {
+            "title": "First Season",
+            "type": "string"
+          },
+          "games": {
+            "title": "Games",
+            "type": "integer"
+          },
+          "last_season": {
+            "title": "Last Season",
+            "type": "string"
+          },
+          "log_loss": {
+            "title": "Log Loss",
+            "type": "number"
+          },
+          "ran_at": {
+            "format": "date-time",
+            "title": "Ran At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "first_season",
+          "last_season",
+          "games",
+          "accuracy",
+          "brier",
+          "log_loss",
+          "calibration",
+          "ran_at"
+        ],
+        "title": "BacktestOut",
+        "type": "object"
+      },
       "BoardLeaderOut": {
         "description": "`teams` are the abbreviations the player played for in the counted\ngames. On a count board `value` is the per-game average, one place, and\n`made`/`attempted` are null; on a percentage board `value` is made /\nattempted as a 0-1 fraction, three places, with those totals.",
         "properties": {
@@ -486,6 +538,39 @@
         "title": "BoxScorePlayerOut",
         "type": "object"
       },
+      "CalibrationBinOut": {
+        "properties": {
+          "high": {
+            "title": "High",
+            "type": "number"
+          },
+          "low": {
+            "title": "Low",
+            "type": "number"
+          },
+          "mean_forecast": {
+            "title": "Mean Forecast",
+            "type": "number"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "observed": {
+            "title": "Observed",
+            "type": "number"
+          }
+        },
+        "required": [
+          "low",
+          "high",
+          "n",
+          "mean_forecast",
+          "observed"
+        ],
+        "title": "CalibrationBinOut",
+        "type": "object"
+      },
       "ChampionOut": {
         "description": "GET /events/seasons/{season}/champion. `result` is the Finals score,\nthe champion's wins first (\"4-2\"). All three are null until a team has\nwon four Finals games.",
         "properties": {
@@ -532,6 +617,33 @@
           "result"
         ],
         "title": "ChampionOut",
+        "type": "object"
+      },
+      "CommunitySplitOut": {
+        "properties": {
+          "away_share": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Away Share",
+            "type": "number"
+          },
+          "home_share": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Home Share",
+            "type": "number"
+          },
+          "picks": {
+            "title": "Picks",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "home_share",
+          "away_share",
+          "picks"
+        ],
+        "title": "CommunitySplitOut",
         "type": "object"
       },
       "ConferenceStandingsOut": {
@@ -1530,6 +1642,74 @@
         "title": "LeadersOut",
         "type": "object"
       },
+      "LiveRecordOut": {
+        "properties": {
+          "accuracy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accuracy"
+          },
+          "brier": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brier"
+          },
+          "calibration": {
+            "items": {
+              "$ref": "#/components/schemas/CalibrationBinOut"
+            },
+            "title": "Calibration",
+            "type": "array"
+          },
+          "games": {
+            "title": "Games",
+            "type": "integer"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          },
+          "small_sample": {
+            "title": "Small Sample",
+            "type": "boolean"
+          },
+          "won": {
+            "title": "Won",
+            "type": "number"
+          }
+        },
+        "required": [
+          "since",
+          "games",
+          "won",
+          "accuracy",
+          "brier",
+          "calibration",
+          "small_sample"
+        ],
+        "title": "LiveRecordOut",
+        "type": "object"
+      },
       "MeOut": {
         "description": "Everything in PublicUserOut plus `date_of_birth` (PII) -- only ever\nreturned on a path that proves the caller is that profile's own owner\n(`POST /users`, `GET /users/me`, `PATCH /users/me`), never on a path\nanother user can reach.",
         "properties": {
@@ -1776,6 +1956,141 @@
         "title": "MediaStatus",
         "type": "string"
       },
+      "MyPickOut": {
+        "properties": {
+          "game_date": {
+            "format": "date",
+            "title": "Game Date",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "lock_at": {
+            "format": "date-time",
+            "title": "Lock At",
+            "type": "string"
+          },
+          "model_prob": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Prob"
+          },
+          "nba_game_id": {
+            "title": "Nba Game Id",
+            "type": "integer"
+          },
+          "opponent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeamRefOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "picked_team": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeamRefOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "points_if_correct": {
+            "title": "Points If Correct",
+            "type": "integer"
+          },
+          "season": {
+            "title": "Season",
+            "type": "string"
+          },
+          "settled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settled At"
+          },
+          "side": {
+            "enum": [
+              "home",
+              "away"
+            ],
+            "title": "Side",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "won",
+              "lost",
+              "void"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nba_game_id",
+          "season",
+          "game_date",
+          "lock_at",
+          "side",
+          "picked_team",
+          "opponent",
+          "points_if_correct",
+          "model_prob",
+          "status",
+          "settled_at"
+        ],
+        "title": "MyPickOut",
+        "type": "object"
+      },
+      "MyPicksOut": {
+        "properties": {
+          "next_before_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Before Id"
+          },
+          "picks": {
+            "items": {
+              "$ref": "#/components/schemas/MyPickOut"
+            },
+            "title": "Picks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "picks",
+          "next_before_id"
+        ],
+        "title": "MyPicksOut",
+        "type": "object"
+      },
       "NotificationOut": {
         "properties": {
           "actor_user_id": {
@@ -1848,6 +2163,210 @@
         ],
         "title": "NotificationType",
         "type": "string"
+      },
+      "OurPredictionOut": {
+        "properties": {
+          "computed_at": {
+            "format": "date-time",
+            "title": "Computed At",
+            "type": "string"
+          },
+          "expected_margin": {
+            "title": "Expected Margin",
+            "type": "number"
+          },
+          "home_win_prob": {
+            "title": "Home Win Prob",
+            "type": "number"
+          },
+          "model_key": {
+            "title": "Model Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model_key",
+          "home_win_prob",
+          "expected_margin",
+          "computed_at"
+        ],
+        "title": "OurPredictionOut",
+        "type": "object"
+      },
+      "PickIn": {
+        "properties": {
+          "side": {
+            "enum": [
+              "home",
+              "away"
+            ],
+            "title": "Side",
+            "type": "string"
+          }
+        },
+        "required": [
+          "side"
+        ],
+        "title": "PickIn",
+        "type": "object"
+      },
+      "PickOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "game_date": {
+            "format": "date",
+            "title": "Game Date",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "model_prob": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Prob"
+          },
+          "nba_game_id": {
+            "title": "Nba Game Id",
+            "type": "integer"
+          },
+          "picked_team_id": {
+            "title": "Picked Team Id",
+            "type": "integer"
+          },
+          "points_if_correct": {
+            "title": "Points If Correct",
+            "type": "integer"
+          },
+          "season": {
+            "title": "Season",
+            "type": "string"
+          },
+          "settled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settled At"
+          },
+          "side": {
+            "enum": [
+              "home",
+              "away"
+            ],
+            "title": "Side",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "won",
+              "lost",
+              "void"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nba_game_id",
+          "season",
+          "game_date",
+          "side",
+          "picked_team_id",
+          "points_if_correct",
+          "model_prob",
+          "status",
+          "created_at",
+          "updated_at",
+          "settled_at"
+        ],
+        "title": "PickOut",
+        "type": "object"
+      },
+      "PickPointsOut": {
+        "properties": {
+          "away": {
+            "title": "Away",
+            "type": "integer"
+          },
+          "home": {
+            "title": "Home",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "home",
+          "away"
+        ],
+        "title": "PickPointsOut",
+        "type": "object"
+      },
+      "PickRecordOut": {
+        "properties": {
+          "accuracy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accuracy"
+          },
+          "lost": {
+            "title": "Lost",
+            "type": "integer"
+          },
+          "points": {
+            "title": "Points",
+            "type": "integer"
+          },
+          "voided": {
+            "title": "Voided",
+            "type": "integer"
+          },
+          "vs_model": {
+            "$ref": "#/components/schemas/VsModelOut"
+          },
+          "won": {
+            "title": "Won",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "won",
+          "lost",
+          "voided",
+          "points",
+          "accuracy",
+          "vs_model"
+        ],
+        "title": "PickRecordOut",
+        "type": "object"
       },
       "PlayerCareerLink": {
         "additionalProperties": false,
@@ -3140,6 +3659,448 @@
           "next_offset"
         ],
         "title": "PostsPage",
+        "type": "object"
+      },
+      "PredictionBoardEntryOut": {
+        "properties": {
+          "accuracy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accuracy"
+          },
+          "lost": {
+            "title": "Lost",
+            "type": "integer"
+          },
+          "points": {
+            "title": "Points",
+            "type": "integer"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          },
+          "user": {
+            "$ref": "#/components/schemas/PredictionBoardUserOut"
+          },
+          "won": {
+            "title": "Won",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rank",
+          "user",
+          "points",
+          "won",
+          "lost",
+          "accuracy"
+        ],
+        "title": "PredictionBoardEntryOut",
+        "type": "object"
+      },
+      "PredictionBoardMeOut": {
+        "properties": {
+          "accuracy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accuracy"
+          },
+          "lost": {
+            "title": "Lost",
+            "type": "integer"
+          },
+          "needs_verified_email": {
+            "title": "Needs Verified Email",
+            "type": "boolean"
+          },
+          "picks_to_qualify": {
+            "title": "Picks To Qualify",
+            "type": "integer"
+          },
+          "points": {
+            "title": "Points",
+            "type": "integer"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank"
+          },
+          "user": {
+            "$ref": "#/components/schemas/PredictionBoardUserOut"
+          },
+          "won": {
+            "title": "Won",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rank",
+          "user",
+          "points",
+          "won",
+          "lost",
+          "accuracy",
+          "picks_to_qualify",
+          "needs_verified_email"
+        ],
+        "title": "PredictionBoardMeOut",
+        "type": "object"
+      },
+      "PredictionBoardOut": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/PredictionBoardEntryOut"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "me": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PredictionBoardMeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "minimum": {
+            "title": "Minimum",
+            "type": "integer"
+          },
+          "model_row": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PredictionModelRowOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "next_before_rank": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Before Rank"
+          }
+        },
+        "required": [
+          "entries",
+          "me",
+          "minimum",
+          "model_row",
+          "next_before_rank"
+        ],
+        "title": "PredictionBoardOut",
+        "type": "object"
+      },
+      "PredictionBoardUserOut": {
+        "properties": {
+          "avatar_inner_color": {
+            "anyOf": [
+              {
+                "enum": [
+                  "gold",
+                  "orange",
+                  "red",
+                  "green",
+                  "sky",
+                  "lavender",
+                  "silver",
+                  "teal"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Inner Color"
+          },
+          "avatar_outer_color": {
+            "anyOf": [
+              {
+                "enum": [
+                  "blue",
+                  "crimson",
+                  "black",
+                  "purple",
+                  "forest"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Outer Color"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "profile_picture_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile Picture Key"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "profile_picture_key",
+          "avatar_inner_color",
+          "avatar_outer_color"
+        ],
+        "title": "PredictionBoardUserOut",
+        "type": "object"
+      },
+      "PredictionGameOut": {
+        "properties": {
+          "community": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CommunitySplitOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lock_at": {
+            "format": "date-time",
+            "title": "Lock At",
+            "type": "string"
+          },
+          "my_pick": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PickOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nba_game_id": {
+            "title": "Nba Game Id",
+            "type": "integer"
+          },
+          "our_prediction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OurPredictionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "points_if_correct": {
+            "$ref": "#/components/schemas/PickPointsOut"
+          },
+          "season": {
+            "title": "Season",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "open",
+              "locked",
+              "settled",
+              "void"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nba_game_id",
+          "season",
+          "lock_at",
+          "state",
+          "our_prediction",
+          "points_if_correct",
+          "my_pick",
+          "community"
+        ],
+        "title": "PredictionGameOut",
+        "type": "object"
+      },
+      "PredictionGamesOut": {
+        "properties": {
+          "games": {
+            "items": {
+              "$ref": "#/components/schemas/PredictionGameOut"
+            },
+            "title": "Games",
+            "type": "array"
+          }
+        },
+        "required": [
+          "games"
+        ],
+        "title": "PredictionGamesOut",
+        "type": "object"
+      },
+      "PredictionModelOut": {
+        "properties": {
+          "backtest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BacktestOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key"
+          },
+          "live": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LiveRecordOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mov_formula_verified": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mov Formula Verified"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "description",
+          "mov_formula_verified",
+          "backtest",
+          "live"
+        ],
+        "title": "PredictionModelOut",
+        "type": "object"
+      },
+      "PredictionModelRowOut": {
+        "properties": {
+          "accuracy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accuracy"
+          },
+          "lost": {
+            "title": "Lost",
+            "type": "integer"
+          },
+          "model_key": {
+            "title": "Model Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "points": {
+            "title": "Points",
+            "type": "integer"
+          },
+          "won": {
+            "title": "Won",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "model_key",
+          "name",
+          "points",
+          "won",
+          "lost",
+          "accuracy"
+        ],
+        "title": "PredictionModelRowOut",
         "type": "object"
       },
       "PublicUserOut": {
@@ -5261,6 +6222,24 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "VsModelOut": {
+        "properties": {
+          "lost": {
+            "title": "Lost",
+            "type": "integer"
+          },
+          "won": {
+            "title": "Won",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "won",
+          "lost"
+        ],
+        "title": "VsModelOut",
+        "type": "object"
       }
     }
   },
@@ -7173,6 +8152,519 @@
         "summary": "Repost",
         "tags": [
           "posts"
+        ]
+      }
+    },
+    "/predictions/games": {
+      "get": {
+        "operationId": "list_games_predictions_games_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "season",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{4}-\\d{2}$",
+              "title": "Season",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "team_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PredictionGamesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Season or team not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Games",
+        "tags": [
+          "predictions"
+        ]
+      }
+    },
+    "/predictions/games/{nba_game_id}": {
+      "get": {
+        "operationId": "get_game_predictions_games__nba_game_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "nba_game_id",
+            "required": true,
+            "schema": {
+              "title": "Nba Game Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PredictionGameOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Game not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Game",
+        "tags": [
+          "predictions"
+        ]
+      }
+    },
+    "/predictions/leaderboards": {
+      "get": {
+        "operationId": "get_leaderboard_predictions_leaderboards_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "period",
+            "required": true,
+            "schema": {
+              "enum": [
+                "month",
+                "season"
+              ],
+              "title": "Period",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "board",
+            "required": false,
+            "schema": {
+              "default": "points",
+              "enum": [
+                "points",
+                "beat_model"
+              ],
+              "title": "Board",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "scope",
+            "required": false,
+            "schema": {
+              "default": "global",
+              "enum": [
+                "global",
+                "following"
+              ],
+              "title": "Scope",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before_rank",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before Rank"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PredictionBoardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "sign_in_required: following as a guest"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Leaderboard",
+        "tags": [
+          "predictions"
+        ]
+      }
+    },
+    "/predictions/me/picks": {
+      "get": {
+        "operationId": "list_my_picks_predictions_me_picks_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "season",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^\\d{4}-\\d{2}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Season"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "open",
+                    "settled"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyPicksOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List My Picks",
+        "tags": [
+          "predictions"
+        ]
+      }
+    },
+    "/predictions/model": {
+      "get": {
+        "operationId": "get_model_predictions_model_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PredictionModelOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Model",
+        "tags": [
+          "predictions"
+        ]
+      }
+    },
+    "/predictions/picks/{nba_game_id}": {
+      "delete": {
+        "operationId": "delete_pick_predictions_picks__nba_game_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "nba_game_id",
+            "required": true,
+            "schema": {
+              "title": "Nba Game Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Game not found"
+          },
+          "409": {
+            "description": "pick_locked"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Pick",
+        "tags": [
+          "predictions"
+        ]
+      },
+      "put": {
+        "operationId": "put_pick_predictions_picks__nba_game_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "nba_game_id",
+            "required": true,
+            "schema": {
+              "title": "Nba Game Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PickIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Game not found"
+          },
+          "409": {
+            "description": "pick_locked or teams_not_decided"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "pick rate limit exceeded"
+          }
+        },
+        "summary": "Put Pick",
+        "tags": [
+          "predictions"
+        ]
+      }
+    },
+    "/predictions/users/{user_id}/record": {
+      "get": {
+        "operationId": "get_user_record_predictions_users__user_id__record_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "season",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^\\d{4}-\\d{2}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Season"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickRecordOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "User not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get User Record",
+        "tags": [
+          "predictions"
         ]
       }
     },
