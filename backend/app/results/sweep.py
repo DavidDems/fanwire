@@ -24,6 +24,12 @@ Under the data directory:
 A source failure (SourceError) propagates after the run's log line
 (`requested` true, no games) and before any state is written: no attempt is
 counted, and the next sweep is the retry.
+
+`publish`, when the runner passes it, runs after the state is saved and
+before the log line (EVENTS-022): it uploads the season's files and, with
+the load switch on, invokes the load. Its result is the line's `invoked`;
+without it, or when it raises, the line still logs, `invoked` false. The
+sweep itself never invokes anything.
 """
 
 from __future__ import annotations
@@ -44,6 +50,9 @@ from app.results.store import RawConflict, RawStore, write_atomically
 from app.results.window import due_at, to_et, window_day
 
 MAX_ATTEMPTS = 8
+
+#: The runner's publish step: uploads, maybe invokes; True when it invoked.
+Publish = Callable[[], bool]
 STILL_NOT_FINAL = "still not Final a day later"
 
 
@@ -200,6 +209,7 @@ class _Day:
         mode: str,
         due: Sequence[ids.ScheduleRow],
         outcome: _Outcome | None,
+        invoked: bool,
     ) -> None:
         line = {
             "at": now.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -209,6 +219,7 @@ class _Day:
             "requested": outcome is not None,
             "due": [row.nba_game_id for row in due],
             "games": outcome.log if outcome is not None else [],
+            "invoked": invoked,
         }
         with (self.data_dir / "sweeps.jsonl").open("a", encoding="utf-8", newline="\n") as f:
             f.write(json.dumps(line, sort_keys=True) + "\n")
@@ -221,19 +232,20 @@ def _run(
     source: ResultsSource,
     targets: list[ids.ScheduleRow],
     after: Callable[[_Outcome, set[int]], list[str]],
+    publish: Publish | None,
 ) -> RunReport:
     """Ask once when there are targets, apply `after` (which counts
     attempts or returns extra problems), record the last status of every
-    game the state tracks, save the state and log the run."""
+    game the state tracks, save the state, publish and log the run."""
     if not targets:
-        day_run.log(now, mode, targets, None)
+        _publish_and_log(day_run, now, mode, targets, None, publish)
         return RunReport()
     try:
         outcome = day_run.fetch(source)
     except SourceError:
         # Still a sweep that asked: EVENTS-022's lateness counts it. No
         # attempt is counted and the state is untouched.
-        day_run.log(now, mode, targets, _Outcome())
+        day_run.log(now, mode, targets, _Outcome(), invoked=False)
         raise
     unwritten = {row.nba_game_id for row in targets} - outcome.written
     problems = outcome.problems + after(outcome, unwritten)
@@ -241,11 +253,31 @@ def _run(
         if day_run.key(nba_game_id) in day_run.state:
             day_run.state[day_run.key(nba_game_id)]["last_status_state"] = status_state
     day_run.save_state()
-    day_run.log(now, mode, targets, outcome)
+    _publish_and_log(day_run, now, mode, targets, outcome, publish)
     return RunReport(tuple(problems))
 
 
-def run_sweep(now: datetime, *, source: ResultsSource, data_dir: Path) -> RunReport:
+def _publish_and_log(
+    day_run: _Day,
+    now: datetime,
+    mode: str,
+    due: Sequence[ids.ScheduleRow],
+    outcome: _Outcome | None,
+    publish: Publish | None,
+) -> None:
+    """Publish, then log the run's line, which is logged even when
+    publishing raises."""
+    invoked = False
+    try:
+        if publish is not None:
+            invoked = publish()
+    finally:
+        day_run.log(now, mode, due, outcome, invoked=invoked)
+
+
+def run_sweep(
+    now: datetime, *, source: ResultsSource, data_dir: Path, publish: Publish | None = None
+) -> RunReport:
     """One scheduled sweep at `now`: nothing at all outside the window."""
     day = window_day(now)
     if day is None:
@@ -262,11 +294,16 @@ def run_sweep(now: datetime, *, source: ResultsSource, data_dir: Path) -> RunRep
             day_run.entry(nba_game_id)["attempts"] += 1
         return []
 
-    return _run(day_run, now, "sweep", source, pending, count_attempts)
+    return _run(day_run, now, "sweep", source, pending, count_attempts, publish)
 
 
 def run_recheck(
-    now: datetime, *, source: ResultsSource, data_dir: Path, day: date | None = None
+    now: datetime,
+    *,
+    source: ResultsSource,
+    data_dir: Path,
+    day: date | None = None,
+    publish: Publish | None = None,
 ) -> RunReport:
     """The daily recheck of `day` (default: the day before `now`'s ET date)."""
     target_day = recheck_day(now, day)
@@ -280,4 +317,4 @@ def run_recheck(
             for nba_game_id in sorted(unwritten - set(outcome.stopped))
         ]
 
-    return _run(day_run, now, "recheck", source, targets, still_not_final)
+    return _run(day_run, now, "recheck", source, targets, still_not_final, publish)

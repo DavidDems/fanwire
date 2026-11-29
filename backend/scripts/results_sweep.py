@@ -6,8 +6,8 @@ ET day, or --date).
 Usage, from `backend/`, with RESULTS_DATA_DIR, BALLDONTLIE_API_KEY and
 SPORTS_DATA_BUCKET set, and AWS_PROFILE / AWS_DEFAULT_REGION for the default
 credential chain:
-    python scripts/results_sweep.py sweep
-    python scripts/results_sweep.py recheck [--date YYYY-MM-DD]
+    python scripts/results_sweep.py sweep [--invoke-load]
+    python scripts/results_sweep.py recheck [--date YYYY-MM-DD] [--invoke-load]
 
 One run at a time: `<data dir>/run.lock` held for less than 15 minutes means
 another run is in progress, and this one exits 0 at once; an older lock was
@@ -18,13 +18,21 @@ season's schedule copy is refreshed from `nba-eoin/`
 (app.results.upload.download_schedule; when that fails the existing copy is
 used and one line says so), and after the run the season's built files are
 uploaded to `nba-scraper/` (upload_season, recording `<data dir>/uploaded.json`).
-A sweep outside every window makes no AWS call. No Lambda is ever invoked.
+A sweep outside every window makes no AWS call.
+
+Shadow is the default: no Lambda client is made and nothing is invoked.
+`--invoke-load` is the go-live switch (EVENTS-022): LOAD_FUNCTION_NAME is
+then required, and after the uploads a run whose uploaded files have not
+been loaded yet (it uploaded one, or an earlier invoke failed) invokes
+SportsDataLoad asynchronously with {"seasons": [<season>], "source":
+"scraper"}, once. The run's sweeps.jsonl line says whether it invoked.
 
 Exit codes (Task Scheduler's "Last Run Result"): 0 done or nothing to do;
 1 a game problem was reported (one line each on stderr); 2 configuration
 (an unset variable or no schedule copy); 3 the source failed; 4 AWS sign-in
 failed or was denied (run `aws sso login`; the files are kept and upload on
-the next run); 5 an upload was rejected by the guard. A configuration,
+the next run), or the load could not be invoked (the next `--invoke-load`
+run invokes again); 5 an upload was rejected by the guard. A configuration,
 source, sign-in or rejection failure is one line on stderr, never a
 traceback. The key is never printed.
 """
@@ -65,11 +73,18 @@ from app.results.sweep import (
     schedule_dir,
     season_out_dir,
 )
-from app.results.upload import SCHEDULE_PREFIX, download_schedule, upload_season
+from app.results.upload import (
+    SCHEDULE_PREFIX,
+    download_schedule,
+    invoke_load,
+    invoke_outstanding,
+    upload_season,
+)
 from app.results.window import window_day
 
 DATA_DIR_VARIABLE = "RESULTS_DATA_DIR"
 BUCKET_VARIABLE = "SPORTS_DATA_BUCKET"
+LOAD_FUNCTION_VARIABLE = "LOAD_FUNCTION_NAME"
 SSO_PROFILE = "fanwire-results-scraper"
 LOCK_NAME = "run.lock"
 UPLOADED_NAME = "uploaded.json"
@@ -96,12 +111,28 @@ class _Locked(Exception):
     """Another run holds a lock younger than LOCK_STALE_AFTER."""
 
 
+class _InvokeFailed(Exception):
+    """SportsDataLoad could not be invoked; `cause` is what boto3 raised."""
+
+    def __init__(self, cause: Exception) -> None:
+        super().__init__(type(cause).__name__)
+        self.cause = cause
+
+
 def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Sweep balldontlie for final scores.")
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("sweep", help="one scheduled sweep (does nothing outside the window)")
+    sweep = commands.add_parser(
+        "sweep", help="one scheduled sweep (does nothing outside the window)"
+    )
     recheck = commands.add_parser("recheck", help="recheck one day's unwritten games")
     recheck.add_argument("--date", type=date.fromisoformat, metavar="YYYY-MM-DD")
+    for command in (sweep, recheck):
+        command.add_argument(
+            "--invoke-load",
+            action="store_true",
+            help=f"invoke SportsDataLoad after uploading (needs {LOAD_FUNCTION_VARIABLE})",
+        )
     return parser.parse_args(argv)
 
 
@@ -144,6 +175,17 @@ def _is_sign_in_failure(exc: Exception) -> bool:
     )
 
 
+def _invoke_failure(exc: Exception) -> str:
+    """The one line for a failed invoke: the error's type and code only."""
+    code = exc.response.get("Error", {}).get("Code") if isinstance(exc, ClientError) else None
+    what = f"{type(exc).__name__} {code}" if code else type(exc).__name__
+    hint = f"; run `aws sso login --profile {SSO_PROFILE}`" if _is_sign_in_failure(exc) else ""
+    return (
+        f"SportsDataLoad could not be invoked ({what}){hint}. The files are kept, "
+        "and the next --invoke-load run invokes again"
+    )
+
+
 def _refresh_schedule(s3: Any, bucket: str, data_dir: Path, season: str) -> None:
     """Refresh the season's schedule copy from nba-eoin/. On failure the
     existing copy is used, and one line says so; with none, the run itself
@@ -159,15 +201,25 @@ def _refresh_schedule(s3: Any, bucket: str, data_dir: Path, season: str) -> None
             )
 
 
+def _invoke(function_name: str, season: str, uploaded_path: Path) -> None:
+    try:
+        invoke_load(boto3.client("lambda"), function_name, season, uploaded_path)
+    except (ClientError, *_SIGN_IN_ERRORS) as exc:
+        raise _InvokeFailed(exc) from None
+
+
 def _run(
     args: argparse.Namespace,
     when: datetime,
     source: ResultsSource,
     data_dir: Path,
     bucket: str,
+    function_name: str | None,
 ) -> RunReport:
-    """Refresh the schedule copy, run, then upload the season's files. A
-    sweep outside every window does nothing at all, AWS included."""
+    """Refresh the schedule copy, run, then upload the season's files and,
+    with `function_name` (the switch), invoke the load when the uploaded
+    files are not loaded yet. A sweep outside every window does nothing at
+    all, AWS included."""
     if args.command == "sweep":
         day = window_day(when)
         if day is None:
@@ -177,14 +229,21 @@ def _run(
     season = current_season(day)
     s3 = boto3.client("s3")
     _refresh_schedule(s3, bucket, data_dir, season)
+    uploaded_path = data_dir / UPLOADED_NAME
+
+    def publish() -> bool:
+        out_dir = season_out_dir(data_dir, season)
+        if not out_dir.is_dir():
+            return False
+        upload_season(s3, bucket, out_dir, season, uploaded_path)
+        if function_name is None or not invoke_outstanding(uploaded_path):
+            return False
+        _invoke(function_name, season, uploaded_path)
+        return True
+
     if args.command == "sweep":
-        report = run_sweep(when, source=source, data_dir=data_dir)
-    else:
-        report = run_recheck(when, source=source, data_dir=data_dir, day=day)
-    out_dir = season_out_dir(data_dir, season)
-    if out_dir.is_dir():
-        upload_season(s3, bucket, out_dir, season, data_dir / UPLOADED_NAME)
-    return report
+        return run_sweep(when, source=source, data_dir=data_dir, publish=publish)
+    return run_recheck(when, source=source, data_dir=data_dir, day=day, publish=publish)
 
 
 def main(
@@ -205,6 +264,11 @@ def main(
     bucket = os.environ.get(BUCKET_VARIABLE, "").strip()
     if not bucket:
         return _fail(f"{BUCKET_VARIABLE} is not set", EXIT_CONFIG)
+    function_name: str | None = None
+    if args.invoke_load:
+        function_name = os.environ.get(LOAD_FUNCTION_VARIABLE, "").strip()
+        if not function_name:
+            return _fail(f"{LOAD_FUNCTION_VARIABLE} is not set (--invoke-load)", EXIT_CONFIG)
     if source is None:
         try:
             source = BalldontlieSource.from_environment()
@@ -214,7 +278,7 @@ def main(
     report: RunReport
     try:
         with _lock(data_dir, when):
-            report = _run(args, when, source, data_dir, bucket)
+            report = _run(args, when, source, data_dir, bucket, function_name)
     except _Locked:
         print("another results run is in progress")
         return EXIT_DONE
@@ -224,6 +288,8 @@ def main(
         return _fail(str(exc), EXIT_SOURCE)
     except UploadRejected as exc:
         return _fail(str(exc), EXIT_REJECTED)
+    except _InvokeFailed as exc:
+        return _fail(_invoke_failure(exc.cause), EXIT_SIGN_IN)
     except (*_SIGN_IN_ERRORS, S3UploadFailedError, ClientError) as exc:
         if not _is_sign_in_failure(exc):
             raise
