@@ -98,6 +98,11 @@ class Settings(BaseSettings):
     media_upload_rate_limit_per_minute: PositiveInt = 5
     media_upload_rate_limit_per_hour: PositiveInt = 20
 
+    # Per-user pick-write limit for app.predictions.rate_limit.PickCountRateLimiter
+    # (ADR 0040 item 3; picks rows touched in the last hour, every status).
+    # PositiveInt, like the other limits.
+    pick_rate_limit_per_hour: PositiveInt = 300
+
     # app.posts.moderation.HeuristicSpamScorer: a post scoring at or above
     # the threshold is refused, and an account younger than
     # spam_new_account_hours is new (a new account posting a link scores
@@ -193,7 +198,10 @@ class Settings(BaseSettings):
             )
         missing = [
             env
-            for env, value in (("DATABASE_HOST", self.database_host), ("DATABASE_NAME", self.database_name))
+            for env, value in (
+                ("DATABASE_HOST", self.database_host),
+                ("DATABASE_NAME", self.database_name),
+            )
             if not value
         ]
         if missing:
