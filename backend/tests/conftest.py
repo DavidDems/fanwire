@@ -42,6 +42,7 @@ from app.events import models as _events_models  # noqa: F401 — registers Team
 from app.media import models as _media_models  # noqa: F401 — registers Media
 from app.notifications import models as _notifications_models  # noqa: F401 — registers Notification
 from app.posts import models as _posts_models  # noqa: F401 — Post/PostLike/EventMention/Report
+from app.predictions import models as _predictions_models  # noqa: F401 — the six tables
 from app.users import models as _users_models  # noqa: F401 — registers User/Follow
 
 # Each import above is aliased to a distinct name (rather than this repo's
