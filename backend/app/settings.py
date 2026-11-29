@@ -63,6 +63,11 @@ class Settings(BaseSettings):
     account_lifecycle_enabled: bool = False
     account_lifecycle_cutover_at: datetime | None = None
 
+    # The predictions switch (ADR 0037). Off, every /predictions route answers
+    # 404 "Not Found"; the routes stay in the OpenAPI schema. Read only by
+    # app.predictions.dependencies.require_predictions_enabled.
+    predictions_enabled: bool = False
+
     # S3 buckets media/ routes presign uploads into / serve processed
     # variants from. Defaults let Settings() still construct with nothing
     # set; the real values only matter once app.media.dependencies.get_s3_client

@@ -754,6 +754,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/predictions/games": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Games */
+        get: operations["list_games_predictions_games_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/predictions/games/{nba_game_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Game */
+        get: operations["get_game_predictions_games__nba_game_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/predictions/leaderboards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Leaderboard */
+        get: operations["get_leaderboard_predictions_leaderboards_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/predictions/me/picks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List My Picks */
+        get: operations["list_my_picks_predictions_me_picks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/predictions/model": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Model */
+        get: operations["get_model_predictions_model_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/predictions/picks/{nba_game_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Pick */
+        put: operations["put_pick_predictions_picks__nba_game_id__put"];
+        post?: never;
+        /** Delete Pick */
+        delete: operations["delete_pick_predictions_picks__nba_game_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/predictions/users/{user_id}/record": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get User Record */
+        get: operations["get_user_record_predictions_users__user_id__record_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/search/accounts": {
         parameters: {
             query?: never;
@@ -1021,6 +1141,28 @@ export interface components {
             /** Username */
             username: string;
         };
+        /** BacktestOut */
+        BacktestOut: {
+            /** Accuracy */
+            accuracy: number;
+            /** Brier */
+            brier: number;
+            /** Calibration */
+            calibration: components["schemas"]["CalibrationBinOut"][];
+            /** First Season */
+            first_season: string;
+            /** Games */
+            games: number;
+            /** Last Season */
+            last_season: string;
+            /** Log Loss */
+            log_loss: number;
+            /**
+             * Ran At
+             * Format: date-time
+             */
+            ran_at: string;
+        };
         /**
          * BoardLeaderOut
          * @description `teams` are the abbreviations the player played for in the counted
@@ -1104,6 +1246,19 @@ export interface components {
             /** Turnovers */
             turnovers: number;
         };
+        /** CalibrationBinOut */
+        CalibrationBinOut: {
+            /** High */
+            high: number;
+            /** Low */
+            low: number;
+            /** Mean Forecast */
+            mean_forecast: number;
+            /** N */
+            n: number;
+            /** Observed */
+            observed: number;
+        };
         /**
          * ChampionOut
          * @description GET /events/seasons/{season}/champion. `result` is the Finals score,
@@ -1117,6 +1272,15 @@ export interface components {
             runner_up: components["schemas"]["TeamRefOut"] | null;
             /** Season */
             season: string;
+        };
+        /** CommunitySplitOut */
+        CommunitySplitOut: {
+            /** Away Share */
+            away_share: number;
+            /** Home Share */
+            home_share: number;
+            /** Picks */
+            picks: number;
         };
         /** ConferenceStandingsOut */
         ConferenceStandingsOut: {
@@ -1452,6 +1616,23 @@ export interface components {
              */
             stat: "points" | "rebounds" | "assists" | "steals" | "blocks" | "threes";
         };
+        /** LiveRecordOut */
+        LiveRecordOut: {
+            /** Accuracy */
+            accuracy: number | null;
+            /** Brier */
+            brier: number | null;
+            /** Calibration */
+            calibration: components["schemas"]["CalibrationBinOut"][];
+            /** Games */
+            games: number;
+            /** Since */
+            since: string | null;
+            /** Small Sample */
+            small_sample: boolean;
+            /** Won */
+            won: number;
+        };
         /**
          * MeOut
          * @description Everything in PublicUserOut plus `date_of_birth` (PII) -- only ever
@@ -1526,6 +1707,50 @@ export interface components {
          * @enum {string}
          */
         MediaStatus: "uploaded" | "scanning" | "processed" | "rejected";
+        /** MyPickOut */
+        MyPickOut: {
+            /**
+             * Game Date
+             * Format: date
+             */
+            game_date: string;
+            /** Id */
+            id: number;
+            /**
+             * Lock At
+             * Format: date-time
+             */
+            lock_at: string;
+            /** Model Prob */
+            model_prob: number | null;
+            /** Nba Game Id */
+            nba_game_id: number;
+            opponent: components["schemas"]["TeamRefOut"] | null;
+            picked_team: components["schemas"]["TeamRefOut"] | null;
+            /** Points If Correct */
+            points_if_correct: number;
+            /** Season */
+            season: string;
+            /** Settled At */
+            settled_at: string | null;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "home" | "away";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "won" | "lost" | "void";
+        };
+        /** MyPicksOut */
+        MyPicksOut: {
+            /** Next Before Id */
+            next_before_id: number | null;
+            /** Picks */
+            picks: components["schemas"]["MyPickOut"][];
+        };
         /** NotificationOut */
         NotificationOut: {
             /** Actor User Id */
@@ -1558,6 +1783,91 @@ export interface components {
          * @enum {string}
          */
         NotificationType: "follow" | "reply" | "repost";
+        /** OurPredictionOut */
+        OurPredictionOut: {
+            /**
+             * Computed At
+             * Format: date-time
+             */
+            computed_at: string;
+            /** Expected Margin */
+            expected_margin: number;
+            /** Home Win Prob */
+            home_win_prob: number;
+            /** Model Key */
+            model_key: string;
+        };
+        /** PickIn */
+        PickIn: {
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "home" | "away";
+        };
+        /** PickOut */
+        PickOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Game Date
+             * Format: date
+             */
+            game_date: string;
+            /** Id */
+            id: number;
+            /** Model Prob */
+            model_prob: number | null;
+            /** Nba Game Id */
+            nba_game_id: number;
+            /** Picked Team Id */
+            picked_team_id: number;
+            /** Points If Correct */
+            points_if_correct: number;
+            /** Season */
+            season: string;
+            /** Settled At */
+            settled_at: string | null;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "home" | "away";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "won" | "lost" | "void";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** PickPointsOut */
+        PickPointsOut: {
+            /** Away */
+            away: number;
+            /** Home */
+            home: number;
+        };
+        /** PickRecordOut */
+        PickRecordOut: {
+            /** Accuracy */
+            accuracy: number | null;
+            /** Lost */
+            lost: number;
+            /** Points */
+            points: number;
+            /** Voided */
+            voided: number;
+            vs_model: components["schemas"]["VsModelOut"];
+            /** Won */
+            won: number;
+        };
         /**
          * PlayerCareerLink
          * @description A player's career averages over one scope; `ref_id` is a players.id.
@@ -1957,6 +2267,116 @@ export interface components {
             items: components["schemas"]["PostView"][];
             /** Next Offset */
             next_offset: number | null;
+        };
+        /** PredictionBoardEntryOut */
+        PredictionBoardEntryOut: {
+            /** Accuracy */
+            accuracy: number | null;
+            /** Lost */
+            lost: number;
+            /** Points */
+            points: number;
+            /** Rank */
+            rank: number;
+            user: components["schemas"]["PredictionBoardUserOut"];
+            /** Won */
+            won: number;
+        };
+        /** PredictionBoardMeOut */
+        PredictionBoardMeOut: {
+            /** Accuracy */
+            accuracy: number | null;
+            /** Lost */
+            lost: number;
+            /** Needs Verified Email */
+            needs_verified_email: boolean;
+            /** Picks To Qualify */
+            picks_to_qualify: number;
+            /** Points */
+            points: number;
+            /** Rank */
+            rank: number | null;
+            user: components["schemas"]["PredictionBoardUserOut"];
+            /** Won */
+            won: number;
+        };
+        /** PredictionBoardOut */
+        PredictionBoardOut: {
+            /** Entries */
+            entries: components["schemas"]["PredictionBoardEntryOut"][];
+            me: components["schemas"]["PredictionBoardMeOut"] | null;
+            /** Minimum */
+            minimum: number;
+            model_row: components["schemas"]["PredictionModelRowOut"] | null;
+            /** Next Before Rank */
+            next_before_rank: string | null;
+        };
+        /** PredictionBoardUserOut */
+        PredictionBoardUserOut: {
+            /** Avatar Inner Color */
+            avatar_inner_color: ("gold" | "orange" | "red" | "green" | "sky" | "lavender" | "silver" | "teal") | null;
+            /** Avatar Outer Color */
+            avatar_outer_color: ("blue" | "crimson" | "black" | "purple" | "forest") | null;
+            /** Id */
+            id: number;
+            /** Profile Picture Key */
+            profile_picture_key: string | null;
+            /** Username */
+            username: string;
+        };
+        /** PredictionGameOut */
+        PredictionGameOut: {
+            community: components["schemas"]["CommunitySplitOut"] | null;
+            /**
+             * Lock At
+             * Format: date-time
+             */
+            lock_at: string;
+            my_pick: components["schemas"]["PickOut"] | null;
+            /** Nba Game Id */
+            nba_game_id: number;
+            our_prediction: components["schemas"]["OurPredictionOut"] | null;
+            points_if_correct: components["schemas"]["PickPointsOut"];
+            /** Season */
+            season: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "open" | "locked" | "settled" | "void";
+        };
+        /** PredictionGamesOut */
+        PredictionGamesOut: {
+            /** Games */
+            games: components["schemas"]["PredictionGameOut"][];
+        };
+        /** PredictionModelOut */
+        PredictionModelOut: {
+            backtest: components["schemas"]["BacktestOut"] | null;
+            /** Description */
+            description: string | null;
+            /** Key */
+            key: string | null;
+            live: components["schemas"]["LiveRecordOut"] | null;
+            /** Mov Formula Verified */
+            mov_formula_verified: boolean | null;
+            /** Name */
+            name: string | null;
+        };
+        /** PredictionModelRowOut */
+        PredictionModelRowOut: {
+            /** Accuracy */
+            accuracy: number | null;
+            /** Lost */
+            lost: number;
+            /** Model Key */
+            model_key: string;
+            /** Name */
+            name: string;
+            /** Points */
+            points: number;
+            /** Won */
+            won: number;
         };
         /**
          * PublicUserOut
@@ -2665,6 +3085,13 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** VsModelOut */
+        VsModelOut: {
+            /** Lost */
+            lost: number;
+            /** Won */
+            won: number;
         };
     };
     responses: never;
@@ -3855,6 +4282,319 @@ export interface operations {
             };
             /** @description A repost to remove is in use */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_games_predictions_games_get: {
+        parameters: {
+            query: {
+                season: string;
+                date_from?: string | null;
+                date_to?: string | null;
+                team_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PredictionGamesOut"];
+                };
+            };
+            /** @description Season or team not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_game_predictions_games__nba_game_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                nba_game_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PredictionGameOut"];
+                };
+            };
+            /** @description Game not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_leaderboard_predictions_leaderboards_get: {
+        parameters: {
+            query: {
+                period: "month" | "season";
+                key: string;
+                board?: "points" | "beat_model";
+                scope?: "global" | "following";
+                before_rank?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PredictionBoardOut"];
+                };
+            };
+            /** @description sign_in_required: following as a guest */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_my_picks_predictions_me_picks_get: {
+        parameters: {
+            query?: {
+                season?: string | null;
+                state?: ("open" | "settled") | null;
+                before_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPicksOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_model_predictions_model_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PredictionModelOut"];
+                };
+            };
+        };
+    };
+    put_pick_predictions_picks__nba_game_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                nba_game_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PickOut"];
+                };
+            };
+            /** @description Game not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description pick_locked or teams_not_decided */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description pick rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_pick_predictions_picks__nba_game_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                nba_game_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Game not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description pick_locked */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_user_record_predictions_users__user_id__record_get: {
+        parameters: {
+            query?: {
+                season?: string | null;
+            };
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PickRecordOut"];
+                };
+            };
+            /** @description User not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
