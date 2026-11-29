@@ -37,7 +37,7 @@ import json
 import logging
 import os
 import tempfile
-from datetime import date, datetime
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -46,7 +46,7 @@ import boto3  # type: ignore[import-untyped]  # no boto3 stubs/py.typed marker i
 from aws_lambda_powertools import Logger
 from botocore.exceptions import ClientError  # type: ignore[import-untyped]
 
-from app.events.dataset import DatasetError
+from app.events.dataset import DatasetError, current_season
 from app.events.kaggle_source import (
     DatasetFileNotFound,
     DatasetSource,
@@ -69,7 +69,6 @@ logger = Logger()
 _PREFIX = "nba-eoin/"
 _FILES = tuple(REQUIRED_COLUMNS)
 _NOT_FOUND_CODES = frozenset({"404", "NoSuchKey", "NotFound"})
-_SEASON_STARTS_IN_MONTH = 10
 _EVENT_SHAPE = 'the event must be {} or {"seasons": ["YYYY-YY", ...]}'
 
 
@@ -83,12 +82,6 @@ class SportsDataRefreshFailed(RuntimeError):
 
 class DatasetRefreshRejected(SportsDataRefreshFailed):
     """A downloaded file failed the guard; the bucket's copy is untouched."""
-
-
-def current_season(today: date) -> str:
-    """The season a date belongs to: "2026-27" from 1 October 2026."""
-    start = today.year if today.month >= _SEASON_STARTS_IN_MONTH else today.year - 1
-    return f"{start}-{(start + 1) % 100:02d}"
 
 
 def _is_scheduled(event: dict[str, Any]) -> bool:
