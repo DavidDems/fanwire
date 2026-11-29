@@ -21,7 +21,8 @@ In order:
 3. Per file: fetch, check, upload, delete the local copy. The bucket is not
    versioned, so a bad download must never replace a good copy: the file must
    be non-empty, its header line must equal the existing object's (with none,
-   it must carry the columns the loader requires) and it must not be smaller.
+   it must carry the columns the loader requires) and it must not be smaller
+   (app.events.upload_check, shared with the results scraper since EVENTS-021).
    Otherwise DatasetRefreshRejected, nothing further is uploaded and nothing
    is invoked. A schedule file the dataset lacks is skipped.
 4. Last, SportsDataLoad is invoked (InvocationType Event, no retry).
@@ -32,7 +33,6 @@ re-raised `from None` with the token redacted, and nothing here logs it.
 
 from __future__ import annotations
 
-import csv
 import json
 import logging
 import os
@@ -44,7 +44,6 @@ from zoneinfo import ZoneInfo
 
 import boto3  # type: ignore[import-untyped]  # no boto3 stubs/py.typed marker installed
 from aws_lambda_powertools import Logger
-from botocore.exceptions import ClientError  # type: ignore[import-untyped]
 
 from app.events.dataset import DatasetError, current_season
 from app.events.kaggle_source import (
@@ -55,6 +54,7 @@ from app.events.kaggle_source import (
 )
 from app.events.nba_history import REQUIRED_COLUMNS, validate_seasons
 from app.events.schedule import SCHEDULE_COLUMNS, schedule_file_name
+from app.events.upload_check import UploadRejected, check_upload
 
 __all__ = [
     "DatasetRefreshRejected",
@@ -68,7 +68,6 @@ logger = Logger()
 
 _PREFIX = "nba-eoin/"
 _FILES = tuple(REQUIRED_COLUMNS)
-_NOT_FOUND_CODES = frozenset({"404", "NoSuchKey", "NotFound"})
 _EVENT_SHAPE = 'the event must be {} or {"seasons": ["YYYY-YY", ...]}'
 
 
@@ -123,55 +122,6 @@ def _config() -> tuple[str, str, str]:
     return values[0], values[1], values[2]
 
 
-def _existing(s3: Any, bucket: str, key: str) -> tuple[int, bytes] | None:
-    """(size, first line) of the object in the bucket, or None when there is
-    none. Only a 404 means none: anything else (a denied request) fails."""
-    try:
-        head = s3.head_object(Bucket=bucket, Key=key)
-    except ClientError as exc:
-        if exc.response.get("Error", {}).get("Code") in _NOT_FOUND_CODES:
-            return None
-        raise
-    body = s3.get_object(Bucket=bucket, Key=key)["Body"]
-    try:
-        first_line = next(iter(body.iter_lines()), b"")
-    finally:
-        body.close()
-    return head["ContentLength"], first_line.rstrip(b"\r")
-
-
-def _header(path: Path) -> bytes:
-    with path.open("rb") as f:
-        return f.readline().rstrip(b"\r\n")
-
-
-def _check(s3: Any, bucket: str, name: str, path: Path) -> None:
-    """Raise DatasetRefreshRejected unless `path` may replace the bucket's copy."""
-    size = path.stat().st_size
-    existing = _existing(s3, bucket, f"{_PREFIX}{name}")
-    stored = "none" if existing is None else str(existing[0])
-
-    def rejected(why: str) -> DatasetRefreshRejected:
-        return DatasetRefreshRejected(
-            f"{name} rejected, {why}: downloaded {size} bytes, bucket copy {stored} bytes"
-        )
-
-    if size == 0:
-        raise rejected("it is empty")
-    header = _header(path)
-    if existing is not None:
-        if header != existing[1]:
-            raise rejected("its header differs from the bucket copy's")
-        if size < existing[0]:
-            raise rejected("it is smaller than the bucket copy")
-        return
-    required = REQUIRED_COLUMNS.get(name, SCHEDULE_COLUMNS)
-    columns = next(csv.reader([header.decode("utf-8", errors="replace")]), [])
-    missing = [column for column in required if column not in columns]
-    if missing:
-        raise rejected(f"its header lacks {', '.join(missing)}")
-
-
 def _read_token(arn: str) -> None:
     secrets = boto3.client("secretsmanager")
     # botocore logs response bodies at DEBUG; this one is the token.
@@ -198,7 +148,12 @@ def _refresh(
 
     def transfer(name: str, dest_dir: Path) -> None:
         path = source.fetch(name, dest_dir)
-        _check(s3, bucket, name, path)
+        try:
+            check_upload(
+                s3, bucket, f"{_PREFIX}{name}", path, REQUIRED_COLUMNS.get(name, SCHEDULE_COLUMNS)
+            )
+        except UploadRejected as exc:
+            raise DatasetRefreshRejected(str(exc)) from None
         s3.upload_file(str(path), bucket, f"{_PREFIX}{name}")
         path.unlink()
         uploaded.append(name)
