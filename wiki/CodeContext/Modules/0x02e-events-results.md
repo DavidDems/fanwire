@@ -8,7 +8,7 @@ type: reference
 
 ## The package (`EVENTS-018`)
 
-`backend/app/results/` is the results scraper ([[wiki/GeneralContext/Decisions/0047-results-scraper-second-source|ADR 0047]]). It puts a game's final score on the schedule tab the night it is played, using balldontlie's free tier. It runs on the human's PC, not in the deployed app, and never touches the database. **Connection rule:** from `app.events` it imports only `app.events.dataset`, never `app.events.models`, `app.db`, SQLAlchemy or another module's service. It does not import `app.events.schedule` either, because that file imports the models. `tests/results/test_ids.py` parses every `app/results/*.py` with `ast` to pin this. The package holds the ids (`EVENTS-018`), and the source, the raw store and the writer (`EVENTS-019`). The sweep and the upload come in `EVENTS-020`–`EVENTS-022`.
+`backend/app/results/` is the results scraper ([[wiki/GeneralContext/Decisions/0047-results-scraper-second-source|ADR 0047]]). It puts a game's final score on the schedule tab the night it is played, using balldontlie's free tier. It runs on the human's PC, not in the deployed app, and never touches the database. **Connection rule:** from `app.events` it imports only `app.events.dataset`, never `app.events.models`, `app.db`, SQLAlchemy or another module's service. It does not import `app.events.schedule` either, because that file imports the models. `tests/results/test_ids.py` parses every `app/results/*.py` with `ast` to pin this. The package holds the ids (`EVENTS-018`), the source, the raw store and the writer (`EVENTS-019`), and the sweep (`EVENTS-020`). The upload and the load switch come in `EVENTS-021`–`EVENTS-022`.
 
 ## Ids: balldontlie to nba.com (`ids.py`)
 
@@ -75,6 +75,28 @@ The headers are the fixture files' own, column for column. The format:
 **Byte-equal.** Two runs over one store give identical bytes, whatever order the store's files were written in.
 
 **The loader round trip** (`tests/results/test_results_load.py`). The written files load with the game, its score and an empty box score. A second load changes nothing. A later Kaggle load of the same game adds its box score and line scores, with no conflict.
+
+## The sweep (`window.py`, `sweep.py`, `scripts/results_sweep.py`, `EVENTS-020`)
+
+**The scheduler is dumb; the code decides.** The PC's Task Scheduler runs `results_sweep.py sweep` every 30 minutes around the clock and `results_sweep.py recheck` daily at 10:00. Outside a window a sweep returns at once: no source call, no file, no log line.
+
+**Window** (`window_day(now)`, an aware instant; a naive one is `ValueError`). The instant is converted to `America/New_York` with `zoneinfo`, then compared on wall times. A window belongs to its start day D: from 21:30 (D Monday to Friday) or 15:00 (D Saturday or Sunday) to 02:00 on D+1, both ends included. Saturday 00:30 is Friday's window; Monday 01:30 is Sunday's. Counting every :00 and :30 UTC instant, the spring-forward night of 2027-03-13 holds 22 sweeps (02:00 never happens), the fall-back night of 2027-11-06 holds 25 (01:00–02:00 happens twice) and an ordinary Saturday, 2027-11-13, 23.
+
+**Due** (`due_at(row)`). Tip-off localized to ET, converted to UTC, plus 3 hours of elapsed time. Adding the hours to an aware ET datetime would be wall-clock arithmetic, an hour late on the fall-back night. A `time_tbd` row is due at its date's window start. A 23:30 tip-off on 2027-03-13 is due at 07:30Z, after that night's window, so only the 10:00 recheck tries it.
+
+**A sweep** reads `schedule/<schedule copy>` for day D and season `current_season(D)` and finds D's pending games: due, not in the raw store, not stopped, fewer than 8 attempts. Only if there is one does it call `source.games([D])`, once. Each returned game is parsed (`LayoutDrift` is that game's problem), matched and, when Final, put in the raw store (`UnmatchedGame`, `RawConflict` are problems; nothing is written). A postponed or canceled game stops its (game, date) without counting an attempt; every pending game still unwritten after the call gains one. When anything was written, `write_season` rebuilds `out/<season>/`. "Written" is "the raw store has it": the state holds only attempts and stops.
+
+**The recheck** (`recheck [--date]`) targets the day before `now`'s ET date by default, asks once if any game of that day is unwritten and not stopped, ignores the cap and counts no attempt. A game still not Final after it is reported "still not Final a day later".
+
+**State** `state/<season>.json`, canonical JSON keyed `"<nba_game_id>@<YYYY-MM-DD>"` with `attempts`, `stopped` (`null`, `"postponed"`, `"canceled"`) and `last_status_state`. Keyed by date on purpose: a postponed game that reappears in a later schedule file on a new date starts clean.
+
+**Log** `sweeps.jsonl`: one line per in-window run or recheck, `{"at", "mode", "day", "season", "requested", "due", "games": [{"bdl_game_id", "nba_game_id", "status_state", "written", "problem"}]}`. A run whose source call failed still logs its line (`requested` true, no games) and counts no attempt. `EVENTS-022`'s compare measures lateness from it.
+
+**Lock** `run.lock`: a second run while it is younger than 15 minutes prints "another results run is in progress" and exits 0; an older one (a killed run) is replaced; it is removed when the run ends, also on error.
+
+**Exit codes** (Task Scheduler's "Last Run Result"): 0 done or nothing to do; 1 a game problem (one stderr line each); 2 configuration (`RESULTS_DATA_DIR` unset or not a directory, no key, no schedule copy); 3 the source failed. Configuration and source failures are one stderr line, never a traceback. The key is never printed.
+
+**The data directory** (`RESULTS_DATA_DIR`, `C:\data\nba-results` on the PC): `raw\<season>\<bdl id>.json`, `out\<season>\` (the five files), `schedule\LeagueSchedule<YY>_<YY>.csv`, `state\<season>.json`, `sweeps.jsonl`, `run.lock`.
 
 ## The first call (2026-11-29)
 

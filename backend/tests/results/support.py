@@ -1,6 +1,7 @@
 """Shared builders for EVENTS-019's results tests: balldontlie game objects
 as the API sends them, schedule rows, the raw store's record shape, fake
-HTTP responses and a fake clock.
+HTTP responses and a fake clock; for EVENTS-020's sweep, schedule files
+and a recording fake ResultsSource.
 
 Plain functions, not fixtures. Imports only app.results.ids (EVENTS-018,
 merged), so a test module importing this one still collects while the
@@ -9,11 +10,15 @@ modules under test do not exist yet.
 
 from __future__ import annotations
 
+import copy
+import csv
 import email.message
 import io
 import json
 import urllib.error
-from datetime import datetime
+from collections.abc import Sequence
+from datetime import date, datetime
+from pathlib import Path
 from typing import Any, Self
 
 from app.results import ids
@@ -241,3 +246,82 @@ class FakeOpener:
         if isinstance(outcome, BaseException):
             raise outcome
         return outcome
+
+
+# ------------------------------------------------- sweep runner (EVENTS-020)
+
+# The real header of LeagueSchedule25_26.csv / LeagueSchedule26_27.csv.
+SCHEDULE_HEADER = (
+    "gameId",
+    "gameDateTimeEst",
+    "gameDay",
+    "homeTeamId",
+    "awayTeamId",
+    "homeTeamName",
+    "homeTeamCity",
+    "awayTeamName",
+    "awayTeamCity",
+    "arenaName",
+    "arenaCity",
+    "arenaState",
+    "gameLabel",
+    "gameSubLabel",
+    "gameSubtype",
+    "seriesGameNumber",
+    "weekNumber",
+)
+
+
+def schedule_csv_row(
+    game_id: int, when: str, home: int | None = BOS, away: int | None = NYK
+) -> dict[str, str]:
+    """One LeagueSchedule row; `when` is the file's naive ET
+    "%Y-%m-%d %H:%M:%S" text."""
+    return {
+        "gameId": str(game_id),
+        "gameDateTimeEst": when,
+        "gameDay": "Sat",
+        "homeTeamId": "" if home is None else str(home),
+        "awayTeamId": "" if away is None else str(away),
+        "homeTeamName": "Celtics",
+        "homeTeamCity": "Boston",
+        "awayTeamName": "Knicks",
+        "awayTeamCity": "New York",
+        "arenaName": "TD Garden",
+        "arenaCity": "Boston",
+        "arenaState": "MA",
+        "gameLabel": "",
+        "gameSubLabel": "",
+        "gameSubtype": "",
+        "seriesGameNumber": "",
+        "weekNumber": "12",
+    }
+
+
+def write_schedule_csv(path: Path, rows: list[dict[str, str]]) -> Path:
+    """A schedule file at `path` (parents created), with the real header."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=SCHEDULE_HEADER)
+        writer.writeheader()
+        writer.writerows(rows)
+    return path
+
+
+class FakeSource:
+    """A ResultsSource that records every `games` call's dates. `answer` is
+    the game objects to return (a deep copy each call), a callable taking
+    the dates, or an exception to raise; tests may reassign it between runs."""
+
+    def __init__(self, answer: Any = ()) -> None:
+        self.answer = answer
+        self.calls: list[list[date]] = []
+
+    def games(self, dates: Sequence[date]) -> list[dict[str, Any]]:
+        self.calls.append(list(dates))
+        answer = self.answer
+        if isinstance(answer, BaseException):
+            raise answer
+        if callable(answer):
+            answer = answer(list(dates))
+        return copy.deepcopy(list(answer))
