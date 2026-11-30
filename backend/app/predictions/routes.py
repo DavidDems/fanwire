@@ -11,11 +11,16 @@ PREDICTIONS-010) without changing openapi.json.
 from __future__ import annotations
 
 from datetime import date
-from typing import Literal
+from typing import Literal, Protocol
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import RowMapping
+from sqlalchemy.orm import Session
 
-from app.predictions.dependencies import require_predictions_enabled
+from app.dependencies import get_session
+from app.events.service import FinalOutcome, ScheduledOutcome, game_outcomes
+from app.predictions.dependencies import get_pick_rate_limiter, require_predictions_enabled
+from app.predictions.rate_limit import PickRateLimiter
 from app.predictions.schemas import (
     MyPicksOut,
     PickIn,
@@ -27,6 +32,7 @@ from app.predictions.schemas import (
     PredictionModelOut,
     VsModelOut,
 )
+from app.predictions.service import withdraw_pick, write_pick
 from app.users.dependencies import get_current_user, get_optional_current_user
 
 router = APIRouter(
@@ -49,6 +55,44 @@ _POINTS_SEASON_MINIMUM = 50
 _BEAT_MODEL_MINIMUM = 10
 
 _GAME_NOT_FOUND = "Game not found"
+_PICK_LOCKED = "pick_locked"
+
+
+class Caller(Protocol):
+    """The signed-in caller as the pick routes use it: only its id. A
+    Protocol, so predictions/ never imports app.users.models."""
+
+    id: int
+
+
+def _outcome(session: Session, nba_game_id: int) -> ScheduledOutcome:
+    """The game's outcome; 404 when game_outcomes does not know it, 409
+    pick_locked when it is final (a played game is refused whatever the
+    schedule says)."""
+    outcome = game_outcomes(session, [nba_game_id]).get(nba_game_id)
+    if outcome is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=_GAME_NOT_FOUND)
+    if isinstance(outcome, FinalOutcome):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=_PICK_LOCKED)
+    return outcome
+
+
+def _pick_out(row: RowMapping) -> PickOut:
+    model_prob = row["model_prob"]
+    return PickOut(
+        id=row["id"],
+        nba_game_id=row["nba_game_id"],
+        season=row["season"],
+        game_date=row["game_date"],
+        side=row["picked_side"],
+        picked_team_id=row["picked_team_id"],
+        points_if_correct=row["points_if_correct"],
+        model_prob=None if model_prob is None else float(model_prob),
+        status=row["status"],
+        created_at=row["created_at"],
+        updated_at=row["updated_at"],
+        settled_at=row["settled_at"],
+    )
 
 
 def _board_minimum(board: Board, period: Period, scope: Scope) -> int:
@@ -87,28 +131,57 @@ def get_game(nba_game_id: int) -> PredictionGameOut:
 @router.put(
     "/picks/{nba_game_id}",
     response_model=PickOut,
-    dependencies=[Depends(get_current_user)],
     responses={
         status.HTTP_404_NOT_FOUND: {"description": _GAME_NOT_FOUND},
         status.HTTP_409_CONFLICT: {"description": "pick_locked or teams_not_decided"},
         status.HTTP_429_TOO_MANY_REQUESTS: {"description": "pick rate limit exceeded"},
     },
 )
-def put_pick(nba_game_id: int, body: PickIn) -> PickOut:
-    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=_GAME_NOT_FOUND)
+def put_pick(
+    nba_game_id: int,
+    body: PickIn,
+    caller: Caller = Depends(get_current_user),
+    session: Session = Depends(get_session),
+    limiter: PickRateLimiter = Depends(get_pick_rate_limiter),
+) -> PickOut:
+    # In order: 404, 409 final, 409 teams_not_decided, 429, then the one
+    # statement that writes the pick only before the lock (409 when it writes
+    # nothing). A comment, not a docstring: FastAPI would publish a docstring.
+    outcome = _outcome(session, nba_game_id)
+    if outcome.home_team is None or outcome.away_team is None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="teams_not_decided")
+    if not limiter.is_allowed(caller.id):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="pick rate limit exceeded"
+        )
+    team = outcome.home_team if body.side == "home" else outcome.away_team
+    row = write_pick(session, user_id=caller.id, game=outcome, side=body.side, team_id=team.id)
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=_PICK_LOCKED)
+    session.commit()
+    return _pick_out(row)
 
 
 @router.delete(
     "/picks/{nba_game_id}",
     status_code=status.HTTP_204_NO_CONTENT,
-    dependencies=[Depends(get_current_user)],
     responses={
         status.HTTP_404_NOT_FOUND: {"description": _GAME_NOT_FOUND},
         status.HTTP_409_CONFLICT: {"description": "pick_locked"},
     },
 )
-def delete_pick(nba_game_id: int) -> None:
-    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=_GAME_NOT_FOUND)
+def delete_pick(
+    nba_game_id: int,
+    caller: Caller = Depends(get_current_user),
+    session: Session = Depends(get_session),
+) -> None:
+    # 404, 409 final, then the open pick is hard-deleted before the lock (204,
+    # also when there was none); 409 at or after it. Not rate-limited. A
+    # comment, not a docstring: FastAPI would publish a docstring in openapi.json.
+    outcome = _outcome(session, nba_game_id)
+    if not withdraw_pick(session, user_id=caller.id, game=outcome):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=_PICK_LOCKED)
+    session.commit()
 
 
 @router.get(
