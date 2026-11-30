@@ -16,7 +16,8 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-SKILLS = ["wiki-update", "wiki-review", "ai-review"]
+PRODUCTION_REVIEWS = ["security-abuse-review", "aws-cost-latency-review"]
+SKILLS = ["wiki-update", "wiki-review", "ai-review", *PRODUCTION_REVIEWS]
 _LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)\)")
 
 
@@ -26,6 +27,13 @@ def _canonical(name: str) -> Path:
 
 def _entry(name: str) -> Path:
     return ROOT / ".agents" / "skills" / name / "SKILL.md"
+
+
+@pytest.mark.parametrize("name", PRODUCTION_REVIEWS)
+def test_director_handoff_links_to_production_review(name):
+    director = _canonical("fanwire-director")
+    targets = {(director.parent / target).resolve() for target in _relative_targets(director)}
+    assert _canonical(name).resolve() in targets
 
 
 def _frontmatter(path: Path) -> str:
