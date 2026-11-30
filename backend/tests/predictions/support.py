@@ -11,6 +11,7 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from types import SimpleNamespace
 
+import sqlalchemy
 from sqlalchemy import Engine, text
 
 from app.db import Base, make_engine, make_session_factory
@@ -219,3 +220,141 @@ def picks_of(engine: Engine, user_id: int, nba_game_id: int) -> list:
                 {"u": user_id, "g": nba_game_id},
             ).all()
         )
+
+
+# PREDICTIONS-004 (settlement) additions.
+
+
+def add_team(engine: Engine, nba_team_id: int, name: str, abbreviation: str) -> int:
+    """One more team; returns its id."""
+    with make_session_factory(engine)() as session:
+        team = Team(
+            nba_team_id=nba_team_id,
+            name=name,
+            abbreviation=abbreviation,
+            conference="West",
+            division="Pacific",
+        )
+        session.add(team)
+        session.commit()
+        return team.id
+
+
+def add_result(
+    engine: Engine,
+    nba_game_id: int,
+    played: datetime,
+    *,
+    home: int,
+    away: int,
+    home_score: int,
+    away_score: int,
+    season: str = "2026-27",
+) -> None:
+    """A games row with the given score; `played` is naive US Eastern."""
+    with make_session_factory(engine)() as session:
+        session.add(
+            Game(
+                nba_game_id=nba_game_id,
+                home_team_id=home,
+                away_team_id=away,
+                date=played,
+                season=season,
+                home_score=home_score,
+                away_score=away_score,
+                game_type="regular",
+            )
+        )
+        session.commit()
+
+
+def change_result(engine: Engine, nba_game_id: int, **columns: int) -> None:
+    """Correct a stored games row in place (home_team_id, away_team_id,
+    home_score, away_score)."""
+    allowed = {"home_team_id", "away_team_id", "home_score", "away_score"}
+    if not columns or set(columns) - allowed:
+        raise ValueError(f"change_result takes only {sorted(allowed)}")
+    assignments = ", ".join(f"{name} = :{name}" for name in sorted(columns))
+    with engine.begin() as conn:
+        conn.execute(
+            text(f"UPDATE games SET {assignments} WHERE nba_game_id = :g"),
+            {**columns, "g": nba_game_id},
+        )
+
+
+def delete_game_rows(engine: Engine, nba_game_id: int, *, schedule: bool) -> None:
+    """Delete the games row, and the scheduled_games row too when `schedule`."""
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM games WHERE nba_game_id = :g"), {"g": nba_game_id})
+        if schedule:
+            conn.execute(
+                text("DELETE FROM scheduled_games WHERE nba_game_id = :g"), {"g": nba_game_id}
+            )
+
+
+def pick_state(engine: Engine, pick_id: int) -> SimpleNamespace:
+    """A pick's status, settled_at and updated_at, read on a fresh connection."""
+    with engine.connect() as conn:
+        row = conn.execute(
+            text("SELECT status, settled_at, updated_at FROM picks WHERE id = :id"), {"id": pick_id}
+        ).one()
+    return SimpleNamespace(status=row.status, settled_at=row.settled_at, updated_at=row.updated_at)
+
+
+def prediction_state(engine: Engine, prediction_id: int) -> tuple[str, bool | None]:
+    """A model prediction's (status, home_won)."""
+    with engine.connect() as conn:
+        row = conn.execute(
+            text("SELECT status, home_won FROM model_predictions WHERE id = :id"),
+            {"id": prediction_id},
+        ).one()
+    return row.status, row.home_won
+
+
+def ledger_of(engine: Engine, pick_id: int) -> list[tuple]:
+    """A pick's ledger rows, oldest first, as (user_id, delta, kind, season,
+    game_date, created_at)."""
+    with engine.connect() as conn:
+        return [
+            tuple(row)
+            for row in conn.execute(
+                text(
+                    "SELECT user_id, delta, kind, season, game_date, created_at "
+                    "FROM points_ledger WHERE pick_id = :p ORDER BY id"
+                ),
+                {"p": pick_id},
+            )
+        ]
+
+
+def ledger_count(engine: Engine) -> int:
+    with engine.connect() as conn:
+        return conn.execute(text("SELECT count(*) FROM points_ledger")).scalar_one()
+
+
+def set_points(engine: Engine, pick_id: int, points: int) -> None:
+    """Change a pick's points_if_correct (add_pick writes 10)."""
+    with engine.begin() as conn:
+        conn.execute(
+            text("UPDATE picks SET points_if_correct = :p WHERE id = :id"),
+            {"p": points, "id": pick_id},
+        )
+
+
+#: Every connection the settlement tests open fails fast instead of hanging
+#: when it contends for an advisory lock or a FOR UPDATE row.
+TIMEOUT_OPTIONS = "-c lock_timeout=5s -c statement_timeout=30s"
+
+
+def create_timed_schema(postgres_url: str) -> SimpleNamespace:
+    """create_schema's engines, each connection with TIMEOUT_OPTIONS set."""
+    engine = sqlalchemy.create_engine(
+        postgres_url, pool_pre_ping=True, connect_args={"options": TIMEOUT_OPTIONS}
+    )
+    Base.metadata.create_all(engine)
+    db_clock.install(engine)
+    clock = sqlalchemy.create_engine(
+        postgres_url,
+        connect_args={"options": f"-c search_path={db_clock._SEARCH_PATH} {TIMEOUT_OPTIONS}"},
+    )
+    return SimpleNamespace(engine=engine, clock=clock)
