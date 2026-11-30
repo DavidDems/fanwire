@@ -21,7 +21,9 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+import boto3
 import pytest
+from moto import mock_aws
 
 from app.results.balldontlie import (
     KEY_VARIABLE,
@@ -81,18 +83,45 @@ def _in_progress_b() -> dict[str, Any]:
     return _b("in_progress", home_score=50, visitor_score=48)
 
 
+BUCKET = "sports-data-test"
+REGION = "ca-central-1"
+
+
 @pytest.fixture
-def data_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """RESULTS_DATA_DIR with Saturday's two games in the schedule copy; the
-    key variable is unset, so only an injected source can answer."""
+def s3(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
+    """A moto bucket (EVENTS-021: SPORTS_DATA_BUCKET is required and each run
+    refreshes the schedule copy from nba-eoin/ and uploads to nba-scraper/),
+    holding the same schedule copy as the data dir, so the refresh changes
+    nothing these tests look at. Fake credentials, no profile."""
+    monkeypatch.setenv("SPORTS_DATA_BUCKET", BUCKET)
+    monkeypatch.setenv("AWS_DEFAULT_REGION", REGION)
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "testing")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "testing")
+    for name in ("AWS_PROFILE", "AWS_SESSION_TOKEN", "AWS_DEFAULT_PROFILE"):
+        monkeypatch.delenv(name, raising=False)
+    with mock_aws():
+        client = boto3.client("s3", region_name=REGION)
+        client.create_bucket(
+            Bucket=BUCKET, CreateBucketConfiguration={"LocationConstraint": REGION}
+        )
+        yield client
+
+
+@pytest.fixture
+def data_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, s3: Any) -> Path:
+    """RESULTS_DATA_DIR with Saturday's two games in the schedule copy (and
+    the same copy under the bucket's nba-eoin/); the key variable is unset,
+    so only an injected source can answer."""
     directory = tmp_path / "data"
+    schedule = directory / "schedule" / schedule_copy_name(SEASON)
     write_schedule_csv(
-        directory / "schedule" / schedule_copy_name(SEASON),
+        schedule,
         [
             schedule_csv_row(A_ID, "2027-01-16 15:30:00"),
             schedule_csv_row(B_ID, "2027-01-16 19:00:00", home=LAC, away=MIA),
         ],
     )
+    s3.put_object(Bucket=BUCKET, Key=f"nba-eoin/{schedule.name}", Body=schedule.read_bytes())
     monkeypatch.setenv("RESULTS_DATA_DIR", str(directory))
     monkeypatch.delenv(KEY_VARIABLE, raising=False)
     return directory
@@ -229,9 +258,16 @@ def test_an_unset_data_dir_exits_2_naming_it(
 
 @pytest.mark.parametrize(("argv", "now"), [(["sweep"], IN_WINDOW), (["recheck"], RECHECK)])
 def test_no_schedule_copy_exits_2_naming_it(
-    data_dir: Path, capsys: pytest.CaptureFixture[str], argv: list[str], now: datetime
+    data_dir: Path,
+    s3: Any,
+    capsys: pytest.CaptureFixture[str],
+    argv: list[str],
+    now: datetime,
 ) -> None:
+    # No local copy and none in the bucket to refresh it from (EVENTS-021):
+    # still one line, naming the file.
     (data_dir / "schedule" / schedule_copy_name(SEASON)).unlink()
+    s3.delete_object(Bucket=BUCKET, Key=f"nba-eoin/{schedule_copy_name(SEASON)}")
     source = FakeSource([_a()])
 
     assert results_sweep.main(argv, now=now, source=source) == 2

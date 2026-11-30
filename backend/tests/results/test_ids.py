@@ -511,8 +511,9 @@ def _allowed_app_import(module: str) -> bool:
         "app",
         "app.events",
         "app.events.dataset",
+        "app.events.upload_check",
         "app.results",
-    } or module.startswith(("app.events.dataset.", "app.results."))
+    } or module.startswith(("app.events.dataset.", "app.events.upload_check.", "app.results."))
 
 
 def test_results_package_imports_only_dataset_from_app() -> None:
