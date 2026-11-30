@@ -16,9 +16,11 @@ read this file, then what it names.
 - the "picks settled" notification;
 - sharing a pick as a post.
 
-It then switches `PREDICTIONS_ENABLED` on in production. It runs after `42` and
+It then switches `PREDICTIONS_ENABLED` on in production, right after its
+last UI unit and before `40` and `41` finish
+([ADR 0049](../Decisions/0049-predictions-ui-first.md)). It runs after `42` and
 closes the backlog row "Predictions track 43"; when it is done, the
-predictions feature is live.
+predictions feature is live for the testers.
 
 **Tier.** `wiki/GeneralContext/`, `FrontendUI/` and navigation decisions are
 Director PRs; code and the infra flag are `hand` units on `agent/<ID>`. Every
@@ -31,25 +33,34 @@ restricted-tree edit is named in its PR body.
    "Leaderboards" and "Abuse cases";
    [ADR 0017](../Decisions/0017-navigation-and-home-rail.md) (navigation and the
    home rail), as amended by ADR [0040](../Decisions/0040-predictions-track-answers.md) items 15–18;
-   ADR [0046](../Decisions/0046-scraper-and-predictions-readiness.md) (the
-   launch waits for `38`).
+   ADR 0049 (the order, and the launch right after the last UI unit, which
+   amends ADR 0040 item 18 and ADR [0046](../Decisions/0046-scraper-and-predictions-readiness.md)
+   item 1).
 3. `wiki/CodeContext/FrontendUI/index.md` and the files track 42 read;
    `layout.md` (one template per route).
 4. `wiki/CodeContext/Modules/0x08l-…` (track 42's part), `0x08e-frontend-notifications.md`,
    `0x08c-frontend-compose.md` and `0x08f-frontend-feed.md` (attachments and
    cards), `0x08k-frontend-account.md` (profile), `0x09-predictions.md`.
 
-## Where things stand (2026-11-27)
+## Where things stand (2026-11-30)
 
 Verify: `git log origin/main`, `gh pr list`, `agentctl status`.
 
 - Nothing of this track exists. **Depends on** `42` (types, the API layer, the
-  pick control), `40` (the `picks_settled` type and the `pick` link type in the
-  API) and `41` (the model's ghost row).
+  pick control), `NOTIFICATIONS-003` and `POSTS-011` (the `picks_settled`
+  type and the `pick` link type; pulled forward from `40`, not its batch),
+  and `41` only for the model's ghost row. The specs were corrected against
+  `39` as built (ADR 0049).
+- In `backend-dev`, a hand `predictions_run.py settle` publishes
+  `PicksSettled` in process, so the notification row appears. With 3 or 4
+  test accounts, Global boards stay empty until someone has 15 settled picks
+  in the month and a verified email; Following fills from the first settled
+  pick. That empty state is correct.
 - `PREDICTIONS_ENABLED` is unset on the Api function, so false by default
   (`39` adds the setting, not the infra): check `infra/lib/app-stack.ts`.
-- **The launch waits for `38` to be live** (ADR 0046): its sweeps invoke the
-  load after the human confirmed the shadow measures. Units 0–3 don't wait.
+- **The launch doesn't wait for `38`, `40` or `41`** (ADR 0049). Until `40`'s
+  batch deploys, production picks don't settle; until `41`, there are no
+  forecasts and every pick is worth 10. The human accepted both.
 - The nav today (`routes/AppLayout.tsx`, ADR 0017): one `<nav
   aria-label="Primary">` with Home, Stats, Schedule, Search, Notifications and
   Sign out. On phones, Search is the header icon and the nav's Search item is
@@ -94,25 +105,26 @@ One PR each, test-first, each with a browser pass.
    - "Share" on a pick opens compose with the `pick` attachment.
    - A post card renders the pick preview (game, picked team, value, state), as
      the sports-data previews do.
-4. **The launch (`INFRA-0xx` plus a Director PR).** **Start gate:** `38` is
-   live, its sweeps invoking the load (`38` deliverable 6). If it isn't,
-   stop after unit 3 and say so.
+4. **The launch (`INFRA-012` plus a Director PR).** **Start gate:** unit 3
+   (`FRONTEND-068`) has merged and deployed. It doesn't wait for `38`, `40`
+   or `41`.
    - `PREDICTIONS_ENABLED=true` on the Api function, with a synth test.
    - After the deploy, the human checks the live app (an ordered list, one
      PowerShell line each where a command is needed).
    - `index.md` Current state; the Timeline line.
    - `business-rules.md` "Predictions" marked live.
-   - This brief and `39`–`43` are deleted, and `29`'s table loses their rows.
-     `44` becomes the live predictions brief.
+   - This brief, `42` and `39`'s core brief are deleted, and `29`'s table
+     loses P1, P4 and P5. `40` and `41` stay live (`INFRA-012`'s brief).
 
 **Done** means, on `https://fanwire.daviddems.com`:
 
 - a signed-in user picks a game before its tip-off and sees it lock;
-- after the result loads, they get a `picks_settled` notification and points
-  on the board;
-- they appear on the Following board of a user who follows them;
 - they share a pick into the feed;
-- the record page shows the backtest and the live record.
+- Rankings and the record page load, with their empty states.
+
+The settled notification, points and the Following board follow once `40`'s
+batch deploys; the forecast, the record and the ghost row once `41` runs
+(their briefs' "Done").
 
 ## How the human wants the work done
 

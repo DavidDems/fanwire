@@ -3,7 +3,7 @@
   "task_id": "POSTS-011",
   "objective": "A user can share their own pick as a post (ADR 0037, ADR 0046 item 7, ADR 0030's attachment shape): a fourth data_link type, {\"type\": \"pick\", \"ref_id\": <picks.id>}, stored as posts.linked_pick_id, a nullable FK to picks.id. It is validated by app.predictions.service.validate_pick_link and previewed live in batches by app.predictions.service.pick_previews, the only predictions functions posts/ and feed/ call.",
   "acceptance_criteria": [
-    "Start gate: this spec's Director PR has merged into main, and PREDICTIONS-003 (picks) has merged, so PREDICTIONS-002's picks table and EVENTS-023's game_outcomes are there too. agent/POSTS-011 is cut from a main that holds them.",
+    "Start gate: this spec's Director PR has merged into main, and PREDICTIONS-003 (picks) has merged, so PREDICTIONS-002's picks table and EVENTS-023's game_outcomes are there too. agent/POSTS-011 is cut from a main that holds them. It runs with the UI, before the rest of track 40 (ADR 0049), but never at the same time as FRONTEND-068: both write frontend/src/features/compose and features/feed/previews.",
     "Test-first: commit the failing tests alone before the implementation. They fail today because Post has no linked_pick_id, a {\"type\": \"pick\", \"ref_id\": 1} data_link answers 422 from the discriminated union, and app.predictions.service has no validate_pick_link or pick_previews.",
     "One Alembic revision with revision id a9c2f5e8b1d4. Its down_revision is the single head on main when the unit starts (`alembic heads` shows one). It adds posts.linked_pick_id bigint NULL with FK fk_posts_linked_pick_id_picks to picks.id ON DELETE SET NULL, and the partial index ix_posts_linked_pick_id WHERE linked_pick_id IS NOT NULL. It drops and recreates ck_posts_one_data_link as num_nonnulls(linked_game_id, linked_player_game_stats_id, linked_player_id, linked_pick_id) <= 1, and ck_posts_no_data_link_on_reply with AND linked_pick_id IS NULL added. downgrade() restores both CHECKs' old text and drops the index, FK and column. app/posts/models.py declares the same column, FK, index and CHECK text.",
     "A migration test in a new backend/tests/test_migrations_post_pick_link.py takes the parent from ScriptDirectory (the down_revision of a9c2f5e8b1d4), never a literal. Upgrade gives the column, the FK with delete rule SET NULL, the index, and the two CHECKs' new text. Downgrade to the parent restores the old text and removes the column. `alembic heads` lists one head.",
@@ -21,7 +21,7 @@
     "backend/openapi.json is regenerated with backend/scripts/export_openapi.py and frontend/src/api/schema.d.ts with npm run gen:api-types; CI's openapi-drift check passes. The frontend changes only as far as npm run typecheck, npm run lint and the frontend suite need to stay green: each exhaustive switch over DataLink gains the smallest \"pick\" case (copyDataLink copies {type, ref_id}; describeBareLink returns \"Pick <ref_id>\"; checkAddressLink refuses it). No pick UI is added (that is FRONTEND-068).",
     "Proof: CI's backend-test and frontend-test are green; ruff check and mypy app are clean.",
     "The PR body names the deploy's migration step (deploy.yml invokes Fanwire-App-Migration, ADR 0044). No infra change.",
-    "Docs: wiki/CodeContext/Modules/0x03a-posts-post.md (the column, FK, ON DELETE SET NULL, index, the widened CHECKs), 0x03b-posts-actions.md (the pick link type, its refusal codes, that the boundary to predictions/ is validate_pick_link and pick_previews), 0x06-feed.md \"Attachment previews\" (the pick preview, live status, one batched call) and 0x09-predictions.md (the two functions, their errors and query count)."
+    "Docs: wiki/CodeContext/Modules/0x03a-posts-post.md (the column, FK, ON DELETE SET NULL, index, the widened CHECKs), 0x03b-posts-actions.md (the pick link type, its refusal codes, that the boundary to predictions/ is validate_pick_link and pick_previews), 0x06-feed.md \"Attachment previews\" (the pick preview, live status, one batched call), 0x09-predictions.md (the two functions, their errors and query count) and 0x09a-predictions-schema.md (picks gains an inbound FK, posts.linked_pick_id, ON DELETE SET NULL)."
   ],
   "allowed_paths": [
     "backend/app/posts/data_link.py",
@@ -40,7 +40,8 @@
     "wiki/CodeContext/Modules/0x03a-posts-post.md",
     "wiki/CodeContext/Modules/0x03b-posts-actions.md",
     "wiki/CodeContext/Modules/0x06-feed.md",
-    "wiki/CodeContext/Modules/0x09-predictions.md"
+    "wiki/CodeContext/Modules/0x09-predictions.md",
+    "wiki/CodeContext/Modules/0x09a-predictions-schema.md"
   ],
   "forbidden_paths": [
     ".ai/**",

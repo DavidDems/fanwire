@@ -11,8 +11,9 @@ The last UI unit of brief 43 has four small parts, each tied to an ADR:
 - **Sharing a pick as a post:** ADR 0046 item 7, built by `POSTS-011`.
 - **The post card's preview:** ADR 0030's attachment shape.
 
-They are one unit because each is a few lines over the API that 40 and 41
-built, and they share the pick state words. If the Director prefers, split it
+They are one unit because each is a few lines over the API that 39 built,
+plus NOTIFICATIONS-003 and POSTS-011, and they share the pick state words.
+It runs before the rest of tracks 40 and 41 (ADR 0049). If the Director prefers, split it
 into 068a (the card and the row) and 068b (Share, compose and the preview).
 The criteria divide cleanly at "Share".
 
@@ -105,9 +106,8 @@ post already shows the deleted placeholder and no preview
 
   POSTS-011 had to leave some placeholder. Replace it here, and read its PR to
   see what it did.
-- **`my_pick.id`** must be in `GET /predictions/games/{id}`'s answer for the
-  address check. If it isn't, the check compares the pick's team and game
-  instead and says so in the PR.
+- **`my_pick.id`** is in `GET /predictions/games/{id}`'s answer (confirmed
+  against track 39's schema), so the address check compares it directly.
 
 ## Tests
 
@@ -140,7 +140,7 @@ post already shows the deleted placeholder and no preview
   - each pick refusal code's message.
 - `pick-preview.test.tsx`:
   - each state;
-  - the link only for a final game id;
+  - the game as text, never a link;
   - "Pick unavailable";
   - a plain repost showing the original's pick preview.
 
@@ -171,7 +171,8 @@ FRONTEND-067's.
 ## Browser pass
 
 At 360 and 1280 px, light and dark, with the flag on in `backend-dev`, after
-`scripts/predictions_run.py settle`:
+`scripts/predictions_run.py settle` (settlement publishes `PicksSettled` in
+process in dev, so the row appears):
 
 - the rail card at 1280 (and none at 1216);
 - a `picks_settled` row and its link landing on the focused "Your picks";

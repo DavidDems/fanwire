@@ -13,8 +13,9 @@ test kit, and changes no page.
 
 ## Where the contract comes from
 
-`PREDICTIONS-001` fixes the routes and schemas (brief `39-predictions-data.md`
-"API contract", then `wiki/CodeContext/Modules/0x09-predictions.md`). Every
+`PREDICTIONS-001` fixes the routes and schemas
+(`wiki/CodeContext/Modules/0x09-predictions.md`, as built;
+`39-predictions-data.md` was the plan). Every
 route is under `/predictions`, always in the OpenAPI schema, and answers 404
 while the flag is off. Guests can read but not pick.
 
@@ -29,24 +30,13 @@ drift, so `PREDICTIONS-001` must already have committed the regenerated
 **Names.** The schema names are whatever `PREDICTIONS-001` chose. Read them
 from `backend/openapi.json` at the start and alias them in `api.ts` under the
 stable local names `PredictionGame`, `PredictionPick`, `PickSide` and
-`ModelRecord`, so later units never spell a schema name. The UI needs these
-fields (contract names; if 001 named one differently, use 001's name and say so
-in `0x08l`):
+`ModelRecord`, so later units never spell a schema name.
 
-- per game: `nba_game_id`, `lock_at` (an aware timestamp), `state`
-  (`open`/`locked`/`settled`/`void`), `our_prediction`
-  (`{model_key, home_win_prob, expected_margin, computed_at}` or null),
-  `points_if_correct` (`{home, away}`), `my_pick` (or null);
-- `my_pick`: the side (`home`/`away`), `status` (`open`/`won`/`lost`/`void`)
-  and `points_if_correct`;
-- the model: `{key, name, description, backtest, live}`, `backtest` with
-  `first_season`, `last_season`, `games`, `accuracy`, `brier`, `calibration`
-  (bins: low, high, n, mean forecast, observed); `live` with `since`, `games`,
-  `accuracy`, `brier`, `calibration`. Both null until track 41.
-
-`home_win_prob` is `numeric(5,4)`. If the schema types it as a string
-(Pydantic's `Decimal`), the components that read it (062) convert with
-`Number`; this unit only passes it through.
+The as-built shapes are `0x09-predictions.md` "Schemas" and the generated
+`schema.d.ts`; probabilities are JSON numbers (never strings). Game:
+`nba_game_id, season, lock_at, state, our_prediction, points_if_correct,
+my_pick, community`; no team fields. Model: `key, name, description,
+mov_formula_verified, backtest, live`, all null until PREDICTIONS-010.
 
 ## Design
 
@@ -61,7 +51,8 @@ in `0x08l`):
   exactly that day (`date_from = date_to = day`, Eastern dates as the schedule
   stores them), so moving one day reads one new day and the others come from
   the cache. A whole season per read would be about 1,300 games of per-viewer
-  data on every focus.
+  data on every focus. `season` is required (0x09 Routes); a 404 for an
+  unknown season is the switch's null.
 - **Keys.** Under one root, `["predictions"]`:
   - `games()` = `["predictions", "games"]`, the prefix a pick invalidates;
   - `day(day)` = `[..."games", "day", day]`;
@@ -85,8 +76,9 @@ in `0x08l`):
   Write this rule into `0x08l` so 062–064 and track 43 cite it.
 - **Writes.** `savePick`/`removePick` map refusals to
   `PickRefused.reason`: 409 `{"detail": "pick_locked"}` → `"started"`,
-  429 → `"rate_limited"`, 404 → `"unknown_game"`, anything else (a network
-  failure included) → `"failed"`. The UI copy is 064's; the error never
+  429 → `"rate_limited"`, 404 → `"unknown_game"`, anything else (409
+  `teams_not_decided`, 401, 422, 5xx and a network failure included) →
+  `"failed"`. The UI copy is 064's; the error never
   carries the server's text (the pattern of `features/feed/PostAction.tsx`'s
   `onError`). Guests never call them (064 shows "Sign in to pick").
 - **Invalidation.** `invalidateAfterPick(queryClient)` invalidates the

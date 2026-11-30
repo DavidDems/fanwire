@@ -70,17 +70,18 @@ The dataset's facts and the human's data decisions are `Prompts/06-nba-data.md`.
 
 Users pick NBA winners, earn non-monetary points and are ranked; every game
 shows "Our prediction" ([ADR 0037](../wiki/GeneralContext/Decisions/0037-predictions-module-and-batch-lambda.md)–[0040](../wiki/GeneralContext/Decisions/0040-predictions-track-answers.md); 0040 holds the human's answers).
-Runs in this order while the results scraper (`Prompts/38`) is in shadow;
-only track 43's launch waits for it to be live ([ADR 0046](../wiki/GeneralContext/Decisions/0046-scraper-and-predictions-readiness.md)).
+Runs UI first ([ADR 0049](../wiki/GeneralContext/Decisions/0049-predictions-ui-first.md)):
+39, then 42 and 43 with the launch, then the rest of 40, then 41. Nothing waits
+for the results scraper (`Prompts/38`) to be live.
 One row per track; its brief lists the units.
 
 | Item | Mode | Task | Where it came from | Notes |
 |---|---|---|---|---|
 | **Predictions track 39**: the `predictions` module, picks and the tip-off lock, settlement and the points ledger, boards, the API contract, behind `PREDICTIONS_ENABLED=false` | `hand` | `PREDICTIONS-001`–`005`, `EVENTS-023`, `USERS-012` | ADR 0037, 0038 | `Prompts/39-predictions-1-backend-core.md`. Runs during `38`'s shadow |
-| **Predictions track 40**: `SportsDataLoaded` on `PostEventBus`, the `PredictionsBatch` Lambda and daily run, the `picks_settled` notification, the `pick` post attachment | `hand` | `EVENTS-024`, `PREDICTIONS-006`, `INFRA-011`, `NOTIFICATIONS-003`, `POSTS-011` | ADR 0037 | `Prompts/40-predictions-2-batch-integrations.md`. After 39 |
-| **Predictions track 41**: the `elo-mov-1` model, its out-of-sample backtest, live forecasts and the model record | `hand` | `PREDICTIONS-007`–`010` | ADR 0039 | `Prompts/41-predictions-3-elo-model.md`. After 40; first check the margin formula against 538's published ratings |
-| **Predictions track 42**: "Our prediction", its record page and the pick control in the frontend | `hand` | `FRONTEND-061`–`064` | ADR 0038, 0039 | `Prompts/42-predictions-4-pick-ui.md`. After 41 |
-| **Predictions track 43**: leaderboards, Beat the model, my picks, sharing, the settled notification's UI, and the launch | `hand` | `FRONTEND-065`–`068`, `INFRA-012` | ADR 0038 | `Prompts/43-predictions-5-boards-launch.md`. After 42; navigation decided in ADR 0040 (a Rankings item). Its launch unit needs `38` live |
+| **Predictions track 40**: `SportsDataLoaded` on `PostEventBus`, the `PredictionsBatch` Lambda and daily run, the `picks_settled` notification, the `pick` post attachment | `hand` | `EVENTS-024`, `PREDICTIONS-006`, `INFRA-011`, `NOTIFICATIONS-003`, `POSTS-011` | ADR 0037 | `Prompts/40-predictions-2-batch-integrations.md`. `NOTIFICATIONS-003` and `POSTS-011` run early, with 42 and 43; the batch units after 43 (ADR 0049) |
+| **Predictions track 41**: the `elo-mov-1` model, its out-of-sample backtest, live forecasts and the model record | `hand` | `PREDICTIONS-007`–`010` | ADR 0039 | `Prompts/41-predictions-3-elo-model.md`. After 40 (and after 43); first check the margin formula against 538's published ratings |
+| **Predictions track 42**: "Our prediction", its record page and the pick control in the frontend, and dev forecasts | `hand` | `FRONTEND-061`–`064`, `PREDICTIONS-011` | ADR 0038, 0039, 0049 | `Prompts/42-predictions-4-pick-ui.md`. After 39 |
+| **Predictions track 43**: leaderboards, Beat the model, my picks, sharing, the settled notification's UI, and the launch | `hand` | `FRONTEND-065`–`068`, `INFRA-012` | ADR 0038 | `Prompts/43-predictions-5-boards-launch.md`. After 42; navigation decided in ADR 0040 (a Rankings item). Its launch unit follows its last UI unit, without waiting for 38, 40 or 41 (ADR 0049) |
 | **Predictions track 44**: a machine-learning model compared with Elo (TabPFN, LightGBM, a Bayesian/Kalman rating model) | `hand` | — | ADR 0039 item 6 | **Parked** until 41 is live. `Prompts/44-predictions-6-ai-model.md` |
 
 ## Backend and infra

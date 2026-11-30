@@ -40,10 +40,16 @@ restricted-tree edit is named in its PR body.
    `infra/lib/app-stack.ts` `sportsDataLoad()` and `messaging-stack.ts`
    (`NotificationRule`).
 
-## Where things stand (2026-11-27)
+## Where things stand (2026-11-30)
 
 Verify: `git log origin/main`, `gh pr list`, `agentctl status`.
 
+- **Order** ([ADR 0049](../Decisions/0049-predictions-ui-first.md)):
+  `NOTIFICATIONS-003` and `POSTS-011` run with the UI (`42`, `43`);
+  `NOTIFICATIONS-003` now waits for `PREDICTIONS-004`, not `006`. The batch
+  units (`EVENTS-024`, `PREDICTIONS-006`, `INFRA-011`) follow the UI, and may
+  follow the launch: until `INFRA-011` deploys, production picks don't
+  settle, and its first run settles every open pick.
 - Nothing of this track exists. `SportsDataLoad` publishes nothing today, and
   no rule targets a function other than the notifications consumer and media.
 - **Depends on** `39` (the module, settlement, flag off). It runs while `38`

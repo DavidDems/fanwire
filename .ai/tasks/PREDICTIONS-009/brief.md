@@ -65,12 +65,25 @@ changed after, never written late.
 - **The migration is data only.** It writes the params as a literal (a
   migration must not import app code that may change later), and a test pins
   them to `EloMov1().params()`. `featured` true is safe: the partial unique
-  index allows one featured row, and this is the first.
+  index allows one featured row, and this is the first in production (in
+  dev, see the `dev-fixture` trap).
 - **The flag doesn't gate the batch.** `PREDICTIONS_ENABLED` gates routes
   only. The live record must start before launch (brief 41 "Done").
 
 ## Traps
 
+- **`dev-fixture` in a dev database** (ADR 0049 item 8). `PREDICTIONS-011`'s
+  `seed_dev_predictions.py` registers a featured `dev-fixture` model. On a dev
+  database where it is still featured, this unit's migration (`elo-mov-1`,
+  `featured` true) fails `alembic upgrade head` on `backend-dev` start, on
+  the partial unique index `ux_prediction_models_featured`. Before the
+  migration runs there, run
+  `docker compose exec backend-dev python scripts/seed_dev_predictions.py --unfeature`
+  (it also retires the model, so `refresh_forecasts` never meets a live key
+  missing from the registry), or `docker compose down` (dev Postgres has no
+  volume, so that wipes everything; `model_predictions` rows can never be
+  deleted otherwise). Say so in the PR's browser and local-run steps. The
+  migration tests start from an empty schema and are unaffected.
 - **Clocks.** The window filter uses the run's `now` (passed in, so tests fix
   it); the trigger uses the database's `now()`. Tests that put a row's tip-off
   in the past set it well clear (1 hour) of both.

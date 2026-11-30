@@ -14,9 +14,10 @@ record, and let a signed-in user pick the winner from the Schedule tab's
 upcoming-game card, through every state: open, locked, settled, void. The game
 page, which exists only once a game has a result, shows the forecast that was
 frozen at tip-off beside the score. The feature stays
-off in production until `43` switches it on. This track runs after `41`, so
-real forecasts exist in `backend-dev`; its types come from the contract `39`
-fixed. It closes the backlog row "Predictions track 42".
+off in production until `43` switches it on. This track runs right after
+`39`, before `40` and `41` ([ADR 0049](../Decisions/0049-predictions-ui-first.md));
+forecasts in `backend-dev` come from `PREDICTIONS-011`, and its types from
+the contract `39` built. It closes the backlog row "Predictions track 42".
 
 **Tier.** `wiki/GeneralContext/` and `FrontendUI/` edits are Director PRs;
 code is `hand` units on `agent/<ID>`. Every restricted-tree edit is named in
@@ -28,8 +29,8 @@ its PR body.
 2. ADRs [0038](../Decisions/0038-picks-scoring-and-leaderboards.md) and
    [0039](../Decisions/0039-our-prediction-disclosure-and-immutability.md)
    (what must be shown and how it is worded), [0040](../Decisions/0040-predictions-track-answers.md) items 10–14 (the
-   human's answers for this track), and [0046](../Decisions/0046-scraper-and-predictions-readiness.md)
-   (this track runs before `38` is live).
+   human's answers for this track), [0046](../Decisions/0046-scraper-and-predictions-readiness.md)
+   (this track runs before `38` is live) and 0049 (UI first, the defaults).
 3. `wiki/CodeContext/FrontendUI/index.md`, then ADRs 0010–0018 as it lists
    them, `direction.md`, `tokens.md`, `components-shared.md`,
    `components-sports.md`, `components-map-pages.md` (`GamePage`,
@@ -40,12 +41,15 @@ its PR body.
 5. [`41-elo-model-spec.md`](41-elo-model-spec.md) "Wording".
 6. The `dataviz` skill, only if the calibration is drawn as a chart.
 
-## Where things stand (2026-11-27)
+## Where things stand (2026-11-30)
 
 Verify: `git log origin/main`, `gh pr list`, `agentctl status`.
 
-- Nothing of the UI exists. **Depends on** `39` (the contract), `40` and `41`
-  (real forecasts and settlement in `backend-dev`).
+- Nothing of the UI exists. **Depends on** `39` only (ADR 0049). The specs
+  were corrected against `39` as built. In `backend-dev`, forecasts come from
+  `seed_dev_predictions.py` (`PREDICTIONS-011`, runs beside `FRONTEND-061`),
+  games and results from `load_nba_history.py`, and settlement from
+  `predictions_run.py settle` by hand.
 - `/schedule` (`features/schedule/SchedulePage`) and the game page
   (`features/games/GamePage`) exist. On the schedule, a final game is the
   shared `GameCard` with one link to the game; **a game not played yet is the
@@ -83,7 +87,8 @@ snapshots), with a browser pass reported per `verification-browser.md`.
      colours (ADR 0016), and tabular figures.
    - An accessible name like "Our prediction: Boston 64 percent, Miami 36
      percent".
-   - A link "How accurate is this?" to `/predictions/model`.
+   - A link "How accurate is this?" to `/predictions/model`, which shows
+     only its empty states until `41`.
    - After the game: "We gave Boston 64 %" beside the score, on the game
      page and on the schedule's final card.
 3. **The record page (`FRONTEND-0xx`).** `/predictions/model`, lazy:
@@ -106,10 +111,11 @@ snapshots), with a browser pass reported per `verification-browser.md`.
    `components-map-pages.md` and `components-sports.md` (Director PR for
    `FrontendUI/`); `accessibility.md` statements if a new one applies.
 
-**Done** means: in `backend-dev` plus `npm run dev` with the flag on,
-a user sees the forecast and its record, picks a game, changes it, sees it
-locked after tip-off and settled after
-`scripts/predictions_run.py settle`. The axe and forced-colours checks pass on
+**Done** means: in `backend-dev` plus `npm run dev` with the flag on and
+`scripts/seed_dev_predictions.py` run that day, a user sees the forecast and
+the record page, picks a game, changes it, sees it locked after tip-off and,
+after reloading the refresh (`load_nba_history.py`) and running
+`scripts/predictions_run.py settle`, settled. The axe and forced-colours checks pass on
 each new view, and with the flag off the app looks exactly as before.
 
 ## How the human wants the work done

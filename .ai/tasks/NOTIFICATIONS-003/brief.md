@@ -7,8 +7,11 @@ Prose for the Manager. Nothing parses this file; the contract is `task.json`.
 Track 40 deliverable 4 (`wiki/GeneralContext/Prompts/40-predictions-2-batch-integrations.md`).
 ADR 0037 adds a fourth type besides follow, reply and repost, in-app only.
 ADR 0040 items 6–7 fix its wording and say a lone void notifies on its own.
-PREDICTIONS-006 publishes `PicksSettled`, and this unit consumes it. FRONTEND-068
-renders the row.
+PREDICTIONS-004's `settlement.publish` publishes `PicksSettled` (from
+`predictions_run.py settle` today, PREDICTIONS-006's batch later), and this
+unit consumes it. FRONTEND-068 renders the row. It is pulled forward to run
+with the UI (ADR 0049): in dev, a hand `settle` publishes through the
+in-process dispatcher, so the row appears as soon as this unit lands.
 
 ## Design (settled here)
 
@@ -55,8 +58,9 @@ renders the row.
   INFO no-op. This keeps the account-deletion race behaviour of `USERS-008`.
 - **At-least-once.** SQS can deliver an event twice, and the existing types
   already accept a duplicate row in that case. This type does the same, and
-  PREDICTIONS-006 publishes only after a commit that changed something, so a
-  rerun publishes nothing.
+  settlement publishes (from `predictions_run.py settle` today,
+  PREDICTIONS-006's batch later) only after a commit that changed something,
+  so a rerun publishes nothing.
 
 ## Tests
 

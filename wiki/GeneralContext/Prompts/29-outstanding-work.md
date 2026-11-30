@@ -27,19 +27,25 @@ deleted. Two lines of work run side by side
   `38-results-scraper-api.md`) starts first. Its shadow run takes at least 14
   game days.
 - **The predictions tracks** (ADRs [0037](../Decisions/0037-predictions-module-and-batch-lambda.md)–[0040](../Decisions/0040-predictions-track-answers.md))
-  run in the order below while the scraper is in shadow, on the daily Kaggle
-  refresh's results. **Only P5's launch unit waits for `38` to be live.**
-  Two sessions never edit the same module at once: `38` touches `events/`
-  (the load handler) and `40`'s first unit does too, so whichever runs second
-  starts from a `main` that holds the other.
+  run **UI first** ([ADR 0049](../Decisions/0049-predictions-ui-first.md)),
+  on the daily Kaggle refresh's results: P1; then the UI, P4 and P5, with
+  `PREDICTIONS-011` (dev forecasts) beside `FRONTEND-061` and P2's
+  `NOTIFICATIONS-003` and `POSTS-011` pulled forward; the launch
+  (`INFRA-012`) right after the last UI unit; then the rest of P2, then P3.
+  **Nothing waits for `38` to be live**, the launch included: until P2's
+  batch deploys, production picks don't settle, and until P3 there are no
+  forecasts (the human accepted both, ADR 0049). Two sessions never edit the
+  same module at once: `38` touches `events/` (the load handler) and
+  `EVENTS-024` does too, so whichever runs second starts from a `main` that
+  holds the other.
 
 | Track | File | What |
 |---|---|---|
 | P1 | `39-predictions-1-backend-core.md` | `predictions` module, picks and lock, settlement, boards, the API contract (flag off) |
-| P2 | `40-predictions-2-batch-integrations.md` | `SportsDataLoaded`, `PredictionsBatch`, `picks_settled` notification, shared picks |
+| P4 | `42-predictions-4-pick-ui.md` | "Our prediction", its record page, the pick control; `PREDICTIONS-011` first |
+| P5 | `43-predictions-5-boards-launch.md` | Leaderboards, my picks, sharing (after `NOTIFICATIONS-003` and `POSTS-011`), then the launch (flag on) |
+| P2 | `40-predictions-2-batch-integrations.md` | `SportsDataLoaded`, `PredictionsBatch`: settlement by itself in production |
 | P3 | `41-predictions-3-elo-model.md` | `elo-mov-1`, its out-of-sample backtest, live forecasts |
-| P4 | `42-predictions-4-pick-ui.md` | "Our prediction", its record page, the pick control |
-| P5 | `43-predictions-5-boards-launch.md` | Leaderboards, my picks, sharing, the launch (flag on; waits for `38` live) |
 | P6 | `44-predictions-6-ai-model.md` | A machine-learning model against Elo. Parked until P3 is live |
 
 A track is done when its backlog rows are deleted, each changed module's

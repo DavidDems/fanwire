@@ -49,9 +49,16 @@ recovery. Settled here.
 | State | Upcoming card | Final card (text in the link) |
 |---|---|---|
 | `open` | radios enabled; "Locks 7:30 PM ET"; "Remove pick" when picked | (cannot happen) |
-| `locked` | radios `disabled`, the pick still checked; `Badge neutral` "Locked" | "You picked BOS" + "Locked" when picked |
-| `settled` | (a settled game is final) | "You picked BOS" + `Badge outline` "Won +14" or `Badge neutral` "Lost" |
+| `locked` | radios `disabled`, the pick still checked; `Badge neutral` "Locked" | (cannot happen: a final game is never `locked`) |
+| `settled`, pick `open` | (a settled game is final) | "You picked BOS" + `Badge neutral` "Locked" (settlement has not run yet; ADR 0049 item 4) |
+| `settled`, pick won or lost | (a settled game is final) | "You picked BOS" + `Badge outline` "Won +14" or `Badge neutral` "Lost" |
 | `void` | `Badge neutral` "Postponed, not counted" when picked, no radios | the same, when picked |
+
+`settled` means the game is final, whether or not settlement has run, and
+`my_pick` is never `void`: once settlement voids a pick, `my_pick` is null and
+nothing shows. A final game whose pick was voided because the teams differed
+shows nothing either. Until track 40, settlement runs by hand, so the
+`settled`-with-open-pick row is the common case in dev.
 
 With no pick, `locked` still shows the disabled radios and "Locked" (the
 values stay readable); `settled` and `void` show nothing. A badge is the word,
@@ -148,7 +155,8 @@ sets them):
 
 ## Browser rows (ADR 0022), as PR-body steps
 
-`backend-dev` with `PREDICTIONS_ENABLED=true`, forecasts from track 41, signed
+`backend-dev` with `PREDICTIONS_ENABLED=true`, forecasts from
+`seed_dev_predictions.py` (PREDICTIONS-011) or track 41, signed
 in as `fwtest1` (`dev-auth-setup.md` "Test accounts"), `npm run dev`:
 
 1. Pick an upcoming game; reload: the pick is kept. Change it; remove it.
@@ -157,9 +165,11 @@ in as `fwtest1` (`dev-auth-setup.md` "Test accounts"), `npm run dev`:
 3. Set a test game's tip-off in the past in the local database (the way brief
    39's "Done" does), then choose on the stale card: "This game has started",
    then "Locked".
-4. Make that game final in the local data and run
+4. Reload the latest refresh with `scripts/load_nba_history.py --data-dir
+   <refresh dir>` (or, for a test game, set its result in the local
+   database): its final card shows "You picked …" and "Locked". Then run
    `docker compose exec backend-dev python scripts/predictions_run.py settle`:
-   its final card shows "You picked … Won +N" or "Lost".
+   it shows "Won +N" or "Lost".
 5. Signed out: "Sign in to pick" goes to sign-in and back to the schedule.
 6. 360 and 1280, light and dark: the two radios fit the cell and are at least
    44 px tall (A6); 200 % zoom; forced colours shows the checked one (A20).
