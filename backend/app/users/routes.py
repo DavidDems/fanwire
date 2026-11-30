@@ -130,6 +130,7 @@ def create_profile(
             date_of_birth=body.date_of_birth,
             description=body.description,
             preferred_team_id=body.preferred_team_id,
+            email_verified=identity.email_verified,
         )
     except LifecycleUnavailable:
         session.rollback()

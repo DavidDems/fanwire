@@ -23,6 +23,12 @@ All three query the row on every request, so a token issued before
 deactivation can't outlive it. tests/test_route_auth.py enforces that every
 write route is on the active path unless explicitly allowlisted.
 
+get_own_account (so get_current_user) and get_optional_current_user also
+store the ID token's email_verified claim on the row they resolve, writing
+only when it differs (USERS-012, app.users.service.sync_email_verified).
+get_current_identity alone never does, so the identity-only deletion routes
+never write users.
+
 The one exception to "a Cognito token" is the local load test (PERF-001,
 perf/README.md): when Settings.perf_jwks_path is set -- which Settings only
 allows with ENVIRONMENT exactly "perf" -- get_token_verifier verifies against
@@ -56,6 +62,7 @@ from app.users.auth import (
 from app.users.jwks import JWKSProvider
 from app.users.lifecycle import AccountRestricted, LifecycleUnavailable, check_subject
 from app.users.models import User
+from app.users.service import sync_email_verified
 
 # The iss and aud of a perf ID token. Shared with scripts/mint_perf_tokens.py,
 # which imports them from here, so the minted tokens and the verifier cannot
@@ -169,6 +176,7 @@ def get_own_account(
     user = session.scalar(select(User).where(User.cognito_sub == identity.sub))
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User profile not found")
+    sync_email_verified(session, user, identity.email_verified)
     return user
 
 
@@ -233,9 +241,12 @@ def get_optional_current_user(
     except (SQLAlchemyError, LifecycleUnavailable):
         session.rollback()
         raise HTTPException(status_code=503, detail="Account temporarily unavailable") from None
-    return session.scalar(
+    user = session.scalar(
         select(User).where(User.cognito_sub == identity.sub, User.deleted_at.is_(None))
     )
+    if user is not None:
+        sync_email_verified(session, user, identity.email_verified)
+    return user
 
 
 @cache
