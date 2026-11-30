@@ -3726,6 +3726,7 @@
     {"source": "wiki/CodeContext/Modules/0x02-events.md", "target": "wiki/CodeContext/Modules/0x03c-posts-likes-mentions.md", "kind": "wikilink"},
     {"source": "wiki/CodeContext/Modules/0x02-events.md", "target": "wiki/CodeContext/Modules/0x06-feed.md", "kind": "wikilink"},
     {"source": "wiki/CodeContext/Modules/0x02-events.md", "target": "wiki/CodeContext/Modules/0x07-search.md", "kind": "wikilink"},
+    {"source": "wiki/CodeContext/Modules/0x02-events.md", "target": "wiki/CodeContext/Modules/0x09-predictions.md", "kind": "wikilink"},
     {"source": "wiki/CodeContext/Modules/0x02-events.md", "target": "wiki/GeneralContext/Architecture/business-rules.md", "kind": "wikilink"},
     {"source": "wiki/CodeContext/Modules/0x02-events.md", "target": "wiki/GeneralContext/Decisions/0030-post-deletion-deactivation-and-attachments.md", "kind": "wikilink"},
     {"source": "wiki/CodeContext/Modules/0x02-events.md", "target": "wiki/GeneralContext/index.md", "kind": "wikilink"},
