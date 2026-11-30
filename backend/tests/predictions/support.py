@@ -7,6 +7,7 @@ app.users.models directly; only app/predictions/ may not.
 
 from __future__ import annotations
 
+import itertools
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from types import SimpleNamespace
@@ -358,3 +359,140 @@ def create_timed_schema(postgres_url: str) -> SimpleNamespace:
         connect_args={"options": f"-c search_path={db_clock._SEARCH_PATH} {TIMEOUT_OPTIONS}"},
     )
     return SimpleNamespace(engine=engine, clock=clock)
+
+
+# PREDICTIONS-005 (reads and boards) additions.
+
+#: Synthetic nba_game_ids for board picks, unique per process so one user
+#: never holds two live picks on one game across calls.
+_BOARD_GAMES = itertools.count(40_000_001)
+
+
+def add_member(
+    engine: Engine, username: str, *, verified: bool = True, deactivated: bool = False
+) -> User:
+    """add_user, then email_verified set as asked (the column defaults to
+    false). The returned User is detached; its email_verified is not read."""
+    user = add_user(engine, username, deactivated=deactivated)
+    with engine.begin() as conn:
+        conn.execute(
+            text("UPDATE users SET email_verified = :v WHERE id = :id"),
+            {"v": verified, "id": user.id},
+        )
+    return user
+
+
+def follow(engine: Engine, follower_id: int, *followed_ids: int) -> None:
+    """follows rows from `follower_id` to each of `followed_ids`."""
+    with engine.begin() as conn:
+        for followed in followed_ids:
+            conn.execute(
+                text("INSERT INTO follows (follower_user_id, followed_user_id) VALUES (:a, :b)"),
+                {"a": follower_id, "b": followed},
+            )
+
+
+_ADD_SETTLED = text(
+    "INSERT INTO picks (user_id, nba_game_id, season, game_date, picked_side, picked_team_id, "
+    "model_prediction_id, model_prob, points_if_correct, status, created_at, updated_at, "
+    "settled_at) "
+    "SELECT :user_id, CAST(:first AS bigint) + g, :season, :game_date, 'home', :team_id, "
+    "CAST(:prediction_id AS bigint), CAST(:model_prob AS numeric(5,4)), :points, :status, "
+    ":at, :at, CASE WHEN :status = 'open' THEN NULL ELSE CAST(:at AS timestamptz) END "
+    "FROM generate_series(0, :n - 1) AS g ORDER BY g RETURNING id"
+)
+_AWARD = text(
+    "INSERT INTO points_ledger (user_id, pick_id, delta, kind, season, game_date) "
+    "SELECT user_id, id, points_if_correct, 'award', season, game_date FROM picks "
+    "WHERE id = ANY(CAST(:ids AS bigint[]))"
+)
+
+
+def add_picks(
+    engine: Engine,
+    *,
+    user_id: int,
+    team_id: int,
+    status: str,
+    n: int,
+    points: int = 10,
+    model_prob: str | None = None,
+    prediction_id: int | None = None,
+    season: str = "2026-27",
+    game_date: date = date(2027, 1, 15),
+) -> list[int]:
+    """`n` picks of one status in one statement, each on its own synthetic
+    game; a won pick gets its award ledger row (points_if_correct = `points`,
+    10..20). A model_prob needs a prediction_id (ck_picks_model_prob).
+    Returns the pick ids, ascending."""
+    if n <= 0:
+        return []
+    if (model_prob is None) != (prediction_id is None):
+        raise ValueError("model_prob and prediction_id go together")
+    first = next(_BOARD_GAMES)
+    for _ in range(n - 1):
+        next(_BOARD_GAMES)
+    with engine.begin() as conn:
+        ids = list(
+            conn.execute(
+                _ADD_SETTLED,
+                {
+                    "user_id": user_id,
+                    "first": first,
+                    "season": season,
+                    "game_date": game_date,
+                    "team_id": team_id,
+                    "prediction_id": prediction_id,
+                    "model_prob": None if model_prob is None else Decimal(model_prob),
+                    "points": points,
+                    "status": status,
+                    "at": datetime(2026, 10, 1, tzinfo=UTC),
+                    "n": n,
+                },
+            ).scalars()
+        )
+        if status == "won":
+            conn.execute(_AWARD, {"ids": ids})
+    return ids
+
+
+def add_record(
+    engine: Engine,
+    *,
+    user_id: int,
+    team_id: int,
+    won: int = 0,
+    lost: int = 0,
+    void: int = 0,
+    open_: int = 0,
+    points: int = 10,
+    **kwargs,
+) -> None:
+    """A user's picks by status in one period (add_picks' keyword arguments:
+    season, game_date, model_prob, prediction_id). Each won pick is worth
+    `points` in the ledger."""
+    for status, n in (("won", won), ("lost", lost), ("void", void), ("open", open_)):
+        add_picks(
+            engine, user_id=user_id, team_id=team_id, status=status, n=n, points=points, **kwargs
+        )
+
+
+def add_ledger(engine: Engine, pick_id: int, delta: int) -> None:
+    """One more ledger row on a pick (its user, season and game_date): an
+    award when `delta` is positive, a reversal when negative."""
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO points_ledger (user_id, pick_id, delta, kind, season, game_date) "
+                "SELECT user_id, id, :d, CASE WHEN :d > 0 THEN 'award' ELSE 'reversal' END, "
+                "season, game_date FROM picks WHERE id = :p"
+            ),
+            {"d": delta, "p": pick_id},
+        )
+
+
+def set_status(engine: Engine, pick_id: int, status: str) -> None:
+    with engine.begin() as conn:
+        conn.execute(
+            text("UPDATE picks SET status = :s WHERE id = :id"), {"s": status, "id": pick_id}
+        )
