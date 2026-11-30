@@ -7,6 +7,10 @@ each rule (and schedule need not import nba_history, which calls it): the
 league's 30 franchises, the game id's prefix -> game type and season, the
 CSV header check, the number, text, series and date parsers, and
 DatasetError. nba_history's module docstring explains the rules.
+
+`current_season` moved here unchanged from refresh_handler (EVENTS-020), so
+the results scraper can use it without importing the refresh's AWS and
+Kaggle dependencies; refresh_handler re-exports it.
 """
 
 from __future__ import annotations
@@ -14,12 +18,13 @@ from __future__ import annotations
 import csv
 from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 from app.events.errors import UnrecognizedTeamError
 
 FIRST_SEASON_START = 2003
+_SEASON_STARTS_IN_MONTH = 10
 
 
 @dataclass(frozen=True)
@@ -86,6 +91,12 @@ class DatasetError(ValueError):
 
 def season_label(start: int) -> str:
     """2019 -> "2019-20", 1999 -> "1999-00"."""
+    return f"{start}-{(start + 1) % 100:02d}"
+
+
+def current_season(today: date) -> str:
+    """The season a date belongs to: "2026-27" from 1 October 2026."""
+    start = today.year if today.month >= _SEASON_STARTS_IN_MONTH else today.year - 1
     return f"{start}-{(start + 1) % 100:02d}"
 
 

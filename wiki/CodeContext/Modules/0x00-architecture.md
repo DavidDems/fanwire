@@ -17,7 +17,8 @@ fanwire/
 ├── events/        # Team, Game (sports data)
 ├── users/         # User, Follow
 ├── notifications/ # Notification, NotificationPreference
-└── search/        # no owned tables, indexes other modules' data
+├── search/        # no owned tables, indexes other modules' data
+└── predictions/   # picks, settlement, boards; behind PREDICTIONS_ENABLED (see 0x09-predictions)
 ```
 
 `moderation/` and `reporting/` from the GoF reference doc are **not built for v1** — [[wiki/GeneralContext/Architecture/business-rules|Projects]] is explicit that there is no moderation workflow, only the `Report` flag owned by `posts/` (see [[0x03d-posts-reports]]).

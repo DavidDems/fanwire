@@ -31,6 +31,7 @@ from app.notifications.models import (
 from app.posts.dependencies import get_moderation_chain
 from app.posts.models import EventMention, Post, PostLike, Report
 from app.posts.moderation import ModerationCheck, ModerationContext
+from app.predictions.models import LedgerEntry, Pick
 from app.users.models import AccountAuthority, AccountDeletionObject, AccountOperation, Follow, User
 from app.users.service import create_user
 
@@ -469,6 +470,30 @@ def test_every_foreign_key_to_users_is_in_the_deletion_fixture_and_absent_afterw
                 Media(uploader_id=target.id, post_id=owned.id, s3_key_quarantine="q/fk", status=MediaStatus.UPLOADED),
                 EventMention(post_id=owned.id, game_id=game.id, raw_token="#GameId80801"),
             ]
+        )
+        session.flush()
+        # PREDICTIONS-002: picks.user_id and points_ledger.user_id.
+        pick = Pick(
+            user_id=target.id,
+            nba_game_id=game.nba_game_id,
+            season=game.season,
+            game_date=date(2026, 1, 1),
+            picked_side="home",
+            picked_team_id=game.home_team_id,
+            points_if_correct=10,
+            status="won",
+        )
+        session.add(pick)
+        session.flush()
+        session.add(
+            LedgerEntry(
+                user_id=target.id,
+                pick_id=pick.id,
+                delta=10,
+                kind="award",
+                season=game.season,
+                game_date=date(2026, 1, 1),
+            )
         )
         session.flush()
         target.profile_picture_media_id = session.scalar(select(Media.id).where(Media.uploader_id == target.id))

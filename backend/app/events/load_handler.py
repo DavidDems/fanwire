@@ -10,12 +10,16 @@ still do both by hand and invoke it with `{"seasons": [...]}`
 
 What it does, in order, and why:
 
-1. **Validates the event before anything else.** Exactly one key,
-   `seasons`, a non-empty list of distinct "YYYY-YY" seasons from 2003-04
-   on (app.events.nba_history.validate_seasons, the loader's own rule).
+1. **Validates the event before anything else.** `seasons`, a non-empty
+   list of distinct "YYYY-YY" seasons from 2003-04 on
+   (app.events.nba_history.validate_seasons, the loader's own rule).
    Required, by the human's decision (2026-10-14): a full reload is asked
-   for on purpose, every season listed. A bad event raises InvalidLoadEvent
-   before any S3 call or database connection.
+   for on purpose, every season listed. One optional key more, `source`
+   (EVENTS-021), from the fixed allowlist _SOURCES: `"scraper"` reads the
+   results scraper's `nba-scraper/` prefix and loads insert-only (stored
+   games are left as they are; ADR 0047, Kaggle owns everything but the
+   final score). A bad event raises InvalidLoadEvent before any S3 call or
+   database connection.
 2. **Reads its configuration at invocation time** (`Settings()` directly,
    as app.migrate does): an unset SPORTS_DATA_BUCKET or DATABASE_URL fails
    fast, still before AWS is called.
@@ -24,7 +28,8 @@ What it does, in order, and why:
    its read timeout fires (60 s by default), which starts a second load next
    to the first; `pg_try_advisory_lock` makes that second one fail fast with
    SportsDataLoadLocked, writing nothing.
-4. **Downloads exactly the four files** the loader reads into a new
+4. **Downloads exactly the four files** the loader reads (from `nba-eoin/`,
+   or the source's prefix) into a new
    temporary directory (1024 MB of ephemeral storage; the files are ~440 MB),
    and, for each season in the event, its LeagueSchedule<YY>_<YY>.csv
    (EVENTS-014). A schedule key that does not exist (S3 404 / NoSuchKey) is
@@ -95,9 +100,15 @@ LOAD_LOCK_KEY = 8_315_402_771_002
 DATASET_PREFIX = "nba-eoin/"
 DATASET_FILES = ("Games.csv", "PlayerStatistics.csv", "TeamStatistics.csv", "Players.csv")
 
+#: The optional event key `source`: each allowed value and the prefix it
+#: reads, holding the same five names as DATASET_PREFIX. A source's load is
+#: insert-only.
+_SOURCES = {"scraper": "nba-scraper/"}
+
 
 class InvalidLoadEvent(ValueError):
-    """The event is not `{"seasons": ["YYYY-YY", ...]}`. Nothing was called."""
+    """The event is not `{"seasons": ["YYYY-YY", ...]}`, optionally with an
+    allowed "source". Nothing was called."""
 
 
 class SportsDataLoadFailed(RuntimeError):
@@ -108,9 +119,26 @@ class SportsDataLoadLocked(SportsDataLoadFailed):
     """Another load holds the advisory lock, so this one did not run."""
 
 
+def _source(event: dict[str, Any]) -> str | None:
+    """The event's source, or None when it names none."""
+    if "source" not in event:
+        return None
+    source = event["source"]
+    if not isinstance(source, str) or source not in _SOURCES:
+        raise InvalidLoadEvent(f'"source" must be one of: {", ".join(sorted(_SOURCES))}')
+    return source
+
+
 def _seasons(event: Any) -> list[str]:
-    if not isinstance(event, dict) or set(event) != {"seasons"}:
-        raise InvalidLoadEvent('the event must be {"seasons": ["YYYY-YY", ...]} and nothing else')
+    if (
+        not isinstance(event, dict)
+        or "seasons" not in event
+        or not set(event) <= {"seasons", "source"}
+    ):
+        raise InvalidLoadEvent(
+            'the event must be {"seasons": ["YYYY-YY", ...]}, optionally with "source", '
+            "and nothing else"
+        )
     seasons = event["seasons"]
     if (
         not isinstance(seasons, list)
@@ -173,11 +201,11 @@ def _not_found(exc: Exception) -> bool:
     )
 
 
-def _download(bucket: str, data_dir: Path, seasons: list[str]) -> None:
+def _download(bucket: str, prefix: str, data_dir: Path, seasons: list[str]) -> None:
     s3 = boto3.client("s3")
     schedules = [schedule_file_name(season) for season in seasons]
     for name in (*DATASET_FILES, *schedules):
-        key = f"{DATASET_PREFIX}{name}"
+        key = f"{prefix}{name}"
         try:
             s3.download_file(bucket, key, str(data_dir / name))
         except Exception as exc:  # named, then re-raised below
@@ -205,18 +233,24 @@ def handler(event: Any, context: Any) -> dict[str, Any]:
     another load is running, and SportsDataLoadFailed for anything else.
     """
     seasons = _seasons(event)
+    source = _source(event)
     bucket, database_url = _config()
 
-    logger.info("loading sports data", extra={"seasons": seasons})
+    logger.info("loading sports data", extra={"seasons": seasons, "source": source})
     engine = make_engine(database_url)
     try:
         with (
             _load_lock(engine),
             tempfile.TemporaryDirectory(prefix="sports-data-") as data_dir,
         ):
-            _download(bucket, Path(data_dir), seasons)
-            with make_session_factory(engine)() as session:
-                report = load_nba_history(session, data_dir, seasons)
+            if source is None:
+                _download(bucket, DATASET_PREFIX, Path(data_dir), seasons)
+                with make_session_factory(engine)() as session:
+                    report = load_nba_history(session, data_dir, seasons)
+            else:
+                _download(bucket, _SOURCES[source], Path(data_dir), seasons)
+                with make_session_factory(engine)() as session:
+                    report = load_nba_history(session, data_dir, seasons, insert_only=True)
     except SportsDataLoadLocked as exc:
         reason = redact(str(exc), database_url)
         logger.error("sports data load did not run", extra={"reason": reason})

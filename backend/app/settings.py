@@ -63,6 +63,11 @@ class Settings(BaseSettings):
     account_lifecycle_enabled: bool = False
     account_lifecycle_cutover_at: datetime | None = None
 
+    # The predictions switch (ADR 0037). Off, every /predictions route answers
+    # 404 "Not Found"; the routes stay in the OpenAPI schema. Read only by
+    # app.predictions.dependencies.require_predictions_enabled.
+    predictions_enabled: bool = False
+
     # S3 buckets media/ routes presign uploads into / serve processed
     # variants from. Defaults let Settings() still construct with nothing
     # set; the real values only matter once app.media.dependencies.get_s3_client
@@ -92,6 +97,17 @@ class Settings(BaseSettings):
     report_rate_limit_per_hour: PositiveInt = 10
     media_upload_rate_limit_per_minute: PositiveInt = 5
     media_upload_rate_limit_per_hour: PositiveInt = 20
+
+    # Per-user pick-write limit for app.predictions.rate_limit.PickCountRateLimiter
+    # (ADR 0040 item 3; picks rows touched in the last hour, every status).
+    # PositiveInt, like the other limits.
+    pick_rate_limit_per_hour: PositiveInt = 300
+
+    # app.predictions.settlement: a game still not final this many hours after
+    # its lock voids its open picks and predictions (ADR 0048 item 5). 96, not
+    # 48, while results can arrive 24-48 h late: a voided prediction can never
+    # become final again. Read each time settlement.run() is called.
+    prediction_void_after_hours: PositiveInt = 96
 
     # app.posts.moderation.HeuristicSpamScorer: a post scoring at or above
     # the threshold is refused, and an account younger than
@@ -188,7 +204,10 @@ class Settings(BaseSettings):
             )
         missing = [
             env
-            for env, value in (("DATABASE_HOST", self.database_host), ("DATABASE_NAME", self.database_name))
+            for env, value in (
+                ("DATABASE_HOST", self.database_host),
+                ("DATABASE_NAME", self.database_name),
+            )
             if not value
         ]
         if missing:
