@@ -437,7 +437,11 @@ class _PlayerRow:
 
 
 def load_nba_history(
-    session: Session, data_dir: str | Path, seasons: Collection[str] | None = None
+    session: Session,
+    data_dir: str | Path,
+    seasons: Collection[str] | None = None,
+    *,
+    insert_only: bool = False,
 ) -> LoadReport:
     """Load the dataset's four CSVs from `data_dir`, and each loaded
     season's LeagueSchedule<YY>_<YY>.csv there when present
@@ -449,6 +453,13 @@ def load_nba_history(
     the records library's totals (rebuild_record_totals) after every write.
     Commits once on success; on any exception rolls back the whole run and
     re-raises.
+
+    `insert_only` (the results scraper's load, EVENTS-021): new games are
+    inserted as always, a stored game whose teams or score disagree is still
+    reported in `games_conflicting`, and every other stored game is counted
+    already present with none of its columns or box-score rows changed. The
+    scraper's files carry blank line scores and its own tip-off and arena;
+    Kaggle owns everything but the final score (ADR 0047).
     """
     try:
         wanted = validate_seasons(seasons)
@@ -471,7 +482,7 @@ def load_nba_history(
 
         team_ids, teams_created = _upsert_teams(session)
         player_ids, players_created = _upsert_players(session, players)
-        _write_games(session, stored, team_ids, player_ids, counts)
+        _write_games(session, stored, team_ids, player_ids, counts, insert_only=insert_only)
         schedule_reports = write_schedules(session, schedules, team_ids)
         # EVENTS-012: the records library's totals, in this same transaction,
         # so they are current the moment the load commits.
@@ -892,9 +903,11 @@ def _write_games(
     team_ids: dict[int, int],
     player_ids: dict[int, int],
     counts: dict[str, _SeasonCounts],
+    *,
+    insert_only: bool,
 ) -> None:
-    """Insert new games, update stored ones, and insert the box score of
-    every game written that has none yet."""
+    """Insert new games, update stored ones (unless `insert_only`), and
+    insert the box score of every game written that has none yet."""
     existing, with_box = _existing_games(session, list(stored))
     nba_team_ids = {team_id: nba_id for nba_id, team_id in team_ids.items()}
     new_games: list[tuple[_StoredGame, Game]] = []
@@ -912,6 +925,9 @@ def _write_games(
         conflict = _conflict(current, game, values, nba_team_ids)
         if conflict is not None:
             season_counts.games_conflicting.append(conflict)
+            continue
+        if insert_only:
+            season_counts.games_already_present += 1
             continue
         changed = {name: value for name, value in values.items() if getattr(current, name) != value}
         has_box = current.id in with_box
