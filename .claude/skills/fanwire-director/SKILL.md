@@ -12,4 +12,6 @@ Read the active brief, the [work modes](../../../wiki/GeneralContext/Architectur
 5. **PR and release.** Record the acceptance evidence, commands and results, required restricted-tree disclosures and merge order. Return a unit with missing evidence to the responsible step before recommending merge. The human merges and approves deploy. When post-deploy verification is in scope, check the deployed revision and affected user flow and report the observation.
 6. **Documentation.** Use wiki-update for changed module decisions in the unit and any Director tidy-up PR for remaining cross-cutting documentation. Use wiki-review at the established weekly review. Update the active brief on handoff or retire it when finished.
 
+At spec and review, use [security and abuse review](../security-abuse-review/SKILL.md) for changes to authority, user input or abuse exposure. Use [AWS cost and latency review](../aws-cost-latency-review/SKILL.md) for changes to request volume, resource consumption or response time. During retrospective audits, record the skill, surface, revision and evidence so an unreviewed caller stays visible.
+
 For updates to vendored skills, consult the pinned [Superpowers source](../superpowers-source.md) and [zero-tech-debt source](../../../.agents/skills/zero-tech-debt/SOURCE.md).
