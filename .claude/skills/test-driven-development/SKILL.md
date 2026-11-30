@@ -13,6 +13,8 @@ before the implementation handoff. Required container and CI gates still apply.
 
 ## Overview
 
+For a Fanwire retrospective or a changed high-impact assertion, select a plausible behavioural mutation such as moving a limit by one or permitting an invalid state transition. In an isolated checkout, confirm the relevant test fails for the intended reason and restore the original before the green run. When using a mutation runner, record the scope, test selection, elapsed time and surviving, uncovered or timed-out mutations separately. For each meaningful survivor, add a test against the observable behaviour. Document equivalent mutations with a rationale. The automated runner pilot and CI budgets are pending track decisions.
+
 Write the test first. Watch it fail. Write minimal code to pass.
 
 **Core principle:** If you didn't watch the test fail, you don't know if it tests the right thing.
