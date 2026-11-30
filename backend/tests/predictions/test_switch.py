@@ -3,8 +3,9 @@
 One router-level dependency, app.predictions.dependencies.
 require_predictions_enabled, answers 404 {"detail": "Not Found"} -- what an
 unknown path answers -- on every predictions route while the flag is off,
-before auth, body validation or any database session. With the flag on, the
-routes answer their stub bodies until later units fill them.
+before auth, body validation or any database session. With the flag on,
+this file checks only what is answered before any session is used (auth,
+validation and /model's null body); the real routes are pinned elsewhere.
 
 Settings is never built from the environment here: get_settings is overridden
 with an explicit Settings, as the brief says.
@@ -24,7 +25,6 @@ from app.main import app
 from app.settings import Settings
 from app.users.auth import FakeTokenVerifier, VerifiedIdentity
 from app.users.dependencies import (
-    get_optional_current_user,
     get_own_account,
     get_token_verifier,
 )
@@ -106,7 +106,8 @@ def disabled(overrides, session_calls) -> Callable[[], TestClient]:
 
 @pytest.fixture()
 def enabled(overrides) -> Callable[[], TestClient]:
-    """Flag on. No database: the stubs never touch one, and auth is faked."""
+    """Flag on. No database: every request here is answered before a session
+    is used, and auth is faked."""
 
     def client() -> TestClient:
         settings = _settings(enabled=True)
@@ -268,86 +269,10 @@ def test_flag_on_bad_query_is_422(enabled, overrides, url):
 
 # ------------------------------------------------------------- stub bodies
 
-
-def test_stub_games_is_empty(enabled):
-    response = enabled().get("/predictions/games?season=2026-27")
-    assert response.status_code == 200
-    assert response.json() == {"games": []}
-
-
-def test_stub_game_is_not_found(enabled):
-    response = enabled().get(f"/predictions/games/{_GAME}")
-    assert response.status_code == 404
-    assert response.json() == {"detail": "Game not found"}
-
-
-@pytest.mark.parametrize("method", ["PUT", "DELETE"])
-def test_stub_pick_writes_are_game_not_found(enabled, overrides, method):
-    overrides[get_own_account] = lambda: _user()
-    body = {"side": "away"} if method == "PUT" else None
-    response = enabled().request(method, f"/predictions/picks/{_GAME}", json=body)
-    assert response.status_code == 404
-    assert response.json() == {"detail": "Game not found"}
-
-
-def test_stub_my_picks_is_an_empty_last_page(enabled, overrides):
-    overrides[get_own_account] = lambda: _user()
-    response = enabled().get("/predictions/me/picks")
-    assert response.status_code == 200
-    assert response.json() == {"picks": [], "next_before_id": None}
-
-
-def test_stub_record_is_zeros(enabled):
-    response = enabled().get("/predictions/users/1/record")
-    assert response.status_code == 200
-    assert response.json() == {
-        "won": 0,
-        "lost": 0,
-        "voided": 0,
-        "points": 0,
-        "accuracy": None,
-        "vs_model": {"won": 0, "lost": 0},
-    }
-
-
-@pytest.mark.parametrize(
-    ("query", "minimum"),
-    [
-        ("board=points&period=month&key=2026-11&scope=global", 15),
-        ("period=month&key=2026-11", 15),
-        ("board=points&period=season&key=2026-27&scope=global", 50),
-        ("period=season&key=2026-27", 50),
-        ("board=beat_model&period=season&key=2026-27&scope=global", 10),
-    ],
-)
-def test_stub_global_leaderboard_minimum(enabled, query, minimum):
-    response = enabled().get(f"/predictions/leaderboards?{query}")
-    assert response.status_code == 200
-    assert response.json() == {
-        "entries": [],
-        "me": None,
-        "minimum": minimum,
-        "model_row": None,
-        "next_before_rank": None,
-    }
-
-
-@pytest.mark.parametrize(
-    "query",
-    [
-        "board=points&period=month&key=2026-11&scope=following",
-        "board=points&period=season&key=2026-27&scope=following",
-        "board=beat_model&period=season&key=2026-27&scope=following",
-    ],
-)
-def test_stub_following_leaderboard_minimum_is_zero(enabled, overrides, query):
-    overrides[get_optional_current_user] = lambda: _user()
-    response = enabled().get(f"/predictions/leaderboards?{query}")
-    assert response.status_code == 200
-    assert response.json() == {
-        "entries": [],
-        "me": None,
-        "minimum": 0,
-        "model_row": None,
-        "next_before_rank": None,
-    }
+# PREDICTIONS-001's stub bodies are all retired. The pick writes' (404 for
+# every game) by PREDICTIONS-003: tests/predictions/test_picks.py pins the
+# real PUT and DELETE. The five reads' (/games empty, /games/{id} 404, an
+# empty /me/picks, a zero /record and an empty board with its minimum) by
+# PREDICTIONS-005: tests/predictions/test_reads_*.py and test_boards*.py pin
+# the real routes against Postgres. /model keeps its null body until
+# PREDICTIONS-010 (test_flag_on_model_is_all_null above).
