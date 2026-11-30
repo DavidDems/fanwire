@@ -107,13 +107,14 @@ A sweep inside a window and every recheck use S3; a sweep outside every window m
 - **Exit 4**, AWS sign-in failed or refused: `NoCredentialsError`, `SSOTokenLoadError`, `UnauthorizedSSOTokenError`, `TokenRetrievalError`, a `ClientError` `AccessDenied` or `ExpiredToken`, or boto3's `S3UploadFailedError`. One stderr line names `aws sso login --profile fanwire-results-scraper` and says the files are kept and upload on the next run. **Exit 5**: an upload rejected by the guard, with its message. The raw store and built files are untouched by either.
 - `nba-scraper/` holds one season's five files at a time, the same names as `nba-eoin/`.
 
-## The first call (2026-11-29)
+## Shadow, the compare and go-live (`compare.py`, `scripts/results_compare.py`, `EVENTS-022`)
 
-`scripts/results_probe.py --date 2026-11-25 --teams` was run once by the human, with the key set. It answered as follows:
-- **Path.** `/nba/v1/games` answered 200 (the default), as did `/nba/v1/teams`. `meta` on the single page was `{"per_page": 100}`, with no `next_cursor`.
-- **Fields.** Every game carries `home_q1`…`home_q4`, `home_ot1`…`home_ot3` and the visitor's. The overtime fields are `null` in a game without overtime, not `0`. Every game also carries `postponed` (a bool), along with `home_in_bonus`, `home_timeouts_remaining` and the visitor's, which nothing reads.
-- **Time.** `datetime` is UTC with milliseconds and `Z` (`2026-11-26T00:30:00.000Z`). Eight of the nine games had a UTC date one day after their ET date. `season` is the start year (`2026` for 2026-27).
-- **Teams.** The 30 franchises are ids 1–30 and match `ids.TEAM_TABLE` exactly. The teams listing also holds historical and exhibition teams (ids 37 and up). One of them, id 42, reuses `WAS`, so `nba_team_id` rejects it on the id.
-- All nine games parsed, matched their teams and gave a line score.
+**The switch is an argument.** Shadow is the default: sweeps upload and never invoke. `sweep --invoke-load` / `recheck --invoke-load` (the human adds it to both scheduled tasks after "proven: yes") requires `LOAD_FUNCTION_NAME` (exit 2 before the source is called). After an upload, or while `uploaded.json`'s last invoked digest differs from its uploaded one, the run invokes `SportsDataLoad` once, `InvocationType="Event"`, payload `{"seasons": [<season>], "source": "scraper"}`. A failed invoke is exit 4 and the next `--invoke-load` run invokes again. Without the switch no Lambda client exists. Every `sweeps.jsonl` line carries `invoked`.
 
-None of the nine went to overtime, so the overtime fields' values in an overtime game remain unobserved. The sum check covers them.
+**The compare** (`results_compare.py --api-base URL [--season]`) makes one GET of the public `/events/seasons/<season>/schedule` and compares each stored game with the app's `final` game of the same `nba_game_id`, on team abbreviations and scores. A game the app hasn't final is "awaiting Kaggle". An app final on a requested sweep date absent from the store is "missing". **Lateness** is the number of sweep lines after the last that saw the game not Final, through the line that wrote it (or from its first due line); 2 or less is on time. A mismatch, a missing or a late game is a failure, and the count restarts after the latest one. **Proven:** since the restart, at least 14 game days (distinct ET dates), 100 games, no failure. Exit 0, 1 with any failure, 3 when the API can't be read.
+
+**After go-live the compare is circular**: the app's games come partly from the scraper. The loader's `SportsDataConflictsAlarm` (insert-only conflict check) is the check from then on.
+
+## The API as observed
+
+One probe (2026-11-25's games): `/nba/v1/games` with no `next_cursor` on a single page; every game carries `home_q1`…`home_ot3` and the visitor's (overtime `null` without overtime, not yet seen in an overtime game; the sum check covers it) and a bool `postponed`; `datetime` is UTC with `Z`; `season` is the start year; franchises are ids 1–30, matching `ids.TEAM_TABLE`, and id 42 reuses `WAS`, which `nba_team_id` rejects.
