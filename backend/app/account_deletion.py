@@ -18,6 +18,7 @@ from app.dependencies import get_settings
 from app.media.service import account_media_objects, remove_account_media
 from app.notifications.service import remove_account_notifications
 from app.posts.service import account_post_ids, remove_account_posts
+from app.predictions.service import remove_account_predictions
 from app.settings import Settings
 from app.users import lifecycle
 from app.users.service import clear_account_picture, remove_account_user
@@ -75,6 +76,7 @@ def _cleanup(session: Session, user_id: int, post_ids: list[int]) -> None:
     remove_account_notifications(session, user_id, post_ids)
     remove_account_media(session, user_id, post_ids)
     remove_account_posts(session, user_id, post_ids)
+    remove_account_predictions(session, user_id)
     remove_account_user(session, user_id)
 
 
