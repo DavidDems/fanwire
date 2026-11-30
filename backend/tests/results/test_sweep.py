@@ -487,7 +487,18 @@ def test_every_sweep_log_line_has_the_pinned_keys(tmp_path: Path) -> None:
     lines = _log(data_dir)
     assert [line["mode"] for line in lines] == ["sweep", "sweep", "recheck"]
     for line in lines:
-        assert set(line) == {"at", "mode", "day", "season", "requested", "due", "games"}
+        assert set(line) == {
+            "at",
+            "mode",
+            "day",
+            "season",
+            "requested",
+            "due",
+            "games",
+            "invoked",
+        }
+        # EVENTS-022: the sweep itself never invokes the load.
+        assert line["invoked"] is False
         assert line["at"].endswith("Z")
         assert line["day"] == "2027-01-16"
         assert line["season"] == SEASON
