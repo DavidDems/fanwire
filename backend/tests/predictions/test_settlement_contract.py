@@ -143,7 +143,10 @@ class _FailsFor(EventPublisher):
 
 
 @pytest.mark.parametrize("failing", [ALICE.user_id, BOB.user_id])
-def test_a_publish_error_is_logged_and_counted_never_raised(caplog, failing):
+def test_a_publish_error_is_logged_and_counted_never_raised(caplog, monkeypatch, failing):
+    # alembic/env.py's fileConfig disables every existing logger, and a
+    # migration test earlier in the same process runs it.
+    monkeypatch.setattr(settlement.logger, "disabled", False)
     caplog.set_level(logging.DEBUG)
     publisher = _FailsFor(failing)
 
