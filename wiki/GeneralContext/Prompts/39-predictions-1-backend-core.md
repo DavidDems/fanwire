@@ -54,40 +54,38 @@ Don't read `infra/` or the frontend's features. The one frontend file it
 changes is `frontend/src/api/schema.d.ts`, regenerated with `backend/openapi.json`
 whenever a route changes (CI's openapi-drift job fails otherwise).
 
-## Where things stand (2026-11-29)
+## Where things stand (2026-11-30)
 
 Verify each: `git log origin/outstanding-track-39`, `gh pr list`,
 `python .ai/bin/agentctl.py status`.
 
-- **Integration branch** (the human, 2026-11-29): units merge (`--merge`,
-  by the Director, once green and reviewed) into `outstanding-track-39`, cut
-  from `main` `74a54c7`; never into `main`. A start gate's "main" reads
-  "`outstanding-track-39`".
-- **Merged there:** `PREDICTIONS-001` (#165), `USERS-012` (#166, Alembic
-  `a3c7e1f5b9d2`), `EVENTS-023` (#167), `PREDICTIONS-002` (#170, Alembic
-  `a619a53544cb`, the head). `PREDICTIONS-003` is #172 (green, hand finish
-  pushed, to merge). Left: `PREDICTIONS-004`, then `PREDICTIONS-005`.
-- The module reference is `wiki/CodeContext/Modules/0x09-predictions.md`.
-  The routes type the caller with a local `Caller` Protocol (`id: int`),
-  because `tests/predictions/test_boundary.py` forbids `app.users.models`.
-- **Landing on `main`**, when the human is back: one `agent/<ID>` → `main`
-  PR per unit, in merge order (001, 012, 023, 002, 003, 004, 005), the human
-  clicking "Update branch" after each. An `outstanding-track-39` → `main` PR
-  would fail `guard-gate`, which rejects `state.json` from non-`agent/*`
-  branches. A `.ai/graph.json` conflict at "Update branch" is resolved with
+- **Built.** Every unit is merged into `outstanding-track-39` (`--merge`, by
+  the Director; never `main`): `PREDICTIONS-001` (#165), `USERS-012` (#166,
+  Alembic `a3c7e1f5b9d2`), `EVENTS-023` (#167), `PREDICTIONS-002` (#170,
+  Alembic `a619a53544cb`, the head), `-003` (#172), `-004` (#178), the
+  Director split of 0x09 into `0x09a-predictions-schema.md` (#179), `-005`
+  (#180).
+- **Boards measured over budget** (`0x09` "Reads and boards"): the season
+  boards' p95 is 392 ms (points) and 363 ms (beat_model) at 10,000 users.
+  The human decided (2026-11-30) to record it and finish; materializing them
+  is a follow-up unit.
+- **Follow-ups:** settlement checks a pick's own team only (a pick stores no
+  opponent, #178); later specs that change the tables or trigger need
+  `0x09a-predictions-schema.md` in `allowed_paths`; `business-rules.md` gains
+  "Predictions".
+- **Done check** (the human): a signed-in pick in `backend-dev`; the steps are
+  in `C:\data\director-38-39-report.md`.
+- **Landing on `main`**, opened 2026-11-30, one PR per unit, the human
+  clicking "Update branch" after each: #181 (001), #182 (012), #183 (023),
+  #184 (002), #185 (003), #186 (004), #187 (Director split), #188 (005). An
+  `outstanding-track-39` → `main` PR would fail `guard-gate`. A
+  `.ai/graph.json` conflict at "Update branch" is resolved with
   `agentctl docs graph`.
 - **Runs while `38` is in shadow** (ADR 0046). Until `38` loads, results come
-  from the daily Kaggle refresh, 24–48 h late, so a local or deployed pick
-  settles a day or two after its game. That is enough to build and test
-  everything; only `43`'s launch waits for `38`.
-- **Account deletion is live** (since 2026-11-26): `app.account_deletion._cleanup`
-  removes each module's rows through its service (`remove_account_notifications`,
-  `_media`, `_posts`, then `_user`). Predictions joins that list (unit 3).
-- The API verifies **Cognito ID tokens only** (`users/auth.py`), which carry
-  `email_verified`. `VerifiedIdentity` doesn't expose it yet, and `User` stores
-  no verification state (`0x01b-users-auth.md`).
-- `scheduled_games` holds the 2026-27 schedule, and `ScheduleGameOut` exposes
-  `nba_game_id` and `time_tbd`.
+  from the daily Kaggle refresh, 24–48 h late, so a pick settles a day or two
+  after its game; only `43`'s launch waits for `38`.
+- The routes type the caller with a local `Caller` Protocol (`id: int`),
+  because `tests/predictions/test_boundary.py` forbids `app.users.models`.
 
 ## Deliverables
 

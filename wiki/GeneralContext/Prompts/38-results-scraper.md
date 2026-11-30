@@ -36,27 +36,26 @@ its PR body.
    are the CSV contract.
 5. For the infra unit only: `infra/lib/app-stack.ts` `sportsDataLoad()`.
 
-## Where things stand (2026-11-29)
+## Where things stand (2026-11-30)
 
 Verify: `git log origin/outstanding-track-38`, `gh pr list`,
 `python .ai/bin/agentctl.py status`.
 
 - The refresh loads daily at 09:00 UTC for 2026-27 (ADR 0046).
-- **Integration branch** (the human, 2026-11-29): units merge (`--merge`,
-  by the Director, once green and reviewed) into `outstanding-track-38`, cut
-  from `main` `74a54c7`; never into `main`. A start gate's "main" reads
-  "`outstanding-track-38`".
-- **Merged there:** `EVENTS-020` (#164), `director/events-019-citation`
-  (#168), `EVENTS-021` (#169). `EVENTS-022` is #171 (green, hand finish
-  pushed, to merge).
-- **Next:** shadow. The Director registers both tasks (lines in #164's
-  body) without `--invoke-load`, from a runner worktree on
-  `outstanding-track-38`, and runs one sweep by hand. Go-live (#171's body)
-  waits for the human's "proven: yes".
-- **Landing on `main`**, one PR per unit, "Update branch" after each:
-  `EVENTS-020`, `director/events-019-citation` (with a graph rebuild; before
-  EVENTS-021, whose diff would otherwise carry its `.ai/` change),
-  `EVENTS-021`, `EVENTS-022`.
+- **Built.** `EVENTS-020` (#164), `director/events-019-citation` (#168),
+  `EVENTS-021` (#169) and `EVENTS-022` (#171) are merged into
+  `outstanding-track-38` (`--merge`, by the Director; never `main`).
+- **Shadow runs** (2026-11-30): `FanwireResultsSweep` (30 min) and
+  `FanwireResultsRecheck` (10:00) are registered without `--invoke-load`, from
+  the runner worktree `fanwire-scraper-run`. `LOAD_FUNCTION_NAME` is unset.
+  A hand `recheck --date 2026-11-28` wrote 5 games, uploaded the five files
+  to `nba-scraper/`, and logged `invoked: false`. An expired SSO session
+  fails in-window runs.
+- **Go-live** (#171's body) waits for the human's "proven: yes" after 14
+  game days.
+- **Landing on `main`**, opened 2026-11-30, one PR per unit, "Update branch"
+  after each: #174, #175 (Director, with a graph rebuild; before #176, whose
+  diff would otherwise carry its `.ai/` change), #176, #177.
 - **Before October 2027:** `nba-scraper/`'s fixed names make the guard
   reject the new season's first, smaller `Games.csv` (exit 5).
 
