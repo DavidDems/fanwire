@@ -435,3 +435,20 @@ def test_a_deployed_function_missing_its_bus_name_still_starts(monkeypatch):
     # With no ENVIRONMENT it behaves as it does today: the in-memory publisher.
     monkeypatch.setenv("AWS_LAMBDA_FUNCTION_NAME", "fanwire-api")
     assert Settings().post_event_bus_name == ""
+
+
+# --- PREDICTIONS-001: the PREDICTIONS_ENABLED switch -------------------------
+
+
+def test_settings_defaults_predictions_enabled_false(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://u:p@host:5432/db")
+    monkeypatch.delenv("PREDICTIONS_ENABLED", raising=False)
+    settings = Settings(_env_file=None)
+    assert settings.predictions_enabled is False
+
+
+def test_settings_reads_predictions_enabled_from_env(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://u:p@host:5432/db")
+    monkeypatch.setenv("PREDICTIONS_ENABLED", "true")
+    settings = Settings(_env_file=None)
+    assert settings.predictions_enabled is True
