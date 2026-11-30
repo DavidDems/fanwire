@@ -10,15 +10,16 @@ PREDICTIONS-010) without changing openapi.json.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 from typing import Literal, Protocol
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import RowMapping
 from sqlalchemy.orm import Session
 
-from app.dependencies import get_session
-from app.events.service import FinalOutcome, ScheduledOutcome, game_outcomes
+from app.dependencies import get_session, get_settings
+from app.events.service import FinalOutcome, ScheduledOutcome, game_outcomes, season_schedule
+from app.predictions import boards
+from app.predictions.boards import Board, Period, Scope
 from app.predictions.dependencies import get_pick_rate_limiter, require_predictions_enabled
 from app.predictions.rate_limit import PickRateLimiter
 from app.predictions.schemas import (
@@ -30,10 +31,21 @@ from app.predictions.schemas import (
     PredictionGameOut,
     PredictionGamesOut,
     PredictionModelOut,
-    VsModelOut,
 )
-from app.predictions.service import withdraw_pick, write_pick
+from app.predictions.service import (
+    GameToRead,
+    my_picks,
+    outcome_to_read,
+    pick_out,
+    pick_record,
+    read_games,
+    schedule_game_to_read,
+    withdraw_pick,
+    write_pick,
+)
+from app.settings import Settings
 from app.users.dependencies import get_current_user, get_optional_current_user
+from app.users.service import get_public_profiles
 
 router = APIRouter(
     prefix="/predictions",
@@ -42,17 +54,6 @@ router = APIRouter(
 )
 
 _SEASON_PATTERN = r"^\d{4}-\d{2}$"
-
-Board = Literal["points", "beat_model"]
-Period = Literal["month", "season"]
-Scope = Literal["global", "following"]
-
-# Global board minimums (ADR 0040 item 1): settled picks for the points
-# boards, disagreements with the model for Beat the model. Following boards
-# have none. They move to boards.py with PREDICTIONS-005.
-_POINTS_MONTH_MINIMUM = 15
-_POINTS_SEASON_MINIMUM = 50
-_BEAT_MODEL_MINIMUM = 10
 
 _GAME_NOT_FOUND = "Game not found"
 _PICK_LOCKED = "pick_locked"
@@ -77,36 +78,15 @@ def _outcome(session: Session, nba_game_id: int) -> ScheduledOutcome:
     return outcome
 
 
-def _pick_out(row: RowMapping) -> PickOut:
-    model_prob = row["model_prob"]
-    return PickOut(
-        id=row["id"],
-        nba_game_id=row["nba_game_id"],
-        season=row["season"],
-        game_date=row["game_date"],
-        side=row["picked_side"],
-        picked_team_id=row["picked_team_id"],
-        points_if_correct=row["points_if_correct"],
-        model_prob=None if model_prob is None else float(model_prob),
-        status=row["status"],
-        created_at=row["created_at"],
-        updated_at=row["updated_at"],
-        settled_at=row["settled_at"],
-    )
-
-
-def _board_minimum(board: Board, period: Period, scope: Scope) -> int:
-    if scope == "following":
-        return 0
-    if board == "beat_model":
-        return _BEAT_MODEL_MINIMUM
-    return _POINTS_MONTH_MINIMUM if period == "month" else _POINTS_SEASON_MINIMUM
+def _void_after(settings: Settings) -> timedelta:
+    """How long past its lock an unplayed game reads as locked before void,
+    read per request as settlement reads it."""
+    return timedelta(hours=settings.prediction_void_after_hours)
 
 
 @router.get(
     "/games",
     response_model=PredictionGamesOut,
-    dependencies=[Depends(get_optional_current_user)],
     responses={status.HTTP_404_NOT_FOUND: {"description": "Season or team not found"}},
 )
 def list_games(
@@ -114,18 +94,63 @@ def list_games(
     date_from: date | None = None,
     date_to: date | None = None,
     team_id: int | None = None,
+    caller: Caller | None = Depends(get_optional_current_user),
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
 ) -> PredictionGamesOut:
-    return PredictionGamesOut(games=[])
+    # The season's games through season_schedule, in its order, leaving out
+    # games with an undecided team. A comment, not a docstring: FastAPI
+    # would publish a docstring in openapi.json.
+    if date_from is not None and date_to is not None and date_from > date_to:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="date_from is after date_to",
+        )
+    schedule = season_schedule(
+        session, season, team_id=team_id, date_from=date_from, date_to=date_to
+    )
+    if schedule is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Season or team not found"
+        )
+    games = [
+        game
+        for game in (schedule_game_to_read(season, item) for item in schedule.games)
+        if game is not None
+    ]
+    return PredictionGamesOut(
+        games=read_games(
+            session,
+            games,
+            caller_id=None if caller is None else caller.id,
+            void_after=_void_after(settings),
+        )
+    )
 
 
 @router.get(
     "/games/{nba_game_id}",
     response_model=PredictionGameOut,
-    dependencies=[Depends(get_optional_current_user)],
     responses={status.HTTP_404_NOT_FOUND: {"description": _GAME_NOT_FOUND}},
 )
-def get_game(nba_game_id: int) -> PredictionGameOut:
-    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=_GAME_NOT_FOUND)
+def get_game(
+    nba_game_id: int,
+    caller: Caller | None = Depends(get_optional_current_user),
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> PredictionGameOut:
+    # One game through game_outcomes; 404 when absent or a team is undecided.
+    outcome = game_outcomes(session, [nba_game_id]).get(nba_game_id)
+    game: GameToRead | None = None if outcome is None else outcome_to_read(outcome)
+    if game is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=_GAME_NOT_FOUND)
+    (view,) = read_games(
+        session,
+        [game],
+        caller_id=None if caller is None else caller.id,
+        void_after=_void_after(settings),
+    )
+    return view
 
 
 @router.put(
@@ -159,7 +184,7 @@ def put_pick(
     if row is None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=_PICK_LOCKED)
     session.commit()
-    return _pick_out(row)
+    return pick_out(row)
 
 
 @router.delete(
@@ -184,17 +209,15 @@ def delete_pick(
     session.commit()
 
 
-@router.get(
-    "/me/picks",
-    response_model=MyPicksOut,
-    dependencies=[Depends(get_current_user)],
-)
+@router.get("/me/picks", response_model=MyPicksOut)
 def list_my_picks(
     season: str | None = Query(default=None, pattern=_SEASON_PATTERN),
     state: Literal["open", "settled"] | None = None,
     before_id: int | None = Query(default=None, ge=1),
+    caller: Caller = Depends(get_current_user),
+    session: Session = Depends(get_session),
 ) -> MyPicksOut:
-    return MyPicksOut(picks=[], next_before_id=None)
+    return my_picks(session, caller.id, season=season, state=state, before_id=before_id)
 
 
 @router.get(
@@ -203,17 +226,19 @@ def list_my_picks(
     responses={status.HTTP_404_NOT_FOUND: {"description": "User not found"}},
 )
 def get_user_record(
-    user_id: int, season: str | None = Query(default=None, pattern=_SEASON_PATTERN)
+    user_id: int,
+    season: str | None = Query(default=None, pattern=_SEASON_PATTERN),
+    session: Session = Depends(get_session),
 ) -> PickRecordOut:
-    return PickRecordOut(
-        won=0, lost=0, voided=0, points=0, accuracy=None, vs_model=VsModelOut(won=0, lost=0)
-    )
+    # 404 for an unknown or deactivated user, then settled picks only.
+    if user_id not in get_public_profiles(session, [user_id]):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    return pick_record(session, user_id, season)
 
 
 @router.get(
     "/leaderboards",
     response_model=PredictionBoardOut,
-    dependencies=[Depends(get_optional_current_user)],
     responses={
         status.HTTP_401_UNAUTHORIZED: {"description": "sign_in_required: following as a guest"}
     },
@@ -224,14 +249,27 @@ def get_leaderboard(
     board: Board = "points",
     scope: Scope = "global",
     before_rank: str | None = None,
+    caller: Caller | None = Depends(get_optional_current_user),
+    session: Session = Depends(get_session),
 ) -> PredictionBoardOut:
-    return PredictionBoardOut(
-        entries=[],
-        me=None,
-        minimum=_board_minimum(board, period, scope),
-        model_row=None,
-        next_before_rank=None,
-    )
+    try:
+        return boards.leaderboard(
+            session,
+            board=board,
+            period=period,
+            key=key,
+            scope=scope,
+            before_rank=before_rank,
+            viewer_id=None if caller is None else caller.id,
+        )
+    except boards.BoardRequestError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
+        ) from exc
+    except boards.SignInRequired as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="sign_in_required"
+        ) from exc
 
 
 @router.get("/model", response_model=PredictionModelOut)
