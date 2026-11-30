@@ -42,7 +42,7 @@ schedule yet (EVENTS-020).
   vendor's JSON stays behind `ResultsSource`.
 - **The opener is injected** (`opener=urllib.request.urlopen`), as
   `refresh_handler.handler` injects `source` and `lambda_client`
-  (`backend/app/events/refresh_handler.py:235`). Tests pass a fake opener and
+  (`backend/app/events/refresh_handler.py`, `handler`). Tests pass a fake opener and
   a fake clock and sleep; no `responses`-style library (no new dependency).
 - **The raw store is the source of truth.** Each Final game's raw JSON
   object, its nba.com id and its matched schedule row are kept on disk. The
