@@ -103,6 +103,12 @@ class Settings(BaseSettings):
     # PositiveInt, like the other limits.
     pick_rate_limit_per_hour: PositiveInt = 300
 
+    # app.predictions.settlement: a game still not final this many hours after
+    # its lock voids its open picks and predictions (ADR 0048 item 5). 96, not
+    # 48, while results can arrive 24-48 h late: a voided prediction can never
+    # become final again. Read each time settlement.run() is called.
+    prediction_void_after_hours: PositiveInt = 96
+
     # app.posts.moderation.HeuristicSpamScorer: a post scoring at or above
     # the threshold is refused, and an account younger than
     # spam_new_account_hours is new (a new account posting a link scores
