@@ -54,15 +54,28 @@ Don't read `infra/` or the frontend's features. The one frontend file it
 changes is `frontend/src/api/schema.d.ts`, regenerated with `backend/openapi.json`
 whenever a route changes (CI's openapi-drift job fails otherwise).
 
-## Where things stand (2026-11-27)
+## Where things stand (2026-11-29)
 
-Verify each: `git log origin/main`, `gh pr list`,
+Verify each: `git log origin/outstanding-track-39`, `gh pr list`,
 `python .ai/bin/agentctl.py status`.
 
-- Nothing of predictions exists. The next module file is `0x09`. `38` takes
-  ADR 0047 and `EVENTS-018` onward, so check the next free ADR and `EVENTS-`,
-  `USERS-` ids at spec time (`USERS-012`, if nothing has taken it). The new
-  prefix is `PREDICTIONS-001`.
+- **Integration branch** (the human, 2026-11-29): units merge (`--merge`,
+  by the Director, once green and reviewed) into `outstanding-track-39`, cut
+  from `main` `74a54c7`; never into `main`. A start gate's "main" reads
+  "`outstanding-track-39`".
+- **Merged there:** `PREDICTIONS-001` (#165), `USERS-012` (#166, Alembic
+  `a3c7e1f5b9d2`), `EVENTS-023` (#167), `PREDICTIONS-002` (#170, Alembic
+  `a619a53544cb`, the head). `PREDICTIONS-003` is #172 (green, hand finish
+  pushed, to merge). Left: `PREDICTIONS-004`, then `PREDICTIONS-005`.
+- The module reference is `wiki/CodeContext/Modules/0x09-predictions.md`.
+  The routes type the caller with a local `Caller` Protocol (`id: int`),
+  because `tests/predictions/test_boundary.py` forbids `app.users.models`.
+- **Landing on `main`**, when the human is back: one `agent/<ID>` → `main`
+  PR per unit, in merge order (001, 012, 023, 002, 003, 004, 005), the human
+  clicking "Update branch" after each. An `outstanding-track-39` → `main` PR
+  would fail `guard-gate`, which rejects `state.json` from non-`agent/*`
+  branches. A `.ai/graph.json` conflict at "Update branch" is resolved with
+  `agentctl docs graph`.
 - **Runs while `38` is in shadow** (ADR 0046). Until `38` loads, results come
   from the daily Kaggle refresh, 24–48 h late, so a local or deployed pick
   settles a day or two after its game. That is enough to build and test
@@ -81,12 +94,8 @@ Verify each: `git log origin/main`, `gh pr list`,
 One PR each, test-first per `AGENTS.md` Workflow: the failing tests committed
 alone, then the code, then the module reference.
 
-0. **Done 2026-11-28:** the unit specs `PREDICTIONS-001`–`005`, `EVENTS-023`, `USERS-012` are in `.ai/tasks/`
-   ([ADR 0048](../Decisions/0048-predictions-unit-spec-answers.md)). The original
-   ask: **Specs (Director PR)** for the units below, merged before each runs. The
-   human's answers are [ADR 0040](../Decisions/0040-predictions-track-answers.md) items 1–4: the minimums (15/50/10), a verified
-   email for global boards, 300 pick writes an hour, and picks visible after
-   the lock. Don't re-ask them.
+0. **Done:** the unit specs are in `.ai/tasks/` ([ADR 0048](../Decisions/0048-predictions-unit-spec-answers.md)); the
+   human's answers are [ADR 0040](../Decisions/0040-predictions-track-answers.md). Don't re-ask them.
 1. **The contract (`PREDICTIONS-001`).**
    - The package `app/predictions/`; Pydantic schemas and the routes of
      `39-predictions-data.md` "API contract", mounted under `/predictions`.
