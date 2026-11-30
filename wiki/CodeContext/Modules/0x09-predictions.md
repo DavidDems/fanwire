@@ -94,6 +94,28 @@ Timestamps are timestamptz, default `now()`; the text columns are not null unles
 
 **The caller** is typed by a local `Caller` Protocol (`id: int`) on `Depends(get_current_user)`, so the routes never import `app.users.models`.
 
+## Settlement (`PREDICTIONS-004`)
+
+**Every caller**, in this order: `with settlement.locked(session): result = settlement.run(session); session.commit()`, then `settlement.publish(result, bus)` after the block. `run` takes no lock, does not commit and publishes nothing.
+
+**The lock.** `PREDICTIONS_LOCK_KEY = 8_315_402_771_010`, after `app.migrate`'s `…_001` and `app.events.load_handler`'s `…_002`; `tests/test_lock_keys.py` scans every `*_LOCK_KEY = <int>` under `app/` for a clash. `locked()` takes a session-level `pg_try_advisory_lock` on a connection of its own from `session.get_bind().engine`, so the lock spans the caller's commits, and unlocks in a `finally`. A dying process drops it with the connection. Held elsewhere, it raises `SettlementLocked` (a `RuntimeError`) at entry and nothing runs.
+
+**Scope.** Every open pick and prediction; won and lost picks and final predictions of the last `RECHECK_DAYS = 14` US Eastern days, inclusive (a pick's `game_date`, a prediction's Eastern tip-off date); and with `recheck_season`, every one of that season. The clock is one `SELECT now()`, the games one `game_outcomes` call. The decided games' rows are re-read `FOR UPDATE` and decided again, so a concurrent `PUT` cannot slip between the decision and the write. The statement count does not grow with the number of picks.
+
+**Decisions per game.**
+- A final whose team on the pick's side is `picked_team_id` decides the pick: won when that side scored more, else lost. Only the picked side is compared, since a pick stores no opponent. A prediction needs both teams to match, and an open one becomes final with `home_won`.
+- A final with other teams, or a tie (defensive; the NBA has none), is void.
+- A game absent from `game_outcomes` is void. So is a scheduled game at or after `lock_at + Settings.prediction_void_after_hours` (`PREDICTION_VOID_AFTER_HOURS`, default 96, ADR 0048 item 5), read on each run. Before that, it is unchanged.
+- Void is final for a pick: a void pick is never in scope again.
+
+**Corrections.** A won pick whose final now says lost becomes lost, and the reverse; a final prediction whose winner or teams changed goes final → void with `home_won` unchanged (the trigger's only move). A settled pick or final prediction whose game is now absent or scheduled is left as it is.
+
+**The ledger**, per pick whose status changed: the target is `points_if_correct` when won, else 0. When the ledger's sum differs, one row with the difference is inserted (`award` when positive, `reversal` when negative; the pick's season and `game_date`; `created_at = now()`). Status changes set `settled_at = now()` and never `updated_at` (the limiter counts it).
+
+**The result.** `SettlementResult` (`picks_won`, `picks_lost`, `picks_voided` count picks that moved to that status, corrections included; `picks_corrected` counts won ↔ lost; `ledger_entries`; `predictions_final`; `predictions_void`; `users`). It holds one `UserSettlement` per user with a changed pick: `user_id`, `season` (the latest), `won`, `lost`, `voided`, `points` (the net of the rows written) and `voided_nba_game_ids` (ascending). `publish` sends one `PicksSettled` per user with exactly those keys on `PostEventBus`. A publish error is logged (event name and exception type) and counted, never raised; it returns the number published.
+
+**The CLI.** `python scripts/predictions_run.py settle [--recheck-season YYYY-YY]` builds its session from `get_settings()`, then locks, runs, commits, releases the lock, and publishes through `app.dependencies.get_event_bus()`. It prints the result as one JSON object and exits 0. Locked: "already running" on stderr and exit 1. Any other failure: exit 1 with the message passed through `app.migrate.redact`. An unknown command exits 2.
+
 ## Connection rule
 
 No file under `app/predictions/` imports `app.events.models`, `app.users.models`, `app.posts.models`, `app.media.models` or `app.notifications.models`. `tests/predictions/test_boundary.py` reads the package's import lines to pin it, for every later unit. Game data comes through `app.events.service`'s read interface (`EVENTS-023`), users through `app.users.service` (`USERS-012`).
