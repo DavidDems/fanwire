@@ -36,19 +36,29 @@ its PR body.
    are the CSV contract.
 5. For the infra unit only: `infra/lib/app-stack.ts` `sportsDataLoad()`.
 
-## Where things stand (2026-11-27)
+## Where things stand (2026-11-29)
 
-Verify: `git log origin/main`, `gh pr list`,
+Verify: `git log origin/outstanding-track-38`, `gh pr list`,
 `python .ai/bin/agentctl.py status`.
 
-- The refresh runs daily at 09:00 UTC (`SportsDataRefreshSchedule`) for the
-  current season, 2026-27. **It is loading** (the human, 2026-11-27,
-  ADR 0046): the shadow comparison and the schedule file depend on it. Nothing
-  of this track is built.
-- `nba-eoin/` holds **whole-history** files: `Games.csv` has every season.
-- `SportsDataLoad` accepts only `{"seasons": [...]}`
-  (`load_handler._seasons`); deliverable 5 widens it.
-- Unit specs: `.ai/tasks/`; run order: [`38-results-scraper-run-order.md`](38-results-scraper-run-order.md).
+- The refresh loads daily at 09:00 UTC for 2026-27 (ADR 0046).
+- **Integration branch** (the human, 2026-11-29): units merge (`--merge`,
+  by the Director, once green and reviewed) into `outstanding-track-38`, cut
+  from `main` `74a54c7`; never into `main`. A start gate's "main" reads
+  "`outstanding-track-38`".
+- **Merged there:** `EVENTS-020` (#164), `director/events-019-citation`
+  (#168), `EVENTS-021` (#169). `EVENTS-022` is #171 (green, hand finish
+  pushed, to merge).
+- **Next:** shadow. The Director registers both tasks (lines in #164's
+  body) without `--invoke-load`, from a runner worktree on
+  `outstanding-track-38`, and runs one sweep by hand. Go-live (#171's body)
+  waits for the human's "proven: yes".
+- **Landing on `main`**, one PR per unit, "Update branch" after each:
+  `EVENTS-020`, `director/events-019-citation` (with a graph rebuild; before
+  EVENTS-021, whose diff would otherwise carry its `.ai/` change),
+  `EVENTS-021`, `EVENTS-022`.
+- **Before October 2027:** `nba-scraper/`'s fixed names make the guard
+  reject the new season's first, smaller `Games.csv` (exit 5).
 
 ## Decisions already made (the human, 2026-11-19; don't re-open)
 
@@ -83,9 +93,7 @@ Verify: `git log origin/main`, `gh pr list`,
 One PR each, test-first per `AGENTS.md` Workflow (failing tests committed
 alone, then the code, then the module reference).
 
-1. **ADR 0047** (Director; **written 2026-11-28**, [0047](../Decisions/0047-results-scraper-second-source.md)): a second data source for the current season's
-   final scores, the legal basis, balldontlie's free tier, the decisions
-   above. It amends ADR 0032's "one sports-data source".
+1. **Done:** [ADR 0047](../Decisions/0047-results-scraper-second-source.md), the second source; it amends ADR 0032.
 2. **ID mapping** (`app/results/ids.py`). Game: schedule row by ET tip-off
    date + home + away → nba.com `gameId`. Team: a fixed balldontlie id →
    nba.com id table, checked against `dataset.TEAMS`. Tests: a match; no
@@ -169,11 +177,6 @@ this file when the human asks.
 
 ## Design notes (starting points, not decisions)
 
-- **One free-tier call first** (unit 3's first step): `GET /nba/v1/games` for
-  one finished date settles what the spec leaves open: the path (the docs'
-  examples use `/v1/games`, the OpenAPI spec and home page `/nba/v1/games`),
-  quarter scores (the docs list them from 2023, the OpenAPI spec doesn't) and
-  `datetime`'s time zone. Record the answers in the API part.
 - **Request cost:** one request per sweep returns every game of a date
   (`dates[]`, `per_page` 100); a two-date sweep is two requests.
 

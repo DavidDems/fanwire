@@ -35,8 +35,10 @@ outside the tier answers 401. A sweep is one or two requests, well under
   `postseason`, `home_team_score`, `visitor_team_score`, `home_team`,
   `visitor_team`, `ist_stage`. The docs' examples also show `postponed` and
   `home_q1`…`home_q4`, `home_ot1`…`home_ot3` (and the visitor's), "only
-  available for 2023 season and beyond". The spec lists neither, so the first
-  call decides. No arena, attendance or nba.com id. `status` is free text
+  available for 2023 season and beyond". **The first call (2026-11-29,
+  `results_probe.py --date 2026-11-25`) answered:** every game carries
+  `home_q1`…`home_q4`, `home_ot1`…`home_ot3` and the visitor's (overtime
+  `null` without overtime, not `0`) and a bool `postponed`. No arena, attendance or nba.com id. `status` is free text
   ("7:00 pm ET", "Final"): read `status_state`, never `status`.
 - **Final.** Write a game only when `status_state` is `final`. The enum:
   `scheduled`, `in_progress`, `final`, `postponed`, `canceled`, `delayed`,
@@ -45,9 +47,14 @@ outside the tier answers 401. A sweep is one or two requests, well under
 - **IDs.** balldontlie's own game and team ids. Games map through the
   schedule file (ET tip-off date + home + away); teams through a fixed table
   keyed on `abbreviation`, checked against `dataset.TEAMS`.
-- **Time.** `datetime` is a date-time with no zone stated in the spec; the
-  docs examples end in `Z` (UTC), for example `2025-01-05T23:00:00.000Z`. Convert to `America/New_York` for
-  `gameDateTimeEst`; never trust `date` across midnight.
+- **Time.** `datetime` is UTC with milliseconds and `Z`
+  (`2026-11-26T00:30:00.000Z`; the first call confirmed it). Convert to
+  `America/New_York` for `gameDateTimeEst`; never trust `date` across
+  midnight. `season` is the start year (`2026` for 2026-27).
+- **Path and teams (the first call).** `/nba/v1/games` and `/nba/v1/teams`
+  answer 200; one page of `per_page` 100 had no `next_cursor`. The 30
+  franchises are ids 1–30 and match `ids.TEAM_TABLE`; id 42, a historical
+  team, reuses `WAS` and is rejected on the id.
 
 ## What phase 1 writes
 
