@@ -45,7 +45,11 @@ From the Director's review of 2026-10-19. Its last briefs, `12`–`15` (evals,
 the worker shell, the learning loop, the context graph), each needed metered
 API runs and were retired on 2026-11-27
 ([ADR 0046](../wiki/GeneralContext/Decisions/0046-scraper-and-predictions-readiness.md));
-reviving one takes a new brief. Nothing is open here.
+reviving one takes a new brief.
+
+| Item | Mode | Task | Next delivery |
+|---|---|---|---|
+| [Production security, cost and test effectiveness](../wiki/GeneralContext/Prompts/50-production-review.md) | director | Pending scoped hand-unit specs | Establish review skills, audit existing callers, then close findings with measured evidence |
 
 ## Workflow ideas, not yet designed
 
