@@ -13,7 +13,9 @@ margin-of-victory adjustment. Its historical accuracy is measured honestly out
 of sample, and every coming game gets a forecast written before tip-off. This
 is deliberately simple and statistical, not AI; it is the baseline every later
 model must beat (`44`). It runs after `40`, whose batch it plugs into, and
-before the frontend tracks. It closes the backlog row "Predictions track 41".
+after the frontend tracks and the launch
+([ADR 0049](../Decisions/0049-predictions-ui-first.md)). It closes the
+backlog row "Predictions track 41".
 
 **Tier.** Specs and `wiki/GeneralContext/` edits are Director PRs; code is
 `hand` units on `agent/<ID>`. Every restricted-tree edit is named in its PR
@@ -34,12 +36,18 @@ body.
 6. Code: `backend/app/predictions/`, `app.events.service.final_games` and
    `upcoming_games`.
 
-## Where things stand (2026-11-27)
+## Where things stand (2026-11-30)
 
 Verify: `git log origin/main`, `gh pr list`, `agentctl status`.
 
 - Nothing of the model exists. **Depends on** `39` (tables, the trigger) and
-  `40` (the batch running in production). It may run while `38` is still in
+  `40` (the batch running in production). It runs after the UI and the
+  launch (ADR 0049): until it lands, production has no forecasts and every
+  pick is worth 10.
+- **In dev, run `seed_dev_predictions.py --unfeature` before
+  `PREDICTIONS-009`** (or `docker compose down`): the dev-only `dev-fixture`
+  model (`PREDICTIONS-011`) is featured, and `elo-mov-1`'s migration would
+  fail on `ux_prediction_models_featured` (ADR 0049 item 8). It may run while `38` is still in
   shadow ([ADR 0046](../Decisions/0046-scraper-and-predictions-readiness.md)):
   ratings then update from the daily Kaggle refresh, a day or two late, so a
   team's latest game can be missing from a forecast. That is already the

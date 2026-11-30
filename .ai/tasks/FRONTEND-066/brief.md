@@ -34,10 +34,11 @@ than undoing a toggle.
 computed in US Eastern time, because a pick belongs to its game's ET tip-off
 date (ADR 0038 item 4):
 
-- `features/schedule/days.ts` already has `easternToday()`, and
-  `seasonOf(day)`, where a season starts on 1 August;
-- `periods.ts` wraps them, so no request is needed to know the current
-  period;
+- `features/predictions/periods.ts` carries its own `easternToday` and
+  season rule (a season starts on 1 August), the same rule as
+  `features/schedule/days.ts`, never imported from it: features don't import
+  each other (061's `predictions-isolation.test.ts`). No request is needed to
+  know the current period;
 - the month list runs back to October of the season's first year, because
   regular seasons tip off in October;
 - on 1 to 30 September the current month is in the new season but before
@@ -61,17 +62,16 @@ visible without scrolling the list. When it also appears in the list, that row
 is marked the way `BoxScore` marks `?line=`: `aria-current="true"`, a tint, an
 inset rule and a bold name, never colour alone.
 
-**Qualifying.** "N more picks to qualify" is
-`minimum − (me.won + me.lost)`. Settled picks are won plus lost; voided ones
-never count (`39-predictions-design.md` "Leaderboards"). On Beat the model the
-same sum counts disagreements, because `me` there holds only those picks.
+**Qualifying.** "N more picks to qualify" is `me.picks_to_qualify`, which
+the API computes (voided picks never count; on Beat the model it counts
+disagreements). Never derive it from `minimum`.
 
-**Verified email.** The backend's flag syncs from the ID token's
-`email_verified` claim (ADR 0046 item 6), and the SPA reads the same claim
-through `authService.emailVerified()`, as `AccountSettings` does. So the
-sentence is the exact ADR text, "Verify your email to appear on the
-leaderboard", linking to `/settings`, where the "Verify this account" card is.
-It shows on global boards only: Following has no gate.
+**Verified email.** The board lists by the server's verified flag (ADR 0046
+item 6), and `me.needs_verified_email` is that exact rule, so the page reads
+it rather than the SPA's token claim. The sentence is the exact ADR text,
+"Verify your email to appear on the leaderboard", linking to `/settings`,
+where the "Verify this account" card is. It shows on global boards only:
+Following has no gate. `me` is non-null for any active signed-in viewer.
 
 **The ghost row** is the honest baseline, "Our prediction, if it picked every
 game" (brief 43). It is a row of the table, so it can be compared, but it is
@@ -86,14 +86,22 @@ before launch reveals nothing.
 ## Contract notes (from `0x09-predictions.md`)
 
 The contract is fixed by `PREDICTIONS-001`, and `PREDICTIONS-005` fills it.
-Read the generated `schema.d.ts` for exact field names. This spec assumes
-`entries[].user` carries `id` and `username`, `me` holds the viewer's
-`{rank, points, won, lost, accuracy}` with `rank` null when unranked, and
-`minimum` is null or 0 on Following.
+Read the generated `schema.d.ts` for exact field names. `entries[].user`
+carries `id` and `username`; `me` holds the viewer's
+`{rank, points, won, lost, accuracy, picks_to_qualify, needs_verified_email}`
+with `rank` null when unranked; `minimum` is 0 on Following (an int, never
+null).
 
-How the API signals another page isn't in the brief's table. Use the
-contract's has-more field if `0x09` documents one; otherwise compare against
-the documented page size. Don't guess a number.
+Paging is an opaque cursor: `next_before_rank` is base64 of the last row's
+sort key, not a rank, and null on the last page. Send it back unchanged as
+`before_rank`; a malformed one answers 422 `bad_cursor`.
+
+**What testers see.** With 3 or 4 dev accounts, Global stays empty until
+someone has 15 settled picks in the month and a verified email; Following
+fills from the first settled pick. Beat the model needs picks against a
+forecast under 0.5, so it is empty without `seed_dev_predictions.py`
+(PREDICTIONS-011). The empty state and "N more picks to qualify" are the
+right screens then.
 
 ## Tests
 
@@ -125,9 +133,6 @@ the documented page size. Don't guess a number.
 - **Unhandled requests fail tests** (`setupTests.ts:187`). Every render needs
   the leaderboard handler, plus the availability read FRONTEND-065 gated the
   nav on.
-- **`emailVerified()` is async.** Render the board first and the sentence when
-  it answers, and don't block the table on it. `FakeAuthService` in
-  `test/auth.tsx` controls it.
 - **The rank of a tie across a page boundary** is unknown until the next page
   loads: the last row may read "4" and become "T-4" after Load more. That is
   accepted. Don't fetch ahead to find out.

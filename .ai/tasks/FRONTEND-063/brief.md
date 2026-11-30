@@ -19,20 +19,20 @@ holding the first.
 
 ## The API
 
-`GET /predictions/model` → `{key, name, description, backtest, live}`
-(`39-predictions-data.md` "API contract"; the landed shape is
-`0x09-predictions.md`). `PREDICTIONS-005` serves it with null fields;
-`PREDICTIONS-010` fills it once track 41 has run. So the page must read well
-with `backtest` and `live` null, which is what it shows in `backend-dev` until
-then.
+`GET /predictions/model` → `{key, name, description, mov_formula_verified,
+backtest, live}` (`0x09-predictions.md` "Schemas", as built). Until
+`PREDICTIONS-010` fills it, the stub answers with **every field null**,
+`name` and `description` included. So the page must read well with all six
+null, which is what it shows in `backend-dev` and, after the launch, in
+production until track 41 (ADR 0049).
 
 - `backtest`: `first_season`, `last_season`, `games`, `accuracy` (the share of
-  games the favourite won), `brier`, `log_loss` (not shown), `calibration`
-  (bins: `low`, `high`, `n`, mean forecast, observed).
-- `live`: `since`, `games`, `accuracy`, `brier`, `calibration`.
+  games the favourite won), `brier`, `log_loss` and `ran_at` (not shown),
+  `calibration` (bins).
+- `live`: `since`, `games`, `won` (a float: a 0.5 counts as half),
+  `accuracy` and `brier` (null at 0 games), `calibration`, `small_sample`.
 
-Field names inside a bin are 001's (the brief says "mean forecast,
-observed"); use whatever the generated type names them.
+Field names inside a bin are the generated type's.
 
 ## Design (settled here)
 
@@ -53,10 +53,12 @@ Features already import from `routes/` (`SchedulePage` uses
   accurate is this?").
 - Intro: the model's `name` (a `p` with weight 600), "Our model rates teams
   from past results only (no player or injury data).", then `description`
-  as given, when not empty. The backtest is published with untuned
-  parameters (ADR 0040 item 9), and a margin value that couldn't be checked
-  against 538's data is marked unverified on this page (item 8). Track 41
-  writes that mark into `description`; this page shows it without editing it.
+  as given, when not null or empty; a null `name` is left out. The backtest is
+  published with untuned parameters (ADR 0040 item 9). A margin formula that
+  couldn't be checked against 538's data is marked unverified on this page
+  (item 8) from the field, not the description: when `mov_formula_verified`
+  is false, add "The margin-of-victory formula could not be confirmed against
+  FiveThirtyEight's published ratings." (ADR 0049 item 5).
 - h2 "Tested on past seasons":
   - "Tested on 21 past seasons (2005-06 to 2025-26, 25,937 games), each forecast
     made only from games before it: the favourite won 66 %."
@@ -83,9 +85,9 @@ shown rather than one chosen.
   half-up basis-point rule as FRONTEND-062's `splitPercent` (reuse a shared
   `wholePercent` from `features/predictions/format.ts` if 062 has merged;
   otherwise add it there and 062 rebases).
-- Live "x of y": `Math.round(accuracy × games)` of `games`. The contract
-  gives a share, not a count; if 001 or 010 adds a count field, use it and
-  say so in `0x08l`.
+- Live "x of y": `live.won` of `games`, a whole number when whole and one
+  decimal otherwise ("40.5 of 61"). The small-sample line follows
+  `live.small_sample`; never compare `games` with 100 yourself.
 - Counts `toLocaleString("en-US")`; Brier `toFixed(3)`.
 - `since`: `Intl.DateTimeFormat("en-US", {timeZone: "America/New_York",
   month: "long", day: "numeric", year: "numeric"})`. Not the viewer's zone.

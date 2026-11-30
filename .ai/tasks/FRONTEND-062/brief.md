@@ -46,8 +46,9 @@ then the link), item 10 no margin, ADR 0016 no team colours outside
   `FinalPrediction`. 064 puts the pick control inside `UpcomingPrediction`, so
   the Schedule page doesn't change again.
 
-**Rounding.** `home_win_prob` is `numeric(5,4)`, so it is an exact number of
-basis points: `bp = Math.round(Number(p) * 10000)`,
+**Rounding.** `home_win_prob` is a JSON number rounded to 4 places
+(`0x09-predictions.md` "Schemas"), so it is an exact number of basis points:
+`bp = Math.round(p * 10000)`,
 `home = Math.floor((bp + 50) / 100)` (half up), clamped to 1..99,
 `away = 100 - home`. Never round the two sides separately (0.645 would give
 65 and 36). The clamp keeps a forecast from reading as certain ("100 %");
@@ -55,6 +56,11 @@ an Elo forecast never gets near it, so it is a guard, not a display rule.
 
 **Which team the sentences name.** The favourite: the larger share, the home
 team at 50/50. The figure shown is the favourite's.
+
+**Which model.** `our_prediction` is the *featured* model's non-void
+prediction. When the featured model changes (in dev, `dev-fixture` handing
+over to `elo-mov-1`), earlier games lose their "We gave" line. That is
+accepted; `0x08l` records it.
 
 **Names.** Visible lines use abbreviations, the ADR 0040 form ("BOS 64 %"),
 because a schedule cell is about 190 px wide. The game page's "We gave" line
@@ -168,8 +174,6 @@ loading, failure and "No games" are untouched.
 - **Day vs season.** The schedule reads one season per read and slices days;
   predictions read one day per read. Don't derive the predictions day from
   `seasonOf`; use the cell's `day`.
-- **`home_win_prob` may be a string** in the generated type: `Number()` it in
-  `splitPercent`, never `parseFloat` a formatted value.
 - **A schedule card for a game with a null team** gets no prediction line even
   if the API sent one.
 - **Don't touch `components/ui/**`.** If a primitive needs a prop, stop and
@@ -183,8 +187,9 @@ loading, failure and "No games" are untouched.
 ## Browser rows (ADR 0022), as PR-body steps
 
 In a worktree, with `backend-dev` up, `PREDICTIONS_ENABLED=true` in
-`backend/.env`, real forecasts written by track 41's run
-(`scripts/predictions_run.py`), and `npm run dev`:
+`backend/.env`, forecasts written by `scripts/seed_dev_predictions.py`
+(PREDICTIONS-011) or, once track 41 has run, `predictions_run.py forecast`,
+and `npm run dev`:
 
 1. `/schedule` at 1280 and 360, light and dark: an upcoming card shows "Our
    prediction BOS 64 %"; a final card shows "We gave …"; nothing overflows at

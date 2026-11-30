@@ -60,18 +60,17 @@ of the sticky header.
 
 ## Contract notes
 
-Read `0x09-predictions.md` and the generated `schema.d.ts`. This spec assumes
-a pick item carries:
+Read `0x09-predictions.md` and the generated `schema.d.ts`. A pick item
+(`MyPickOut`, as built) carries `id, nba_game_id, season, game_date, lock_at,
+side, picked_team, opponent` (`TeamRefOut {id, name, abbreviation}`, both
+null when the game is gone), `points_if_correct, model_prob, status,
+settled_at`; no game state. Paging uses `next_before_id`.
 
-- `id`, `nba_game_id` and the ET `game_date`;
-- `lock_at`, `picked_side`, `picked_team_id` and `points_if_correct`;
-- `status` (`open`/`won`/`lost`/`void`);
-- either team objects for both sides, or both team ids.
-
-If it carries ids only, the names come from `GET /events/teams`, under the key
-the stats pages already share. The `state=` filter values are the contract's.
+No teams read is needed. The `state=` filter values are the contract's.
 The tabs map Open to open picks (locked but unsettled ones included) and
-Settled to won, lost and void.
+Settled to won, lost and void. With no game state, the clock is the only
+source for "Locks…" against "Locked", which is right here: a final game whose
+pick is not yet settled reads "Locked", as on the schedule (ADR 0049 item 4).
 
 ## Tests
 
@@ -86,7 +85,7 @@ Settled to won, lost and void.
   - the tabs and their requests;
   - each state's words at a fixed clock (before and after `lock_at`);
   - the row text;
-  - at most one teams read;
+  - no teams read, and "Game unavailable" when both teams are null;
   - Load more's `before_id`;
   - both empty states with the Schedule link;
   - loading, failure and Retry;

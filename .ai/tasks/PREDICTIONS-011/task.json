@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "task_id": "PREDICTIONS-011",
+  "objective": "Forecasts in dev before track 41 (ADR 0049 item 2): a dev-only backend/scripts/seed_dev_predictions.py registers a featured prediction model `dev-fixture` and upserts a deterministic, non-round `open` model_predictions row for every upcoming game with both teams decided whose tip-off is within the next 7 days, so the predictions UI (FRONTEND-062, 064, 066, 067) can be seen in backend-dev. It refuses to run unless ENVIRONMENT is development or perf, so it can never write to a deployed database, and `--unfeature` hands the featured flag back before PREDICTIONS-009 registers `elo-mov-1`. No app code, route, schema or migration changes.",
+  "acceptance_criteria": [
+    "Start gate: this spec's Director PR has merged into main, track 39 (PREDICTIONS-001 to PREDICTIONS-005, EVENTS-023, USERS-012) has merged into main, and agent/PREDICTIONS-011 is cut from a main that holds both. It may run beside FRONTEND-061; they share no path.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because backend/scripts/seed_dev_predictions.py does not exist.",
+    "Refusal (the scripts/seed_perf.py pattern): unless `ENVIRONMENT` is exactly \"development\" or \"perf\", `python scripts/seed_dev_predictions.py` (with or without `--unfeature`) prints a message containing \"refusing to run\" and the value it saw, exits 1 and writes nothing, before it opens a database connection. A test covers ENVIRONMENT unset, \"production\" and \"Development\".",
+    "The model: one prediction_models row with key `dev-fixture`, name \"Development fixture (not a real model)\", description \"Fixture forecasts for local testing only. Never deployed.\", params {} and code_ref \"scripts/seed_dev_predictions.py\", status `live` and featured true. A run inserts it when absent and otherwise sets status `live` and featured true; it never writes a second row with that key.",
+    "When a model other than `dev-fixture` is featured, the script writes nothing at all, prints a message naming that model's key and containing \"already featured\", and exits 1, so it never fails on `ux_prediction_models_featured` and never displaces `elo-mov-1`.",
+    "The window: `now` is the database's `SELECT now()`, read once. The games are `app.events.service.upcoming_games(session, now, now + 7 days)` (both teams decided, not yet stored as games); each game's `tipoff_at` is `app.predictions.service.lock_at(game)` (PREDICTIONS-003's helper, never a second US Eastern conversion), and a game is forecast when now < tipoff_at <= now + 7 days. Tests: a game at now + 6 days 23 hours gets a row; one at now + 7 days 1 hour, one whose tip-off has passed and one with a null away team do not; a time-TBD game gets `tipoff_at` 00:00 US Eastern on its date.",
+    "The probability is deterministic and not round: `fixture_probability(nba_game_id)` is a pure function in the script returning `home_win_prob` = 0.5600 + j clamped to 0.2500..0.7500, where j = (int.from_bytes(sha256(str(nba_game_id).encode()).digest()[:8], \"big\") % 3801 - 1900) / 10000, quantized to 4 places with ROUND_HALF_UP; `expected_margin` = (home_win_prob - 0.5) x 28, quantized to 1 place with ROUND_HALF_UP; `expected_total` null; `inputs` {\"source\": \"dev-fixture\"}. A test pins the values for three ids computed in the test file, and that the test's games include one forecast under 0.5 and one over, so Beat the model can fill.",
+    "The upsert: one SELECT of `dev-fixture`'s non-void rows for the window's nba_game_ids, then batched writes. No row: INSERT status `open` with `season`, `home_team_id`, `away_team_id`, `tipoff_at`, the values above and `computed_at` = now. An `open` row whose stored tipoff_at > now and whose teams or tipoff_at differ: UPDATE those and `computed_at`. Equal values: no write. A row whose stored tipoff_at <= now is never written (the PREDICTIONS-002 trigger refuses it) and is counted in `skipped_locked`.",
+    "A run is one transaction, committed at the end; it prints one JSON object {\"model_key\": \"dev-fixture\", \"inserted\": n, \"refreshed\": n, \"unchanged\": n, \"skipped_locked\": n} and exits 0. A second run with the same data and clock inserts and updates nothing: inserted 0, refreshed 0, and every `computed_at` unchanged.",
+    "`--unfeature` sets `dev-fixture`'s featured false and status `retired`, writes no model_predictions row, prints a line containing \"dev-fixture unfeatured\" and exits 0; with no `dev-fixture` row it prints \"no dev-fixture model\" and exits 0. A test then inserts another prediction_models row with featured true, and the insert succeeds (PREDICTIONS-009's `elo-mov-1` migration is that insert). A later run without the flag features `dev-fixture` again only when no other model is featured.",
+    "End to end: with PREDICTIONS_ENABLED true, after a run `GET /predictions/games?season=<the game's season>&date_from=<its ET date>&date_to=<its ET date>` answers the seeded game with `our_prediction.home_win_prob` equal to `fixture_probability` of its id, and its `points_if_correct` follow from that probability (PREDICTIONS-003's rule) rather than reading 10 and 10.",
+    "Reserved ids: the tests' synthetic teams use nba_team_id 9_600_000_000 + n and their schedule rows nba_game_id 9_610_000_000 + n, clear of scripts/seed_perf.py's 9_000_000_000-9_199_999_999, scripts/generate_scale_fixture.py's 9_200_000_000 + n and PREDICTIONS-005's 9_500_000_000 + n and 9_510_000_000 + n. The script itself writes no team, game, schedule row or user.",
+    "Boundaries: the script imports from app.events only `app.events.service`, and from app.predictions only `app.predictions.models` and `app.predictions.service` (a test reads its imports). Nothing under backend/app changes, and backend/openapi.json is unchanged.",
+    "Proof: CI's backend-test is green and ruff check is clean. The PR body pastes one local run in backend-dev (the JSON line) and the matching `curl` of `/predictions/games` showing `our_prediction`. No new dependency.",
+    "wiki/CodeContext/Modules/0x09-predictions.md gains \"Dev forecasts\": the script and its refusal, the `dev-fixture` model, the window and the probability rule, the daily rerun, and the `--unfeature` step that must run before PREDICTIONS-009's migration in a dev database (ADR 0049 item 8)."
+  ],
+  "allowed_paths": [
+    "backend/scripts/seed_dev_predictions.py",
+    "backend/tests/**",
+    "wiki/CodeContext/Modules/0x09-predictions.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "AGENTS.md",
+    "backend/app/**",
+    "backend/alembic/**",
+    "backend/openapi.json",
+    "backend/pyproject.toml",
+    "frontend/**",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x09-predictions.md",
+    "wiki/CodeContext/Modules/0x02-events.md",
+    "wiki/CodeContext/Modules/0x00-architecture.md",
+    "wiki/CodeContext/Standards/design-principles.md"
+  ],
+  "required_skills": [
+    "backend-testing",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}
