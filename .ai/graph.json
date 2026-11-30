@@ -1417,7 +1417,7 @@
     {"source": ".ai/tasks/EVENTS-019/brief.md", "target": "backend/app/events/nba_history.py", "kind": "cites-line", "detail": "619"},
     {"source": ".ai/tasks/EVENTS-019/brief.md", "target": "backend/app/events/nba_history.py", "kind": "cites-line", "detail": "623"},
     {"source": ".ai/tasks/EVENTS-019/brief.md", "target": "backend/app/events/nba_history.py", "kind": "cites-line", "detail": "889"},
-    {"source": ".ai/tasks/EVENTS-019/brief.md", "target": "backend/app/events/refresh_handler.py", "kind": "cites-line", "detail": "235"},
+    {"source": ".ai/tasks/EVENTS-019/brief.md", "target": "backend/app/events/refresh_handler.py", "kind": "mention"},
     {"source": ".ai/tasks/EVENTS-019/brief.md", "target": "wiki/CodeContext/Standards/gof-patterns.md", "kind": "mention"},
     {"source": ".ai/tasks/EVENTS-019/brief.md", "target": "wiki/GeneralContext/Prompts/38-results-scraper-api.md", "kind": "mention"},
     {"source": ".ai/tasks/EVENTS-019/task.json", "target": "backend/app/results/balldontlie.py", "kind": "allowed_paths"},
