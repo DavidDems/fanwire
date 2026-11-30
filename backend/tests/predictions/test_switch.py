@@ -281,13 +281,8 @@ def test_stub_game_is_not_found(enabled):
     assert response.json() == {"detail": "Game not found"}
 
 
-@pytest.mark.parametrize("method", ["PUT", "DELETE"])
-def test_stub_pick_writes_are_game_not_found(enabled, overrides, method):
-    overrides[get_own_account] = lambda: _user()
-    body = {"side": "away"} if method == "PUT" else None
-    response = enabled().request(method, f"/predictions/picks/{_GAME}", json=body)
-    assert response.status_code == 404
-    assert response.json() == {"detail": "Game not found"}
+# The pick writes' stub (404 for every game) is retired by PREDICTIONS-003:
+# tests/predictions/test_picks.py pins the real PUT and DELETE.
 
 
 def test_stub_my_picks_is_an_empty_last_page(enabled, overrides):
