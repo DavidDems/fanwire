@@ -69,3 +69,15 @@ def test_rejected_is_terminal():
         transition(media, MediaStatus.UPLOADED)
     with pytest.raises(IllegalTransitionError):
         transition(media, MediaStatus.PROCESSED)
+
+
+def test_illegal_transition_identifies_the_media_and_both_states():
+    media = Media(id=712, uploader_id=1, status=MediaStatus.REJECTED)
+
+    with pytest.raises(IllegalTransitionError) as raised:
+        transition(media, MediaStatus.SCANNING)
+
+    diagnostic = str(raised.value)
+    assert str(media.id) in diagnostic
+    assert str(media.status) in diagnostic
+    assert str(MediaStatus.SCANNING) in diagnostic
