@@ -31,7 +31,7 @@ backend/app/
 
 ## Structural patterns
 
-- **Adapter** — no use today. `ApiSportsAdapter` and its `SportsDataSource` interface went with API-SPORTS ingestion in `EVENTS-003`. A future second data vendor uses an Adapter behind one internal interface, so the vendor's JSON shape stays isolated.
+- **Adapter** — `BalldontlieSource` (`app/results/balldontlie.py`, `EVENTS-019`) adapts balldontlie's JSON to the `ResultsSource` protocol, so the results scraper's sweep never sees the vendor's shape (ADR 0047). `ApiSportsAdapter` and its `SportsDataSource` interface went with API-SPORTS ingestion in `EVENTS-003`.
 - **Bridge** — `NotificationChannel` (abstraction: mention-alert vs. game-alert) is decoupled from `NotificationTransport` (implementation: email/push/SMS). Either axis extends independently.
 - **Composite** — `Post` and `Thread` (a thread is replies, and replies are themselves `Post`s) share one interface. `feed/` renders and counts recursively without type-checking.
 - **Decorator** — no use today. The pinned-post and live-score decorators must not be built: `frontend/src/features/feed/feed-isolation.test.ts` pins their absence.
@@ -49,7 +49,7 @@ backend/app/
 - **Memento** — `DraftSnapshot` captures an in-progress post draft before a risky action (attaching live event data) so the compose UI can roll back without exposing `Post` internals.
 - **Observer** — `PostEventBus`: `posts/` publishes `PostCreated`, `PostReported`; `users/` publishes `UserFollowed`. Subscribers subscribe independently (today the notifications consumer). Publishers have zero knowledge of their subscribers.
 - **State** — `Post.moderationStatus` (`Visible → UnderReview → Hidden/Removed`) and `Media.status` (`Uploaded → Scanning → Processed/Rejected`) are each a `State` object per status defining legal transitions. A post cannot attach anything but `Processed` media, and a removed post cannot be silently re-shown, by construction rather than by an `if` check someone forgot.
-- **Strategy** — `FeedRankingStrategy` (chronological, engagement-weighted, following-only) is swapped at runtime without branching in `feed/`.
+- **Strategy** — `FeedRankingStrategy` (chronological, engagement-weighted, following-only) is swapped at runtime without branching in `feed/`. `ScoringRule` (`app/predictions/scoring.py`, `PREDICTIONS-003`, ADR 0038): `FlatPlusUpsetBonus` gives a correct pick's points from the stored model probability, through the one instance `SCORING_RULE`.
 - **Template Method** — `media/`'s upload pipeline fixes the skeleton: `validateType → scanForMalware → stripMetadata → generateVariants → publish`.
 - **Visitor** — `PostExportVisitor`, `EngagementReportVisitor` traverse the `Post`/`Thread` composite in `reporting/` to produce CSV/analytics exports without adding that logic to the domain classes.
 
