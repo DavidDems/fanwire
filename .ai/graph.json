@@ -4414,7 +4414,6 @@
     {"source": "wiki/GeneralContext/Prompts/38-results-scraper.md", "target": "wiki/GeneralContext/Prompts/06-nba-data.md", "kind": "mention"},
     {"source": "wiki/GeneralContext/Prompts/38-results-scraper.md", "target": "wiki/GeneralContext/Prompts/29-outstanding-work.md", "kind": "mention"},
     {"source": "wiki/GeneralContext/Prompts/38-results-scraper.md", "target": "wiki/GeneralContext/Prompts/38-results-scraper-api.md", "kind": "link"},
-    {"source": "wiki/GeneralContext/Prompts/38-results-scraper.md", "target": "wiki/GeneralContext/Prompts/38-results-scraper-run-order.md", "kind": "link"},
     {"source": "wiki/GeneralContext/Prompts/39-predictions-1-backend-core.md", "target": ".ai/bin/agentctl.py", "kind": "mention"},
     {"source": "wiki/GeneralContext/Prompts/39-predictions-1-backend-core.md", "target": "AGENTS.md", "kind": "mention"},
     {"source": "wiki/GeneralContext/Prompts/39-predictions-1-backend-core.md", "target": "backend/app/account_deletion.py", "kind": "mention"},
