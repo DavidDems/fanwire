@@ -15,6 +15,9 @@ _BACKEND_DIR = Path(__file__).resolve().parents[1]
 # index), not USERS-004's b5e9c3a7d2f1: the preset column exists here, so
 # the test can insert a preset and watch the migration drop it.
 _PARENT_REVISION = "fd9d2851baf5"
+# USERS-005's own revision. Pinned by id, not as the head, so a later
+# revision on top (USERS-012's email_verified) doesn't break this contract.
+_REVISION = "6da4a4366b5b"
 
 
 @pytest.fixture()
@@ -43,7 +46,7 @@ def test_migration_is_one_revision_on_the_parent_head(alembic_config):
     script = ScriptDirectory.from_config(alembic_config)
     heads = script.get_heads()
     assert len(heads) == 1
-    assert script.get_revision(heads[0]).down_revision == _PARENT_REVISION
+    assert script.get_revision(_REVISION).down_revision == _PARENT_REVISION
 
 
 def test_migration_replaces_preset_with_nullable_colour_columns_and_round_trips(

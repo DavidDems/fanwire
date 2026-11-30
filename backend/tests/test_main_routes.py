@@ -115,3 +115,13 @@ def test_openapi_schema_documents_429_on_the_post_creating_routes():
 
     assert "429" in paths["/posts"]["post"]["responses"]
     assert "429" in paths["/posts/{post_id}/repost"]["post"]["responses"]
+
+
+def test_openapi_schema_includes_predictions_routes():
+    """PREDICTIONS-001: the predictions router is mounted, flag or no flag."""
+    client = TestClient(app)
+    paths = client.get("/openapi.json").json()["paths"]
+
+    assert "/predictions/games" in paths
+    assert "/predictions/picks/{nba_game_id}" in paths
+    assert "/predictions/leaderboards" in paths

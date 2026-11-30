@@ -27,12 +27,16 @@ from app.users.jwks import JWKSProvider
 class VerifiedIdentity:
     """The result of a successful token verification — just enough to
     identify the caller (`sub`), their verified authentication time, and,
-    optionally, their email as Cognito reports it. Never carries the raw token
-    or any unverified claim."""
+    optionally, their email as Cognito reports it and whether Cognito reports
+    it verified. Never carries the raw token or any unverified claim.
+
+    email_verified defaults to False, the users.email_verified column
+    default, so a FakeTokenVerifier identity built without it never syncs."""
 
     sub: str
     email: str | None = None
     auth_time: int | None = None
+    email_verified: bool = False
 
 
 class InvalidTokenError(Exception):
@@ -98,7 +102,15 @@ class CognitoTokenVerifier(TokenVerifier):
         if isinstance(auth_time, bool) or not isinstance(auth_time, int):
             raise InvalidTokenError("token has an invalid auth_time")
 
-        return VerifiedIdentity(sub=claims["sub"], email=claims.get("email"), auth_time=auth_time)
+        # Cognito puts a JSON boolean in its ID tokens. Anything else -- an
+        # absent claim, or the string "true" some federated IdPs send -- fails
+        # closed to unverified (ADR 0046 item 6).
+        return VerifiedIdentity(
+            sub=claims["sub"],
+            email=claims.get("email"),
+            auth_time=auth_time,
+            email_verified=claims.get("email_verified") is True,
+        )
 
     def _matching_key(self, token: str) -> Any:
         # jwt.get_unverified_header (a malformed token) and PyJWK (a JWK it

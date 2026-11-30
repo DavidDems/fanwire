@@ -15,11 +15,13 @@ validate_*/*_previews are the same for posts/' sports-data attachments
 from __future__ import annotations
 
 import heapq
+import re
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import asdict, dataclass
-from datetime import date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from fractions import Fraction
 from typing import Any, overload
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import (
     RowMapping,
@@ -37,6 +39,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Session, aliased
 from sqlalchemy.sql.elements import ColumnElement
 
+from app.events.dataset import season_label
 from app.events.errors import (
     GameNotCompletedError,
     LinkTargetNotFoundError,
@@ -1717,6 +1720,215 @@ def season_schedule(
     )
     games.sort(key=lambda item: (item.date, item.nba_game_id))
     return Schedule(season=season, games=games)
+
+
+# -------------------------------------------------------------- predictions (EVENTS-023)
+#
+# predictions/' reads (ADR 0037), so predictions/ never imports
+# app.events.models: a game's result or current tip-off, the coming games
+# and the played history. Every `date` is the stored naive US Eastern time;
+# every `starts_at` is that time as an aware UTC instant (eastern_instant).
+
+EASTERN = ZoneInfo("America/New_York")
+
+
+def eastern_instant(naive: datetime) -> datetime:
+    """A stored naive US Eastern wall time as an aware UTC instant. fold=0:
+    an ambiguous November time reads as the first (daylight) one; no game
+    starts in either switch's hour."""
+    if naive.tzinfo is not None:
+        raise ValueError("expected a naive US Eastern datetime")
+    return naive.replace(tzinfo=EASTERN, fold=0).astimezone(UTC)
+
+
+def _eastern_wall_time(instant: datetime) -> datetime:
+    """An aware instant as naive US Eastern, to compare with a stored date."""
+    if instant.tzinfo is None:
+        raise ValueError("expected an aware datetime")
+    return instant.astimezone(EASTERN).replace(tzinfo=None)
+
+
+_SEASON_FORMAT = re.compile(r"[0-9]{4}-[0-9]{2}")
+
+
+def _require_season(season: str) -> None:
+    """A "YYYY-YY" season whose years follow each other, or ValueError."""
+    if not _SEASON_FORMAT.fullmatch(season) or season_label(int(season[:4])) != season:
+        raise ValueError(f"season {season!r} is not 'YYYY-YY' with consecutive years")
+
+
+@dataclass(frozen=True)
+class FinalOutcome:
+    """A completed stored game: its result."""
+
+    nba_game_id: int
+    season: str
+    game_type: str | None
+    date: datetime
+    starts_at: datetime
+    home_team: TeamRef
+    away_team: TeamRef
+    home_score: int
+    away_score: int
+
+
+@dataclass(frozen=True)
+class ScheduledOutcome:
+    """A schedule row with no completed stored game: its current tip-off.
+    A team is None while undecided."""
+
+    nba_game_id: int
+    season: str
+    game_type: str
+    date: datetime
+    starts_at: datetime
+    time_tbd: bool
+    home_team: TeamRef | None
+    away_team: TeamRef | None
+
+
+GameOutcome = FinalOutcome | ScheduledOutcome
+
+
+@dataclass(frozen=True)
+class UpcomingGame:
+    """An unplayed schedule row with both teams decided."""
+
+    nba_game_id: int
+    season: str
+    date: datetime
+    time_tbd: bool
+    game_type: str
+    starts_at: datetime
+    home_team_id: int
+    away_team_id: int
+
+
+@dataclass(frozen=True)
+class FinalGame:
+    """A completed stored game, with bare team ids (the Elo replay's keys)."""
+
+    nba_game_id: int
+    season: str
+    date: datetime
+    game_type: str | None
+    starts_at: datetime
+    home_team_id: int
+    away_team_id: int
+    home_score: int
+    away_score: int
+
+
+def game_outcomes(session: Session, nba_game_ids: Collection[int]) -> dict[int, GameOutcome]:
+    """Outcomes keyed by nba_game_id: a completed stored game is final (it
+    wins over a schedule row, as in season_schedule), else a schedule row is
+    scheduled, else the id is absent. Two queries whatever the number of
+    ids (the completed games, then the remaining schedule rows, each with
+    its teams), none for none."""
+    if not nba_game_ids:
+        return {}
+
+    home, away = aliased(Team), aliased(Team)
+    played = session.execute(
+        select(Game, home, away)
+        .join(home, home.id == Game.home_team_id)
+        .join(away, away.id == Game.away_team_id)
+        .where(Game.nba_game_id.in_(nba_game_ids), Game.completed)
+    ).all()
+    outcomes: dict[int, GameOutcome] = {
+        game.nba_game_id: FinalOutcome(
+            nba_game_id=game.nba_game_id,
+            season=game.season,
+            game_type=game.game_type,
+            date=game.date,
+            starts_at=eastern_instant(game.date),
+            home_team=_team_ref(home_team),
+            away_team=_team_ref(away_team),
+            home_score=game.home_score,
+            away_score=game.away_score,
+        )
+        for game, home_team, away_team in played
+    }
+
+    # Runs even when every id was final, so the count stays two.
+    remaining = set(nba_game_ids) - outcomes.keys()
+    home, away = aliased(Team), aliased(Team)
+    scheduled = session.execute(
+        select(ScheduledGame, home, away)
+        .outerjoin(home, home.id == ScheduledGame.home_team_id)
+        .outerjoin(away, away.id == ScheduledGame.away_team_id)
+        .where(ScheduledGame.nba_game_id.in_(remaining))
+    ).all()
+    for row, home_team, away_team in scheduled:
+        outcomes[row.nba_game_id] = ScheduledOutcome(
+            nba_game_id=row.nba_game_id,
+            season=row.season,
+            game_type=row.game_type,
+            date=row.date,
+            starts_at=eastern_instant(row.date),
+            time_tbd=row.time_tbd,
+            home_team=None if home_team is None else _team_ref(home_team),
+            away_team=None if away_team is None else _team_ref(away_team),
+        )
+    return outcomes
+
+
+def upcoming_games(session: Session, start: datetime, end: datetime) -> list[UpcomingGame]:
+    """The schedule rows that are not stored games and have both teams
+    decided, whose starts_at is in [start, end), by starts_at then
+    nba_game_id. start and end are aware, in any zone. One query."""
+    rows = session.scalars(
+        select(ScheduledGame)
+        .where(
+            ScheduledGame.date >= _eastern_wall_time(start),
+            ScheduledGame.date < _eastern_wall_time(end),
+            ScheduledGame.home_team_id.is_not(None),
+            ScheduledGame.away_team_id.is_not(None),
+            ~exists().where(Game.nba_game_id == ScheduledGame.nba_game_id),
+        )
+        .order_by(ScheduledGame.date, ScheduledGame.nba_game_id)
+    ).all()
+    games: list[UpcomingGame] = []
+    for row in rows:
+        assert row.home_team_id is not None and row.away_team_id is not None  # the WHERE above
+        games.append(
+            UpcomingGame(
+                nba_game_id=row.nba_game_id,
+                season=row.season,
+                date=row.date,
+                time_tbd=row.time_tbd,
+                game_type=row.game_type,
+                starts_at=eastern_instant(row.date),
+                home_team_id=row.home_team_id,
+                away_team_id=row.away_team_id,
+            )
+        )
+    return games
+
+
+def final_games(session: Session, from_season: str) -> list[FinalGame]:
+    """Every completed game of from_season or a later season, by date then
+    nba_game_id. One query; "YYYY-YY" compares as text in season order."""
+    _require_season(from_season)
+    rows = session.scalars(
+        select(Game)
+        .where(Game.season >= from_season, Game.completed)
+        .order_by(Game.date, Game.nba_game_id)
+    ).all()
+    return [
+        FinalGame(
+            nba_game_id=game.nba_game_id,
+            season=game.season,
+            date=game.date,
+            game_type=game.game_type,
+            starts_at=eastern_instant(game.date),
+            home_team_id=game.home_team_id,
+            away_team_id=game.away_team_id,
+            home_score=game.home_score,
+            away_score=game.away_score,
+        )
+        for game in rows
+    ]
 
 
 # -------------------------------------------------------------- attachments

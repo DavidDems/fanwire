@@ -1,0 +1,85 @@
+---
+type: reference
+---
+
+# 0x09 — Predictions
+
+**Agent-facing.** Current-state only. Module boundaries and the connection rule are in [[0x00-architecture]] (not repeated here). The decisions are [[wiki/GeneralContext/Decisions/0037-predictions-module-and-batch-lambda|ADR 0037]] (the module and the switch), [[wiki/GeneralContext/Decisions/0038-picks-scoring-and-leaderboards|ADR 0038]] (picks, scoring, boards) and [[wiki/GeneralContext/Decisions/0040-predictions-track-answers|ADR 0040]] (the human's answers).
+
+`predictions/` lets a user pick the winner of an upcoming NBA game, locks the pick at tip-off, settles it into a points ledger and serves the boards. `PREDICTIONS-001` fixed the API contract before any behaviour, so the frontend can generate its types early; later units fill the stub bodies without changing a route or a schema name. A change to either is a contract change and goes back to the Director.
+
+## The package
+
+| File | Unit | Holds |
+|---|---|---|
+| `__init__.py`, `schemas.py`, `routes.py`, `dependencies.py` | `PREDICTIONS-001` | the contract, the router, the switch |
+| `models.py` | `PREDICTIONS-002` | the six tables and the `model_predictions` trigger |
+| `service.py` | `PREDICTIONS-002`, `-003`, `-005` | account removal, picks, reads |
+| `scoring.py`, `rate_limit.py` | `PREDICTIONS-003` | `ScoringRule` (Strategy), the 300-an-hour pick limiter |
+| `settlement.py` | `PREDICTIONS-004` | settlement |
+| `boards.py` | `PREDICTIONS-005` | the leaderboards |
+
+## The switch
+
+`Settings.predictions_enabled` (`PREDICTIONS_ENABLED`, default false). One dependency reads it: `app.predictions.dependencies.require_predictions_enabled`, attached once at the router (`APIRouter(prefix="/predictions", tags=["predictions"], dependencies=[...])`). Off, every route answers 404 `{"detail": "Not Found"}`, exactly what an unknown path answers. FastAPI runs router dependencies first, so the 404 comes before auth (no 401 reveals the route), before body validation (a bad `side` is 404, not 422) and before any session opens. Malformed JSON is still 422, since the body is decoded before dependencies run. The routes stay in the OpenAPI schema either way.
+
+## Routes (under `/predictions`)
+
+| Route | Caller | Answers |
+|---|---|---|
+| `GET /games?season=&date_from=&date_to=&team_id=` | optional | `PredictionGamesOut`; 404 "Season or team not found"; 422 |
+| `GET /games/{nba_game_id}` | optional | `PredictionGameOut`; 404 "Game not found" |
+| `PUT /picks/{nba_game_id}`, body `PickIn` | active | 200 `PickOut`; 404 "Game not found"; 409 `pick_locked` / `teams_not_decided`; 422; 429 "pick rate limit exceeded" |
+| `DELETE /picks/{nba_game_id}` | active | 204; 404 "Game not found"; 409 `pick_locked` |
+| `GET /me/picks?season=&state=&before_id=` | active | `MyPicksOut`, 25 a page, newest id first; `state` is `open` or `settled` (won, lost or void) |
+| `GET /users/{user_id}/record?season=` | none | `PickRecordOut`; 404 "User not found" |
+| `GET /leaderboards?board=&period=&key=&scope=&before_rank=` | optional | `PredictionBoardOut`; 401 `sign_in_required` for `following` as a guest; 422 |
+| `GET /model` | none | `PredictionModelOut` |
+
+"Active" is `get_current_user`, "optional" `get_optional_current_user`; both are attached in the route decorator. `season` is `^\d{4}-\d{2}$` wherever it is taken, and required only on `GET /games`. `board` defaults to `points` and `scope` to `global`; `period` (`month`, `season`) and `key` are required. `before_rank` and `next_before_rank` are an opaque keyset cursor (`PREDICTIONS-005` encodes it). Every status above is declared in `responses=` now, so the later units don't change `backend/openapi.json`.
+
+**Stub bodies** until the units fill them: `/games` is `{"games": []}`; `/games/{id}` and both pick writes are 404 "Game not found"; `/me/picks` is an empty last page; `/record` is zeros with `accuracy` null; `/leaderboards` is empty with `minimum` per the rule below; `/model` is all null until `PREDICTIONS-010`.
+
+**Board minimums** (ADR 0040 item 1): 15 settled picks for `points`/`month`, 50 for `points`/`season`, 10 for `beat_model`, 0 for any `following` board. The constants are in `routes.py` until `PREDICTIONS-005` moves them to `boards.py`.
+
+## Schemas
+
+`PickIn`, `PickOut`, `OurPredictionOut`, `PickPointsOut`, `CommunitySplitOut`, `PredictionGameOut`, `PredictionGamesOut`, `MyPickOut`, `MyPicksOut`, `VsModelOut`, `PickRecordOut`, `PredictionBoardUserOut`, `PredictionBoardEntryOut`, `PredictionBoardMeOut`, `PredictionModelRowOut`, `PredictionBoardOut`, `CalibrationBinOut`, `BacktestOut`, `LiveRecordOut`, `PredictionModelOut`. `tests/predictions/test_contract.py` pins each one's fields.
+
+- Names are prefixed where a short name would collide with an events component (`LeaderBoardOut`, `RecordOut`, `GameOut`); a duplicate would make FastAPI emit `app__predictions__schemas__X` into the generated types.
+- `MyPickOut.picked_team` and `opponent` reuse `app.events.schemas.TeamRefOut`; `PredictionBoardUserOut` reuses `app.users.schemas.AvatarInnerColor` and `AvatarOuterColor`. Importing another module's schemas is allowed; its models are not.
+- Probabilities (`home_win_prob`, `model_prob`), the community shares (0..1) and every `accuracy` are JSON numbers rounded to 4 decimal places at validation, never `Decimal` strings (the tables store `numeric(5,4)`).
+
+## Schema (`PREDICTIONS-002`, migration `a619a53544cb`)
+
+Six tables in `app/predictions/models.py`, every id a bigint `Identity(always=True)`. Foreign keys to `teams` and `users` are bare strings (`ForeignKey("teams.id")`), so the module imports no other module's models. `nba_game_id` is never a foreign key: `scheduled_games` rows are deleted when a season's file drops them.
+
+| Table (class) | Columns | Constraints and indexes |
+|---|---|---|
+| `prediction_models` (`ModelVersion`; `PredictionModel` is the Strategy's name) | `key` text, `name` text, `description` text, `params` jsonb default `'{}'`, `code_ref` text, `status` text, `featured` bool default false, `created_at` | `uq_prediction_models_key`; `ck_prediction_models_status` (backtest, live, retired); partial unique `ux_prediction_models_featured` on `featured` WHERE `featured` |
+| `prediction_backtests` (`Backtest`) | `model_id` → prediction_models, `first_season`, `last_season`, `games` int, `accuracy` numeric(5,4), `brier` numeric(5,4), `log_loss` numeric(6,4), `calibration` jsonb, `code_ref`, `ran_at` | `ix_prediction_backtests_model_id_ran_at` |
+| `team_ratings` (`TeamRating`) | `model_id` → prediction_models, `team_id` → teams, `nba_game_id`, `game_date` date, `season`, `rating_before`, `rating_after` numeric(7,2) | `uq_team_ratings_model_team_game` (model, team, game) |
+| `model_predictions` (`ModelPrediction`) | `model_id` → prediction_models, `nba_game_id`, `season`, `home_team_id`, `away_team_id` → teams, `tipoff_at` timestamptz, `home_win_prob` numeric(5,4), `expected_margin` numeric(5,1), `expected_total` numeric(5,1) null, `inputs` jsonb, `computed_at`, `status` default `open`, `home_won` bool null | `ck_model_predictions_home_win_prob` (0..1); `ck_model_predictions_status` (open, final, void); `ck_model_predictions_home_won` (open has none, final has one, void either); partial unique `ux_model_predictions_model_game_live` (model, game) WHERE `status <> 'void'`; `ix_model_predictions_nba_game_id_status` |
+| `picks` (`Pick`) | `user_id` → users, `nba_game_id`, `season`, `game_date` date (US Eastern), `picked_side`, `picked_team_id` → teams, `model_prediction_id` → model_predictions null, `model_prob` numeric(5,4) null, `points_if_correct` smallint, `status` default `open`, `created_at`, `updated_at` (no `onupdate`), `settled_at` null | `ck_picks_picked_side` (home, away); `ck_picks_points_if_correct` (10..20); `ck_picks_status` (open, won, lost, void); `ck_picks_model_prob` (both null or both set); partial unique `ux_picks_user_game_live` WHERE `status <> 'void'`; `ix_picks_nba_game_id_status`; `ix_picks_user_id_season`; `ix_picks_user_id_updated_at` (the 300/h limiter); partial `ix_picks_season_game_date_settled` (season, game_date, user_id) WHERE won or lost (the boards) |
+| `points_ledger` (`LedgerEntry`) | `user_id` → users, `pick_id` → picks, `delta` int, `kind`, `season`, `game_date` date, `created_at` | `ck_points_ledger_kind_sign` (`award` positive, `reversal` negative); `ix_points_ledger_season_game_date_user_id`; `ix_points_ledger_pick_id` |
+
+Timestamps are timestamptz, default `now()`; the text columns are not null unless marked.
+
+## The prediction freeze (ADR 0039 item 1)
+
+`model_predictions_guard()` (plpgsql) runs as `trg_model_predictions_guard`, BEFORE UPDATE OR DELETE, for each row:
+
+- `DELETE` always raises.
+- An `UPDATE` with `OLD.tipoff_at > now()` passes untouched, so the batch's upsert (`ON CONFLICT (model_id, nba_game_id) WHERE status <> 'void' DO UPDATE`) refreshes a forecast until tip-off.
+- From tip-off on, a change to any of `id`, `model_id`, `nba_game_id`, `season`, the teams, `tipoff_at`, `home_win_prob`, `expected_margin`, `expected_total`, `inputs` or `computed_at` raises. A no-op passes, and so do three transitions: open → final with `home_won` set, open → void with `home_won` null, final → void with `home_won` unchanged. Anything else raises.
+- Every message starts `model_prediction_locked`.
+
+`models.py` holds the SQL once (`GUARD_FUNCTION_SQL`, `GUARD_TRIGGER_SQL`) and attaches it to the table's `after_create`, so `create_all` builds the trigger too; the migration carries a frozen copy. The tests read a fixed database clock (`tests/predictions/db_clock.py`) and run every case against both a `create_all` and an Alembic schema.
+
+## Account deletion (ADR 0046 item 4)
+
+`app.predictions.service.remove_account_predictions(session, user_id)` deletes the account's `points_ledger` rows, then its picks, without committing. `app.account_deletion._cleanup` calls it after `remove_account_posts` and before `remove_account_user`. `model_predictions` are the model's, not the account's, and stay.
+
+## Connection rule
+
+No file under `app/predictions/` imports `app.events.models`, `app.users.models`, `app.posts.models`, `app.media.models` or `app.notifications.models`. `tests/predictions/test_boundary.py` reads the package's import lines to pin it, for every later unit. Game data comes through `app.events.service`'s read interface (`EVENTS-023`), users through `app.users.service` (`USERS-012`).

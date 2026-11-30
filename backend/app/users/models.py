@@ -54,6 +54,7 @@ from sqlalchemy import (
     PrimaryKeyConstraint,
     Text,
     UniqueConstraint,
+    false,
 )
 from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column
@@ -98,6 +99,11 @@ class User(Base):
     # checked at the request boundary. Null is the default initials.
     avatar_inner_color: Mapped[str | None] = mapped_column(Text, nullable=True)
     avatar_outer_color: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # USERS-012 (ADR 0046 item 6): the ID token's email_verified claim, synced
+    # by app.users.service.sync_email_verified only when it differs. The one
+    # copy of Cognito verification state here; global leaderboards read it
+    # through verified_user_ids instead of asking Cognito per row.
+    email_verified: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
