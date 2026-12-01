@@ -4009,6 +4009,7 @@
     {"source": "wiki/CodeContext/Standards/build-deployment-packages.md", "target": "wiki/CodeContext/Standards/design-principles.md", "kind": "wikilink"},
     {"source": "wiki/CodeContext/Standards/build-deployment-packages.md", "target": "wiki/CodeContext/Standards/security.md", "kind": "wikilink"},
     {"source": "wiki/CodeContext/Standards/build-deployment-post-deploy.md", "target": "wiki/CodeContext/Standards/build-deployment.md", "kind": "wikilink"},
+    {"source": "wiki/CodeContext/Standards/build-deployment-post-deploy.md", "target": "wiki/GeneralContext/Architecture/incident-runbook-restore.md", "kind": "link"},
     {"source": "wiki/CodeContext/Standards/build-deployment-spa.md", "target": "infra/test/iam-policy.test.ts", "kind": "mention"},
     {"source": "wiki/CodeContext/Standards/build-deployment-spa.md", "target": "wiki/CodeContext/Standards/build-deployment.md", "kind": "wikilink"},
     {"source": "wiki/CodeContext/Standards/build-deployment.md", "target": ".ai/docs/handoff.md", "kind": "cites-section", "detail": "\u00a75.7"},
