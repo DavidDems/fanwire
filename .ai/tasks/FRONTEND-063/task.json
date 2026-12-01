@@ -25,7 +25,6 @@
     "frontend/src/routes/routes.tsx",
     "frontend/src/routes/lazy-routes.test.ts",
     "frontend/src/test/predictions.ts",
-    "frontend/src/test/bundle-budgets/FRONTEND-063.ts",
     "wiki/CodeContext/Modules/0x08l-frontend-predictions.md",
     "wiki/CodeContext/Modules/0x08-frontend.md"
   ],

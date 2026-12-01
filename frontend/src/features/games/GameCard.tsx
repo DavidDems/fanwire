@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 import { TeamIcon } from "../../components/ui/TeamIcon";
@@ -28,6 +29,12 @@ export interface GameCardProps {
   to?: string;
   /** A line under the teams: a game not played yet's start, "7:30 PM ET". */
   time?: string;
+  /**
+   * What follows the time line inside the card (FRONTEND-062: the Schedule
+   * page's forecast line). Inside the link when the card is one, so it is
+   * text there, never a control. Absent, the card renders nothing for it.
+   */
+  footer?: ReactNode;
 }
 
 /**
@@ -37,13 +44,14 @@ export interface GameCardProps {
  * loser's side is muted and the winner's named in hidden text, so the result
  * is never colour alone.
  */
-export function GameCard({ away, home, to, time }: GameCardProps) {
+export function GameCard({ away, home, to, time, footer }: GameCardProps) {
   const state = useDetailLinkState();
   const content = (
     <>
       <Side side={away} other={home.score} />
       <Side side={home} other={away.score} />
       {time === undefined ? null : <span className={styles.time}>{time}</span>}
+      {footer}
     </>
   );
   return to === undefined ? (

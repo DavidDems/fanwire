@@ -4,12 +4,13 @@ import type { components } from "../../api/schema";
  * The one sports-data link a post may carry (`POSTS-005`, `FRONTEND-013`).
  *
  * The type is the generated `CreatePostRequest.data_link` with its `null`
- * taken off, so it is exactly the three shapes the backend accepts and
+ * taken off, so it is exactly the shapes the backend accepts and
  * nothing this file has to keep in step by hand:
  *
  * - `{ type: "game_final", ref_id: <game id> }`
  * - `{ type: "player_game", ref_id: <box-score line id> }`
  * - `{ type: "player_career", ref_id: <player id>, scope: "regular" | "playoffs" }`
+ * - `{ type: "pick", ref_id: <pick id> }`
  *
  * Only a career carries `scope`. "Sent exactly as attached" therefore means
  * *only its own keys*, which is why `copyDataLink` builds each shape field by
@@ -38,6 +39,8 @@ export function copyDataLink(link: DataLink): DataLink {
       return { type: "player_game", ref_id: link.ref_id };
     case "player_career":
       return { type: "player_career", ref_id: link.ref_id, scope: link.scope };
+    case "pick":
+      return { type: "pick", ref_id: link.ref_id };
   }
 }
 
@@ -84,10 +87,31 @@ const REFUSALS: Readonly<Record<string, string>> = {
     "We could not post that: a repost with stats attached needs some text of your own. Your draft is still here — add a few words and try again.",
 };
 
-/** The message for a refused link, or `null` when `detail` is not one of the codes. */
-export function refusalMessage(detail: unknown): string | null {
+/**
+ * A refused pick (`POSTS-011`'s `validate_pick_link`,
+ * `0x03b-posts-actions.md`). `link_target_not_found` is the stats' code too,
+ * so which message it gets depends on what is attached.
+ */
+const PICK_REFUSALS: Readonly<Record<string, string>> = {
+  link_target_not_found:
+    "We could not post that: the pick you attached no longer exists. Your draft is still here — remove it or attach something else.",
+  pick_not_yours:
+    "We could not post that: only your own picks can be shared. Your draft is still here — remove the pick and try again.",
+  pick_void:
+    "We could not post that: the pick you attached was not counted, so it can’t be shared. Your draft is still here — remove it and try again.",
+};
+
+/**
+ * The message for a refused link, or `null` when `detail` is not one of the
+ * codes. With a pick attached (`kind`) its own codes are read first; the
+ * codes every link shares keep their messages.
+ */
+export function refusalMessage(
+  detail: unknown,
+  kind: DataLink["type"] | null = null,
+): string | null {
   if (typeof detail !== "string") return null;
-  return Object.prototype.hasOwnProperty.call(REFUSALS, detail)
-    ? REFUSALS[detail]
-    : null;
+  if (kind === "pick" && Object.hasOwn(PICK_REFUSALS, detail))
+    return PICK_REFUSALS[detail];
+  return Object.hasOwn(REFUSALS, detail) ? REFUSALS[detail] : null;
 }
