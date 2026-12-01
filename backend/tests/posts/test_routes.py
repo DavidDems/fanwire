@@ -498,6 +498,29 @@ def test_report_post_first_time_returns_204_and_creates_row_and_event(
             for event in publisher.published] == [("PostReported", post_id, reporter.id)]
 
 
+def test_post_author_can_report_own_post_and_creates_one_report_and_event(
+    app, client, session_factory, publisher
+):
+    with session_factory() as session:
+        author = _make_user(session, cognito_sub="sub-self-report", username="self_reporter")
+        post = Post(author_id=author.id, text="self-reported post")
+        session.add(post)
+        session.commit()
+        post_id = post.id
+        author_id = author.id
+    _as_user(app, author)
+
+    response = client.post(f"/posts/{post_id}/report")
+
+    assert response.status_code == 204
+    with session_factory() as session:
+        report = session.query(Report).filter_by(post_id=post_id, reporter_id=author_id).one()
+        assert report.post_id == post_id
+        assert session.get(Post, post_id).reported is True
+    assert [(event.name, event.detail["post_id"], event.detail["reporter_id"])
+            for event in publisher.published] == [("PostReported", post_id, author_id)]
+
+
 def test_anonymous_report_returns_401_without_row_flag_or_event(
     app, client, session_factory, publisher
 ):

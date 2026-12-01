@@ -140,6 +140,26 @@ def test_create_upload_issues_url_and_creates_media_row(app, client, session_fac
         assert media.s3_key_quarantine == body["s3_key"]
 
 
+def test_authenticated_unrelated_user_creates_media_owned_by_self(app, client, session_factory):
+    with session_factory() as session:
+        existing_owner = _make_user(session, cognito_sub="sub-existing-owner", username="owner")
+        unrelated = _make_user(session, cognito_sub="sub-unrelated-uploader", username="other")
+        existing_owner_id = existing_owner.id
+        unrelated_id = unrelated.id
+    _as_user(app, unrelated)
+
+    response = client.post("/media/uploads", json={"mime_type": "image/jpeg"})
+
+    assert response.status_code == 201
+    media_id = response.json()["media_id"]
+    with session_factory() as session:
+        media = session.get(Media, media_id)
+        assert media is not None
+        assert media.uploader_id == unrelated_id
+        assert media.uploader_id != existing_owner_id
+        assert media.status == MediaStatus.UPLOADED
+
+
 def test_create_upload_policy_enforces_size_cap_and_content_type(app, client, session_factory):
     with session_factory() as session:
         user = _make_user(session, cognito_sub="sub-up-3", username="uploader_3")
