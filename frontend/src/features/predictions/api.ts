@@ -68,6 +68,8 @@ export const predictionKeys = {
   /** The prefix a pick invalidates: every day and game entry. */
   games: () => [...PREDICTIONS_KEY_ROOT, "games"] as const,
   day: (day: string) => [...predictionKeys.games(), "day", day] as const,
+  week: (from: string, to: string) =>
+    [...predictionKeys.games(), "week", from, to] as const,
   game: (nbaGameId: number) =>
     [...predictionKeys.games(), "one", nbaGameId] as const,
   model: modelKey,
@@ -99,11 +101,24 @@ function seasonOf(day: string): string {
 }
 
 /** The games of one Eastern day, or `null` on a 404. */
-export async function fetchPredictionDay(
+export function fetchPredictionDay(
   day: string,
 ): Promise<PredictionGame[] | null> {
+  return fetchPredictionDays(seasonOf(day), day, day);
+}
+
+/**
+ * The games from `from` to `to` (Eastern `YYYY-MM-DD` days, one season's), or
+ * `null` on a 404: the rail card's week (FRONTEND-068). The season is the
+ * caller's, `from`'s: a week that crosses 1 August holds no games after it.
+ */
+export async function fetchPredictionDays(
+  season: string,
+  from: string,
+  to: string,
+): Promise<PredictionGame[] | null> {
   const answer = await apiClient.GET("/predictions/games", {
-    params: { query: { season: seasonOf(day), date_from: day, date_to: day } },
+    params: { query: { season, date_from: from, date_to: to } },
   });
   return answer.response.status === 404
     ? null
@@ -216,6 +231,15 @@ export function predictionDayQuery(day: string) {
   return queryOptions({
     queryKey: predictionKeys.day(day),
     queryFn: () => fetchPredictionDay(day),
+    staleTime: 0,
+  });
+}
+
+/** The rail card's week: stale at once, so a pick made since shows. */
+export function predictionWeekQuery(season: string, from: string, to: string) {
+  return queryOptions({
+    queryKey: predictionKeys.week(from, to),
+    queryFn: () => fetchPredictionDays(season, from, to),
     staleTime: 0,
   });
 }

@@ -1,6 +1,12 @@
 import { format, parseISO } from "date-fns";
 
-import { fetchGameDetail, fetchPlayerDetail } from "../../api/stats";
+import { apiClient } from "../../api/client";
+import { ok } from "../../api/ok";
+import {
+  fetchGameDetail,
+  fetchPlayerDetail,
+  fetchTeams,
+} from "../../api/stats";
 import type { components } from "../../api/schema";
 import type { CareerScope, DataLink } from "./dataLink";
 
@@ -40,6 +46,7 @@ export type TeamRefOut = components["schemas"]["TeamRefOut"];
 export type PlayerListItemOut = components["schemas"]["PlayerListItemOut"];
 export type PlayerDetailOut = components["schemas"]["PlayerDetailOut"];
 export type StatLineOut = components["schemas"]["StatLineOut"];
+type PredictionGameOut = components["schemas"]["PredictionGameOut"];
 
 // ------------------------------------------------------------ the rules
 
@@ -183,7 +190,7 @@ export function describeBareLink(link: DataLink): string {
     case "player_career":
       return `Player career, player ${link.ref_id} · ${scopeName(link.scope)}`;
     case "pick":
-      return `Pick ${link.ref_id}`;
+      return "Your pick";
   }
 }
 
@@ -259,10 +266,60 @@ export async function checkAddressLink(
         return { ok: true, summary: describeCareer(player, link.scope) };
       }
       case "pick":
-        // No address carries a pick (`dataLinkIn` never parses one).
-        return refused("A pick cannot be attached from a link");
+        return await checkPick(link.ref_id, gameId);
     }
   } catch {
-    return refused("We could not load the stats in this link just now");
+    return refused(
+      link.type === "pick"
+        ? "We could not load the pick in this link just now"
+        : "We could not load the stats in this link just now",
+    );
   }
+}
+
+const PICK_NOT_FOUND = "That pick could not be found";
+
+/**
+ * `GET /predictions/games/{nba_game_id}`, or `null` on a 404 (predictions off,
+ * or no such game). Read here, through `apiClient`, rather than imported from
+ * `features/predictions`: compose imports no other feature.
+ */
+async function fetchPickGame(
+  nbaGameId: number,
+): Promise<PredictionGameOut | null> {
+  const answer = await apiClient.GET("/predictions/games/{nba_game_id}", {
+    params: { path: { nba_game_id: nbaGameId } },
+  });
+  return answer.response.status === 404
+    ? null
+    : ok(answer, `/predictions/games/${nbaGameId}`);
+}
+
+/**
+ * A pick from "Share" (`FRONTEND-068`): there is no single-pick read, so the
+ * address's game is read and its `my_pick` must be this pick, and not void
+ * (the server refuses a void pick, `pick_void`). The game read carries no
+ * teams (ADR 0049 item 6), so the picked team's name comes from
+ * `GET /events/teams`: "Your pick: Boston Celtics · +14".
+ */
+async function checkPick(
+  pickId: number,
+  gameId: number | null,
+): Promise<AddressCheck> {
+  if (gameId === null) return refused(PICK_NOT_FOUND);
+  const game = await fetchPickGame(gameId);
+  const pick = game?.my_pick ?? null;
+  if (pick === null || pick.id !== pickId) return refused(PICK_NOT_FOUND);
+  if (pick.status === "void")
+    return refused("A pick that was not counted can’t be shared");
+  const teams = await fetchTeams();
+  const team = teams.find((each) => each.id === pick.picked_team_id);
+  const value = `+${pick.points_if_correct}`;
+  return {
+    ok: true,
+    summary:
+      team === undefined
+        ? `Your pick · ${value}`
+        : `Your pick: ${team.name} · ${value}`,
+  };
 }

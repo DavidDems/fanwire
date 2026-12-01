@@ -19,7 +19,7 @@ import { ComposeTextBox } from "./ComposeTextBox";
 import { MediaWidget } from "./MediaWidget";
 import { PostBuilder } from "./PostBuilder";
 import { PostNotCreated, createPost } from "./createPost";
-import { refusalMessage, type CareerScope } from "./dataLink";
+import { refusalMessage, type CareerScope, type DataLink } from "./dataLink";
 import styles from "./ComposePage.module.css";
 
 /**
@@ -45,7 +45,8 @@ import styles from "./ComposePage.module.css";
  *
  * **A refused link keeps the draft and says why.** `POST /posts` answers a
  * `data_link` it will not accept with a 422 whose detail is a machine code
- * (`POSTS-005`); each of the six gets its own message (`refusalMessage`), and
+ * (`POSTS-005`, and `POSTS-011` for a pick); each gets its own message
+ * (`refusalMessage`, a pick's codes read first while a pick is attached), and
  * anything else — an unknown code, Pydantic's own list-shaped 422, a 500 —
  * keeps the generic one. A 429 says to slow down, by status alone because the
  * edge's own 429 has another body, and states no duration, because either of
@@ -67,6 +68,8 @@ import styles from "./ComposePage.module.css";
  * - `?link=player_game&ref=<line_id>&game=<game id>` — the game is only for
  *   finding the line to summarise, since there is no read of a line by id
  * - `?link=player_career&ref=<player id>&scope=regular|playoffs`
+ * - `?link=pick&ref=<pick id>&game=<nba_game_id>` (`FRONTEND-068`, "Share" on
+ *   a pick) — the game is how the pick is checked, through its `my_pick`
  *
  * `dataLinkIn` parses it; the picker checks what it names and attaches it with
  * its summary. An address that is wrong in any way — malformed here, or
@@ -142,15 +145,18 @@ function idFrom(raw: string | null | undefined): number | null {
  *
  * Validated at the boundary the way `postIdIn` is, and more strictly, because
  * a link names data the user did not pick by hand: anything that is not
- * *exactly* one of the three documented forms is `null`, never a half-value.
+ * *exactly* one of the four documented forms is `null`, never a half-value.
  * So an unknown or empty `link`; a missing, empty, zero, negative or
  * non-integer `ref`; a `player_game` without a usable `game`; a career whose
- * scope is not exactly `regular` or `playoffs`; and a parameter that does not
- * belong to the form (`scope` on a game, `game` on a career) are all refused.
+ * scope is not exactly `regular` or `playoffs`; a `pick` without a usable
+ * `game`; and a parameter that does not belong to the form (`scope` on a game
+ * or a pick, `game` on a career) are all refused.
  * Parameters that are not part of a link (`repost_of`) are not its business.
  *
- * `gameId` is the `game` parameter for a `player_game` and `null` otherwise:
- * it is how the line is found, not part of what the server receives.
+ * `gameId` is the `game` parameter for a `player_game` or a `pick` and `null`
+ * otherwise: it is how the line or the pick is found (there is no single-pick
+ * read, so a pick is checked through its game's `my_pick`), not part of what
+ * the server receives.
  */
 export function dataLinkIn(params: URLSearchParams): AddressLink | null {
   const type = single(params, "link");
@@ -168,6 +174,12 @@ export function dataLinkIn(params: URLSearchParams): AddressLink | null {
       const gameId = idFrom(game);
       if (gameId === null || scope !== null) return null;
       return { link: { type: "player_game", ref_id: ref }, gameId };
+    }
+
+    case "pick": {
+      const gameId = idFrom(game);
+      if (gameId === null || scope !== null) return null;
+      return { link: { type: "pick", ref_id: ref }, gameId };
     }
 
     case "player_career": {
@@ -189,13 +201,16 @@ function asksForLink(params: URLSearchParams): boolean {
   return LINK_PARAMS.some((name) => params.has(name));
 }
 
-/** What the user is told when `POST /posts` did not create the post. */
-function failureMessage(error: unknown): string {
+/**
+ * What the user is told when `POST /posts` did not create the post. `kind` is
+ * the attached link's type: a pick's refusals have their own messages.
+ */
+function failureMessage(error: unknown, kind: DataLink["type"] | null): string {
   if (error instanceof PostNotCreated && error.status === 429) {
     return RATE_LIMITED_MESSAGE;
   }
   if (error instanceof PostNotCreated && error.status === 422) {
-    return refusalMessage(error.detail) ?? GENERIC_FAILURE;
+    return refusalMessage(error.detail, kind) ?? GENERIC_FAILURE;
   }
   return GENERIC_FAILURE;
 }
@@ -259,8 +274,8 @@ export function ComposePage({ onPosted }: ComposePageProps = {}) {
       void queryClient.invalidateQueries({ queryKey: FEED_KEY_ROOT });
       onPosted?.();
     },
-    onError: (error) => {
-      setFailure(failureMessage(error));
+    onError: (error, request) => {
+      setFailure(failureMessage(error, request.data_link?.type ?? null));
     },
   });
 
