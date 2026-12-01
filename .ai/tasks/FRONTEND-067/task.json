@@ -40,7 +40,6 @@
     "frontend/src/features/profile/profile-picks.test.tsx",
     "frontend/src/test/my-picks.ts",
     "frontend/src/test/predictions.ts",
-    "frontend/src/test/bundle-budgets/FRONTEND-067.ts",
     "wiki/CodeContext/Modules/0x08l-frontend-predictions.md",
     "wiki/CodeContext/Modules/0x08b-frontend-auth.md"
   ],
