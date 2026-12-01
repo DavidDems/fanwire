@@ -37,6 +37,24 @@ Route reconciliation at the pinned SHA: `backend/app/main.py` registers eight mo
 
 This count reconciles every OpenAPI path to a registered router or `main.py` health handler. The OpenAPI artifact is the full method/path inventory; the table above is a compact check against accidental omissions.
 
+## Review-skill coverage
+
+Coverage is separate from finding closure.
+
+| Skill | Applied surface | Evidence or applicability |
+|---|---|---|
+| `fanwire-director` | Dependencies and owner actions in #206. |
+| `security-abuse-review` | Private DB/media advisories; authorization matrix TRACK50-002 open. |
+| `aws-cost-latency-review` | Local feed/records and media RSS; photo/CDN and billing open. |
+| `test-driven-development` | Test-first commits #205, #214/#215, #221/#222; mutants in #213. |
+| `verification-before-completion` | Combined backend/frontend, infra and `.ai` results above. |
+| `systematic-debugging` | Rebuilt stale image; regenerated stale docs graph. |
+| `zero-tech-debt` | #205 decodes once; #221 locked recheck makes completed duplicates no-ops. |
+| `wiki-update` | #206 routes docs/specs; lint and graph pass. |
+| `wiki-review` | Graph has two baselined dangling entries; docs lint passes. |
+| `ai-review` | Worker/interactive authority inventoried; periodic review out of scope. |
+| `ui-design` | Frontend/auth/cache inventoried; no visual change. Actor checks in TRACK50-002. |
+
 ## Findings
 
 | Operation and current control | Consequence and priority | Owner | Observable acceptance |
