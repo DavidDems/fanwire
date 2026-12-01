@@ -8,7 +8,7 @@ import { StatusLine } from "../../components/ui/StatusLine";
 import type { components } from "../../api/schema";
 import { NotFoundView } from "../../routes/views";
 import { modelRecordQuery, type ModelRecord } from "./api";
-import { percentText, wholePercent } from "./format";
+import { percentText, wholePercent } from "./figures";
 import styles from "./ModelRecordPage.module.css";
 
 type BacktestOut = components["schemas"]["BacktestOut"];
