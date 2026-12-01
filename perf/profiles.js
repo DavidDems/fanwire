@@ -10,6 +10,7 @@
 // reads, so a new scenario must be added here too.
 export const ENDPOINTS = [
   'feed',
+  'records',
   'game',
   'search_posts',
   'search_accounts',
