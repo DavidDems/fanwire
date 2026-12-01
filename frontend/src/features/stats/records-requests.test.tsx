@@ -29,6 +29,9 @@
  *
  * The Seasons tab's counts (4, and 2 back from a team) are
  * `stats-requests.test.tsx`'s.
+ *
+ * FRONTEND-065: none of these counts includes the shell's one
+ * `GET /predictions/model` per app load (`isShellAvailabilityRead`).
  */
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -68,13 +71,34 @@ beforeAll(async () => {
 /** Every request msw saw, as `METHOD path?query`, in order. */
 let sent: string[] = [];
 
+/**
+ * FRONTEND-065: the shell (`routes/AppLayout.tsx`) reads
+ * `GET /predictions/model` once per app load, to know whether predictions are
+ * available (`features/predictions/available.ts`). That read is the shell's,
+ * not this page's, so it is left out of the count: exactly that request, and
+ * only the first time it is seen. A second one is counted, and fails the test.
+ */
+const SHELL_AVAILABILITY_READ = "GET /api/predictions/model";
+let shellAvailabilityReadSkipped = false;
+
+function isShellAvailabilityRead(entry: string): boolean {
+  if (shellAvailabilityReadSkipped || entry !== SHELL_AVAILABILITY_READ) {
+    return false;
+  }
+  shellAvailabilityReadSkipped = true;
+  return true;
+}
+
 function record({ request }: { request: Request }): void {
   const url = new URL(request.url);
-  sent.push(`${request.method} ${url.pathname}${url.search}`);
+  const entry = `${request.method} ${url.pathname}${url.search}`;
+  if (isShellAvailabilityRead(entry)) return;
+  sent.push(entry);
 }
 
 beforeEach(() => {
   sent = [];
+  shellAvailabilityReadSkipped = false;
   server.events.on("request:start", record);
 });
 

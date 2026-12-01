@@ -63,6 +63,22 @@ function follows(first: Node, second: Node): boolean {
   );
 }
 
+/**
+ * FRONTEND-065: the shell (`routes/AppLayout.tsx`) reads
+ * `GET /predictions/model` once per app load, to know whether predictions are
+ * available (`features/predictions/available.ts`). That read is the shell's,
+ * not the page's: `paths` without exactly that path, its first occurrence
+ * only, so a second model read would still be counted.
+ */
+const SHELL_AVAILABILITY_READ = "/api/predictions/model";
+
+function withoutShellAvailabilityRead(paths: readonly string[]): string[] {
+  const index = paths.indexOf(SHELL_AVAILABILITY_READ);
+  return index === -1
+    ? [...paths]
+    : [...paths.slice(0, index), ...paths.slice(index + 1)];
+}
+
 async function openGame(stub: PredictionsStub) {
   const app = renderAppAt(`/games/${GAME.id}`, "anonymous", [
     gameDetailStub([GAME]).handler,
@@ -168,9 +184,13 @@ describe("the game page with the flag off", () => {
       pending.handler,
     ]);
     await screen.findByRole("region", { name: "Line score" });
-    await waitFor(() => expect(pending.requests.length).toBeGreaterThan(0));
+    await waitFor(() =>
+      expect(
+        withoutShellAvailabilityRead(pending.requests).length,
+      ).toBeGreaterThan(0),
+    );
 
-    expect(pending.requests).toEqual([
+    expect(withoutShellAvailabilityRead(pending.requests)).toEqual([
       `/api/predictions/games/${GAME.nba_game_id}`,
     ]);
     expect(textOf(main())).toBe(MAIN_TEXT);
