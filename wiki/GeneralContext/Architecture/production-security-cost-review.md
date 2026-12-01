@@ -36,11 +36,20 @@ Security details are reported through private GitHub advisories according to `.g
 
 ## Evidence and open work
 
-The media red tests reproduced five missing-bound cases on ordinary image fixtures. The implementation in PR #205 passed all 95 media tests in a disposable PostgreSQL/Moto test container. Before-change peak RSS was 178–399 MiB for four accepted local fixtures under a 1 GiB process limit, measured with process high-water RSS that includes native Pillow buffers. This is one sample per input. A comparable after run remains open.
+The media red tests reproduced five missing-bound cases on ordinary image fixtures. The implementation in PR #205 passed all 95 media tests in a disposable PostgreSQL/Moto test container. Before and after measurements used the same four fixtures, Pillow 13.0.0, Linux container memory limit of 1 GiB, SQS handler, PostgreSQL and Moto. Process high-water RSS includes native Pillow buffers.
+
+| Fixture | Bytes | Before peak RSS | After peak RSS | Before handler time | After handler time |
+|---|---:|---:|---:|---:|---:|
+| EXIF-oriented 4032×3024 JPEG | 622,418 | 301,440 KiB | 306,836 KiB | 1,296 ms | 436 ms |
+| 4096×4096 JPEG | 864,321 | 356,456 KiB | 358,724 KiB | 756 ms | 527 ms |
+| 1536×1024 RGBA PNG | 1,258,092 | 178,492 KiB | 183,272 KiB | 850 ms | 618 ms |
+| EXIF-oriented 4032×3024 WebP | 281,032 | 399,176 KiB | 402,896 KiB | 935 ms | 623 ms |
+
+One sample per image is insufficient to claim a reliable latency change. The peak RSS increased by roughly 2–5 MiB per fixture because the header-open image object is retained and decoded once in the processing step. Each successful run made one GetObject, two PutObject and one DeleteObject call; duplicate sequential delivery made no additional S3 calls. Outputs retained expected dimensions and orientation and stripped metadata. The measurement does not include upstream transfer or AWS GuardDuty/billing. Memory reduction is not demonstrated. A lower memory envelope needs a separate measured optimization before asserting a cost benefit.
 
 The database red tests show the current runtime login lacks needed write grants on a migrated disposable database. CDK red tests show no separate runtime secret. Implementation and cutover rehearsal remain open. Local synthetic perf smoke passed, but the tested workload is not one of the three representative cost baselines and no AWS billing aggregate was used. Mutation testing evaluation has no completed, reviewed result.
 
-AWS read-only identity used profile `fanwire-workload` in `ca-central-1`. RDS reports one available, private PostgreSQL 18.3 instance with IAM database authentication disabled. Lambda name filtering by `fanwire` alone initially missed the functions because their names are service-prefixed. CloudFormation shows the eight Fanwire stacks in `CREATE_COMPLETE`/`UPDATE_COMPLETE` states and lists the App stack's database functions. Secrets Manager name filtering returned only the Kaggle token, which suggests the database secret's name lacks that prefix. Query stack outputs and secret metadata by CloudFormation resource identifiers in the database unit. Do not inspect secret values.
+AWS read-only identity used profile `fanwire-workload` in `ca-central-1`. RDS reports one available, private PostgreSQL 18.3 instance with IAM database authentication disabled. Lambda name filtering by `fanwire` alone initially missed the functions because their names are service-prefixed. CloudFormation shows the eight Fanwire stacks in `CREATE_COMPLETE`/`UPDATE_COMPLETE` states and lists the App stack's database functions. Secrets Manager name filtering returned only the Kaggle token, which suggests the database secret's name lacks that prefix. Do not inspect secret values. Production database connection/grants and deployed Lambda role policy still need a read-only reconciliation by physical resource identifiers.
 
 The media full-suite run initially failed because the direct Docker invocation omitted `DATABASE_URL`, required by the test settings fixture. The corrected invocation passed. Local `python .ai/bin/agentctl.py selfcheck` and the initial docs lint passed before this audit addition. Re-run docs lint after the audit file is indexed and included in the docs graph.
 
