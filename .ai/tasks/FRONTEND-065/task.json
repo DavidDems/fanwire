@@ -33,6 +33,7 @@
     "frontend/src/routes/schedule-nav.test.tsx",
     "frontend/src/routes/compose-modal.test.tsx",
     "frontend/src/routes/rankings-nav.test.tsx",
+    "frontend/src/auth/app-wiring.test.tsx",
     "frontend/src/features/stats/stats-requests.test.tsx",
     "frontend/src/features/stats/records-requests.test.tsx",
     "frontend/src/features/games/game-forecast.test.tsx",
