@@ -133,6 +133,26 @@ function pages(links) {
         },
       ],
     },
+    // Predictions (track 42): only meaningful while backend-dev has
+    // PREDICTIONS_ENABLED=true; with it off these are the not-found view.
+    {
+      name: "schedule",
+      path: "/schedule",
+      ready: "main",
+      surfaces: [{ name: "schedule (whole)" }],
+    },
+    {
+      name: "rankings",
+      path: "/rankings",
+      ready: "main",
+      surfaces: [{ name: "rankings (whole)" }],
+    },
+    {
+      name: "model record",
+      path: "/predictions/model",
+      ready: "main",
+      surfaces: [{ name: "model record (whole)" }],
+    },
     links.game && {
       name: "game",
       path: links.game,
