@@ -35,9 +35,9 @@ from types import SimpleNamespace
 
 import boto3
 import pytest
-from sqlalchemy import text
 from moto import mock_aws
 from PIL import Image
+from sqlalchemy import text
 
 import app.dependencies as app_dependencies
 from app.db import Base, make_engine, make_session_factory
