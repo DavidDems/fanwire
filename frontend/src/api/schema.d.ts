@@ -1762,6 +1762,7 @@ export interface components {
             created_at: string;
             /** Id */
             id: number;
+            picks?: components["schemas"]["PicksSummaryOut"] | null;
             /** Recipient User Id */
             recipient_user_id: number;
             /** Reference Id */
@@ -1778,11 +1779,11 @@ export interface components {
         /**
          * NotificationType
          * @description Closed set per wiki/CodeContext/Modules/0x05-notifications.md
-         *     business rules -- `like` is explicitly excluded, not a 4th value
-         *     waiting to happen.
+         *     business rules -- `like` is explicitly excluded. `picks_settled` is
+         *     in-app only (ADR 0037).
          * @enum {string}
          */
-        NotificationType: "follow" | "reply" | "repost";
+        NotificationType: "follow" | "reply" | "repost" | "picks_settled";
         /** OurPredictionOut */
         OurPredictionOut: {
             /**
@@ -1865,6 +1866,19 @@ export interface components {
             /** Voided */
             voided: number;
             vs_model: components["schemas"]["VsModelOut"];
+            /** Won */
+            won: number;
+        };
+        /** PicksSummaryOut */
+        PicksSummaryOut: {
+            /** Lost */
+            lost: number;
+            /** Points */
+            points: number;
+            /** Void Nba Game Id */
+            void_nba_game_id: number | null;
+            /** Voided */
+            voided: number;
             /** Won */
             won: number;
         };
