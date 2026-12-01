@@ -3366,6 +3366,7 @@
     {"source": "frontend/src/features/notifications/notifications-style.test.tsx", "target": "wiki/CodeContext/FrontendUI/verification.md", "kind": "cites-section", "detail": "\u00a72b"},
     {"source": "frontend/src/features/notifications/notifications-style.test.tsx", "target": "wiki/CodeContext/FrontendUI/verification.md", "kind": "cites-section", "detail": "\u00a72c"},
     {"source": "frontend/src/features/predictions/predictions-css.test.ts", "target": "wiki/CodeContext/FrontendUI/verification.md", "kind": "cites-section", "detail": "\u00a71"},
+    {"source": "frontend/src/features/predictions/predictions-css.test.ts", "target": "wiki/CodeContext/FrontendUI/verification.md", "kind": "cites-section", "detail": "\u00a72a"},
     {"source": "frontend/src/features/profile/ProfileSummary.tsx", "target": "wiki/CodeContext/FrontendUI/layout.md", "kind": "cites-section", "detail": "\u00a73"},
     {"source": "frontend/src/features/profile/profile-css.test.ts", "target": "wiki/CodeContext/FrontendUI/layout.md", "kind": "cites-section", "detail": "\u00a73"},
     {"source": "frontend/src/features/profile/profile-css.test.ts", "target": "wiki/CodeContext/FrontendUI/verification.md", "kind": "cites-section", "detail": "\u00a71"},
