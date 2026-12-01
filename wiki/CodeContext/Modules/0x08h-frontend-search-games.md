@@ -30,7 +30,7 @@ under `src/` imports `GameFilter` and that `features/search/api.ts` asks no
   `routes/HomeView.tsx` mounts an `<aside>` after `FeedPage`, through
   `routes/useMediaQuery('(min-width: 76.0625em)')`: below it the rail is not
   mounted, so a phone makes none of its requests and searches on `/search`
-  (`FRONTEND-035`'s Search links). The rail is `SearchRail`, then lazy `RecentGames` (`EVENTS-013`);
+  (`FRONTEND-035`'s Search links). The rail is `SearchRail`, then, for an active account with predictions available, lazy `PicksThisWeek` (`FRONTEND-068`, [[0x08l-frontend-predictions]]), then lazy `RecentGames` (`EVENTS-013`), so "Skip to search" still reaches the search box first;
   HomeView composes the features and
   none imports another. Mounting the rail, or a change of `q`, never remounts
   `FeedPage`. `AppLayout.module.css` widens `main` from 76.0625em by

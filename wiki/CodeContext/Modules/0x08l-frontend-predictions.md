@@ -226,6 +226,11 @@ A 404 from the board read renders `NotFoundView`.
 - The importer rule lets `features/profile` import exactly `PicksRecord` and
   `YourPicks`.
 
+## The rail card and Share (`FRONTEND-068`)
+
+- **"Your picks this week"** (`PicksThisWeek`, lazy in the home rail after the search box, for an active account with predictions available): the open picks among this week's games (`GET /predictions/games` from today to the coming Sunday, `periods.ts`), the month rank from the global points board ("12th this month", "Tied for 12th…", or the qualify or verify line), then "Rankings" and "All your picks" (`#picks`). Nothing on a 404; `Skeleton` lines while loading; an alert with Retry on failure.
+- **Share** on each non-void row of "Your picks" (`postLinks.ts`): "Share your pick for BOS at MIA" to `/compose?link=pick&ref=<id>&game=<nba_game_id>` ([[0x08c-frontend-compose]]). The one game read both features use is `api/predictions.ts`'s `fetchPredictionGame`.
+
 ## The record page (`FRONTEND-063`)
 
 `/predictions/model` (`ModelRecordPage`, lazy, public, not in the

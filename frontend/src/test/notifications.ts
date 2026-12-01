@@ -33,7 +33,8 @@ import { publicProfile, usernameForId } from "./users";
 
 type NotificationOut = components["schemas"]["NotificationOut"];
 type NotificationType = components["schemas"]["NotificationType"];
-type NotificationPreferenceOut = components["schemas"]["NotificationPreferenceOut"];
+type NotificationPreferenceOut =
+  components["schemas"]["NotificationPreferenceOut"];
 type UpdateNotificationPreferenceRequest =
   components["schemas"]["UpdateNotificationPreferenceRequest"];
 type PublicUserOut = components["schemas"]["PublicUserOut"];
@@ -68,7 +69,9 @@ export const REFERENCED_POST_ID = 900;
  * carries something other than the actor — `followNotification` below derives
  * the `follow` case from it rather than leaving the two free to disagree.
  */
-export function testNotification(overrides: Partial<NotificationOut> = {}): NotificationOut {
+export function testNotification(
+  overrides: Partial<NotificationOut> = {},
+): NotificationOut {
   return {
     id: 1,
     recipient_user_id: RECIPIENT_USER_ID,
@@ -88,19 +91,55 @@ export function testNotification(overrides: Partial<NotificationOut> = {}): Noti
  * Derived rather than passed in, so no test can describe a follow that points at
  * a post and then assert the link is a profile.
  */
-export function followNotification(overrides: Partial<NotificationOut> = {}): NotificationOut {
+export function followNotification(
+  overrides: Partial<NotificationOut> = {},
+): NotificationOut {
   const notification = testNotification({ type: "follow", ...overrides });
   return { ...notification, reference_id: notification.actor_user_id };
 }
 
 /** A `reply` — `reference_id` is the new reply `Post.id` ([[0x05-notifications]]). */
-export function replyNotification(overrides: Partial<NotificationOut> = {}): NotificationOut {
+export function replyNotification(
+  overrides: Partial<NotificationOut> = {},
+): NotificationOut {
   return testNotification({ type: "reply", ...overrides });
 }
 
 /** A `repost` — `reference_id` is the new repost `Post.id` ([[0x05-notifications]]). */
-export function repostNotification(overrides: Partial<NotificationOut> = {}): NotificationOut {
+export function repostNotification(
+  overrides: Partial<NotificationOut> = {},
+): NotificationOut {
   return testNotification({ type: "repost", ...overrides });
+}
+
+type PicksSummaryOut = components["schemas"]["PicksSummaryOut"];
+
+/**
+ * FRONTEND-068: a `picks_settled`, NOTIFICATIONS-003's fourth type. It has no
+ * actor to show and no post: its numbers are the `picks` object
+ * (`{won, lost, voided, points, void_nba_game_id}`, null on every other type),
+ * and the row links to the recipient's own picks. `actor_user_id` is non-null
+ * in the schema, so it holds the recipient's own id here, as the consumer
+ * stores it; the row ignores it either way. 6 won, 4 lost, +68 by default.
+ */
+export function picksSettledNotification(
+  picks: Partial<PicksSummaryOut> = {},
+  overrides: Partial<NotificationOut> = {},
+): NotificationOut {
+  return testNotification({
+    type: "picks_settled",
+    actor_user_id: RECIPIENT_USER_ID,
+    reference_id: null,
+    picks: {
+      won: 6,
+      lost: 4,
+      voided: 0,
+      points: 68,
+      void_nba_game_id: null,
+      ...picks,
+    },
+    ...overrides,
+  });
 }
 
 /**
@@ -120,9 +159,12 @@ export function repostNotification(overrides: Partial<NotificationOut> = {}): No
  * an implementation could reasonably special-case it and still fail the general
  * case this covers.
  */
-export const UNKNOWN_NOTIFICATION_TYPE = "mention" as unknown as NotificationType;
+export const UNKNOWN_NOTIFICATION_TYPE =
+  "mention" as unknown as NotificationType;
 
-export function unknownTypeNotification(overrides: Partial<NotificationOut> = {}): NotificationOut {
+export function unknownTypeNotification(
+  overrides: Partial<NotificationOut> = {},
+): NotificationOut {
   return testNotification({ type: UNKNOWN_NOTIFICATION_TYPE, ...overrides });
 }
 
@@ -131,7 +173,10 @@ export function unknownTypeNotification(overrides: Partial<NotificationOut> = {}
  * equivalent, and whether email can be sent at all. Available by default, the
  * state in which the control behaves as a plain preference.
  */
-export function testPreference(enabled: boolean, available = true): NotificationPreferenceOut {
+export function testPreference(
+  enabled: boolean,
+  available = true,
+): NotificationPreferenceOut {
   return { email_notifications_enabled: enabled, email_available: available };
 }
 
@@ -144,7 +189,9 @@ export interface NotificationsStub {
 }
 
 /** `GET /notifications` → 200, counting the reads. */
-export function notificationsStub(notifications: NotificationOut[] = []): NotificationsStub {
+export function notificationsStub(
+  notifications: NotificationOut[] = [],
+): NotificationsStub {
   const requests: string[] = [];
   let answer = notifications;
 
@@ -161,8 +208,12 @@ export function notificationsStub(notifications: NotificationOut[] = []): Notifi
 }
 
 /** `GET /notifications` → 200, for a test that does not care how often it was asked. */
-export function notificationsAre(notifications: NotificationOut[] = []): RequestHandler {
-  return http.get(NOTIFICATIONS_PATH, () => HttpResponse.json<NotificationOut[]>(notifications));
+export function notificationsAre(
+  notifications: NotificationOut[] = [],
+): RequestHandler {
+  return http.get(NOTIFICATIONS_PATH, () =>
+    HttpResponse.json<NotificationOut[]>(notifications),
+  );
 }
 
 /** `GET /notifications/preference` → 200, for a test that only needs it answered. */
@@ -203,7 +254,11 @@ export function clearStub(): ClearStub {
       // Recorded before the gate, so a held call is still observable as "sent".
       calls.push(idIn(request.url, CLEAR_PATH));
       if (gate !== null) await gate;
-      if (failing) return HttpResponse.json({ detail: "Internal Server Error" }, { status: 500 });
+      if (failing)
+        return HttpResponse.json(
+          { detail: "Internal Server Error" },
+          { status: 500 },
+        );
       return new HttpResponse(null, { status: 204 });
     }),
     calls,
@@ -246,7 +301,10 @@ export interface PreferenceStub {
  * afterwards agrees with the control rather than handing the page back the value
  * the user just changed.
  */
-export function preferenceStub(enabled = true, available = true): PreferenceStub {
+export function preferenceStub(
+  enabled = true,
+  available = true,
+): PreferenceStub {
   const gets: string[] = [];
   const puts: UpdateNotificationPreferenceRequest[] = [];
   let stored = enabled;
@@ -257,20 +315,28 @@ export function preferenceStub(enabled = true, available = true): PreferenceStub
     handlers: [
       http.get(PREFERENCE_PATH, ({ request }) => {
         gets.push(request.url);
-        return HttpResponse.json<NotificationPreferenceOut>(testPreference(stored, available));
+        return HttpResponse.json<NotificationPreferenceOut>(
+          testPreference(stored, available),
+        );
       }),
       http.put(PREFERENCE_PATH, async ({ request }) => {
-        const body = (await request.json()) as UpdateNotificationPreferenceRequest;
+        const body =
+          (await request.json()) as UpdateNotificationPreferenceRequest;
         puts.push(body);
         if (gate !== null) await gate;
         if (failing) {
           // The stored value is deliberately left alone: a refetch after a failed
           // write must still report what the server actually has, which is the
           // value the control has to go back to.
-          return HttpResponse.json({ detail: "Internal Server Error" }, { status: 500 });
+          return HttpResponse.json(
+            { detail: "Internal Server Error" },
+            { status: 500 },
+          );
         }
         stored = body.email_notifications_enabled;
-        return HttpResponse.json<NotificationPreferenceOut>(testPreference(stored, available));
+        return HttpResponse.json<NotificationPreferenceOut>(
+          testPreference(stored, available),
+        );
       }),
     ],
     gets,
@@ -314,7 +380,9 @@ export function actorProfilesStub(): ActorProfilesStub {
     handler: http.get(PUBLIC_PROFILE_PATH, ({ request }) => {
       const id = idIn(request.url, PUBLIC_PROFILE_PATH);
       requests.push(id);
-      return HttpResponse.json<PublicUserOut>(publicProfile({ id, username: usernameForId(id) }));
+      return HttpResponse.json<PublicUserOut>(
+        publicProfile({ id, username: usernameForId(id) }),
+      );
     }),
     requests,
     timesAsked(userId: number): number {

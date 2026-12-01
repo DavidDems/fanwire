@@ -53,6 +53,28 @@ export function easternToday(now: Date = new Date()): string {
   return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
+const DAY_MS = 86_400_000;
+
+/**
+ * The coming Sunday of a `YYYY-MM-DD` day, the end of its week (FRONTEND-068's
+ * rail card): the day itself on a Sunday. Counted on the calendar date in
+ * UTC, so the zone the code runs in cannot move it.
+ */
+export function comingSunday(day: string): string {
+  const at = Date.UTC(
+    Number(day.slice(0, 4)),
+    Number(day.slice(5, 7)) - 1,
+    Number(day.slice(8, 10)),
+  );
+  const toSunday = (7 - new Date(at).getUTCDay()) % 7;
+  return new Date(at + toSunday * DAY_MS).toISOString().slice(0, 10);
+}
+
+/** The `YYYY-MM` month key of a `YYYY-MM-DD` day: a month board's `key`. */
+export function monthKeyOf(day: string): string {
+  return day.slice(0, 7);
+}
+
 function monthKey(year: number, month: number): string {
   return `${year}-${String(month).padStart(2, "0")}`;
 }

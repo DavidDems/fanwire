@@ -96,6 +96,26 @@
   text-align: end;
 }
 
+/*
+ * "Share" (FRONTEND-068): under the game, a text link at least 24 px tall
+ * (accessibility.md A6), on every row but a void one.
+ */
+.share {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--space-5);
+  color: var(--color-link);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  border-radius: var(--radius-sm);
+}
+
+.share:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
 .loadMore {
   width: 100%;
 }
