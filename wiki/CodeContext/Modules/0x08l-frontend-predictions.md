@@ -42,6 +42,30 @@ two game reads (`predictionDayQuery`, `predictionGameQuery`) have `staleTime`
 0, so a page mounted after sign-in reads the viewer's pick. `modelRecordQuery`
 is fresh for 5 minutes.
 
+## Availability and the navigation (`FRONTEND-065`)
+
+`features/predictions/available.ts` owns the model read: the key
+`["predictions", "model"]` and `fetchModelRecord` (`api.ts` re-exports
+them), and `usePredictionsAvailable()`, true only once that read answered a
+record. The shell is in the entry and `api.ts` must stay out of it
+(`schedule-lazy.test.ts`), hence the separate module. The shell and the
+record page share one cache entry, so one request per app load (the shell's
+query never goes stale and is never retried).
+
+Until it answers 200 (pending, 404 or a failure), the nav and header are
+exactly as before. Once available (ADR 0040 item 15, ADR 0048 item 3):
+- the one `<nav aria-label="Primary">` is, in DOM order, Home, Schedule,
+  Rankings (`TrophyIcon`, `/rankings`), Stats, Search, Notifications, Sign
+  out; no CSS reorders it;
+- below 40em the bar shows Home, Schedule, Rankings, Stats and Sign out:
+  the nav's Search and Notifications carry `sidebarOnly`;
+- the header's end holds the Search icon link, then a Notifications icon
+  link (`BellIcon`, hidden label, `--target-min` square), then the Account
+  menu or Sign in; both icon links are hidden from 40em, so a reader meets
+  one of each at every width. No unread badge: the API has no read state.
+
+Request-count tests leave out exactly the shell's one model read.
+
 ## The 404 switch (every predictions component follows it)
 
 Every predictions route answers 404 while `PREDICTIONS_ENABLED` is off. Each

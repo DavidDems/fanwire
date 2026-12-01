@@ -3,6 +3,14 @@ import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { apiClient } from "../../api/client";
 import { ok } from "../../api/ok";
 import type { components } from "../../api/schema";
+import {
+  PREDICTIONS_KEY_ROOT,
+  fetchModelRecord,
+  modelKey,
+  type ModelRecord,
+} from "./available";
+
+export { PREDICTIONS_KEY_ROOT, fetchModelRecord, type ModelRecord };
 
 /**
  * The predictions data layer ([[0x09-predictions]] Routes), in the pattern of
@@ -12,30 +20,27 @@ import type { components } from "../../api/schema";
  * **The 404 switch.** Every route answers 404 while `PREDICTIONS_ENABLED` is
  * off, so each read is `null` on a 404 (a normal answer, not an error) and
  * throws on any other failure.
+ *
+ * The model read (its key, `fetchModelRecord` and `ModelRecord`) lives in
+ * `./available`, which the shell reads predictions' availability through
+ * (`FRONTEND-065`); it is re-exported here under the same names.
  */
 
 export type PredictionGame = components["schemas"]["PredictionGameOut"];
 export type PredictionPick = components["schemas"]["PickOut"];
 export type PickSide = components["schemas"]["PickIn"]["side"];
-export type ModelRecord = components["schemas"]["PredictionModelOut"];
 
 /** The model record changes once a day: five minutes is fresh enough. */
 const MODEL_STALE_TIME = 300_000;
 
-/**
- * Every predictions key sits under this root. No key carries the viewer:
- * sign-out resets every query, and the game reads are stale at once so a page
- * mounted after sign-in reads the viewer's pick.
- */
-export const PREDICTIONS_KEY_ROOT = ["predictions"] as const;
-
+/** Every predictions key sits under `PREDICTIONS_KEY_ROOT` (`./available`). */
 export const predictionKeys = {
   /** The prefix a pick invalidates: every day and game entry. */
   games: () => [...PREDICTIONS_KEY_ROOT, "games"] as const,
   day: (day: string) => [...predictionKeys.games(), "day", day] as const,
   game: (nbaGameId: number) =>
     [...predictionKeys.games(), "one", nbaGameId] as const,
-  model: () => [...PREDICTIONS_KEY_ROOT, "model"] as const,
+  model: modelKey,
 };
 
 /**
@@ -72,14 +77,6 @@ export async function fetchPredictionGame(
   return answer.response.status === 404
     ? null
     : ok(answer, `/predictions/games/${nbaGameId}`);
-}
-
-/** The model's record, or `null` on a 404. */
-export async function fetchModelRecord(): Promise<ModelRecord | null> {
-  const answer = await apiClient.GET("/predictions/model");
-  return answer.response.status === 404
-    ? null
-    : ok(answer, "/predictions/model");
 }
 
 export function predictionDayQuery(day: string) {

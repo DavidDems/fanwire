@@ -33,8 +33,10 @@ import {
   HouseIcon,
   LogOutIcon,
   SearchIcon,
+  TrophyIcon,
   type IconProps,
 } from "../components/ui/icons";
+import { usePredictionsAvailable } from "../features/predictions/available";
 import styles from "./AppLayout.module.css";
 import { DeactivatedBanner } from "./Deactivated";
 import { useComposeLinkState } from "./modal-flow";
@@ -58,11 +60,14 @@ interface NavItemProps {
    * reached from the Stats page's Players tab and belongs to that section.
    */
   alsoCurrentOn?: string[];
-  /** A class for the item's `<li>`: the nav's Search is hidden on phones. */
+  /**
+   * A class for the item's `<li>`: the nav's Search (and, with predictions
+   * available, its Notifications) is hidden on phones.
+   */
   itemClassName?: string;
 }
 
-/** Icons in the nav and the header's Search: Lucide's own 24 px grid. */
+/** Icons in the nav and the header's links: Lucide's own 24 px grid. */
 const NAV_ICON_SIZE = 24;
 
 /**
@@ -140,6 +145,16 @@ function NavItem({
  * nav's own Search is `display: none`; from 40em the reverse. A hidden link
  * leaves the accessibility tree, so a reader meets one.
  *
+ * **Rankings, gated on predictions** (`FRONTEND-065`, ADR 0040 item 15, ADR
+ * 0048 item 3). Once `usePredictionsAvailable()` answers true, the nav is Home,
+ * Schedule, Rankings, Stats, Search, Notifications, Sign out (the phone bar
+ * Home, Schedule, Rankings, Stats, Sign out), and Notifications becomes a
+ * second "two links, one shown" pair beside Search: an icon link in the header
+ * after Search on phones, the nav's item from 40em. While the read is pending,
+ * answers 404 or fails, the nav and header are exactly as before. The order is
+ * the DOM's at every width; no CSS reorders it (WCAG 2.4.3). There is no
+ * unread badge: the API has no read state.
+ *
  * The account menu is rendered only for an active profile. Its own-profile
  * destination uses the id from the one shared account query; anonymous,
  * profile-less and deactivated visitors have no menu or undefined profile URL.
@@ -175,6 +190,7 @@ export function AppLayout() {
   const showAccountDeletionNotice = useAccountDeletionNotice();
   const location = useLocation();
   const signOut = useSignOut();
+  const predictionsAvailable = usePredictionsAvailable();
   const accountIsActive = account.status === "active";
   const ownUserId = accountIsActive ? account.profile.id : null;
   const onSignInPage = useMatch("/sign-in") !== null;
@@ -192,6 +208,28 @@ export function AppLayout() {
   if (finishingDeletion && location.pathname === "/") {
     setFinishingDeletion(false);
   }
+
+  // Their order depends on predictions' availability (ADR 0040 item 15).
+  const stats = (
+    <NavItem
+      key="stats"
+      to="/stats"
+      label="Stats"
+      Icon={ChartColumnIcon}
+      alsoCurrentOn={["/players/*"]}
+    />
+  );
+  const schedule = (
+    <NavItem
+      key="schedule"
+      to="/schedule"
+      label="Schedule"
+      Icon={CalendarIcon}
+    />
+  );
+  const rankings = (
+    <NavItem key="rankings" to="/rankings" label="Rankings" Icon={TrophyIcon} />
+  );
 
   return (
     <>
@@ -214,9 +252,14 @@ export function AppLayout() {
           </picture>
         </Link>
         <div className={styles.headerEnd}>
-          <NavLink to="/search" className={styles.headerSearch}>
+          <NavLink to="/search" className={styles.headerLink}>
             <ItemContent label="Search" Icon={SearchIcon} />
           </NavLink>
+          {predictionsAvailable ? (
+            <NavLink to="/notifications" className={styles.headerLink}>
+              <ItemContent label="Notifications" Icon={BellIcon} />
+            </NavLink>
+          ) : null}
           {!accountIsActive ? null : (
             <Menu
               label="Account menu"
@@ -251,13 +294,9 @@ export function AppLayout() {
         <nav aria-label="Primary" className={styles.nav}>
           <ul className={styles.list}>
             <NavItem to="/" label="Home" Icon={HouseIcon} end />
-            <NavItem
-              to="/stats"
-              label="Stats"
-              Icon={ChartColumnIcon}
-              alsoCurrentOn={["/players/*"]}
-            />
-            <NavItem to="/schedule" label="Schedule" Icon={CalendarIcon} />
+            {predictionsAvailable
+              ? [schedule, rankings, stats]
+              : [stats, schedule]}
             <NavItem
               to="/search"
               label="Search"
@@ -268,6 +307,9 @@ export function AppLayout() {
               to="/notifications"
               label="Notifications"
               Icon={BellIcon}
+              itemClassName={
+                predictionsAvailable ? styles.sidebarOnly : undefined
+              }
             />
             {status === "authenticated" && account.status !== "deactivated" ? (
               <li>

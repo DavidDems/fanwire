@@ -40,7 +40,10 @@ import { App } from "../App";
 import { server, type GetResponseBody } from "../test/server";
 
 function findSrcDir(): string {
-  for (const candidate of [join(process.cwd(), "src"), join(process.cwd(), "frontend", "src")]) {
+  for (const candidate of [
+    join(process.cwd(), "src"),
+    join(process.cwd(), "frontend", "src"),
+  ]) {
     if (existsSync(candidate)) return candidate;
   }
   throw new Error(`cannot locate frontend/src from ${process.cwd()}`);
@@ -63,7 +66,10 @@ beforeEach(() => {
   // keep passing on a checkout where that fixture does not exist yet.
   server.use(
     http.get("*/feed", () =>
-      HttpResponse.json<GetResponseBody<"/feed">>({ items: [], next_before_id: null }),
+      HttpResponse.json<GetResponseBody<"/feed">>({
+        items: [],
+        next_before_id: null,
+      }),
     ),
   );
 });
@@ -77,7 +83,9 @@ describe("App wires the real auth service in, once", () => {
   it("mounts the provider, the Cognito implementation and the token provider", () => {
     const source = readFileSync(APP_FILE, "utf8");
 
-    expect(source, "App must put an AuthProvider around the router").toContain("AuthProvider");
+    expect(source, "App must put an AuthProvider around the router").toContain(
+      "AuthProvider",
+    );
     expect(
       source,
       "App is the one place that chooses the implementation — there is no environment branch anywhere else",
@@ -94,7 +102,9 @@ describe("App wires the real auth service in, once", () => {
     // about the visitor's identity. The feed's own read is not such a call.
     render(<App />);
 
-    expect(await screen.findByRole("heading", { name: /feed/i })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: /feed/i }),
+    ).toBeInTheDocument();
 
     // Named explicitly rather than matched loosely: `GET /users/me` is the one
     // request a signed-out cold start must never make, because a guard that
@@ -109,9 +119,17 @@ describe("App wires the real auth service in, once", () => {
     // And nothing else either. The feed is the only read the default route is
     // entitled to make, so anything beyond it is a request this file exists to
     // catch — the assertion stays exhaustive, it just stopped being a count of
-    // zero.
+    // zero. The one exception is the shell's own availability read
+    // (FRONTEND-065: `routes/AppLayout.tsx` asks `GET /predictions/model` once
+    // per app load, `features/predictions/available.ts`); it is left out once,
+    // so a second such read still fails here.
+    const availabilityRead = requests.findIndex(
+      (url) => new URL(url).pathname === "/api/predictions/model",
+    );
     expect(
-      requests.filter((url) => !url.includes("/feed")),
+      requests
+        .filter((_, index) => index !== availabilityRead)
+        .filter((url) => !url.includes("/feed")),
       "the feed's own read is the only request a cold start may provoke",
     ).toEqual([]);
   });
