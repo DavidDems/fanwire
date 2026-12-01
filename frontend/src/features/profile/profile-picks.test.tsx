@@ -42,7 +42,7 @@ import {
   recordUserId,
   visibleText,
 } from "../../test/my-picks";
-import { predictionsSettled } from "../../test/predictions";
+import { predictionsOn, predictionsSettled } from "../../test/predictions";
 import { VIEWED_USER_ID, publicProfile } from "../../test/users";
 
 const OWN_DESCRIPTION = "Picks with my heart, every single night.";
@@ -70,7 +70,9 @@ function open(path: string, as: Visitor, withPredictions = true) {
   const picks = myPicksAre();
   const handlers = [
     profileFound(testProfile({ description: OWN_DESCRIPTION })),
-    ...(withPredictions ? [record.handler, picks.handler] : []),
+    ...(withPredictions
+      ? [predictionsOn().handler, record.handler, picks.handler]
+      : []),
   ];
   const app = renderAppAt(path, as, handlers);
   return { app, record, picks };

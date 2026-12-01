@@ -62,6 +62,7 @@ import {
 } from "../../test/my-picks";
 import {
   elementWithText,
+  predictionsOn,
   predictionsSettled,
   type PredictionsStub,
 } from "../../test/predictions";
@@ -90,11 +91,19 @@ function renderPicks(
   pages: MyPicksPages = MY_PICKS_PAGES,
   route = "/profile/7",
   prepare: (stub: PredictionsStub) => void = () => {},
+  available = true,
 ) {
   const stub = myPicksAre(pages);
   prepare(stub);
   const teams = teamsReads();
-  server.use(stub.handler, teams.handler);
+  // The section waits for the app-wide availability read (FRONTEND-065's
+  // `usePredictionsAvailable`), so a profile with predictions off never shows
+  // even a loading line. Without this handler that read meets the default 404.
+  server.use(
+    ...(available ? [predictionsOn().handler] : []),
+    stub.handler,
+    teams.handler,
+  );
   const queryClient = createTestQueryClient();
   const view = renderWithProviders(<YourPicks />, { route, queryClient });
   return { stub, teams, queryClient, view };
@@ -485,6 +494,25 @@ describe("loading and failure", () => {
 });
 
 describe("predictions off (404)", () => {
+  it("never shows a loading line or reads the picks while predictions are unavailable", async () => {
+    let release: () => void = () => {};
+    const { stub, queryClient, view } = renderPicks(
+      MY_PICKS_PAGES,
+      "/profile/7",
+      (s) => {
+        release = s.hold();
+      },
+      false,
+    );
+    // The availability read (`GET /predictions/model`) answers the default 404.
+    await predictionsSettled(queryClient, () => 1);
+
+    expect(screen.queryByText("Loading your picks…")).toBeNull();
+    expect(view.container.innerHTML).toBe("");
+    expect(stub.requests).toHaveLength(0);
+    release();
+  });
+
   it("renders nothing at all", async () => {
     const { stub, queryClient, view } = renderPicks(
       MY_PICKS_PAGES,
