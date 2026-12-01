@@ -43,6 +43,8 @@ Covers original posts, replies, and reposts as **one** table, distinguished by f
 
 **Account fences.** Mutations use `users.lifecycle.fence_users` ([[0x01b-users-auth]]). Publish gathers actor, referenced authors and media owners before its first ordered authority lock, then holds the fences through commit. Deletion accepted earlier wins over stale request authorization; unrelated owners remain independent.
 
+**Owner deletion authorization.** `DELETE /posts/{post_id}` requires an authenticated caller and only the author can soft-delete the post (204, idempotently). Anonymous callers receive 401; another user receives 403. Both denials leave `deleted_at` unchanged and publish no event (`tests/posts/test_soft_delete.py`).
+
 **Open decisions** — none open. Settled:
 - **No quote-repost flag.** `is_repost=true` with non-empty `text` *is* a quote-repost; `is_repost=true` with null/empty `text` is a plain repost — the simplest reading of "repost" per [[wiki/GeneralContext/Architecture/business-rules|Projects]], which doesn't distinguish. Implemented in `app.posts.models.Post` and enforced (both directions) via `ck_posts_repost_requires_original`.
 - **`Post`↔`Media` attachment** is `Media.post_id`, a nullable FK set once an uploaded image is attached to a post (no join table, no array column; [[0x04-media]]). `posts/` doesn't own this column; `PublishPostFacade` requires every `Media.id` it's given to already be `Processed` before allowing publish.
