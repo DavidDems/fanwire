@@ -35,6 +35,13 @@ export type GetResponseBody<Path extends keyof paths> =
  */
 export const handlers: RequestHandler[] = [
   http.get("*/health", () => HttpResponse.json<GetResponseBody<"/health">>({ status: "ok" })),
+  // FRONTEND-061: every predictions route answers 404 {"detail": "Not Found"}
+  // while PREDICTIONS_ENABLED is off, which is production's real answer. Once
+  // the schedule and the game page read predictions (FRONTEND-062), every
+  // existing test that renders them would otherwise meet an unhandled request
+  // (`onUnhandledFrame: "error"`). A test that wants data installs a stub from
+  // `./predictions` with `server.use`, which wins over this default.
+  http.all("*/predictions/*", () => HttpResponse.json({ detail: "Not Found" }, { status: 404 })),
 ];
 
 export const server = setupServer(...handlers);

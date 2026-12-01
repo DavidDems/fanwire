@@ -1,0 +1,603 @@
+import { HttpResponse, http, type RequestHandler } from "msw";
+
+import type { components } from "../api/schema";
+import {
+  CELTICS_REF,
+  KNICKS_REF,
+  NOV_7_EVENING,
+  NOV_7_FINAL,
+  NOV_7_TIME_TBD,
+  NOV_9_LATE,
+  RAPTORS,
+  SCHEDULE_SEASON,
+  SCHEDULE_TODAY,
+  SUNS,
+} from "./schedule";
+
+/**
+ * FRONTEND-061: the predictions network kit. Fixtures for every state a
+ * predictions read can answer, and msw stubs for the three reads and the two
+ * pick writes ([[0x09-predictions]] Routes), typed against the generated
+ * schema, so a fixture that drifts from the route is a typecheck failure.
+ *
+ * The fixtures are keyed on the schedule kit's games (`./schedule`), so a
+ * later unit can render a schedule card and its forecast together:
+ *
+ * - `NOV_7_EVENING` (22600152, Raptors at Celtics, 7:30 PM): open.
+ * - `NOV_7_TIME_TBD` (22600150, Knicks at Suns, time TBD): locked, its lock at
+ *   00:00 Eastern on its day.
+ * - `NOV_7_FINAL` (22600151, Celtics 99 at Knicks 101): settled.
+ * - `NOV_9_LATE` (22600170, Suns at Knicks, 10:00 PM): open, no forecast.
+ * - The game page's `testGameDetail()` (22300417, Suns at Raptors,
+ *   15 January 2024): settled.
+ * - One game off the schedule kit, 22600012 (Raptors at Knicks,
+ *   24 October 2026), because none of the kit's games falls in daylight time:
+ *   the void-state game, its lock in EDT.
+ *
+ * At `SCHEDULE_NOON` (noon Eastern, 7 November) those states are the true
+ * ones: the evening game has not started, the TBD game locked at midnight.
+ *
+ * `lock_at` is UTC, as the route sends it: EST (UTC-5) after 1 November
+ * 2026 and in January, EDT (UTC-4) in October. The probabilities are not
+ * round, and `points_if_correct` is `SCORING_RULE` of them (0x09 "Scoring"),
+ * so the two sides differ (10 and 16 on the TBD game). A later unit that
+ * hard-codes a number, or reads the local zone, fails against these.
+ *
+ * `my_pick` is never status `void` (0x09 "Reads": the caller's non-void
+ * pick); the void-state game's pick is still `open`.
+ */
+
+export type PredictionGameOut = components["schemas"]["PredictionGameOut"];
+export type PredictionGamesOut = components["schemas"]["PredictionGamesOut"];
+export type PickOut = components["schemas"]["PickOut"];
+export type PickIn = components["schemas"]["PickIn"];
+export type OurPredictionOut = components["schemas"]["OurPredictionOut"];
+export type CommunitySplitOut = components["schemas"]["CommunitySplitOut"];
+export type PredictionModelOut = components["schemas"]["PredictionModelOut"];
+export type CalibrationBinOut = components["schemas"]["CalibrationBinOut"];
+
+/** The day the predictions day read is asked for in the default stub. */
+export const PREDICTIONS_DAY = SCHEDULE_TODAY;
+export const PREDICTIONS_SEASON = SCHEDULE_SEASON;
+
+/** The void-state game's id, off the schedule kit (see the header). */
+export const OCT_24_VOID_GAME_ID = 22600012;
+/** The game page's game (`testGameDetail()`, `./games`). */
+export const GAME_PAGE_GAME_ID = 22300417;
+
+/** 7:30 PM EST on 7 November 2026. */
+export const NOV_7_EVENING_LOCK = "2026-11-08T00:30:00Z";
+/** 00:00 EST on 7 November 2026: a time-TBD game locks at midnight Eastern. */
+export const NOV_7_TIME_TBD_LOCK = "2026-11-07T05:00:00Z";
+/** 1:00 PM EST on 7 November 2026. */
+export const NOV_7_FINAL_LOCK = "2026-11-07T18:00:00Z";
+/** 10:00 PM EST on 9 November 2026. */
+export const NOV_9_LATE_LOCK = "2026-11-10T03:00:00Z";
+/** 7:30 PM EDT on 24 October 2026 (daylight time, UTC-4). */
+export const OCT_24_VOID_LOCK = "2026-10-24T23:30:00Z";
+/** 10:30 PM EST on 15 January 2024. */
+export const GAME_PAGE_LOCK = "2024-01-16T03:30:00Z";
+
+export const MODEL_KEY = "elo-mov-v1";
+
+export function testOurPrediction(
+  overrides: Partial<OurPredictionOut> & { home_win_prob: number },
+): OurPredictionOut {
+  return {
+    model_key: MODEL_KEY,
+    expected_margin: 3.7,
+    computed_at: "2026-11-06T11:00:00Z",
+    ...overrides,
+  };
+}
+
+/** A pick: `open` unless overridden, never settled, made the day before. */
+export function testPick(
+  overrides: Partial<PickOut> &
+    Pick<PickOut, "nba_game_id" | "side" | "picked_team_id">,
+): PickOut {
+  return {
+    id: 7001,
+    season: PREDICTIONS_SEASON,
+    game_date: PREDICTIONS_DAY,
+    status: "open",
+    model_prob: null,
+    points_if_correct: 10,
+    settled_at: null,
+    created_at: "2026-11-06T15:12:00Z",
+    updated_at: "2026-11-06T15:12:00Z",
+    ...overrides,
+  };
+}
+
+/** A game of `GET /predictions/games`: no pick, no community unless overridden. */
+export function testPredictionGame(
+  overrides: Partial<PredictionGameOut> &
+    Pick<PredictionGameOut, "nba_game_id" | "lock_at" | "state">,
+): PredictionGameOut {
+  return {
+    season: PREDICTIONS_SEASON,
+    our_prediction: null,
+    points_if_correct: { home: 10, away: 10 },
+    my_pick: null,
+    community: null,
+    ...overrides,
+  };
+}
+
+// --- Raptors at Celtics, 7:30 PM, 7 November: open ---------------------------
+
+/** Celtics (home) at 0.645: home 10, away (0.355) 13. */
+const EVENING_FORECAST = testOurPrediction({
+  home_win_prob: 0.645,
+  expected_margin: 4.2,
+});
+
+/** Open, no pick. */
+export const PREDICTION_OPEN_NO_PICK = testPredictionGame({
+  nba_game_id: NOV_7_EVENING.nba_game_id,
+  lock_at: NOV_7_EVENING_LOCK,
+  state: "open",
+  our_prediction: EVENING_FORECAST,
+  points_if_correct: { home: 10, away: 13 },
+});
+
+/** Open, the viewer picked the home side (Celtics). */
+export const PREDICTION_OPEN_HOME_PICK = testPredictionGame({
+  ...PREDICTION_OPEN_NO_PICK,
+  my_pick: testPick({
+    id: 7002,
+    nba_game_id: NOV_7_EVENING.nba_game_id,
+    side: "home",
+    picked_team_id: CELTICS_REF.id,
+    model_prob: 0.645,
+    points_if_correct: 10,
+  }),
+});
+
+// --- Knicks at Suns, time TBD, 7 November: locked at 00:00 Eastern ----------
+
+/** Suns (home) at 0.2049: home 16, away (0.7951) 10. */
+const TIME_TBD_FORECAST = testOurPrediction({
+  home_win_prob: 0.2049,
+  expected_margin: -7.9,
+});
+
+/** Locked, the viewer made no pick, and nobody else did either. */
+export const PREDICTION_LOCKED_NO_PICK = testPredictionGame({
+  nba_game_id: NOV_7_TIME_TBD.nba_game_id,
+  lock_at: NOV_7_TIME_TBD_LOCK,
+  state: "locked",
+  our_prediction: TIME_TBD_FORECAST,
+  points_if_correct: { home: 16, away: 10 },
+});
+
+/** Locked, the viewer picked the home side (Suns, the upset: 16 points), and is the one pick. */
+export const PREDICTION_LOCKED_WITH_PICK = testPredictionGame({
+  ...PREDICTION_LOCKED_NO_PICK,
+  my_pick: testPick({
+    id: 7003,
+    nba_game_id: NOV_7_TIME_TBD.nba_game_id,
+    side: "home",
+    picked_team_id: SUNS.id,
+    model_prob: 0.2049,
+    points_if_correct: 16,
+  }),
+  community: { home_share: 1, away_share: 0, picks: 1 },
+});
+
+/** Locked, no pick of the viewer's, the community split shown. */
+export const PREDICTION_LOCKED_WITH_COMMUNITY = testPredictionGame({
+  ...PREDICTION_LOCKED_NO_PICK,
+  community: { home_share: 0.6449, away_share: 0.3551, picks: 31 },
+});
+
+// --- Celtics 99 at Knicks 101, 1:00 PM, 7 November: settled -----------------
+
+/** Knicks (home) at 0.5512: home 10, away (0.4488) 11. */
+const FINAL_FORECAST = testOurPrediction({
+  home_win_prob: 0.5512,
+  expected_margin: 1.6,
+});
+const FINAL_COMMUNITY: CommunitySplitOut = {
+  home_share: 0.5833,
+  away_share: 0.4167,
+  picks: 12,
+};
+
+function settledFinal(myPick: PickOut | null): PredictionGameOut {
+  return testPredictionGame({
+    nba_game_id: NOV_7_FINAL.nba_game_id,
+    lock_at: NOV_7_FINAL_LOCK,
+    state: "settled",
+    our_prediction: FINAL_FORECAST,
+    points_if_correct: { home: 10, away: 11 },
+    my_pick: myPick,
+    community: FINAL_COMMUNITY,
+  });
+}
+
+/** Settled, the viewer picked the Knicks, who won: 10 points. */
+export const PREDICTION_SETTLED_WON = settledFinal(
+  testPick({
+    id: 7004,
+    nba_game_id: NOV_7_FINAL.nba_game_id,
+    side: "home",
+    picked_team_id: KNICKS_REF.id,
+    model_prob: 0.5512,
+    points_if_correct: 10,
+    status: "won",
+    settled_at: "2026-11-07T21:05:00Z",
+  }),
+);
+
+/** Settled, the viewer picked the Celtics, who lost. */
+export const PREDICTION_SETTLED_LOST = settledFinal(
+  testPick({
+    id: 7005,
+    nba_game_id: NOV_7_FINAL.nba_game_id,
+    side: "away",
+    picked_team_id: CELTICS_REF.id,
+    model_prob: 0.4488,
+    points_if_correct: 11,
+    status: "lost",
+    settled_at: "2026-11-07T21:05:00Z",
+  }),
+);
+
+/** Settled game, but settlement has not reached the viewer's pick yet: still open. */
+export const PREDICTION_SETTLED_PICK_OPEN = settledFinal(
+  testPick({
+    id: 7006,
+    nba_game_id: NOV_7_FINAL.nba_game_id,
+    side: "home",
+    picked_team_id: KNICKS_REF.id,
+    model_prob: 0.5512,
+    points_if_correct: 10,
+  }),
+);
+
+// --- Raptors at Knicks, 24 October 2026, EDT: void state ----------------------
+
+/**
+ * Never played, 96 hours past its lock: the game is `void`, and the viewer's
+ * pick on it is still `open` until settlement voids it (and a void pick is
+ * never `my_pick`). Knicks (home) at 0.4381: home 11, away (0.5619) 10.
+ */
+export const PREDICTION_VOID_PICK_OPEN = testPredictionGame({
+  nba_game_id: OCT_24_VOID_GAME_ID,
+  lock_at: OCT_24_VOID_LOCK,
+  state: "void",
+  our_prediction: testOurPrediction({
+    home_win_prob: 0.4381,
+    expected_margin: -1.1,
+    computed_at: "2026-10-23T11:00:00Z",
+  }),
+  points_if_correct: { home: 11, away: 10 },
+  my_pick: testPick({
+    id: 7007,
+    nba_game_id: OCT_24_VOID_GAME_ID,
+    game_date: "2026-10-24",
+    side: "away",
+    picked_team_id: RAPTORS.id,
+    model_prob: 0.5619,
+    points_if_correct: 10,
+    created_at: "2026-10-23T18:40:00Z",
+    updated_at: "2026-10-23T18:40:00Z",
+  }),
+  community: { home_share: 0.4286, away_share: 0.5714, picks: 7 },
+});
+
+// --- Suns at Knicks, 10:00 PM, 9 November: open, no forecast ----------------
+
+/** No prediction from the model: `our_prediction` null, 10 points either side. */
+export const PREDICTION_NO_FORECAST = testPredictionGame({
+  nba_game_id: NOV_9_LATE.nba_game_id,
+  lock_at: NOV_9_LATE_LOCK,
+  state: "open",
+});
+
+// --- The game page's game, 15 January 2024: settled ---------------------------
+
+/** Raptors (home) at 0.5873: home 10, away (0.4127) 12. No pick of the viewer's. */
+export const PREDICTION_GAME_PAGE = testPredictionGame({
+  nba_game_id: GAME_PAGE_GAME_ID,
+  season: "2023-24",
+  lock_at: GAME_PAGE_LOCK,
+  state: "settled",
+  our_prediction: testOurPrediction({
+    home_win_prob: 0.5873,
+    expected_margin: 2.4,
+    computed_at: "2024-01-15T11:00:00Z",
+  }),
+  points_if_correct: { home: 10, away: 12 },
+  community: { home_share: 0.7059, away_share: 0.2941, picks: 17 },
+});
+
+/**
+ * The 7 November day read, in the route's order (date, then `nba_game_id`).
+ * The undecided-team game (22600153) is absent, as the route leaves it out.
+ */
+export const NOV_7_PREDICTIONS: PredictionGameOut[] = [
+  PREDICTION_LOCKED_WITH_COMMUNITY,
+  PREDICTION_SETTLED_WON,
+  PREDICTION_OPEN_NO_PICK,
+];
+
+// --- The model record ---------------------------------------------------------
+
+const CALIBRATION: CalibrationBinOut[] = [
+  { low: 0.5, high: 0.6, n: 4211, mean_forecast: 0.5487, observed: 0.5523 },
+  { low: 0.6, high: 0.7, n: 3106, mean_forecast: 0.6471, observed: 0.6398 },
+  { low: 0.7, high: 0.8, n: 1874, mean_forecast: 0.7462, observed: 0.7551 },
+];
+
+/** A model record with both sections: the backtest and the live record. */
+export const MODEL_RECORD: PredictionModelOut = {
+  key: MODEL_KEY,
+  name: "Fanwire Elo",
+  description: "Elo with a margin-of-victory multiplier and home advantage.",
+  mov_formula_verified: true,
+  backtest: {
+    first_season: "2015-16",
+    last_season: "2025-26",
+    games: 12_307,
+    accuracy: 0.6612,
+    brier: 0.2138,
+    log_loss: 0.6187,
+    calibration: CALIBRATION,
+    ran_at: "2026-10-01T09:30:00Z",
+  },
+  live: {
+    since: "2026-10-20",
+    games: 214,
+    won: 139,
+    accuracy: 0.6495,
+    brier: 0.2201,
+    small_sample: false,
+    calibration: CALIBRATION,
+  },
+};
+
+/** What `PREDICTIONS-001`'s stub serves until `PREDICTIONS-010`: every field null. */
+export const MODEL_RECORD_EMPTY: PredictionModelOut = {
+  key: null,
+  name: null,
+  description: null,
+  mov_formula_verified: null,
+  backtest: null,
+  live: null,
+};
+
+/** A live record of 99 games: one short of a full sample. */
+export const MODEL_RECORD_LIVE_99: PredictionModelOut = {
+  ...MODEL_RECORD,
+  live: {
+    since: "2026-10-20",
+    games: 99,
+    won: 64,
+    accuracy: 0.6465,
+    brier: 0.2234,
+    small_sample: true,
+    calibration: [],
+  },
+};
+
+// --- The stubs ----------------------------------------------------------------
+
+/** One request a stub answered, recorded before answering. */
+export interface PredictionsRequest {
+  method: string;
+  /** The URL's path, e.g. `/api/predictions/games/22600152`. */
+  path: string;
+  /** `{nba_game_id}`, for the game read and the two writes; otherwise null. */
+  nbaGameId: number | null;
+  query: URLSearchParams;
+  /** The JSON body, or null when there is none. */
+  body: unknown;
+  headers: Headers;
+  /** The `Authorization` header, or null when absent. */
+  authorization: string | null;
+}
+
+export interface PredictionsStub {
+  handler: RequestHandler;
+  /** Every request answered, in order. */
+  readonly requests: PredictionsRequest[];
+  /**
+   * Answer everything from here on with `status` and `{"detail": detail}`
+   * (404, 409, 429, 500, or any other). The default detail is the route's:
+   * 404 "Game not found", 409 `pick_locked`, 429 "pick rate limit exceeded",
+   * otherwise "Internal Server Error".
+   */
+  refuse(status: number, detail?: unknown): void;
+  /** Fail everything from here on at the network: no answer at all. */
+  disconnect(): void;
+  /** Answer from the fixtures again. */
+  recover(): void;
+}
+
+const DEFAULT_DETAIL: Record<number, string> = {
+  404: "Game not found",
+  409: "pick_locked",
+  429: "pick rate limit exceeded",
+};
+
+async function record(
+  request: Request,
+  nbaGameId: number | null,
+): Promise<PredictionsRequest> {
+  const url = new URL(request.url);
+  const text = await request.clone().text();
+  let body: unknown = null;
+  if (text !== "") {
+    try {
+      body = JSON.parse(text);
+    } catch {
+      body = text;
+    }
+  }
+  return {
+    method: request.method,
+    path: url.pathname,
+    nbaGameId,
+    query: url.searchParams,
+    body,
+    headers: request.headers,
+    authorization: request.headers.get("authorization"),
+  };
+}
+
+type Answer = (request: PredictionsRequest) => Response;
+
+/** The shared recorder and refusal switch every stub below is built on. */
+function predictionsStub(
+  method: "get" | "put" | "delete",
+  path: string,
+  answer: Answer,
+): PredictionsStub {
+  const requests: PredictionsRequest[] = [];
+  let refusal: { status: number; detail: unknown } | "network" | null = null;
+  return {
+    handler: http[method](path, async ({ request, params }) => {
+      const id =
+        typeof params.nba_game_id === "string"
+          ? Number(params.nba_game_id)
+          : null;
+      const seen = await record(request, id);
+      requests.push(seen);
+      if (refusal === "network") return HttpResponse.error();
+      if (refusal !== null) {
+        return HttpResponse.json(
+          { detail: refusal.detail },
+          { status: refusal.status },
+        );
+      }
+      return answer(seen);
+    }),
+    requests,
+    refuse(status: number, detail?: unknown): void {
+      refusal = {
+        status,
+        detail: detail ?? DEFAULT_DETAIL[status] ?? "Internal Server Error",
+      };
+    },
+    disconnect(): void {
+      refusal = "network";
+    },
+    recover(): void {
+      refusal = null;
+    },
+  };
+}
+
+function gameNotFound(): Response {
+  return HttpResponse.json({ detail: "Game not found" }, { status: 404 });
+}
+
+/**
+ * `GET /predictions/games`: the games of the day in `date_from` (a record by
+ * day, or a function of it); a day it has none of answers no games.
+ */
+export function predictionDayStub(
+  days:
+    | Record<string, PredictionGameOut[]>
+    | ((day: string) => PredictionGameOut[]) = {
+    [PREDICTIONS_DAY]: NOV_7_PREDICTIONS,
+  },
+): PredictionsStub {
+  const gamesOf =
+    typeof days === "function" ? days : (day: string) => days[day] ?? [];
+  return predictionsStub("get", "*/predictions/games", (request) =>
+    HttpResponse.json<PredictionGamesOut>({
+      games: gamesOf(request.query.get("date_from") ?? ""),
+    }),
+  );
+}
+
+/** Each fixture game by id, for the game read's default. */
+export const PREDICTION_GAMES_BY_ID: Record<number, PredictionGameOut> = {
+  [PREDICTION_OPEN_NO_PICK.nba_game_id]: PREDICTION_OPEN_NO_PICK,
+  [PREDICTION_LOCKED_WITH_COMMUNITY.nba_game_id]:
+    PREDICTION_LOCKED_WITH_COMMUNITY,
+  [PREDICTION_SETTLED_WON.nba_game_id]: PREDICTION_SETTLED_WON,
+  [PREDICTION_NO_FORECAST.nba_game_id]: PREDICTION_NO_FORECAST,
+  [PREDICTION_VOID_PICK_OPEN.nba_game_id]: PREDICTION_VOID_PICK_OPEN,
+  [PREDICTION_GAME_PAGE.nba_game_id]: PREDICTION_GAME_PAGE,
+};
+
+/**
+ * `GET /predictions/games/{nba_game_id}`: the game from `games` (a record by
+ * id, or a function of it), 404 "Game not found" for one it has none of.
+ */
+export function predictionGameStub(
+  games:
+    | Record<number, PredictionGameOut>
+    | ((
+        nbaGameId: number,
+      ) => PredictionGameOut | null) = PREDICTION_GAMES_BY_ID,
+): PredictionsStub {
+  const gameOf =
+    typeof games === "function" ? games : (id: number) => games[id] ?? null;
+  return predictionsStub(
+    "get",
+    "*/predictions/games/:nba_game_id",
+    (request) => {
+      const game = gameOf(request.nbaGameId ?? Number.NaN);
+      return game === null
+        ? gameNotFound()
+        : HttpResponse.json<PredictionGameOut>(game);
+    },
+  );
+}
+
+/** `GET /predictions/model`: `record`, by default the record with both sections. */
+export function modelRecordStub(
+  record: PredictionModelOut = MODEL_RECORD,
+): PredictionsStub {
+  return predictionsStub("get", "*/predictions/model", () =>
+    HttpResponse.json<PredictionModelOut>(record),
+  );
+}
+
+/** The pick a `PUT` writes: open, on the side asked, for the game asked. */
+export function pickFor(nbaGameId: number, side: PickIn["side"]): PickOut {
+  return testPick({
+    id: 7100,
+    nba_game_id: nbaGameId,
+    side,
+    picked_team_id: side === "home" ? CELTICS_REF.id : RAPTORS.id,
+    model_prob: side === "home" ? 0.645 : 0.355,
+    points_if_correct: side === "home" ? 10 : 13,
+    created_at: "2026-11-07T17:00:00Z",
+    updated_at: "2026-11-07T17:00:00Z",
+  });
+}
+
+/**
+ * `PUT /predictions/picks/{nba_game_id}`: 200 with `pick(id, side)` (by
+ * default `pickFor`), the side read from the request's body.
+ */
+export function pickPutStub(
+  pick: (nbaGameId: number, side: PickIn["side"]) => PickOut = pickFor,
+): PredictionsStub {
+  return predictionsStub(
+    "put",
+    "*/predictions/picks/:nba_game_id",
+    (request) => {
+      const side = (request.body as Partial<PickIn> | null)?.side ?? "home";
+      return HttpResponse.json<PickOut>(
+        pick(request.nbaGameId ?? Number.NaN, side),
+      );
+    },
+  );
+}
+
+/** `DELETE /predictions/picks/{nba_game_id}`: 204, no body. */
+export function pickDeleteStub(): PredictionsStub {
+  return predictionsStub(
+    "delete",
+    "*/predictions/picks/:nba_game_id",
+    () => new HttpResponse(null, { status: 204 }),
+  );
+}
