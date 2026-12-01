@@ -21,6 +21,22 @@ This review records evidence for Track 50 at source revision `a2b8542f3963522690
 
 The tracked inventory includes predictions backend routes and the merged predictions UI. The scraper CLI and scheduled refresh both lead to the sports loader. The database caller inventory also includes scripts that read and write the database outside Lambda. Route inventory is sourced from `backend/openapi.json` and registered routers, not inferred from feature folders alone.
 
+Route reconciliation at the pinned SHA: `backend/app/main.py` registers eight module routers and two health operations; `backend/openapi.json` contains 53 path templates and 61 method operations. Counts by first path segment:
+
+| OpenAPI path group | Path templates | Operations |
+|---|---:|---:|
+| `/events` | 18 | 18 |
+| `/feed` | 3 | 3 |
+| `/health` | 2 | 2 |
+| `/media` | 2 | 2 |
+| `/notifications` | 3 | 4 |
+| `/posts` | 6 | 9 |
+| `/predictions` | 7 | 8 |
+| `/search` | 4 | 4 |
+| `/users` | 8 | 11 |
+
+This count reconciles every OpenAPI path to a registered router or `main.py` health handler. The OpenAPI artifact is the full method/path inventory; the table above is a compact check against accidental omissions.
+
 ## Findings
 
 | Operation and current control | Consequence and priority | Owner | Observable acceptance |
