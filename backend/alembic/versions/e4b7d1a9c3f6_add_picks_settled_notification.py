@@ -1,7 +1,7 @@
 """add the picks_settled notification type and its summary columns
 
 Revision ID: e4b7d1a9c3f6
-Revises: a619a53544cb
+Revises: c339a6600d70
 Create Date: 2026-12-01 12:00:00.000000
 
 NOTIFICATIONS-003 (ADR 0037). notification_type stores member NAMES
@@ -21,7 +21,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "e4b7d1a9c3f6"
-down_revision: str | Sequence[str] | None = "a619a53544cb"
+down_revision: str | Sequence[str] | None = "c339a6600d70"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
