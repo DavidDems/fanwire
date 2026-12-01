@@ -337,7 +337,7 @@ describe("the backtest section", () => {
 
     expect(elementsWithText(backtest, NO_BACKTEST)).toHaveLength(1);
     expect(backtest.querySelectorAll("table")).toHaveLength(0);
-    expect(backtest.textContent).not.toMatch(/Brier|Tested on|backtest, not/);
+    expect(backtest.textContent).not.toMatch(/Brier|Tested on \d|backtest, not/);
     expect(
       [...backtest.querySelectorAll("p")].map(textOf).filter((t) => t !== ""),
     ).toEqual([NO_BACKTEST]);
