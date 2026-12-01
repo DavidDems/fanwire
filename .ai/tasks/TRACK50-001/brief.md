@@ -2,7 +2,7 @@
 
 ## Why this task exists
 
-Track 50 found count-then-write limits on expensive actions. `POSTS-010` explicitly documents report and upload limits as non-atomic. The audit needs evidence about concurrent outcomes before anyone calls these limits hard or accepts their exposure. Prediction picks and post creation are included because they also perform bounded writes.
+Track 50 found count-then-write limits on expensive actions. `POSTS-010` explicitly documents report and upload limits as non-atomic. The audit needs evidence about concurrent outcomes before anyone calls these limits hard or accepts their exposure. Prediction picks (`PUT /predictions/picks/{nba_game_id}`) and post creation are included because they also perform bounded writes.
 
 ## What done looks like
 
