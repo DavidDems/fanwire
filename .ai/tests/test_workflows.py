@@ -1739,7 +1739,10 @@ class TestModelWrittenCodeNeverRunsWithAToken:
             for rel in paths:
                 (repo / rel).parent.mkdir(parents=True, exist_ok=True)
                 (repo / rel).write_text("changed\n", encoding="utf-8")
-                _git(repo, "add", "--", rel)
+                # Global excludes commonly mark settings.local.json as a
+                # developer-only file. This disposable repository is testing
+                # whether a branch changed that path, so stage it explicitly.
+                _git(repo, "add", "-f", "--", rel)
             _git(repo, "commit", "-q", "-m", "work")
             return repo
 
