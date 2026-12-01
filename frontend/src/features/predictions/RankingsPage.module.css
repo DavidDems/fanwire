@@ -114,7 +114,9 @@
  * tint, a rule on its leading edge and a bold name, never the tint alone.
  */
 .table tbody .current {
-  background-color: var(--color-surface-muted);
+  /* The shared current-row tint (Games.module.css); the rule and weight below
+     carry it too, so it is never the tint alone. */
+  background-color: color-mix(in srgb, var(--color-accent) 12%, transparent);
 }
 
 .table tbody .current > th {
