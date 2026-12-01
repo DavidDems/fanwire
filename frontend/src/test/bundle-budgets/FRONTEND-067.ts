@@ -8,7 +8,7 @@ import type { UnitBudget } from "../bundle-budget";
  * `periods.ts` and `lib/pickState.ts`, Rolldown splits the lazy pages' shared
  * predictions code by importer set: new shared chunks `api` (1,168 B),
  * `periods` (542 B) and `pickState` (355 B), while `figures` shrinks from
- * 1,208 B to 286 B and `RankingsPage` from 3,354 B to 2,997 B. The entry grows
+ * 1,208 B to 286 B and `RankingsPage` from 3,354 B to 2,997 B (3,003 B on CI's Linux build). The entry grows
  * 132 B raw (50 B gzip, inside tolerance).
  */
 const budget: UnitBudget = {
@@ -17,7 +17,7 @@ const budget: UnitBudget = {
   changed: {
     ProfilePage: 4700,
     "css:ProfilePage.css": 1100,
-    RankingsPage: 3000,
+    RankingsPage: 3100,
     figures: 300,
   },
   added: {
