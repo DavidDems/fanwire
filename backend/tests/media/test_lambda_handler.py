@@ -27,13 +27,17 @@ from __future__ import annotations
 
 import io
 import json
+import threading
+import time
 from datetime import date
 from pathlib import Path
+from types import SimpleNamespace
 
 import boto3
 import pytest
 from moto import mock_aws
 from PIL import Image
+from sqlalchemy import text
 
 import app.dependencies as app_dependencies
 from app.db import Base, make_engine, make_session_factory
@@ -259,3 +263,117 @@ def test_no_matching_media_row_is_a_no_op_not_a_batch_item_failure(session_facto
     result = handler(event, None)
 
     assert result == {"batchItemFailures": []}
+
+
+def test_concurrent_duplicate_clean_scan_publishes_once_without_retry(
+    session_factory, s3_and_media, monkeypatch
+):
+    """A duplicate that read the row before the first commit must recheck the
+    locked row after waiting, then finish as a successful no-op."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from app.media import lambda_handler
+    from app.media.pipeline import ImageUploadPipeline
+
+    client, media_by_key = s3_and_media
+    key = "uploads/42/original.jpg"
+    event = _load_fixture("media_scan_result_clean_sqs_event.json")
+    backend_ids: dict[int, int] = {}
+    backend_ids_lock = threading.Lock()
+    second_session_opened = threading.Event()
+    first_get_object = threading.Event()
+    release_get_object = threading.Event()
+    s3_calls = {"gets": 0, "puts": 0, "deletes": 0}
+    s3_lock = threading.Lock()
+    pipeline_runs = 0
+    pipeline_lock = threading.Lock()
+    session_sequence = 0
+
+    class _BlockingS3:
+        def get_object(self, **kwargs):
+            with s3_lock:
+                s3_calls["gets"] += 1
+                is_first = s3_calls["gets"] == 1
+            if is_first:
+                first_get_object.set()
+                assert release_get_object.wait(15), "first S3 read was never released"
+            return client.get_object(**kwargs)
+
+        def put_object(self, **kwargs):
+            with s3_lock:
+                s3_calls["puts"] += 1
+            return client.put_object(**kwargs)
+
+        def delete_object(self, **kwargs):
+            with s3_lock:
+                s3_calls["deletes"] += 1
+            return client.delete_object(**kwargs)
+
+    class _CountingPipeline(ImageUploadPipeline):
+        def run(self):
+            nonlocal pipeline_runs
+            with pipeline_lock:
+                pipeline_runs += 1
+            return super().run()
+
+    engine = session_factory.kw["bind"]
+
+    def open_worker_session():
+        nonlocal session_sequence
+        session = session_factory()
+        backend_id = session.execute(text("SELECT pg_backend_pid()")).scalar_one()
+        with backend_ids_lock:
+            session_sequence += 1
+            backend_ids[session_sequence] = backend_id
+            if session_sequence == 2:
+                second_session_opened.set()
+        return session
+
+    monkeypatch.setattr(lambda_handler, "open_session", open_worker_session)
+    monkeypatch.setattr(
+        lambda_handler,
+        "get_settings",
+        lambda: SimpleNamespace(
+            media_quarantine_bucket=QUARANTINE_BUCKET,
+            media_public_bucket=PUBLIC_BUCKET,
+        ),
+    )
+    monkeypatch.setattr(lambda_handler, "get_s3_client", lambda: _BlockingS3())
+    monkeypatch.setattr(lambda_handler, "ImageUploadPipeline", _CountingPipeline)
+
+    def deliver():
+        return lambda_handler.handler(event, None)
+
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        first = workers.submit(deliver)
+        try:
+            assert first_get_object.wait(15), "first delivery did not enter the image pipeline"
+            second = workers.submit(deliver)
+            assert second_session_opened.wait(15), "second delivery did not open its database session"
+
+            deadline = time.monotonic() + 15
+            while time.monotonic() < deadline:
+                with engine.connect() as connection:
+                    blockers = connection.execute(
+                        text("SELECT pg_blocking_pids(:pid)"), {"pid": backend_ids[2]}
+                    ).scalar_one()
+                if backend_ids[1] in blockers:
+                    break
+                assert not second.done(), "duplicate did not wait behind the first row lock"
+                time.sleep(0.01)
+            else:
+                pytest.fail("second delivery never waited on the locked media row")
+        finally:
+            release_get_object.set()
+
+        assert first.result(timeout=20) == {"batchItemFailures": []}
+        assert second.result(timeout=20) == {"batchItemFailures": []}
+
+    assert pipeline_runs == 1
+    assert s3_calls == {"gets": 1, "puts": 2, "deletes": 1}
+    with session_factory() as session:
+        media = session.get(Media, media_by_key[key])
+        assert media.status == MediaStatus.PROCESSED
+        assert media.s3_key_quarantine is None
+        assert media.s3_key_public is not None
+    assert client.list_objects_v2(Bucket=PUBLIC_BUCKET)["KeyCount"] == 2
