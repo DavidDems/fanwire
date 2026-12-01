@@ -172,7 +172,10 @@ describe("the production bundle (UI-010 Baseline c, Prompt 20 R1, R12, R13)", ()
   // does not, and that shipped. jsdom and Node both define `global`, so no
   // rendering test can see this — only the built code can.
   it("references no bare Node `global`, which browsers do not define", () => {
-    const bareGlobal = /(?<![\w$.])global(?![\w$:])/g;
+    // A quoted or backticked "global" is a string value (the leaderboards'
+    // `scope=global`, FRONTEND-066), not a reference, so quotes and backticks
+    // are excluded on both sides.
+    const bareGlobal = /(?<![\w$."'`])global(?![\w$:"'`])/g;
     const offenders = chunks().flatMap((chunk) =>
       [...chunk.code.matchAll(bareGlobal)].map(
         (match) =>
