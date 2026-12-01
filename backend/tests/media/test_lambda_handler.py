@@ -157,6 +157,36 @@ def test_clean_scan_result_processes_media_to_processed(session_factory, s3_and_
         assert media.s3_key_public is not None
 
 
+def test_multiframe_scan_rejection_is_terminal_across_duplicate_deliveries(
+    session_factory, s3_and_media, monkeypatch
+):
+    from app.media.lambda_handler import handler
+
+    client, media_by_key = s3_and_media
+    key = "uploads/42/original.jpg"
+    buffer = io.BytesIO()
+    Image.new("RGB", (12, 12), "red").save(
+        buffer, format="PNG", save_all=True, append_images=[Image.new("RGB", (12, 12), "blue")]
+    )
+    client.put_object(Bucket=QUARANTINE_BUCKET, Key=key, Body=buffer.getvalue())
+    spy = _S3GetObjectSpy(client)
+    _spy_on_get_s3_client(monkeypatch, spy)
+    event = _load_fixture("media_scan_result_clean_sqs_event.json")
+
+    for _ in range(2):
+        assert handler(event, None) == {"batchItemFailures": []}
+    assert len(spy.get_object_calls) == 1
+    with session_factory() as session:
+        media = session.get(Media, media_by_key[key])
+        assert media.status == MediaStatus.REJECTED
+        assert media.s3_key_quarantine is None
+        assert media.s3_key_public is None
+        assert media.s3_key_thumbnail is None
+    assert client.list_objects_v2(Bucket=QUARANTINE_BUCKET, Prefix=key)["KeyCount"] == 0
+    assert client.list_objects_v2(Bucket=PUBLIC_BUCKET)["KeyCount"] == 0
+
+
+
 def test_threats_found_scan_result_rejects_and_deletes_the_object_without_get_object(
     session_factory, s3_and_media, monkeypatch
 ):

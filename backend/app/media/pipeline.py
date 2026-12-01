@@ -176,6 +176,8 @@ class ImageUploadPipeline(AbstractMediaUploadPipeline):
 
     ALLOWED_MIME_TYPES = frozenset({"image/jpeg", "image/png", "image/webp"})
     MAX_SIZE_BYTES = 5 * 1024 * 1024  # ~5MB, per wiki/CodeContext/Modules/0x04-media.md
+    MAX_PIXELS = 16_777_216
+    MAX_INPUT_EDGE = 8192
 
     # Longest-edge caps for the two generated variants — resolves
     # wiki/CodeContext/Modules/0x04-media.md's "exact served-image and
@@ -210,6 +212,7 @@ class ImageUploadPipeline(AbstractMediaUploadPipeline):
         # In-memory working state carried between steps — never re-fetched
         # from S3 once validate_type has read the object once.
         self._raw_bytes: bytes | None = None
+        self._source_image: Image.Image | None = None
         self._stripped_image: Image.Image | None = None
         self._served_bytes: bytes | None = None
         self._thumbnail_bytes: bytes | None = None
@@ -218,7 +221,16 @@ class ImageUploadPipeline(AbstractMediaUploadPipeline):
         obj = self._s3_client.get_object(
             Bucket=self._quarantine_bucket, Key=self._media.s3_key_quarantine
         )
-        data = obj["Body"].read()
+        body = obj["Body"]
+        try:
+            content_length = obj.get("ContentLength")
+            if content_length is not None and content_length > self.MAX_SIZE_BYTES:
+                raise MediaRejected(
+                    f"object exceeds {self.MAX_SIZE_BYTES} byte size limit"
+                )
+            data = body.read(self.MAX_SIZE_BYTES + 1)
+        finally:
+            body.close()
 
         if len(data) > self.MAX_SIZE_BYTES:
             raise MediaRejected(
@@ -233,7 +245,6 @@ class ImageUploadPipeline(AbstractMediaUploadPipeline):
         # the resulting format still isn't in ALLOWED_MIME_TYPES below.
         try:
             image = Image.open(io.BytesIO(data))
-            image.load()
         except Exception as exc:
             raise MediaRejected("not a parseable image") from exc
 
@@ -243,12 +254,25 @@ class ImageUploadPipeline(AbstractMediaUploadPipeline):
         if mime_type not in self.ALLOWED_MIME_TYPES:
             raise MediaRejected(f"mime type {mime_type!r} not in allow-list")
 
+        width, height = image.size
+        if (
+            width > self.MAX_INPUT_EDGE
+            or height > self.MAX_INPUT_EDGE
+            or width * height > self.MAX_PIXELS
+        ):
+            image.close()
+            raise MediaRejected("image dimensions exceed processing limits")
+        if getattr(image, "n_frames", 1) != 1:
+            image.close()
+            raise MediaRejected("animated images are not supported")
+
         # Set from what was actually observed, never a client-declared value
         # — there isn't one available here anyway, this pipeline only ever
         # sees what's in S3.
         self._media.mime_type = mime_type
         self._media.size_bytes = len(data)
         self._raw_bytes = data
+        self._source_image = image
 
     def scan_for_malware(self) -> None:
         key = self._media.s3_key_quarantine
@@ -259,8 +283,10 @@ class ImageUploadPipeline(AbstractMediaUploadPipeline):
 
     def strip_metadata(self) -> None:
         assert self._raw_bytes is not None  # validate_type always runs first
-        image = Image.open(io.BytesIO(self._raw_bytes))
+        assert self._source_image is not None  # validate_type opened the header
+        image = self._source_image
         image.load()
+        self._source_image = None
 
         # Standard approach: rebuild a brand-new Image from pixel data only
         # (Image.new starts with an empty .info dict) rather than deleting a
