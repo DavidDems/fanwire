@@ -74,6 +74,40 @@ resolves to the saved pick; `removePick(nbaGameId)` (`DELETE`) resolves on
 game entries) and leaves `model()` alone. The optimistic display is
 `FRONTEND-064`'s.
 
+## Our prediction (`FRONTEND-062`)
+
+ADR 0039 (honesty), ADR 0040 items 10 and 12 (no margin; text, then bar,
+then link), ADR 0016 (no team colours).
+
+- **Rounding** (`format.ts` `splitPercent`): `home_win_prob` has 4 places,
+  so it is whole basis points; the home share rounds half up from them
+  (0.6449 is 64, 0.645 is 65), clamped to 1..99, and away is `100 - home`,
+  so the two always sum to 100. `percentText` puts U+00A0 before `%`.
+- **The favourite** is the larger share, the home team at 50/50; the lines
+  show its figure. Visible lines use abbreviations ("BOS 64 %"); the "We
+  gave" line on the game page and every accessible name use the full team
+  name ("Our prediction: Boston Celtics 64 percent, Toronto Raptors 36
+  percent"), named through a visually hidden span that labels a
+  `role="group"`, with the abbreviated line `aria-hidden`.
+- **Game page** (`GameForecast`, settled games only): "We gave Phoenix Suns
+  64 %", then the group: "Our prediction", "PHX 64 % [bar] 36 % TOR" (away
+  left, as the heading reads), then "How accurate is this?" to
+  `/predictions/model`.
+- **The bar** is `aria-hidden`, two parts sized by inline `inline-size`:
+  home `--color-text`, away `--color-border-strong`, a 2 px gap. Forced
+  colours: `forced-color-adjust: none`, home `CanvasText`, away `Canvas`
+  outlined in `CanvasText`.
+- **Schedule cards** (`schedule.tsx`): `UpcomingPrediction` (open or locked)
+  and `FinalPrediction` (settled), passed as `GameCard`'s `footer`
+  ([[0x08h-frontend-search-games]]).
+- **Copy rule:** no "tip", "lock", "odds" or "bet" in the forecast's own
+  copy, and `expected_margin` is never shown.
+- **The featured model only.** `our_prediction` is the featured model's, so
+  when it changes (in dev, `dev-fixture` to `elo-mov-1`) earlier games lose
+  their "We gave" line.
+- **Bundle:** both lazy pages share a new chunk, `Forecast.module`, and its
+  stylesheet; nothing predictions is in the entry (`schedule-lazy.test.ts`).
+
 ## Tests
 
 - `src/test/predictions.ts` is the msw kit: fixtures for every state (open,
@@ -87,4 +121,6 @@ game entries) and leaves `model()` alone. The optimistic display is
   request 404 `{"detail": "Not Found"}`, production's answer while the flag
   is off. A test that wants data installs a stub with `server.use`.
 - `predictions-isolation.test.ts` proves from disk that `features/predictions`
-  imports no other feature and does its HTTP through `apiClient` only.
+  imports no other feature and does its HTTP through `apiClient` only, and
+  that only `features/schedule` (`schedule.tsx`) and `features/games`
+  (`GameForecast`) import it.
