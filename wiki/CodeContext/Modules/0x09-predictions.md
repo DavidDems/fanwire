@@ -131,6 +131,15 @@ The six tables, their constraints and indexes, the `model_predictions` trigger a
 
 **Over budget:** the two season boards pass ADR 0038's 300 ms. The human decided on 2026-11-30 to record this and finish the unit; materializing the season boards is a follow-up unit. On the season board the rows statement is about 165 ms, `verified_user_ids` with ~10,000 ids about 50 ms, and fetching and sorting in Python 60–75 ms.
 
+## Dev forecasts (`PREDICTIONS-011`)
+
+Until `PREDICTIONS-009`, `backend-dev` gets forecasts from `scripts/seed_dev_predictions.py` ([[wiki/GeneralContext/Decisions/0049-predictions-ui-first|ADR 0049]] items 2, 8), rerun daily like `settle`: a forecast must exist before tip-off.
+
+- It refuses ("refusing to run", exit 1) unless `ENVIRONMENT` is exactly `development` or `perf`, before connecting.
+- It features one `live` model, `dev-fixture`, unless another model is featured: then it writes nothing and exits 1 ("already featured").
+- With `now` the database's `now()`, it forecasts each `upcoming_games(now, now + 7 days)` game with `now < lock_at(game)`: `home_win_prob` 0.56 ± 0.19 hashed from `nba_game_id` (`fixture_probability`), clamped to 0.25–0.75. It inserts, refreshes changed open rows, skips frozen ones, and prints one JSON line of counts.
+- **`--unfeature`** (featured false, status `retired`) must run in a dev database before `PREDICTIONS-009`'s migration features `elo-mov-1`, or `ux_prediction_models_featured` fails it. Or `docker compose down`: dev Postgres has no volume.
+
 ## Connection rule
 
 No file under `app/predictions/` imports `app.events.models`, `app.users.models`, `app.posts.models`, `app.media.models` or `app.notifications.models`. `tests/predictions/test_boundary.py` reads the package's import lines to pin it, for every later unit. Game data comes through `app.events.service`'s read interface (`EVENTS-023`), users through `app.users.service` (`USERS-012`).
