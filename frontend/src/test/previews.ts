@@ -187,6 +187,8 @@ export function dataLinkOf(preview: DataLinkPreview): DataLinkOut {
         ref_id: preview.player_id,
         scope: preview.scope === "playoffs" ? "playoffs" : "regular",
       };
+    case "pick":
+      return { type: "pick", ref_id: preview.pick_id, scope: null };
   }
 }
 
