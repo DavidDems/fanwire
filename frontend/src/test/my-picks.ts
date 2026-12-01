@@ -2,7 +2,12 @@ import { vi } from "vitest";
 import { HttpResponse, http, type RequestHandler } from "msw";
 
 import type { components } from "../api/schema";
-import { predictionsStub, type PredictionsStub } from "./predictions";
+import {
+  predictionsStub,
+  testPick,
+  testPredictionGame,
+  type PredictionsStub,
+} from "./predictions";
 
 /**
  * FRONTEND-067: the profile's picks kit. Fixtures for `GET /predictions/me/picks`
@@ -341,4 +346,76 @@ export function processZone(zone: string): () => void {
     if (before === undefined) delete process.env.TZ;
     else process.env.TZ = before;
   };
+}
+
+// --- FRONTEND-068: a pick as compose's address check reads it ---------------
+
+type TeamOut = components["schemas"]["TeamOut"];
+type PredictionGameOut = components["schemas"]["PredictionGameOut"];
+
+/**
+ * The kit's four teams as `GET /events/teams` answers them, so a summary that
+ * names the picked team by `my_pick.picked_team_id` finds "Boston Celtics"
+ * under id 2. (`./auth`'s `testTeams()` gives id 2 to the Suns: a summary
+ * read from the wrong list says the wrong team.)
+ */
+export function pickTeams(): TeamOut[] {
+  const of = (
+    team: TeamRefOut,
+    conference: string,
+    division: string,
+  ): TeamOut => ({
+    ...team,
+    nba_team_id: 1610612700 + team.id,
+    conference,
+    division,
+    logo_url: null,
+  });
+  return [
+    of(BOS, "Eastern", "Atlantic"),
+    of(MIA, "Eastern", "Southeast"),
+    of(NYK, "Eastern", "Atlantic"),
+    of(PHX, "Western", "Pacific"),
+  ];
+}
+
+/**
+ * `GET /predictions/games/{nba_game_id}` for `pick`'s game: its `my_pick` the
+ * same pick (its id, side, team, value and status), the game's state following
+ * the pick's (open, settled, or void). The read carries no teams (ADR 0049
+ * item 6), only `picked_team_id`.
+ */
+export function pickGameOf(
+  pick: MyPickOut,
+  overrides: Partial<PredictionGameOut> = {},
+): PredictionGameOut {
+  const other = pick.side === "home" ? "away" : "home";
+  return testPredictionGame({
+    nba_game_id: pick.nba_game_id,
+    season: pick.season,
+    lock_at: pick.lock_at,
+    state:
+      pick.status === "open"
+        ? "open"
+        : pick.status === "void"
+          ? "void"
+          : "settled",
+    points_if_correct: {
+      [pick.side]: pick.points_if_correct,
+      [other]: 10,
+    } as PredictionGameOut["points_if_correct"],
+    my_pick: testPick({
+      id: pick.id,
+      nba_game_id: pick.nba_game_id,
+      season: pick.season,
+      game_date: pick.game_date,
+      side: pick.side,
+      picked_team_id: pick.picked_team?.id ?? 0,
+      status: pick.status,
+      model_prob: pick.model_prob,
+      points_if_correct: pick.points_if_correct,
+      settled_at: pick.settled_at,
+    }),
+    ...overrides,
+  });
 }
