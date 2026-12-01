@@ -33,6 +33,19 @@
  * What it cannot pin, and the browser rows report: overflow at each width, the
  * real heights of the bar and the header, how the icons look, 200% text, and
  * forced colors.
+ *
+ * **FRONTEND-065** (ADR 0040 item 15; ADR 0048 item 3: the change waits for
+ * the launch). Every list pinned above the "predictions available" sections
+ * pins the unavailable state, which the default `*` `/predictions/*` 404 of
+ * `test/server.ts` gives every render, and stays as it was. With
+ * `GET /predictions/model` answering 200 (`predictionsOn()`), the cases marked
+ * "predictions available" pin the new shape: the nav Home, Schedule, Rankings,
+ * Stats, Search, Notifications, Sign out; the bar Home, Schedule, Rankings,
+ * Stats, Sign out (Search and Notifications `display: none` below 40em); and a
+ * second header icon link, Notifications, after the header Search, hidden from
+ * 40em as Search is. Two pairs of links, one of each shown (`layout.md` §1's
+ * exception, twice), so every Search and Notifications query is scoped with
+ * `within()` to the header or the nav.
  */
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -46,6 +59,7 @@ import {
   HouseIcon,
   LogOutIcon,
   SearchIcon,
+  TrophyIcon,
   type IconProps,
 } from "../components/ui/icons";
 import { deactivatedShown } from "../test/account";
@@ -65,6 +79,7 @@ import {
   type CssBlock,
   type Declaration,
 } from "../test/css";
+import { predictionsOn, rankingsShown } from "../test/predictions";
 import { testPlayerDetail } from "../test/stats";
 import styles from "./AppLayout.module.css";
 
@@ -156,6 +171,51 @@ function navControls(): HTMLElement[] {
   const links = NAV_LINKS.map(([name]) => navLink(name));
   const out = within(nav()).queryByRole("button", { name: "Sign out" });
   return out === null ? links : [...links, out];
+}
+
+/* -------------------------------------- FRONTEND-065: predictions available */
+
+/** The nav's links with predictions available, in DOM order. */
+const AVAILABLE_NAV_LINKS: [string, string, ComponentType<IconProps>][] = [
+  ["Home", "/", HouseIcon],
+  ["Schedule", "/schedule", CalendarIcon],
+  ["Rankings", "/rankings", TrophyIcon],
+  ["Stats", "/stats", ChartColumnIcon],
+  ["Search", "/search", SearchIcon],
+  ["Notifications", "/notifications", BellIcon],
+];
+
+/** `show()` with `GET /predictions/model` answering 200, waiting for Rankings. */
+async function showAvailable(path: string, as: Visitor) {
+  const app = renderAppAt(path, as, [predictionsOn().handler]);
+  const heading = HEADINGS[path];
+  if (heading !== undefined) {
+    await screen.findByRole("heading", { name: heading });
+  }
+  if (as === "member") {
+    await within(header()).findByRole("button", { name: "Account menu" });
+  }
+  await rankingsShown();
+  return app;
+}
+
+/** Each nav item's control with predictions available: the six links, then Sign out if shown. */
+function availableNavControls(): HTMLElement[] {
+  const links = AVAILABLE_NAV_LINKS.map(([name]) => navLink(name));
+  const out = within(nav()).queryByRole("button", { name: "Sign out" });
+  return out === null ? links : [...links, out];
+}
+
+/** The header's own Notifications link: never the nav's. */
+function headerNotifications(): HTMLElement {
+  const links = within(header())
+    .getAllByRole("link", { name: "Notifications" })
+    .filter((link) => link.closest("nav") === null);
+  if (links.length !== 1)
+    throw new Error(
+      `expected one Notifications link in the header, found ${links.length}`,
+    );
+  return links[0];
 }
 
 const FOCUSABLE = [
@@ -1283,6 +1343,419 @@ describe("the header's ends", () => {
       // Nothing after it is pushed again, which would split the end group.
       for (const later of children.slice(2)) {
         expect(marginStart(later, width)).not.toBe("auto");
+      }
+    },
+  );
+});
+
+/* ------------------------------ FRONTEND-065: the DOM, predictions available */
+
+describe("the nav's items, predictions available (FRONTEND-065)", () => {
+  it.each<Visitor>(["anonymous", "member"])(
+    "are Home, Schedule, Rankings, Stats, Search, Notifications in that order for a %s visitor, with their hrefs",
+    async (as) => {
+      await showAvailable("/", as);
+
+      const links = within(nav()).getAllByRole("link");
+      expect(links.map(textOf)).toEqual(
+        AVAILABLE_NAV_LINKS.map(([name]) => name),
+      );
+      expect(links.map((link) => link.getAttribute("href"))).toEqual(
+        AVAILABLE_NAV_LINKS.map(([, href]) => href),
+      );
+    },
+  );
+
+  it("ends with Sign out for a signed-in visitor: seven list items, the last a button", async () => {
+    await showAvailable("/", "member");
+
+    const items = within(nav()).getAllByRole("listitem");
+    expect(items.map(textOf)).toEqual([
+      "Home",
+      "Schedule",
+      "Rankings",
+      "Stats",
+      "Search",
+      "Notifications",
+      "Sign out",
+    ]);
+    expect(items[6]).toContainElement(signOut());
+  });
+
+  it("has six list items and no Sign out for an anonymous visitor", async () => {
+    await showAvailable("/", "anonymous");
+
+    expect(within(nav()).getAllByRole("listitem")).toHaveLength(6);
+    expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
+  });
+
+  it("Rankings carries the trophy icon, aria-hidden, and its label in the shared visually-hidden class", async () => {
+    await showAvailable("/", "member");
+    const link = navLink("Rankings");
+
+    expect(drawsIcon(link, TrophyIcon)).toBe(true);
+    expect([...link.querySelectorAll(".visually-hidden")].map(textOf)).toEqual([
+      "Rankings",
+    ]);
+    expect(textOf(link)).toBe("Rankings");
+  });
+
+  it("Rankings is laid out as Stats is: the same item and link classes", async () => {
+    await showAvailable("/", "member");
+
+    // Neither is current at "/", so neither carries NavLink's active class.
+    expect(navLink("Rankings").className).toBe(navLink("Stats").className);
+    expect(navLink("Rankings").closest("li")?.className).toBe(
+      navLink("Stats").closest("li")?.className,
+    );
+  });
+
+  it.each<[string, Visitor, string]>([
+    ["/rankings", "member", "Rankings"],
+    ["/rankings", "anonymous", "Rankings"],
+    ["/notifications", "member", "Notifications"],
+    ["/", "member", "Home"],
+  ])(
+    "at %s (%s) marks %s in the nav, and never Sign out",
+    async (path, as, current) => {
+      await showAvailable(path, as);
+
+      const marked = AVAILABLE_NAV_LINKS.map(([name]) => name).filter(
+        (name) => navLink(name).getAttribute("aria-current") === "page",
+      );
+      expect(marked).toEqual([current]);
+      expect(nav().querySelectorAll("button[aria-current]")).toHaveLength(0);
+    },
+  );
+});
+
+describe("the header, predictions available (FRONTEND-065)", () => {
+  it.each<[string, Visitor, string]>([
+    ["/", "member", "Account menu"],
+    ["/", "anonymous", "Sign in"],
+    [OWN_PROFILE_PATH, "member", "Account menu"],
+  ])(
+    "at %s for a %s visitor: the brand, then Search, then Notifications, then %s",
+    async (path, as, end) => {
+      await showAvailable(path, as);
+      const banner = header();
+      const last =
+        end === "Sign in"
+          ? within(banner).getByRole("link", { name: "Sign in" })
+          : within(banner).getByRole("button", { name: "Account menu" });
+
+      expect(tabbables().filter((element) => banner.contains(element))).toEqual(
+        [
+          within(banner).getByRole("link", { name: "fanwire" }),
+          headerSearch(),
+          headerNotifications(),
+          last,
+        ],
+      );
+    },
+  );
+
+  it("on /sign-in, an anonymous visitor's header holds the brand, Search and Notifications", async () => {
+    await showAvailable("/sign-in", "anonymous");
+    const banner = header();
+
+    expect(tabbables().filter((element) => banner.contains(element))).toEqual([
+      within(banner).getByRole("link", { name: "fanwire" }),
+      headerSearch(),
+      headerNotifications(),
+    ]);
+  });
+
+  it("holds a Notifications icon link to /notifications: the bell, 24 px and aria-hidden, its label visually hidden, no badge", async () => {
+    await showAvailable("/", "member");
+    const link = headerNotifications();
+
+    expect(link).toHaveAttribute("href", "/notifications");
+    expect(drawsIcon(link, BellIcon)).toBe(true);
+    const svg = link.querySelector("svg") as SVGSVGElement;
+    expect(svg).toHaveAttribute("width", "24");
+    expect(svg).toHaveAttribute("height", "24");
+    expect([...link.querySelectorAll(".visually-hidden")].map(textOf)).toEqual([
+      "Notifications",
+    ]);
+    // The icon and its hidden label only: no unread count (there is no read state).
+    expect(textOf(link)).toBe("Notifications");
+    expect(
+      within(header()).getAllByRole("link", { name: "Notifications" }),
+    ).toHaveLength(1);
+    expect(nav()).not.toContainElement(link);
+  });
+
+  it.each<Visitor>(["anonymous", "member"])(
+    "is shown to a %s visitor, as the nav's Notifications item is",
+    async (as) => {
+      await showAvailable("/", as);
+
+      expect(headerNotifications()).toBeInTheDocument();
+      expect(navLink("Notifications")).toBeInTheDocument();
+    },
+  );
+
+  it.each<[string, Visitor, boolean]>([
+    ["/notifications", "member", true],
+    ["/", "member", false],
+    ["/search", "anonymous", false],
+    ["/rankings", "anonymous", false],
+  ])(
+    "at %s (%s) the header's Notifications is current: %s",
+    async (path, as, current) => {
+      await showAvailable(path, as);
+
+      if (current) {
+        expect(headerNotifications()).toHaveAttribute("aria-current", "page");
+      } else {
+        expect(headerNotifications()).not.toHaveAttribute("aria-current");
+      }
+    },
+  );
+});
+
+describe("the tab order, predictions available (FRONTEND-065)", () => {
+  it.each<[string, Visitor]>([
+    ["/", "member"],
+    ["/", "anonymous"],
+  ])(
+    "at %s for a %s visitor: skip link, brand, header Search, header Notifications, Account menu or Sign in, the nav in order, then main",
+    async (path, as) => {
+      await showAvailable(path, as);
+      const banner = header();
+      const expected: Element[] = [
+        screen.getByRole("link", { name: "Skip to content" }),
+        within(banner).getByRole("link", { name: "fanwire" }),
+        headerSearch(),
+        headerNotifications(),
+        as === "member"
+          ? within(banner).getByRole("button", { name: "Account menu" })
+          : within(banner).getByRole("link", { name: "Sign in" }),
+        ...availableNavControls(),
+      ];
+
+      const order = tabbables();
+      expect(order.slice(0, expected.length)).toEqual(expected);
+      const rest = order.slice(expected.length);
+      const firstInMain = rest.findIndex((element) => main().contains(element));
+      if (firstInMain !== -1) expect(firstInMain).toBe(0);
+      expect(
+        [...document.querySelectorAll("[tabindex]")].filter(
+          (element) => Number(element.getAttribute("tabindex")) > 0,
+        ),
+      ).toEqual([]);
+    },
+  );
+
+  it("is walked by Tab from the skip link", async () => {
+    const user = userEvent.setup();
+    await showAvailable("/", "member");
+    const banner = header();
+    const expected = [
+      screen.getByRole("link", { name: "Skip to content" }),
+      within(banner).getByRole("link", { name: "fanwire" }),
+      headerSearch(),
+      headerNotifications(),
+      within(banner).getByRole("button", { name: "Account menu" }),
+      ...availableNavControls(),
+    ];
+
+    const walked: Element[] = [];
+    for (let step = 0; step < expected.length; step += 1) {
+      await user.tab();
+      walked.push(document.activeElement as Element);
+    }
+    expect(walked).toEqual(expected);
+  });
+});
+
+/* ------------------------------ FRONTEND-065: the CSS, predictions available */
+
+/** Every link named `name` in the header and the nav that is shown at `width`. */
+function shownLinks(name: string, width: number): HTMLElement[] {
+  return [
+    ...within(header()).queryAllByRole("link", { name }),
+    ...within(nav()).queryAllByRole("link", { name }),
+  ].filter((link) => displayed(link, width));
+}
+
+describe("one Search and one Notifications link shown at each width", () => {
+  it.each([PHONE, ...SIDEBAR])(
+    "predictions unavailable, at %sem: one of each, Notifications the nav's",
+    async (width) => {
+      await show("/", "member");
+
+      expect(shownLinks("Search", width)).toHaveLength(1);
+      expect(shownLinks("Notifications", width)).toEqual([
+        navLink("Notifications"),
+      ]);
+    },
+  );
+
+  it.each([PHONE, ...SIDEBAR])(
+    "predictions available (FRONTEND-065), at %sem: one of each, the header's on phones and the nav's from 40em",
+    async (width) => {
+      await showAvailable("/", "member");
+      const phone = width < FROM_40;
+
+      expect(shownLinks("Search", width)).toEqual([
+        phone ? headerSearch() : navLink("Search"),
+      ]);
+      expect(shownLinks("Notifications", width)).toEqual([
+        phone ? headerNotifications() : navLink("Notifications"),
+      ]);
+    },
+  );
+});
+
+describe("below 40em, predictions available (FRONTEND-065)", () => {
+  it("the bar shows Home, Schedule, Rankings, Stats and Sign out, and hides the nav's Search and Notifications (display: none)", async () => {
+    await showAvailable("/", "member");
+
+    const shown = availableNavControls()
+      .filter((control) => displayed(control, PHONE))
+      .map(textOf);
+    expect(shown).toEqual([
+      "Home",
+      "Schedule",
+      "Rankings",
+      "Stats",
+      "Sign out",
+    ]);
+    for (const name of ["Search", "Notifications"]) {
+      const item = navLink(name).closest("li") as Element;
+      expect(styleOf(item, "display", PHONE), `${name}'s item`).toBe("none");
+    }
+  });
+
+  it("makes every bar cell at least --target-min tall, its label visually hidden", async () => {
+    await showAvailable("/", "member");
+
+    for (const control of availableNavControls()) {
+      expect(
+        minHeight(control, PHONE),
+        `${textOf(control)}'s min-height`,
+      ).toBeGreaterThanOrEqual(TARGET_MIN);
+      const label = control.querySelector(".visually-hidden") as Element;
+      expect(visuallyHidden(label, PHONE), `${textOf(control)}'s label`).toBe(
+        true,
+      );
+    }
+  });
+
+  it("shows the header's Search and Notifications, each at least --target-min square", async () => {
+    await showAvailable("/", "member");
+
+    for (const link of [headerSearch(), headerNotifications()]) {
+      expect(displayed(link, PHONE), textOf(link)).toBe(true);
+      expect(minHeight(link, PHONE), textOf(link)).toBeGreaterThanOrEqual(
+        TARGET_MIN,
+      );
+      expect(minWidth(link, PHONE), textOf(link)).toBeGreaterThanOrEqual(
+        TARGET_MIN,
+      );
+    }
+  });
+});
+
+describe("from 40em, predictions available (FRONTEND-065)", () => {
+  it("hides the header's Search and Notifications (display: none) at every sidebar width", async () => {
+    await showAvailable("/", "member");
+
+    for (const width of SIDEBAR) {
+      expect(displayed(headerSearch(), width), `Search at ${width}em`).toBe(
+        false,
+      );
+      expect(
+        displayed(headerNotifications(), width),
+        `Notifications at ${width}em`,
+      ).toBe(false);
+    }
+  });
+
+  it("lists all seven items, Search and Notifications shown (display: block)", async () => {
+    await showAvailable("/", "member");
+
+    for (const width of SIDEBAR) {
+      for (const control of availableNavControls()) {
+        expect(
+          displayed(control, width),
+          `${textOf(control)} at ${width}em`,
+        ).toBe(true);
+      }
+      for (const name of ["Search", "Notifications"]) {
+        const item = navLink(name).closest("li") as Element;
+        expect(styleOf(item, "display", width), `${name} at ${width}em`).toBe(
+          "block",
+        );
+      }
+    }
+  });
+
+  it("labels Rankings from 53.75em, as every item", async () => {
+    await showAvailable("/", "member");
+
+    for (const width of SIDEBAR_LABELLED) {
+      const label = navLink("Rankings").querySelector(
+        ".visually-hidden",
+      ) as Element;
+      expect(visuallyHidden(label, width), `at ${width}em`).toBe(false);
+      expect(styleOf(label, "font-size", width)).toBe("var(--font-size-md)");
+    }
+  });
+
+  it("draws the current item's bar on Rankings at /rankings, in the bar and the sidebar", async () => {
+    await showAvailable("/rankings", "member");
+
+    expect(hasActionBar(navLink("Rankings"), PHONE, "top")).toBe(true);
+    expect(hasActionBar(navLink("Rankings"), FROM_78, "inline-start")).toBe(
+      true,
+    );
+  });
+});
+
+describe("the header's ends, predictions available (FRONTEND-065)", () => {
+  function shownChildren(width: number): Element[] {
+    return [...header().children].filter((child) => displayed(child, width));
+  }
+
+  it.each<[Visitor, number]>([
+    ["member", PHONE],
+    ["member", FROM_40],
+    ["anonymous", PHONE],
+    ["anonymous", FROM_78],
+  ])(
+    "for a %s visitor at %sem: the brand at the start, the rest pushed to the end as one group",
+    async (as, width) => {
+      await showAvailable("/", as);
+      const brand = within(header()).getByRole("link", { name: "fanwire" });
+      const children = shownChildren(width);
+
+      expect(children[0]).toContainElement(brand);
+      expect(children.length, "something at the end").toBeGreaterThan(1);
+      const justify = styleOf(header(), "justify-content", width);
+      expect(
+        (justify === "space-between" && children.length === 2) ||
+          marginStart(children[1], width) === "auto",
+        `the header's second shown child is pushed to the end at ${width}em`,
+      ).toBe(true);
+      for (const later of children.slice(2)) {
+        expect(marginStart(later, width)).not.toBe("auto");
+      }
+      // On phones the end group holds Search, Notifications, then the last control.
+      if (width < FROM_40) {
+        const end = children.slice(1);
+        const last =
+          as === "member"
+            ? within(header()).getByRole("button", { name: "Account menu" })
+            : within(header()).getByRole("link", { name: "Sign in" });
+        for (const control of [headerSearch(), headerNotifications(), last]) {
+          expect(
+            end.some((child) => child.contains(control)),
+            textOf(control),
+          ).toBe(true);
+        }
       }
     },
   );

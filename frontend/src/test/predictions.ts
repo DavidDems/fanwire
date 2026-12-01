@@ -1,5 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { act, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { expect } from "vitest";
 import { HttpResponse, http, type RequestHandler } from "msw";
 
@@ -890,4 +890,29 @@ export function pickServer(
     game,
     change,
   };
+}
+
+// --- FRONTEND-065: the shell's availability read ------------------------------
+
+/**
+ * Predictions on, as the shell sees them: `GET /predictions/model` answers 200
+ * with `record` (by default `MODEL_RECORD`). The shell's availability read and
+ * `FRONTEND-063`'s record page read the same route under the same key
+ * (`["predictions", "model"]`), so this one stub serves both, and its
+ * `requests` count both. Every other predictions route keeps the default 404.
+ */
+export function predictionsOn(
+  record: PredictionModelOut = MODEL_RECORD,
+): PredictionsStub {
+  return modelRecordStub(record);
+}
+
+/**
+ * Wait for the available-state shell: the Primary nav's Rankings link, which
+ * renders once the availability read has answered 200 (`ADR 0048` item 3: the
+ * whole navigation change appears with it).
+ */
+export async function rankingsShown(): Promise<HTMLElement> {
+  const nav = await screen.findByRole("navigation", { name: "Primary" });
+  return within(nav).findByRole("link", { name: "Rankings" });
 }

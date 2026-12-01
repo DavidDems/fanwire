@@ -71,6 +71,7 @@ import {
   type FeedPageBody,
   type PostView,
 } from "../test/feed";
+import { predictionsOn, rankingsShown } from "../test/predictions";
 import { gameFinalPreview, postWithPreview } from "../test/previews";
 import { cardUnderneath } from "../test/thread";
 
@@ -747,6 +748,28 @@ describe("the + button", () => {
       "Notifications",
     ]);
     expect(screen.getByRole("button", { name: "Account menu" })).toBeInTheDocument();
+    expect(
+      within(primaryNav()).queryByRole("link", { name: /compose/i }),
+    ).toBeNull();
+    expect(primaryNav()).not.toContainElement(plus());
+  });
+
+  it("with predictions available (FRONTEND-065), keeps the nav links in ADR 0040 item 15's order, compose still outside it", async () => {
+    renderAppAt("/", "member", [pagedFeed().handler, predictionsOn().handler]);
+    await memberShown();
+    await rankingsShown();
+
+    const names = within(primaryNav())
+      .getAllByRole("link")
+      .map((link) => textOf(link));
+    expect(names).toEqual([
+      "Home",
+      "Schedule",
+      "Rankings",
+      "Stats",
+      "Search",
+      "Notifications",
+    ]);
     expect(
       within(primaryNav()).queryByRole("link", { name: /compose/i }),
     ).toBeNull();
