@@ -76,6 +76,11 @@ const ModelRecordPage = lazy(() =>
     default: m.ModelRecordPage,
   })),
 );
+const RankingsPage = lazy(() =>
+  import("../features/predictions/RankingsPage").then((m) => ({
+    default: m.RankingsPage,
+  })),
+);
 const SignInPage = lazy(() =>
   import("../auth/SignInPage").then((m) => ({ default: m.SignInPage })),
 );
@@ -186,6 +191,11 @@ const pages: RouteObject[] = [
   // from every forecast (ADR 0039), and not in the navigation. With the
   // predictions flag off the read is a 404 and the page is NotFoundView.
   { path: "predictions/model", element: <ModelRecordPage /> },
+  // FRONTEND-066's page. Public: a guest reads the global boards, and only
+  // Following needs a session, which the page itself asks for. The board is
+  // its address (`?board=`, `?period=`, `?scope=`); with the predictions flag
+  // off the read is a 404 and the page is NotFoundView.
+  { path: "rankings", element: <RankingsPage /> },
 
   // FRONTEND-002's pages.
   { path: "sign-in", element: <SignInPage /> },
