@@ -2106,6 +2106,16 @@
             "title": "Id",
             "type": "integer"
           },
+          "picks": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PicksSummaryOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "recipient_user_id": {
             "title": "Recipient User Id",
             "type": "integer"
@@ -2131,6 +2141,7 @@
           "type",
           "actor_user_id",
           "reference_id",
+          "picks",
           "created_at"
         ],
         "title": "NotificationOut",
@@ -2155,11 +2166,12 @@
         "type": "object"
       },
       "NotificationType": {
-        "description": "Closed set per wiki/CodeContext/Modules/0x05-notifications.md\nbusiness rules -- `like` is explicitly excluded, not a 4th value\nwaiting to happen.",
+        "description": "Closed set per wiki/CodeContext/Modules/0x05-notifications.md\nbusiness rules -- `like` is explicitly excluded. `picks_settled` is\nin-app only (ADR 0037).",
         "enum": [
           "follow",
           "reply",
-          "repost"
+          "repost",
+          "picks_settled"
         ],
         "title": "NotificationType",
         "type": "string"
@@ -2366,6 +2378,46 @@
           "vs_model"
         ],
         "title": "PickRecordOut",
+        "type": "object"
+      },
+      "PicksSummaryOut": {
+        "properties": {
+          "lost": {
+            "title": "Lost",
+            "type": "integer"
+          },
+          "points": {
+            "title": "Points",
+            "type": "integer"
+          },
+          "void_nba_game_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Void Nba Game Id"
+          },
+          "voided": {
+            "title": "Voided",
+            "type": "integer"
+          },
+          "won": {
+            "title": "Won",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "won",
+          "lost",
+          "voided",
+          "points",
+          "void_nba_game_id"
+        ],
+        "title": "PicksSummaryOut",
         "type": "object"
       },
       "PlayerCareerLink": {
