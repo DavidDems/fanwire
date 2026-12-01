@@ -28,6 +28,7 @@ from app.events.service import (
     GameOutcome,
     ScheduledOutcome,
     ScheduleGame,
+    TeamRef,
     UpcomingGame,
     eastern_instant,
     game_outcomes,
@@ -466,3 +467,95 @@ def pick_record(session: Session, user_id: int, season: str | None) -> PickRecor
         accuracy=accuracy(won_n, lost_n),
         vs_model=VsModelOut(won=won_vs, lost=lost_vs),
     )
+
+
+# ------------------------------------------------------- shared picks (POSTS-011)
+#
+# The only two functions posts/ and feed/ call: posts/ checks a pick link
+# with validate_pick_link, and feed/ previews a page's pick links with one
+# pick_previews call. Neither reads a posts/ or users/ table.
+
+
+class PickLinkError(Exception):
+    """A pick a post may not link to."""
+
+
+class PickNotFoundError(PickLinkError):
+    """No pick has the id."""
+
+
+class PickNotYoursError(PickLinkError):
+    """The pick belongs to another user."""
+
+
+class PickVoidError(PickLinkError):
+    """The pick is void."""
+
+
+def validate_pick_link(session: Session, pick_id: int, author_id: int) -> None:
+    """Pass when the pick is the author's own and not void (open, won or
+    lost); raise a PickLinkError otherwise. One statement."""
+    row = session.execute(select(Pick.user_id, Pick.status).where(Pick.id == pick_id)).one_or_none()
+    if row is None:
+        raise PickNotFoundError
+    if row.user_id != author_id:
+        raise PickNotYoursError
+    if row.status == "void":
+        raise PickVoidError
+
+
+@dataclass(frozen=True)
+class PickPreview:
+    """A shared pick as a post shows it, read live: its game, side, value
+    and state. A team is None when events/ knows none for the game."""
+
+    pick_id: int
+    user_id: int
+    nba_game_id: int
+    season: str
+    game_date: date
+    picked_side: str
+    picked_team_id: int
+    home_team: TeamRef | None
+    away_team: TeamRef | None
+    points_if_correct: int
+    status: str
+
+
+def pick_previews(session: Session, pick_ids: Collection[int]) -> dict[int, PickPreview]:
+    """Previews keyed by pick id; missing ids are absent. One picks query
+    plus game_outcomes' own fixed count, whatever the number of ids, none
+    for none."""
+    if not pick_ids:
+        return {}
+    picks = session.execute(
+        select(
+            Pick.id,
+            Pick.user_id,
+            Pick.nba_game_id,
+            Pick.season,
+            Pick.game_date,
+            Pick.picked_side,
+            Pick.picked_team_id,
+            Pick.points_if_correct,
+            Pick.status,
+        ).where(Pick.id.in_(pick_ids))
+    ).all()
+    outcomes = game_outcomes(session, {pick.nba_game_id for pick in picks})
+    previews: dict[int, PickPreview] = {}
+    for pick in picks:
+        outcome = outcomes.get(pick.nba_game_id)
+        previews[pick.id] = PickPreview(
+            pick_id=pick.id,
+            user_id=pick.user_id,
+            nba_game_id=pick.nba_game_id,
+            season=pick.season,
+            game_date=pick.game_date,
+            picked_side=pick.picked_side,
+            picked_team_id=pick.picked_team_id,
+            home_team=None if outcome is None else outcome.home_team,
+            away_team=None if outcome is None else outcome.away_team,
+            points_if_correct=pick.points_if_correct,
+            status=pick.status,
+        )
+    return previews

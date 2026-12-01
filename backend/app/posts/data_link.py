@@ -1,8 +1,8 @@
 """DataLink — a post's one sports-data attachment (POSTS-005), and the one
 place it is mapped onto, and read back from, Post's link columns
 (linked_game_id, linked_player_game_stats_id, linked_player_id,
-linked_player_scope, and POSTS-006's linked_line_game_id, the game of a
-player_game link's line). Schema and rationale:
+linked_player_scope, POSTS-006's linked_line_game_id, the game of a
+player_game link's line, and POSTS-011's linked_pick_id). Schema and rationale:
 wiki/CodeContext/Modules/0x03b-posts-actions.md.
 
 The attachment's target is checked, and a line's game read, through events/'
@@ -10,7 +10,9 @@ public interface only (app.events.service's EVENTS-009 validate_* and
 player_game_previews functions and the app.events.errors refusals they
 raise), per
 wiki/CodeContext/Modules/0x00-architecture.md "Connection rule" -- never
-app.events.models.
+app.events.models. A pick link (POSTS-011) is checked the same way through
+app.predictions.service.validate_pick_link and the PickLinkError refusals it
+raises -- never app.predictions.models.
 """
 
 from __future__ import annotations
@@ -34,7 +36,7 @@ from app.events.service import (
     validate_player_game,
 )
 
-DataLinkType = Literal["game_final", "player_game", "player_career"]
+DataLinkType = Literal["game_final", "player_game", "player_career", "pick"]
 CareerScope = Literal["regular", "playoffs"]
 
 # events/' refusals -> the machine detail code the route answers 422 with.
@@ -59,7 +61,8 @@ class DataLinkRefused(ValueError):
 @dataclass(frozen=True)
 class DataLink:
     """One attachment: `ref_id` is a games.id (game_final), a
-    player_game_stats.id (player_game) or a players.id (player_career);
+    player_game_stats.id (player_game), a players.id (player_career) or a
+    picks.id (pick);
     `scope` is set for player_career only. The request's shape is already
     checked at the boundary (app.posts.schemas), so this trusts it."""
 
@@ -80,6 +83,8 @@ class DataLink:
                 "linked_player_game_stats_id": self.ref_id,
                 "linked_line_game_id": line.game_id,
             }
+        if self.type == "pick":
+            return {"linked_pick_id": self.ref_id}
         return {"linked_player_id": self.ref_id, "linked_player_scope": self.scope}
 
     @classmethod
@@ -90,6 +95,7 @@ class DataLink:
         linked_player_game_stats_id: int | None,
         linked_player_id: int | None,
         linked_player_scope: str | None,
+        linked_pick_id: int | None,
     ) -> DataLink | None:
         """The inverse of `columns`; None for a post without an attachment.
         The CHECK constraints guarantee at most one id is set."""
@@ -100,11 +106,17 @@ class DataLink:
         if linked_player_id is not None:
             scope = cast(CareerScope, linked_player_scope)
             return cls(type="player_career", ref_id=linked_player_id, scope=scope)
+        if linked_pick_id is not None:
+            return cls(type="pick", ref_id=linked_pick_id)
         return None
 
-    def validate_target(self, session: Session) -> None:
-        """Runs the target's EVENTS-009 validator; a refusal is re-raised as
+    def validate_target(self, session: Session, author_id: int) -> None:
+        """Runs the target's validator (EVENTS-009's, or predictions/' for a
+        pick, which must be the author's own); a refusal is re-raised as
         DataLinkRefused with its machine code."""
+        if self.type == "pick":
+            _validate_pick(session, self.ref_id, author_id)
+            return
         try:
             if self.type == "game_final":
                 validate_game_final(session, self.ref_id)
@@ -114,3 +126,25 @@ class DataLink:
                 validate_player_career(session, self.ref_id, self.scope or "")
         except LinkTargetError as exc:
             raise DataLinkRefused(_TARGET_REFUSAL_CODES[type(exc)]) from exc
+
+
+def _validate_pick(session: Session, pick_id: int, author_id: int) -> None:
+    """predictions/' check of a pick link; a refusal is re-raised as
+    DataLinkRefused with its machine code.
+
+    app.predictions.service is imported here, at call time, not at the top:
+    it imports app.users.service, which imports app.media.models, which
+    imports app.posts.models -- and app.posts.models imports this module,
+    so a top-level import would load app.posts.models before Post exists.
+    """
+    from app.predictions import service as predictions
+
+    codes: dict[type[predictions.PickLinkError], str] = {
+        predictions.PickNotFoundError: "link_target_not_found",
+        predictions.PickNotYoursError: "pick_not_yours",
+        predictions.PickVoidError: "pick_void",
+    }
+    try:
+        predictions.validate_pick_link(session, pick_id, author_id)
+    except predictions.PickLinkError as exc:
+        raise DataLinkRefused(codes[type(exc)]) from exc

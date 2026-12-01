@@ -10,7 +10,9 @@ may only reach into users/ through its User table (a real FK target for
 author_id/user_id/reporter_id) and into events/ through its tables as FK
 targets only (EventMention.game_id, and Post's data-link columns naming
 games, player_game_stats and players by string) — it never imports either
-module's internal classes for a read.
+module's internal classes for a read. predictions/' picks table is the same
+kind of FK target (linked_pick_id, POSTS-011): app.predictions.models is
+imported here only to register it on Base.metadata.
 
 No separate "quote repost" flag: `is_repost=True` with non-empty `text` is
 a quote-repost, `is_repost=True` with null/empty `text` is a plain repost —
@@ -46,6 +48,7 @@ from sqlalchemy.sql import func
 from app.db import Base
 from app.events.models import Game  # noqa: F401 — registers events/' FK targets on Base.metadata
 from app.posts.data_link import DataLink
+from app.predictions.models import Pick  # noqa: F401 — registers picks.id, linked_pick_id's FK target
 from app.users.models import User  # noqa: F401 — real FK target for author_id/user_id/reporter_id
 
 
@@ -106,6 +109,14 @@ class Post(Base):
     linked_line_game_id: Mapped[int | None] = mapped_column(
         BigInteger, ForeignKey("games.id"), nullable=True
     )
+    # A shared pick (POSTS-011): the author's own pick, inside the two
+    # data-link CHECKs. ON DELETE SET NULL, so withdrawing an open pick (or
+    # deleting an account's picks) keeps the post and drops its link.
+    linked_pick_id: Mapped[int | None] = mapped_column(
+        BigInteger,
+        ForeignKey("picks.id", name="fk_posts_linked_pick_id_picks", ondelete="SET NULL"),
+        nullable=True,
+    )
     # Full-text search index for search/'s post search
     # (wiki/CodeContext/Modules/0x07-search.md) -- search/ owns no tables,
     # so this column (and its GIN index below) lives here, the schema's
@@ -132,12 +143,14 @@ class Post(Base):
             name="ck_posts_repost_requires_original",
         ),
         CheckConstraint(
-            "num_nonnulls(linked_game_id, linked_player_game_stats_id, linked_player_id) <= 1",
+            "num_nonnulls(linked_game_id, linked_player_game_stats_id, linked_player_id, "
+            "linked_pick_id) <= 1",
             name="ck_posts_one_data_link",
         ),
         CheckConstraint(
             "NOT is_reply OR (linked_game_id IS NULL AND linked_player_game_stats_id IS NULL "
-            "AND linked_player_id IS NULL AND linked_player_scope IS NULL)",
+            "AND linked_player_id IS NULL AND linked_player_scope IS NULL "
+            "AND linked_pick_id IS NULL)",
             name="ck_posts_no_data_link_on_reply",
         ),
         CheckConstraint(
@@ -173,6 +186,13 @@ class Post(Base):
             "linked_line_game_id",
             postgresql_where=sql_text("linked_line_game_id IS NOT NULL"),
         ),
+        # The account-deletion and withdrawal deletes of picks set this
+        # column null (ON DELETE SET NULL): an index, not a table scan.
+        Index(
+            "ix_posts_linked_pick_id",
+            "linked_pick_id",
+            postgresql_where=sql_text("linked_pick_id IS NOT NULL"),
+        ),
     )
 
     @property
@@ -184,6 +204,7 @@ class Post(Base):
             linked_player_game_stats_id=self.linked_player_game_stats_id,
             linked_player_id=self.linked_player_id,
             linked_player_scope=self.linked_player_scope,
+            linked_pick_id=self.linked_pick_id,
         )
 
 
