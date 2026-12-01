@@ -3710,6 +3710,7 @@
     {"source": "wiki/CodeContext/Modules/0x00a-architecture-infra.md", "target": "wiki/CodeContext/Modules/0x00c-architecture-aws-account.md", "kind": "wikilink"},
     {"source": "wiki/CodeContext/Modules/0x00a-architecture-infra.md", "target": "wiki/CodeContext/Modules/0x02b-events-loading.md", "kind": "wikilink"},
     {"source": "wiki/CodeContext/Modules/0x00a-architecture-infra.md", "target": "wiki/CodeContext/Standards/aws-stack.md", "kind": "wikilink"},
+    {"source": "wiki/CodeContext/Modules/0x00a-architecture-infra.md", "target": "wiki/CodeContext/Standards/build-deployment-post-deploy.md", "kind": "wikilink"},
     {"source": "wiki/CodeContext/Modules/0x00a-architecture-infra.md", "target": "wiki/CodeContext/Standards/build-deployment.md", "kind": "wikilink"},
     {"source": "wiki/CodeContext/Modules/0x00a-architecture-infra.md", "target": "wiki/GeneralContext/Architecture/dev-auth-setup.md", "kind": "wikilink"},
     {"source": "wiki/CodeContext/Modules/0x00b-architecture-iam-gaps.md", "target": "TODO/01-for-you.md", "kind": "cites-section", "detail": "\u00a74"},
