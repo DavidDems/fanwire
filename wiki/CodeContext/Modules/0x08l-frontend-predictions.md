@@ -79,7 +79,7 @@ game entries) and leaves `model()` alone. The optimistic display is
 ADR 0039 (honesty), ADR 0040 items 10 and 12 (no margin; text, then bar,
 then link), ADR 0016 (no team colours).
 
-- **Rounding** (`format.ts` `splitPercent`): `home_win_prob` has 4 places,
+- **Rounding** (`figures.ts` `splitPercent`, through `wholePercent`): `home_win_prob` has 4 places,
   so it is whole basis points; the home share rounds half up from them
   (0.6449 is 64, 0.645 is 65), clamped to 1..99, and away is `100 - home`,
   so the two always sum to 100. `percentText` puts U+00A0 before `%`.
@@ -107,6 +107,35 @@ then link), ADR 0016 (no team colours).
   their "We gave" line.
 - **Bundle:** both lazy pages share a new chunk, `Forecast.module`, and its
   stylesheet; nothing predictions is in the entry (`schedule-lazy.test.ts`).
+
+## The record page (`FRONTEND-063`)
+
+`/predictions/model` (`ModelRecordPage`, lazy, public, not in the
+navigation; ADR 0039 items 3–5, `41-elo-model-spec.md` "Wording"). One read,
+`modelRecordQuery`.
+- **404 is not found:** a `null` record renders `NotFoundView`, the
+  catch-all's view, so with the flag off the address looks as before.
+  Pending: `StatusLine` "Loading the record…"; another failure: an
+  `InlineAlert` and Retry.
+- **h1** "How accurate is our prediction?", then the model's `name`, "Our
+  model rates teams from past results only (no player or injury data).",
+  its `description`, and, only when `mov_formula_verified` is false, the
+  unconfirmed-formula sentence (ADR 0049 item 5).
+- **Two sections, never merged:** "Tested on past seasons" (the backtest,
+  "This is a backtest, not a live record.") and "Since launch" (the live
+  record, with "Fewer than 100 games so far…" when `live.small_sample`).
+  Each has its Brier line beside a coin flip's 0.250 and its calibration
+  as a captioned table in a `ScrollTable` region, one row per bin ("70–80
+  %"); a 0-game bin shows en dashes. No chart. Each empty section shows one
+  line instead.
+- **Every figure is a field or a direct derivation:** seasons are last
+  start year − first + 1; shares are `wholePercent`; `live.won` is whole or
+  to one decimal; counts en-US; Brier to 3 places; `since` long-form in
+  America/New_York. A static test keeps the fixtures' figures out of the
+  shipped files.
+- **Bundle:** the page's chunk and CSS are new, and `api.ts` and
+  `figures.ts` move into a shared chunk named `figures` (a module named
+  `format` would collide with `lib/format.ts`'s chunk).
 
 ## Tests
 
