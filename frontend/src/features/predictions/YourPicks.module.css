@@ -1,0 +1,101 @@
+/*
+ * "Your picks" on the own profile (FRONTEND-067): the h2, the Picks bar, then
+ * one card of rows with dividers between them, and Load more under it at full
+ * width. Mobile-first, one column at every width. Values come from tokens.css
+ * by name only.
+ */
+
+.section,
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.section h2 {
+  margin: 0;
+}
+
+.failure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/*
+ * One pick: the game and its date beside the value, then "Your pick: …"
+ * beside its state. The state is a word, never colour alone.
+ */
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+  padding-block: var(--space-3);
+}
+
+.row:first-child {
+  padding-block-start: 0;
+}
+
+.row:last-child {
+  padding-block-end: 0;
+}
+
+.row + .row {
+  border-top: 1px solid var(--color-border);
+}
+
+.game {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+  min-width: 0;
+}
+
+.matchup {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: var(--font-weight-semibold);
+}
+
+.team {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.date,
+.pick,
+.state {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.points {
+  justify-self: end;
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.state {
+  justify-self: end;
+  text-align: end;
+}
+
+.loadMore {
+  width: 100%;
+}
