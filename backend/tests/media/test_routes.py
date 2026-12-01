@@ -36,6 +36,8 @@ from __future__ import annotations
 
 import base64
 import json
+import os
+import subprocess
 from datetime import date
 
 import boto3
@@ -44,6 +46,7 @@ import requests
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from moto import mock_aws
+from sqlalchemy import event
 
 from app.db import Base, make_engine, make_session_factory
 from app.dependencies import get_session
@@ -207,6 +210,27 @@ def test_create_upload_rejects_disallowed_mime_type_and_persists_no_row(
         assert session.query(Media).count() == 0
 
 
+def test_anonymous_upload_returns_401_without_row_or_presigned_request(
+    app, client, session_factory, s3_client, monkeypatch
+):
+    presign_calls = []
+    real_generate_presigned_post = s3_client.generate_presigned_post
+
+    def record_presign(*args, **kwargs):
+        presign_calls.append((args, kwargs))
+        return real_generate_presigned_post(*args, **kwargs)
+
+    monkeypatch.setattr(s3_client, "generate_presigned_post", record_presign)
+
+    response = client.post("/media/uploads", json={"mime_type": "image/jpeg"})
+
+    assert response.status_code == 401
+    assert presign_calls == []
+    with session_factory() as session:
+        assert session.query(Media).count() == 0
+    assert s3_client.list_objects_v2(Bucket=QUARANTINE_BUCKET).get("KeyCount", 0) == 0
+
+
 # --- GET /media/{media_id} --------------------------------------------------
 
 
@@ -251,3 +275,82 @@ def test_get_media_returns_404_for_nonexistent_id(app, client, session_factory):
     response = client.get("/media/999999")
 
     assert response.status_code == 404
+
+
+def test_anonymous_media_status_request_returns_401_without_disclosing_media(
+    app, client, session_factory
+):
+    with session_factory() as session:
+        owner = _make_user(session, cognito_sub="sub-anon-media-owner", username="anon_owner")
+        media = Media(
+            uploader_id=owner.id,
+            status=MediaStatus.UPLOADED,
+            s3_key_quarantine="uploads/private/original.jpg",
+        )
+        session.add(media)
+        session.commit()
+        media_id = media.id
+
+    response = client.get(f"/media/{media_id}")
+
+    assert response.status_code == 401
+    assert "uploads/private/original.jpg" not in response.text
+    with session_factory() as session:
+        stored = session.get(Media, media_id)
+        assert stored is not None
+        assert stored.status == MediaStatus.UPLOADED
+        assert stored.s3_key_quarantine == "uploads/private/original.jpg"
+
+
+def test_media_status_binds_path_id_without_starting_a_process(
+    app, client, session_factory, monkeypatch
+):
+    with session_factory() as session:
+        owner = _make_user(
+            session, cognito_sub="sub-bound-media-owner", username="bound_media_owner"
+        )
+        media = Media(
+            uploader_id=owner.id,
+            status=MediaStatus.UPLOADED,
+            s3_key_quarantine="uploads/bound/original.jpg",
+        )
+        session.add(media)
+        session.commit()
+        media_id = media.id
+    _as_user(app, owner)
+
+    def forbidden_process(*args, **kwargs):
+        raise AssertionError("an API request must not launch a process")
+
+    for name in ("Popen", "run", "call", "check_call", "check_output"):
+        monkeypatch.setattr(subprocess, name, forbidden_process)
+    monkeypatch.setattr(os, "system", forbidden_process)
+
+    engine = session_factory.kw["bind"]
+    seen: list[tuple[str, object]] = []
+
+    def record(conn, cursor, statement, parameters, context, executemany):
+        seen.append((statement, parameters))
+
+    event.listen(engine, "before_cursor_execute", record)
+    try:
+        response = client.get(f"/media/{media_id}")
+    finally:
+        event.remove(engine, "before_cursor_execute", record)
+
+    assert response.status_code == 200
+    media_queries = [
+        (statement, parameters)
+        for statement, parameters in seen
+        if "from media" in statement.lower() and "id" in statement.lower()
+    ]
+    assert media_queries
+
+    assert any(
+        isinstance(parameters, dict)
+        and any(
+            value == media_id and f"%({name})s" in statement
+            for name, value in parameters.items()
+        )
+        for statement, parameters in media_queries
+    )
