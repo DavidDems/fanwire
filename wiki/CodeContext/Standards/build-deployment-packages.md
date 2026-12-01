@@ -65,6 +65,9 @@ Dev/test:
 | `msw` | mocks the API at the network layer in tests — exercises the real `openapi-fetch` client instead of mocking it away |
 | `eslint` + `@typescript-eslint/*` + `eslint-plugin-react-hooks`, `prettier` | lint/format; `npm audit`, Dependabot alerts and Renovate cover CVEs and updates per [[wiki/CodeContext/Standards/security|Security]] |
 
+The [advisory mutation pilot](mutation-pilot.md) uses the backend's optional
+mutmut extra and the frontend's dedicated Stryker/Vitest runner lockfile.
+
 ## Infra — CDK language choice (`infra/package.json`)
 
 **CDK in TypeScript**, not Python. The frontend already requires a Node toolchain, so CDK-in-TS adds no new tooling, whereas CDK-in-Python would need its own dependency tree kept apart from `backend/`'s Lambda runtime deps (infra-only packages like `aws-cdk-lib` in the Lambda tree would bloat the image). One language for infra and frontend, one for the Lambda runtime.
