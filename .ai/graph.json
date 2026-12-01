@@ -2049,6 +2049,7 @@
     {"source": ".ai/tasks/FRONTEND-064/task.json", "target": "frontend/src/features/predictions/**", "kind": "allowed_paths"},
     {"source": ".ai/tasks/FRONTEND-064/task.json", "target": "frontend/src/features/schedule/SchedulePage.tsx", "kind": "allowed_paths"},
     {"source": ".ai/tasks/FRONTEND-064/task.json", "target": "frontend/src/features/schedule/schedule-picks.test.tsx", "kind": "allowed_paths"},
+    {"source": ".ai/tasks/FRONTEND-064/task.json", "target": "frontend/src/features/schedule/schedule-predictions.test.tsx", "kind": "allowed_paths"},
     {"source": ".ai/tasks/FRONTEND-064/task.json", "target": "frontend/src/test/bundle-budgets/FRONTEND-064.ts", "kind": "allowed_paths"},
     {"source": ".ai/tasks/FRONTEND-064/task.json", "target": "frontend/src/test/predictions.ts", "kind": "allowed_paths"},
     {"source": ".ai/tasks/FRONTEND-064/task.json", "target": "wiki/CodeContext/FrontendUI/accessibility.md", "kind": "required_context"},
