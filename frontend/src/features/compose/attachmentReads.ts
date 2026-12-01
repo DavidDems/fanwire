@@ -182,6 +182,8 @@ export function describeBareLink(link: DataLink): string {
       return `Player’s game, line ${link.ref_id}`;
     case "player_career":
       return `Player career, player ${link.ref_id} · ${scopeName(link.scope)}`;
+    case "pick":
+      return `Pick ${link.ref_id}`;
   }
 }
 
@@ -256,6 +258,9 @@ export async function checkAddressLink(
           );
         return { ok: true, summary: describeCareer(player, link.scope) };
       }
+      case "pick":
+        // No address carries a pick (`dataLinkIn` never parses one).
+        return refused("A pick cannot be attached from a link");
     }
   } catch {
     return refused("We could not load the stats in this link just now");

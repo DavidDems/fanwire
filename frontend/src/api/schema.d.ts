@@ -1292,7 +1292,7 @@ export interface components {
         /** CreatePostRequest */
         CreatePostRequest: {
             /** Data Link */
-            data_link?: (components["schemas"]["GameFinalLink"] | components["schemas"]["PlayerGameLink"] | components["schemas"]["PlayerCareerLink"]) | null;
+            data_link?: (components["schemas"]["GameFinalLink"] | components["schemas"]["PlayerGameLink"] | components["schemas"]["PlayerCareerLink"] | components["schemas"]["PickLink"]) | null;
             /**
              * Is Reply
              * @default false
@@ -1362,7 +1362,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "game_final" | "player_game" | "player_career";
+            type: "game_final" | "player_game" | "player_career" | "pick";
         };
         /** DidNotPlayOut */
         DidNotPlayOut: {
@@ -1806,6 +1806,19 @@ export interface components {
              */
             side: "home" | "away";
         };
+        /**
+         * PickLink
+         * @description The author's own pick (POSTS-011); `ref_id` is a picks.id.
+         */
+        PickLink: {
+            /** Ref Id */
+            ref_id: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "pick";
+        };
         /** PickOut */
         PickOut: {
             /**
@@ -1854,6 +1867,42 @@ export interface components {
             away: number;
             /** Home */
             home: number;
+        };
+        /**
+         * PickPreviewView
+         * @description A pick link's preview: every field of
+         *     app.predictions.service.PickPreview, read live (its status follows
+         *     settlement); a team is null when events/ knows none for the game.
+         */
+        PickPreviewView: {
+            away_team: components["schemas"]["TeamRefView"] | null;
+            /**
+             * Game Date
+             * Format: date
+             */
+            game_date: string;
+            home_team: components["schemas"]["TeamRefView"] | null;
+            /** Nba Game Id */
+            nba_game_id: number;
+            /** Pick Id */
+            pick_id: number;
+            /** Picked Side */
+            picked_side: string;
+            /** Picked Team Id */
+            picked_team_id: number;
+            /** Points If Correct */
+            points_if_correct: number;
+            /** Season */
+            season: string;
+            /** Status */
+            status: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "pick";
+            /** User Id */
+            user_id: number;
         };
         /** PickRecordOut */
         PickRecordOut: {
@@ -2228,9 +2277,10 @@ export interface components {
          *
          *     `data_link` is the post's own attachment in PostOut's shape (a plain
          *     repost has none; its `reposted_post` carries the original's), and
-         *     `data_link_preview` that attachment's events/ preview: null without a
-         *     link, or when its target has no preview. Legacy EventMention rows
-         *     produce `mentioned_game_ids` only, never either field.
+         *     `data_link_preview` that attachment's events/ (for a pick,
+         *     predictions/) preview: null without a link, or when its target has no
+         *     preview. Legacy EventMention rows produce `mentioned_game_ids` only,
+         *     never either field.
          */
         PostView: {
             author: components["schemas"]["AuthorView"];
@@ -2241,7 +2291,7 @@ export interface components {
             created_at: string;
             data_link: components["schemas"]["DataLinkOut"] | null;
             /** Data Link Preview */
-            data_link_preview: (components["schemas"]["GameFinalPreviewView"] | components["schemas"]["PlayerGamePreviewView"] | components["schemas"]["PlayerCareerPreviewView"]) | null;
+            data_link_preview: (components["schemas"]["GameFinalPreviewView"] | components["schemas"]["PlayerGamePreviewView"] | components["schemas"]["PlayerCareerPreviewView"] | components["schemas"]["PickPreviewView"]) | null;
             /** Id */
             id: number;
             /** Is Reply */
