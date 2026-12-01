@@ -204,6 +204,28 @@ A 404 from the board read renders `NotFoundView`.
   prediction", "if it picked every game", unranked, placed before the first
   entry with fewer points, dashed and muted.
 
+## Picks on the profile (`FRONTEND-067`)
+
+- **The record line** (`PicksRecord`, every profile): `GET
+  /predictions/users/{id}/record` for the current season (`periods.ts`), one
+  `<p>`: hidden "Picks this season:", then "38–21 · 412 pts · vs our
+  prediction 9–6" (en-US points; the vs part only when that record isn't
+  0–0). Nothing at 0–0, while pending, on a 404 or on a failure.
+- **Your picks** (`YourPicks`, own profile only, `section#picks`): it waits
+  for `usePredictionsAvailable()`, so with predictions off the profile never
+  shows even a loading line. `SegmentedTabs` "Picks" (Open, Settled) over `GET
+  /predictions/me/picks`, paged by `before_id`. Each row: "BOS at MIA" with
+  team icons, the Eastern date, "Your pick: Boston Celtics", "+14" and its
+  state; "Game unavailable" when both teams are gone. Arriving at
+  `/profile/<own id>#picks` focuses the heading once.
+- **One owner for the state words:** `lib/pickState.ts` (`lockText`,
+  `pickStateText`, `settledText`) writes "Locks 7:30 PM ET", "Locked", "Won
+  +14", "Lost" and "Postponed, not counted" for the pick control, this list
+  and FRONTEND-068's cards. On the list, with no game state, the clock
+  decides open versus locked; the pick control passes the server's state.
+- The importer rule lets `features/profile` import exactly `PicksRecord` and
+  `YourPicks`.
+
 ## The record page (`FRONTEND-063`)
 
 `/predictions/model` (`ModelRecordPage`, lazy, public, not in the
