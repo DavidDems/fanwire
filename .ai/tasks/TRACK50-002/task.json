@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "task_id": "TRACK50-002",
+  "objective": "Complete actor, object and field authorization tests for post, report, media and account-data writes, checking stored state and events after denial.",
+  "acceptance_criteria": [
+    "Start gate: this Director spec PR has merged into main and the hand branch is cut from that main.",
+    "Test-first: the failing API tests in `backend/tests/posts/`, `backend/tests/media/` or `backend/tests/users/` are committed alone before implementation.",
+    "The actor matrix names owner, unrelated authenticated user and anonymous caller for DELETE /posts/{post_id}, POST /posts/{post_id}/report, POST /media/uploads and GET /media/{media_id}; each cell has an expected HTTP status and observable database/S3/event result.",
+    "DELETE /posts/{post_id} proves the owner soft-delete persists, an unrelated user receives 403 with the post and event state unchanged, and an anonymous caller receives 401 with no mutation.",
+    "POST /posts/{post_id}/report proves the authenticated unrelated reporter is allowed by policy, an anonymous caller receives 401 with no Report row, no PostReported event and no change to Post.reported.",
+    "POST /media/uploads proves an authenticated caller owns the created Media row and presigning occurs once; an anonymous caller receives 401 with no Media row or presigned request.",
+    "GET /media/{media_id} proves the uploader can read the status, an unrelated user receives 404 without learning ownership, and an anonymous caller receives 401.",
+    "The matrix identifies whether a moderator/admin actor exists for these operations from the current routes and records not applicable where no such principal is supported.",
+    "The boundary test asserts user values in `backend/app/posts/service.py` and `backend/app/media/routes.py` are passed as SQLAlchemy bind parameters and the tested flows never call `subprocess` or `os.system`.",
+    "The module references `0x03a-posts-post.md`, `0x03d-posts-reports.md` and `0x04-media.md` record the observable authorization and denial-side-effect contract.",
+    "The tests use synthetic accounts and disposable PostgreSQL/Moto; they make no production, AWS, Cognito or paid calls."
+  ],
+  "allowed_paths": [
+    "backend/app/posts/**",
+    "backend/app/media/**",
+    "backend/app/users/routes.py",
+    "backend/app/users/lifecycle.py",
+    "backend/tests/posts/**",
+    "backend/tests/media/**",
+    "backend/tests/users/**",
+    "wiki/CodeContext/Modules/0x03a-posts-post.md",
+    "wiki/CodeContext/Modules/0x03d-posts-reports.md",
+    "wiki/CodeContext/Modules/0x04-media.md",
+    "wiki/CodeContext/Modules/0x01c-users-routes.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "AGENTS.md",
+    "infra/**",
+    "backend/pyproject.toml",
+    "frontend/**",
+    "docker/**",
+    "docker-compose.yml"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x00-architecture.md",
+    "wiki/CodeContext/Modules/0x01c-users-routes.md",
+    "wiki/CodeContext/Modules/0x03a-posts-post.md",
+    "wiki/CodeContext/Modules/0x03d-posts-reports.md",
+    "wiki/CodeContext/Modules/0x04-media.md",
+    "wiki/CodeContext/Standards/security.md"
+  ],
+  "required_skills": [
+    "backend-testing",
+    "fastapi-module",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

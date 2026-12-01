@@ -112,8 +112,8 @@ describe('Data stack', () => {
   });
 
   describe('secrets', () => {
-    test('three CMK-encrypted secrets: DB credentials, CloudFront origin-verify value, Kaggle API token placeholder', () => {
-      tpl().resourceCountIs('AWS::SecretsManager::Secret', 3);
+    test('four CMK-encrypted secrets: separate runtime and migration DB credentials, CloudFront origin-verify value, Kaggle API token placeholder', () => {
+      tpl().resourceCountIs('AWS::SecretsManager::Secret', 4);
       for (const s of Object.values(resourcesOfType(raw(), 'AWS::SecretsManager::Secret'))) {
         expect(s.Properties?.KmsKeyId).toBeDefined();
         // never a literal value committed in code/template
