@@ -30,7 +30,6 @@
     "frontend/src/features/predictions/predictions-isolation.test.ts",
     "frontend/src/test/predictions.ts",
     "frontend/src/test/server.ts",
-    "frontend/src/test/bundle-budgets/FRONTEND-061.ts",
     "wiki/CodeContext/Modules/0x08l-frontend-predictions.md",
     "wiki/CodeContext/Modules/0x08-frontend.md"
   ],
