@@ -1,7 +1,7 @@
 /**
  * FRONTEND-062: the forecast's stylesheet, `features/predictions/
  * Forecast.module.css`, read from disk because jsdom applies no styles
- * (`verification.md` §1, §2a). That the components apply these classes is
+ * (`verification.md` §1, `verification.md` §2a). That the components apply these classes is
  * `GameForecast.test.tsx`'s and `schedule-predictions.test.tsx`'s.
  *
  * - Every `*.module.css` under `features/predictions/` passes the shared
