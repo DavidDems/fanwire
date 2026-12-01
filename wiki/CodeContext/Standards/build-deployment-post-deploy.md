@@ -21,6 +21,29 @@ The deploy workflow runs the migrations itself ([[wiki/CodeContext/Standards/bui
 
 Success: the answer names the new head revision.
 
+## Stage the runtime database login
+
+1. Merge and approve the DataStack and grants release first. Wait for its migration and existing feed smoke check to pass. Keep the AppStack caller switch in a separate release until step 4 succeeds.
+2. Use an owner-approved private connection to the Fanwire RDS endpoint. For a forwarded connection, keep the tunnel open and record its local port. The [restore drill](../../GeneralContext/Architecture/incident-runbook-restore.md) describes forwarding to a disposable restore. Its temporary network rules belong to that restore. Use an RDS CA bundle from the owner's trusted certificate store for server verification.
+3. From the repository root, select the workload profile and read the migration credential ARN from the migration Lambda configuration. This reads a locator.
+
+   ```powershell
+   $env:AWS_PROFILE = 'fanwire-workload'
+   ```
+
+   ```powershell
+   $migrationSecret = aws lambda get-function-configuration --region ca-central-1 --function-name Fanwire-App-Migration --query 'Environment.Variables.DATABASE_SECRET_ARN' --output text
+   ```
+
+4. Run the owner helper with the backend virtual environment. Supply the local forwarded port and RDS CA bundle when prompted. The helper creates the login if needed, installs grants as the migration owner, sets its SCRAM verifier and opens a second connection as the runtime login. Expect ?Runtime login and privileges verified.? Stop the release on any other result. Close the tunnel and remove any temporary access used for provisioning.
+
+   ```powershell
+   & ./backend/.venv/Scripts/python.exe backend/scripts/provision_runtime_database.py --migration-secret $migrationSecret --forward-port (Read-Host 'Local forwarded port') --ca-file (Read-Host 'RDS CA bundle path')
+   ```
+
+5. Approve the AppStack switch. Verify the migration, feed read and an approved synthetic profile write through the API. Check the first authorized media scan, notification, sports-data load and account-deletion reconciliation for database permission errors. Record the function revisions and outstanding observations in the release.
+6. If authorization or a write fails, roll back the AppStack switch to the staging release. Keep the retained runtime secret and staged grants for diagnosis. The migration owner can serve existing rows throughout rollback. Redeploy the switch only after the failed operation passes with the runtime login on disposable data.
+
 ## Load sports data
 
 Since `EVENTS-008` a daily rule runs `SportsDataRefresh` (09:00 UTC), which downloads the dataset's files into `SportsDataBucket` and invokes `SportsDataLoad` for the current season. **This section is the manual fallback**, and the way to load any other season. The one-time setup is storing the Kaggle token with `aws secretsmanager put-secret-value --secret-id fanwire/kaggle-api-token`, from a masked `Read-Host -AsSecureString` prompt so the value never reaches chat or shell history. To run the refresh now, invoke `SportsDataRefresh` with the event `{}` and a CLI read timeout above its 10 minutes (the pattern of step 5 below); the load follows asynchronously. A `GamesConflicting` alarm means the load skipped a game whose score or teams disagree with the dataset; the game stays as stored (`0x02b`). `SportsDataLoad` is still invoked by hand, like `Migration`, when a season needs loading directly. The human loads the live database by hand, from one PowerShell window, because later steps use the variables earlier ones set. Run the steps in order:
