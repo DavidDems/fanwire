@@ -93,9 +93,10 @@ export interface UnitBudget {
 }
 
 /**
- * The base, measured by this test's own build on the integration tip 130c695
- * (`outstanding-track-42`), folding in FINAL-3, FINAL-4, FRONTEND-062 and
- * FRONTEND-063, merged. Earlier fold: a85a525 (AUTH-001). The
+ * The base, measured by this test's own build on the integration tip 696bdda
+ * (`outstanding-track-42`), folding in FRONTEND-064 and FRONTEND-065, merged.
+ * Earlier folds: 130c695 (FINAL-3, FINAL-4, FRONTEND-062 and 063), a85a525
+ * (AUTH-001). The
  * entry is the entry chunk plus its static imports (`entryClosure`), eleven
  * chunks; its CSS is `index.css` plus `InlineAlert.css`. One tree, so every
  * number is its single measurement. Earlier folds: 8adcc35 (USERS-005), 40f18bf
@@ -113,47 +114,47 @@ export interface UnitBudget {
  * `VITE_*` values, which makes the entry about 0.2 kB larger raw.
  */
 export const BASE = {
-  entryJsGzip: 146_776,
-  entryJsRaw: 465_400,
-  entryCssGzip: 7_485,
+  entryJsGzip: 147_102,
+  entryJsRaw: 466_552,
+  entryCssGzip: 7_484,
   lazy: {
     AccountSettings: 2_651,
     "AuthPage.module": 139,
     AuthService: 139,
     CognitoAuthService: 26_421,
-    ComposePage: 3_868,
-    ConfirmPage: 1_138,
+    ComposePage: 3_882,
+    ConfirmPage: 1_139,
     errors: 368,
-    figures: 683,
+    figures: 1_029,
     "Forecast.module": 184,
-    ForgotPasswordPage: 1_579,
-    format: 492,
-    GameCard: 644,
-    GamePage: 4_317,
-    HistoryPage: 1_115,
-    ModelRecordPage: 1_872,
+    ForgotPasswordPage: 1_580,
+    format: 490,
+    GameCard: 645,
+    GamePage: 4_315,
+    HistoryPage: 1_116,
+    ModelRecordPage: 1_871,
     NotificationsPage: 1_860,
-    ok: 140,
     PeriodScores: 494,
-    PlayerPage: 3_795,
-    PlayerResults: 903,
-    PlayersTab: 638,
-    ProfilePage: 3_241,
-    ProfileSetupPage: 1_538,
-    RecentGames: 782,
-    RecordsTab: 5_947,
-    SchedulePage: 2_716,
+    PlayerPage: 3_796,
+    PlayerResults: 907,
+    PlayersTab: 640,
+    ProfilePage: 3_239,
+    ProfileSetupPage: 1_540,
+    queryOptions: 58,
+    RecentGames: 784,
+    RecordsTab: 5_959,
+    SchedulePage: 4_067,
     ScrollTable: 283,
-    SeasonsTab: 1_760,
+    SeasonsTab: 1_765,
     SegmentedTabs: 727,
-    SignInPage: 1_070,
-    SignUpPage: 1_097,
-    stats: 696,
+    SignInPage: 1_071,
+    SignUpPage: 1_098,
+    stats: 712,
     "Stats.module": 529,
     "StatsNav.module": 504,
-    StatsNavigator: 3_864,
+    StatsNavigator: 3_866,
     StatsPage: 430,
-    StatsPicker: 2_316,
+    StatsPicker: 2_320,
     useQueries: 1_508,
     VisuallyHidden: 155,
     "css:AccountSettings.css": 486,
@@ -168,7 +169,7 @@ export const BASE = {
     "css:PlayerPage.css": 879,
     "css:ProfilePage.css": 799,
     "css:RecentGames.css": 243,
-    "css:SchedulePage.css": 558,
+    "css:SchedulePage.css": 996,
     "css:SegmentedTabs.css": 443,
     "css:Stats.css": 492,
     "css:StatsNav.css": 1_830,
