@@ -25,6 +25,7 @@ const TOKENS = new SharedArray('tokens', () => JSON.parse(open('./results/tokens
 // the comparison with the baseline).
 const WEIGHTS = {
   feed: 8,
+  records: 1,
   game: 4,
   profile: 3,
   search_posts: 2,
@@ -128,6 +129,9 @@ export function setup() {
 const SCENARIOS = {
   feed() {
     get('/feed?limit=20', 'feed');
+  },
+  records() {
+    get('/events/records', 'records');
   },
   game(data) {
     get(`/events/games/${pick(data.gameIds, 1)}`, 'game');
