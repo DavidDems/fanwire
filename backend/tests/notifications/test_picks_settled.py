@@ -403,10 +403,19 @@ def _as(application, user: User) -> None:
 
 def test_get_notifications_returns_the_picks_summary(api, session_factory):
     from app.notifications.models import Notification, NotificationType
+    from app.posts.models import Post
 
     with session_factory() as session:
         me = _make_user(session, "routes_me")
         actor = _make_user(session, "routes_actor")
+        # The list hides a repost notification whose repost no longer exists
+        # (POSTS-007's undo), so the repost row needs a real repost behind it.
+        original = Post(author_id=me.id, text="an original to repost")
+        session.add(original)
+        session.flush()
+        repost = Post(author_id=actor.id, is_repost=True, original_post_id=original.id)
+        session.add(repost)
+        session.flush()
         base = datetime(2026, 11, 1, tzinfo=UTC)
         session.add_all(
             [
@@ -438,7 +447,7 @@ def test_get_notifications_returns_the_picks_summary(api, session_factory):
                     recipient_user_id=me.id,
                     type=NotificationType.REPOST,
                     actor_user_id=actor.id,
-                    reference_id=42,
+                    reference_id=repost.id,
                     created_at=base.replace(day=5),
                 ),
             ]
