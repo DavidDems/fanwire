@@ -45,6 +45,12 @@ COPY backend/openapi.jso[n] ./
 RUN chmod -R a-x,a+X ${LAMBDA_TASK_ROOT}
 ENTRYPOINT ["python", "-m", "pytest"]
 
+# Opt-in, disposable mutation pilot. The test and Lambda targets use their
+# existing dependency sets.
+FROM test AS mutation
+RUN pip install --no-cache-dir ".[mutation]"
+ENTRYPOINT ["mutmut", "run", "--max-children", "1"]
+
 # --- dev stage: `backend-dev` in docker-compose.yml — a real, clickable
 # local backend for browser testing (wiki/GeneralContext/Architecture/
 # dev-auth-setup.md: real Cognito pool, real Postgres, no fake auth).

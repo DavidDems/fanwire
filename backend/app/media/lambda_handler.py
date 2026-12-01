@@ -136,6 +136,14 @@ def _process_record(
         session.rollback()
         return
 
+    # A duplicate can select the still-uploaded row before another delivery
+    # commits, then wait for that delivery's row lock. Recheck the locked
+    # state: publication/rejection clears the quarantine key and makes the
+    # media terminal before this waiter continues.
+    if media.status != MediaStatus.UPLOADED or media.s3_key_quarantine != object_key:
+        session.rollback()
+        return
+
     if scan_result_status != GuardDutyScanResultScanner.NO_THREATS_FOUND:
         logger.info(
             "guardduty scan result not clean -- rejecting without reading the object",

@@ -87,9 +87,7 @@ export class AppStack extends cdk.Stack {
 
   private readonly props: AppStackProps;
   private readonly keyArn: string;
-  /** The RDS secret: the only one a database function may read (ADR 0045). */
-  private readonly databaseSecretArn: string;
-  /** Where the database and its secret are; never the credentials. */
+  /** Endpoint shared by the runtime and migration logins. */
   private readonly databaseEnv: Record<string, string>;
 
   constructor(scope: Construct, id: string, props: AppStackProps) {
@@ -132,11 +130,9 @@ export class AppStack extends cdk.Stack {
     // where the database and its secret are, never the credentials: it reads
     // the secret from Secrets Manager once per cold start (app.settings) and
     // builds the SQLAlchemy URL in memory, so no environment holds a password
-    // and a rotated password needs no redeploy. `readsDatabase` on
-    // backendFunction adds these variables and the one narrow read.
-    this.databaseSecretArn = data.databaseSecret.secretArn;
+    // and a rotated password needs no redeploy. The same selected secret
+    // supplies the function's ARN and its only credential-read grant.
     this.databaseEnv = {
-      DATABASE_SECRET_ARN: this.databaseSecretArn,
       DATABASE_HOST: data.database.dbInstanceEndpointAddress,
       DATABASE_PORT: data.database.dbInstanceEndpointPort,
       DATABASE_NAME: DataStack.DATABASE_NAME,
@@ -171,7 +167,7 @@ export class AppStack extends cdk.Stack {
     // --- API
     const api = this.backendFunction('Api', {
       command: 'app.main.handler',
-      readsDatabase: true,
+      databaseSecret: data.runtimeDatabaseSecret,
       timeout: cdk.Duration.seconds(25), // under HTTP API's 30s integration cap
       memorySize: 512,
       image,
@@ -219,7 +215,7 @@ export class AppStack extends cdk.Stack {
     // --- media processing (GuardDuty scan result -> SQS -> here)
     const media = this.backendFunction('Media', {
       command: 'app.media.lambda_handler.handler',
-      readsDatabase: true,
+      databaseSecret: data.runtimeDatabaseSecret,
       timeout: CONSUMER_TIMEOUTS.media,
       memorySize: 1024, // Pillow decode/resize
       image,
@@ -277,7 +273,7 @@ export class AppStack extends cdk.Stack {
     }
     const notifications = this.backendFunction('Notifications', {
       command: 'app.notifications.lambda_handler.handler',
-      readsDatabase: true,
+      databaseSecret: data.runtimeDatabaseSecret,
       timeout: CONSUMER_TIMEOUTS.notifications,
       memorySize: 256,
       image,
@@ -291,7 +287,7 @@ export class AppStack extends cdk.Stack {
     // PostgreSQL claim epochs provide concurrency control; no quota reservation.
     const accountDeletion = this.backendFunction('AccountDeletion', {
       command: 'app.account_deletion_handler.handler',
-      readsDatabase: true,
+      databaseSecret: data.runtimeDatabaseSecret,
       timeout: cdk.Duration.seconds(120),
       memorySize: 256,
       image,
@@ -514,7 +510,7 @@ export class AppStack extends cdk.Stack {
   ): void {
     this.backendFunction('Migration', {
       command: 'app.migrate.handler',
-      readsDatabase: true,
+      databaseSecret: this.props.data.databaseSecret,
       // Exact name: infra/iam/github-actions-deploy-role-policy.json grants
       // lambda:InvokeFunction on this ARN alone (ADR 0044).
       functionName: MIGRATION_FUNCTION_NAME,
@@ -565,7 +561,7 @@ export class AppStack extends cdk.Stack {
   ): lambda.Function {
     const load = this.backendFunction('SportsDataLoad', {
       command: 'app.events.load_handler.handler',
-      readsDatabase: true,
+      databaseSecret: this.props.data.runtimeDatabaseSecret,
       timeout: cdk.Duration.minutes(15),
       memorySize: 2048,
       ephemeralStorageSize: cdk.Size.mebibytes(1024),
@@ -596,7 +592,7 @@ export class AppStack extends cdk.Stack {
    *
    * **Outside the VPC**: it needs Kaggle and AWS APIs, never the database, and
    * avoids the NAT. So its environment is not `common`, it does not read the
-   * database secret (no `readsDatabase`), and the token is read from Secrets
+   * database secret (no `databaseSecret`), and the token is read from Secrets
    * Manager at invocation time, never held in the function's configuration. 2048 MB of ephemeral storage because
    * kagglehub may leave a server-side zip beside the extracted file.
    *
@@ -708,8 +704,8 @@ export class AppStack extends cdk.Stack {
       functionName?: string;
       /** Default one month, destroyed with the stack. */
       logRetention?: { days: logs.RetentionDays; removalPolicy: cdk.RemovalPolicy };
-      /** Connects to RDS: gets the database variables and may read the database secret (ADR 0045). */
-      readsDatabase?: boolean;
+      /** The sole DB credential this function receives and may read. */
+      databaseSecret?: secretsmanager.ISecret;
     },
   ): lambda.Function {
     const { network } = this.props;
@@ -769,12 +765,12 @@ export class AppStack extends cdk.Stack {
         // database secret: Secrets Manager decrypts it with the caller's
         // kms:Decrypt, so this one statement covers both.
         this.kmsStatement('DecryptEnvironmentAndData', ['kms:Decrypt']),
-        ...(opts.readsDatabase
+        ...(opts.databaseSecret
           ? [
               new iam.PolicyStatement({
                 sid: 'ReadDatabaseSecret',
                 actions: ['secretsmanager:GetSecretValue'],
-                resources: [this.databaseSecretArn],
+                resources: [opts.databaseSecret.secretArn],
               }),
             ]
           : []),
@@ -795,7 +791,9 @@ export class AppStack extends cdk.Stack {
       timeout: opts.timeout,
       memorySize: opts.memorySize,
       ephemeralStorageSize: opts.ephemeralStorageSize,
-      environment: opts.readsDatabase ? { ...opts.environment, ...this.databaseEnv } : opts.environment,
+      environment: opts.databaseSecret
+        ? { ...opts.environment, ...this.databaseEnv, DATABASE_SECRET_ARN: opts.databaseSecret.secretArn }
+        : opts.environment,
       environmentEncryption: opts.keyRef,
       ...(opts.outsideVpc
         ? {}

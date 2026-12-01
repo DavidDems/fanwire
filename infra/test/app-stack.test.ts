@@ -174,7 +174,7 @@ describe('App stack: functions', () => {
       const env = envOf(fn(kind)[1]);
       expect({ kind, arn: JSON.stringify(env.DATABASE_SECRET_ARN) }).toEqual({
         kind,
-        arn: expect.stringMatching(/Postgres[A-Za-z0-9]*Secret/),
+        arn: expect.stringContaining('Fn::ImportValue'),
       });
       expect(env.DATABASE_HOST).toBeDefined();
       expect(env.DATABASE_PORT).toBeDefined();
@@ -326,18 +326,34 @@ describe('App stack: database credentials from Secrets Manager (ADR 0045)', () =
     for (const r of resources) expect(r).toEqual(f.Properties?.KmsKeyArn);
   });
 
-  test('no other role in the App stack may read the database secret', () => {
-    const dbRoles = DATABASE_FUNCTIONS.map((kind) => roleOf(fn(kind)[1]));
-    const secretArn = JSON.stringify(envOf(fn('api')[1]).DATABASE_SECRET_ARN);
-    const readers = Object.entries(resourcesOfType(raw(), 'AWS::IAM::Policy'))
-      .filter(([, p]) => JSON.stringify(p.Properties?.PolicyDocument).includes(secretArn))
-      .map(([, p]) => ((p.Properties?.Roles ?? []) as { Ref: string }[]).map((r) => r.Ref))
-      .flat()
-      .sort();
-    expect(readers).toEqual([...dbRoles].sort());
-    // The refresh and the origin-verify authorizer keep their one secret each.
-    const refreshGrants = grantsOn(roleOf(fn('sportsDataRefresh')[1]), 'secretsmanager:GetSecretValue');
-    expect(JSON.stringify(refreshGrants)).not.toContain(secretArn);
+  test('runtime logins and their IAM readers are separate from migration', () => {
+    const data = synth().json(STACK_NAMES.data);
+    const entries = Object.entries(resourcesOfType(data, 'AWS::SecretsManager::Secret'));
+    const runtime = entries.filter(([, secret]) => {
+      const spec = secret.Properties?.GenerateSecretString as { SecretStringTemplate?: string } | undefined;
+      return JSON.parse(spec?.SecretStringTemplate ?? '{}').username === 'fanwire_runtime';
+    });
+    expect(runtime).toHaveLength(1);
+    const outputs = Object.values(data.Outputs ?? {}) as { Value: unknown; Export?: { Name: unknown } }[];
+    const runtimeExport = outputs.find((output) =>
+      JSON.stringify(output.Value) === JSON.stringify({ Ref: runtime[0]![0] }),
+    );
+    expect(runtimeExport?.Export?.Name).toBeDefined();
+    const runtimeArn = { 'Fn::ImportValue': runtimeExport!.Export!.Name };
+    const migrationArn = envOf(fn('migration')[1]).DATABASE_SECRET_ARN;
+    expect(runtimeArn).not.toEqual(migrationArn);
+    for (const kind of DATABASE_FUNCTIONS.filter((kind) => kind !== 'migration')) {
+      expect(envOf(fn(kind)[1]).DATABASE_SECRET_ARN).toEqual(runtimeArn);
+    }
+    const runtimeRoles = DATABASE_FUNCTIONS.filter((kind) => kind !== 'migration').map((kind) => roleOf(fn(kind)[1]));
+    for (const [arn, expected] of [[runtimeArn, runtimeRoles], [migrationArn, [roleOf(fn('migration')[1])]]] as const) {
+      const readers = Object.keys(resourcesOfType(raw(), 'AWS::IAM::Role')).filter((role) =>
+        grantsOn(role, 'secretsmanager:GetSecretValue').some((grant) =>
+          asList(grant.Resource).some((resource) => JSON.stringify(resource) === JSON.stringify(arn)),
+        ),
+      );
+      expect(readers.sort()).toEqual([...expected].sort());
+    }
   });
 });
 
@@ -713,7 +729,7 @@ describe('App stack: sports data load (EVENTS-002)', () => {
     const rest = { ...env };
     delete rest.SPORTS_DATA_BUCKET;
     // The migration runner gets exactly the common variables.
-    expect(rest).toEqual(envOf(fn('migration')[1]));
+    expect(rest).toEqual({ ...envOf(fn('migration')[1]), DATABASE_SECRET_ARN: envOf(fn('api')[1]).DATABASE_SECRET_ARN });
   });
 
   test('no other function is told about the bucket', () => {

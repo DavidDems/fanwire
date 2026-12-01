@@ -1,0 +1,14 @@
+{
+  "$schema": "./mutation/node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "plugins": ["./mutation/node_modules/@stryker-mutator/vitest-runner/dist/src/index.js"],
+  "vitest": {
+    "configFile": "vite.config.ts",
+    "dir": "src/auth"
+  },
+  "mutate": ["src/auth/tokenProvider.ts"],
+  "ignorePatterns": ["mutation/**"],
+  "concurrency": 1,
+  "reporters": ["clear-text", "json"],
+  "thresholds": { "break": 0 }
+}

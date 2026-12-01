@@ -31,6 +31,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+mutation = ["mutmut==3.9.0"]
 dev = [
     "pytest>=8.3",
     "pytest-asyncio>=0.24",
@@ -89,3 +90,8 @@ markers = [
     # holder. Registered here only to keep pytest from warning on it.
     "real_advisory_lock: exercises app.migrate._advisory_lock against a real Postgres",
 ]
+
+[tool.mutmut]
+source_paths = ["app/"]
+only_mutate = ["app/media/state.py"]
+pytest_add_cli_args_test_selection = ["tests/media/test_state.py"]

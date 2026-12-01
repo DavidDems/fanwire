@@ -442,3 +442,67 @@ def test_run_rejects_on_invalid_file_content(s3_client, session_factory):
 
 def test_guardduty_scanner_always_reports_clean():
     assert GuardDutyScanResultScanner().scan(bucket="b", key="k") is True
+
+
+@pytest.mark.parametrize("declared_oversize", [True, False])
+def test_quarantine_size_cap_bounds_the_storage_read(s3_client, monkeypatch, declared_oversize):
+    # Shrink the policy to exercise the limit with a normal JPEG.
+    data = _jpeg_bytes()
+    cap = len(data) - 1
+    monkeypatch.setattr(ImageUploadPipeline, "MAX_SIZE_BYTES", cap)
+    reads = []
+
+    class RecordingBody(io.BytesIO):
+        def read(self, size=-1):
+            reads.append(size)
+            return super().read(size)
+
+    body = RecordingBody(data)
+    response = {"Body": body}
+    if declared_oversize:
+        response["ContentLength"] = len(data)
+    monkeypatch.setattr(s3_client, "get_object", lambda **kwargs: response)
+    media = Media(uploader_id=1, s3_key_quarantine="q/photo", status=MediaStatus.SCANNING)
+    with pytest.raises(MediaRejected):
+        _make_pipeline(s3_client, media).validate_type()
+
+    if declared_oversize:
+        assert reads == []
+    else:
+        assert reads and all(0 < size <= cap + 1 for size in reads)
+    assert body.closed
+
+
+@pytest.mark.parametrize(
+    ("size", "pixel_limit", "edge_limit", "accepted"),
+    [((20, 10), 200, 20, True), ((20, 10), 199, 20, False), ((10, 20), 200, 19, False)],
+)
+def test_header_limits_precede_pixel_decode(
+    s3_client, monkeypatch, size, pixel_limit, edge_limit, accepted
+):
+    from PIL import JpegImagePlugin
+
+    data = _jpeg_bytes(size)
+    _put_quarantine_object(s3_client, "q/photo", data)
+    media = Media(uploader_id=1, s3_key_quarantine="q/photo", status=MediaStatus.SCANNING)
+    monkeypatch.setattr(ImageUploadPipeline, "MAX_PIXELS", pixel_limit, raising=False)
+    monkeypatch.setattr(ImageUploadPipeline, "MAX_INPUT_EDGE", edge_limit, raising=False)
+    pipeline = _make_pipeline(s3_client, media)
+    if accepted:
+        pipeline.validate_type()
+        pipeline.strip_metadata()
+        pipeline.generate_variants()
+        with Image.open(io.BytesIO(pipeline._served_bytes)) as served:
+            assert served.size == size
+    else:
+        calls = []
+        load = JpegImagePlugin.JpegImageFile.load
+
+        def record_load(image, *args, **kwargs):
+            calls.append(image.size)
+            return load(image, *args, **kwargs)
+
+        monkeypatch.setattr(JpegImagePlugin.JpegImageFile, "load", record_load)
+        with pytest.raises(MediaRejected):
+            pipeline.validate_type()
+        assert calls == []
