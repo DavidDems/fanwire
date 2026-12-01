@@ -124,6 +124,11 @@ comparing the path's id to the signed-in user's. The own-profile form edits
 profile fields; account lifecycle controls live on the separate, guarded
 `/settings` page.
 
+- **Picks** (`FRONTEND-067`, → [[0x08l-frontend-predictions]]): both
+  profiles show the season's record line (`PicksRecord`) right after
+  `ProfileSummary`, and the own profile shows "Your picks" (`YourPicks`,
+  `#picks`) between the date of birth and Settings. `ProfileSummary` still
+  takes scalars only; with predictions off neither renders.
 - **Date of birth is private, and the component tree guarantees it.**
   `OwnProfile` takes `MeOut` (which has the field); `PublicProfile` takes
   `PublicUserOut` (which does not). What they share, `ProfileSummary`, takes a

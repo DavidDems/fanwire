@@ -568,8 +568,11 @@ async function record(
 
 type Answer = (request: PredictionsRequest) => Response;
 
-/** The shared recorder and refusal switch every stub below is built on. */
-function predictionsStub(
+/**
+ * The shared recorder and refusal switch every stub below is built on, and
+ * `./my-picks`'s (FRONTEND-067).
+ */
+export function predictionsStub(
   method: "get" | "put" | "delete",
   path: string,
   answer: Answer,
