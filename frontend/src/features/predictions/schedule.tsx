@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useId } from "react";
 
 import type { components } from "../../api/schema";
+import { useAccount } from "../../auth/account";
 import { predictionDayQuery, type PredictionGame } from "./api";
 import {
   favourite,
@@ -11,12 +12,19 @@ import {
   type Split,
 } from "./figures";
 import styles from "./Forecast.module.css";
+import {
+  CommunityLine,
+  PickControl,
+  PickOutcome,
+  PostponedPick,
+  SignInToPick,
+} from "./PickControl";
 
 /**
  * What the Schedule page imports of predictions (FRONTEND-062): the day's
- * forecasts, and the line each card carries. FRONTEND-064 puts the pick
- * control inside `UpcomingPrediction`, so the Schedule page does not change
- * again.
+ * forecasts, and the lines each card carries. FRONTEND-064 puts the pick
+ * (`PickControl.tsx`) inside `UpcomingPrediction` and `FinalPrediction`, so
+ * the Schedule page does not change again.
  */
 
 type TeamRefOut = components["schemas"]["TeamRefOut"];
@@ -69,22 +77,14 @@ function FavouriteFigure({
 }
 
 /**
- * A game not played yet: "Our prediction BOS 64 %", in a group named by the
- * full sentence (the visible line, abbreviated, is `aria-hidden`). Nothing
- * for a game with no forecast, or one void or already settled.
+ * The forecast line of a game not played yet: "Our prediction BOS 64 %", in a
+ * group named by the full sentence (the visible line, abbreviated, is
+ * `aria-hidden`). Nothing for a game with no forecast.
  */
-export function UpcomingPrediction({
-  prediction,
-  home,
-  away,
-}: PredictionLineProps) {
+function UpcomingForecast({ prediction, home, away }: PredictionLineProps) {
   const sentenceId = useId();
   const split = splitOf(prediction);
-  if (
-    split === null ||
-    (prediction.state !== "open" && prediction.state !== "locked")
-  )
-    return null;
+  if (split === null) return null;
   return (
     <div role="group" aria-labelledby={sentenceId}>
       {/* base.css's hidden-text class directly: the VisuallyHidden import moves a shared chunk. */}
@@ -99,20 +99,68 @@ export function UpcomingPrediction({
 }
 
 /**
- * A final game: "We gave NYK 55 %", plain text inside the card's one link, so
- * it becomes part of the link's name. Nothing unless the game is settled with
- * a forecast.
+ * A game not played yet (an upcoming card, a block, so controls may go in
+ * it). Open or locked: the forecast line, then the pick, by account
+ * (`useAccount()`): the control for an active member, "Sign in to pick" for a
+ * guest while the game is open, nothing for any other account; then, once
+ * locked, what fans picked. Void: "Postponed, not counted" when the member
+ * had picked, and nothing else.
+ */
+export function UpcomingPrediction({
+  prediction,
+  home,
+  away,
+}: PredictionLineProps) {
+  const account = useAccount();
+  const { state } = prediction;
+  const member = account.status === "active";
+  if (state === "void")
+    return member && prediction.my_pick !== null ? <PostponedPick /> : null;
+  if (state !== "open" && state !== "locked") return null;
+  const teams = { home, away };
+  return (
+    <>
+      <UpcomingForecast prediction={prediction} {...teams} />
+      {member ? (
+        <PickControl prediction={prediction} {...teams} />
+      ) : account.status === "anonymous" && state === "open" ? (
+        <SignInToPick />
+      ) : null}
+      {state === "locked" ? (
+        <CommunityLine community={prediction.community} {...teams} />
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * A final game, text only, inside the card's one link: "We gave NYK 55 %"
+ * when settled with a forecast, then an active member's pick ("You picked
+ * NYK" and its badge) and what fans picked. Void: "Postponed, not counted"
+ * when the member had picked.
  */
 export function FinalPrediction({
   prediction,
   home,
   away,
 }: PredictionLineProps) {
+  const account = useAccount();
+  const pick = account.status === "active" ? prediction.my_pick : null;
+  if (prediction.state === "void")
+    return pick === null ? null : <PostponedPick />;
+  if (prediction.state !== "settled") return null;
   const split = splitOf(prediction);
-  if (split === null || prediction.state !== "settled") return null;
   return (
-    <span className={styles.cardLine}>
-      We gave <FavouriteFigure split={split} home={home} away={away} />
-    </span>
+    <>
+      {split === null ? null : (
+        <span className={styles.cardLine}>
+          We gave <FavouriteFigure split={split} home={home} away={away} />
+        </span>
+      )}
+      {pick === null ? null : (
+        <PickOutcome pick={pick} home={home} away={away} />
+      )}
+      <CommunityLine community={prediction.community} home={home} away={away} />
+    </>
   );
 }

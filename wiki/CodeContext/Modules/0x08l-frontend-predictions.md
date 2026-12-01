@@ -108,6 +108,46 @@ then link), ADR 0016 (no team colours).
 - **Bundle:** both lazy pages share a new chunk, `Forecast.module`, and its
   stylesheet; nothing predictions is in the entry (`schedule-lazy.test.ts`).
 
+## The pick control (`FRONTEND-064`)
+
+`PickControl.tsx`, in the Schedule page's upcoming card under the forecast
+line (outside its group), and the pick lines of final and void cards (ADR
+0040 items 13–14, ADR 0048 items 1–2, ADR 0049 item 4). Every state comes
+from the API's `state` and `my_pick`, never the clock. **It doesn't need a
+forecast:** until track 41 production has none, and every pick is worth 10.
+
+- **Who sees it** (`useAccount()`): an `active` member gets the control; a
+  guest gets "Sign in to pick" (to `/sign-in`, `state.from` the page) while
+  the game is open; loading, deactivated, no-profile and unavailable
+  accounts see the forecast only.
+- **Open:** a `radiogroup` "Pick the winner", two `role="radio"` buttons,
+  away then home, reading "TOR +16" (`points_if_correct`), named "TOR +16:
+  pick Toronto Raptors, 16 points if correct" (the name starts with the
+  visible text, A14). "Locks 7:30 PM ET" (`lock_at` in America/New_York,
+  U+202F made a space), and `Button` ghost sm "Remove pick" when picked,
+  which moves focus to the first radio.
+- **Locked:** both radios disabled, the pick still checked, `Badge`
+  neutral "Locked". **Settled** (in the final card's link): "You picked
+  BOS" and "Locked" (not yet settled), outline "Won +14" or neutral
+  "Lost". **Void** with a pick: neutral "Postponed, not counted". No pick on
+  a settled or void game: nothing.
+- **What fans picked** (locked and settled, any viewer): "64 % of fans
+  picked BOS", or "Fans split 50–50" (`communitySplit`, half up, summing to
+  100); nothing with no community or no picks.
+- **Keyboard** (ARIA radio group): one tab stop, on the checked radio or
+  the first; arrows move and choose, wrapping; Space and Enter choose.
+- **Writes:** one `useMutation` (`{side}`, `null` removes), `scope`
+  `pick-<nba_game_id>` so one game's writes run in order. The checked side
+  is the pending write's, else `my_pick`'s, so a failure rolls back with no
+  snapshot; `onSettled` returns `invalidateAfterPick`. Refusals, in an
+  `InlineAlert` cleared by the next choice: 409 "This game has started"
+  (the refetch turns the card locked), 429 `RATE_LIMITED_MESSAGE`, else
+  "Your pick could not be saved. Try again."
+- **Look:** each radio `--target-min` tall; checked is a 2 px
+  `--color-action` border and weight 600 (not colour alone, A7), and a
+  `Highlight` border under forced colours (A20). Only `Badge`'s `neutral`
+  and `outline` are used.
+
 ## The record page (`FRONTEND-063`)
 
 `/predictions/model` (`ModelRecordPage`, lazy, public, not in the
