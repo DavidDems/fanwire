@@ -25,7 +25,7 @@
  * The process runs in America/Los_Angeles, so a `game_date` read as a UTC
  * midnight shows the day before.
  */
-import { screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -123,7 +123,9 @@ describe("a pick preview", () => {
     const game = elementsSaying(withPick, "BOS at MIA")[0];
     expect(game.closest("a")).toBeNull();
     const pickLinks = hrefs(withPick);
-    withPick.remove();
+    // Unmount through React: removing the React-owned article by hand made
+    // cleanup throw and left a card mounted for the next test.
+    cleanup();
 
     const plain = renderCard(
       postWithPreview(pickPreview(), {

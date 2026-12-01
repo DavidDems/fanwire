@@ -190,12 +190,16 @@ describe("its Clear button", () => {
   });
 
   it("clears the entry through the page's mutation", async () => {
-    const { clear, user } = renderList([
-      followNotification({ id: 10, actor_user_id: ACTOR_USER_ID }),
+    const follow = followNotification({ id: 10, actor_user_id: ACTOR_USER_ID });
+    const { list, clear, user } = renderList([
+      follow,
       picksSettledNotification({}, { id: 20 }),
     ]);
 
     await screen.findByRole("link", { name: SIX_FOUR });
+    // The page refetches the list after the clear: answer as the server
+    // would once the row is cleared (as ClearNotification.test.tsx does).
+    list.answerWith([follow]);
     await user.click(screen.getByRole("button", { name: CLEAR_NAME }));
 
     await waitFor(() =>

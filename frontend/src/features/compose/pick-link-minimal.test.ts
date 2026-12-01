@@ -5,8 +5,9 @@
  * UI (that is FRONTEND-068):
  *
  * - `copyDataLink` copies `{ type, ref_id }` and nothing else;
- * - `describeBareLink` words it "Pick <ref_id>";
- * - `checkAddressLink` refuses it: no address may carry a pick.
+ * - `describeBareLink` words it (FRONTEND-068 replaced the placeholder
+ *   "Pick <ref_id>" with "Your pick", pinned in `pick-link.test.tsx`);
+ * - `checkAddressLink` refuses it without a game id.
  *
  * Spec: `.ai/tasks/POSTS-011/task.json`. Written before the cases exist, when
  * each of the three falls off the end of its switch and returns `undefined`.
@@ -29,11 +30,11 @@ describe("a pick link in the composer's switches", () => {
     expect(copy).not.toBe(held);
   });
 
-  it("describeBareLink names it Pick <ref_id>", () => {
-    expect(describeBareLink(PICK)).toBe("Pick 42");
+  it("describeBareLink names it Your pick (FRONTEND-068)", () => {
+    expect(describeBareLink(PICK)).toBe("Your pick");
   });
 
-  it("checkAddressLink refuses it", async () => {
+  it("checkAddressLink refuses it without a game id", async () => {
     const result = await checkAddressLink(PICK, null);
 
     expect(result.ok).toBe(false);
