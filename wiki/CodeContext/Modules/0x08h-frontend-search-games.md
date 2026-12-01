@@ -128,6 +128,10 @@ The item sits after Stats in the sidebar and in the phone bar. `main` takes
     card's `footer` is "Our prediction BOS 64 %", a final card's "We gave
     NYK 55 %" (part of the link's name). A card with an undecided team gets
     neither; nothing waits for the read, and a failed one shows no alert.
+  - **The pick** (`FRONTEND-064`): the upcoming card's `footer` also holds
+    the pick control (a member) or "Sign in to pick" (a guest), and from
+    the lock the community split; a final card's link adds "You picked
+    BOS" and its badge.
 - **Data:** `api/schedule.ts` makes one `GET /events/seasons/{season}/schedule`
   read per season shown. The season is derived from the date (from 1 August,
   the season starting that year), and `staleTime` is 5 minutes.
