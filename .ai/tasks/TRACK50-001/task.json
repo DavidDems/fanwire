@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "task_id": "TRACK50-001",
+  "objective": "Measure concurrency guarantees for post, report, media-upload and prediction limits, then record which are hard or approximate.",
+  "acceptance_criteria": [
+    "Start gate: this Director spec PR has merged into main and the hand branch is cut from that main.",
+    "Test-first: the failing PostgreSQL concurrency tests are committed alone before any follow-up implementation commit.",
+    "For POST /posts, POST /posts/{post_id}/report, POST /media/uploads and PUT /predictions/picks, tests release 20 requests for one synthetic user from a barrier against disposable PostgreSQL and record responses, stored rows and emitted events.",
+    "The report compares the configured per-minute and per-hour threshold with the maximum accepted operations in the concurrent run, and identifies a request as hard-limited only when the database evidence proves the bound holds.",
+    "For every overshoot, the report labels the limit approximate, records the measured maximum and the number of successful operations, and makes no claim that the configured threshold is a hard bound.",
+    "The module references `0x03a-posts-post.md`, `0x03d-posts-reports.md`, `0x04-media.md` and `0x09-predictions.md` state the observed concurrency semantics and the accepted unit tests.",
+    "The run makes no AWS, Cognito, S3, paid or production calls, and it does not change configured limits or accept a risk on the owner's behalf.",
+    "If a hard bound is required but the concurrent tests show an overshoot, the task records the evidence and proposes a separate owner-reviewed implementation change instead of silently tightening behavior."
+  ],
+  "allowed_paths": [
+    "backend/tests/posts/test_rate_limit_routes.py",
+    "backend/tests/posts/test_report_rate_limit_routes.py",
+    "backend/tests/media/test_routes.py",
+    "backend/tests/predictions/**",
+    "wiki/CodeContext/Modules/0x03a-posts-post.md",
+    "wiki/CodeContext/Modules/0x03d-posts-reports.md",
+    "wiki/CodeContext/Modules/0x04-media.md",
+    "wiki/CodeContext/Modules/0x09-predictions.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "AGENTS.md",
+    "infra/**",
+    "backend/pyproject.toml",
+    "frontend/**",
+    "docker/**",
+    "docker-compose.yml"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x00-architecture.md",
+    "wiki/CodeContext/Modules/0x03a-posts-post.md",
+    "wiki/CodeContext/Modules/0x03d-posts-reports.md",
+    "wiki/CodeContext/Modules/0x04-media.md",
+    "wiki/CodeContext/Modules/0x09-predictions.md",
+    "wiki/CodeContext/Standards/security.md"
+  ],
+  "required_skills": [
+    "backend-testing",
+    "fastapi-module",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}
