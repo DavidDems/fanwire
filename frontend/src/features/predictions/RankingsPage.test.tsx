@@ -50,8 +50,10 @@ import {
   vi,
 } from "vitest";
 
+import { setTokenProvider } from "../../api/client";
 import buttonStyles from "../../components/ui/Button.module.css";
 import { renderAppAt, type AppRender } from "../../test/app-route";
+import { TEST_ID_TOKEN } from "../../test/auth";
 import {
   elementWithText,
   elementsWithText,
@@ -140,6 +142,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  setTokenProvider(() => null);
 });
 
 // --- Reading the page ---------------------------------------------------------
@@ -268,6 +271,9 @@ function render(
   answer?: LeaderboardAnswer,
 ): Opened {
   const stub = leaderboardIs(answer);
+  // `renderAppAt` installs no token provider (only `App.tsx` does), so a
+  // member's reads would go out unsigned and the board would answer no `me`.
+  setTokenProvider(() => (as === "member" ? TEST_ID_TOKEN : null));
   const app = renderAppAt(path, as, [predictionsOn().handler, stub.handler]);
   return { app, stub };
 }

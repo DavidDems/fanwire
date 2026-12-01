@@ -98,7 +98,7 @@ describe("features/predictions/RankingsPage.module.css", () => {
 
     for (const value of colours)
       expect(value).toMatch(
-        /^var\(--color-[\w-]+\)$|^(transparent|inherit|currentcolor)$|^color-mix\(in srgb, var\(--color-[\w-]+\) \d+%, (transparent|var\(--color-[\w-]+\))\)$/i,
+        /^var\(--color-[\w-]+\)$|^(transparent|inherit|currentcolor)$|^color-mix\(in srgb, var\(--color-[\w-]+\) ?\d+%, (transparent|var\(--color-[\w-]+\))\)$/i,
       );
   });
 
