@@ -17,6 +17,7 @@ import {
   type MyPicks,
   type MyPicksState,
 } from "./api";
+import { usePredictionsAvailable } from "./available";
 import { easternToday, seasonKey } from "./periods";
 import styles from "./YourPicks.module.css";
 
@@ -43,7 +44,17 @@ const TABS: { id: MyPicksState; label: string }[] = [
   { id: "settled", label: "Settled" },
 ];
 
+/**
+ * "Your picks" on the own profile. It waits for the app-wide availability read
+ * (`usePredictionsAvailable`, FRONTEND-065) before reading the picks, so with
+ * predictions off the profile never shows even a loading line (the 404 switch,
+ * `0x08l-frontend-predictions.md`).
+ */
 export function YourPicks() {
+  return usePredictionsAvailable() ? <YourPicksSection /> : null;
+}
+
+function YourPicksSection() {
   const [state, setState] = useState<MyPicksState>("open");
   const season = seasonKey(easternToday());
   const read = usePicks(season, state);
