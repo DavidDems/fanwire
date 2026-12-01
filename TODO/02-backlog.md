@@ -49,7 +49,7 @@ reviving one takes a new brief.
 
 | Item | Mode | Task | Next delivery |
 |---|---|---|---|
-| [Production security, cost and test effectiveness](../wiki/GeneralContext/Prompts/50-production-review.md) | director | Pending scoped hand-unit specs | Establish review skills, audit existing callers, then close findings with measured evidence |
+| [Production security, cost and test effectiveness](../wiki/GeneralContext/Prompts/50-production-review.md) | director | TRACK50-001, TRACK50-002 | Measure concurrent bounds and finish the post/report/media actor and denial-side-effect matrix; continue measured baselines with production actions owner-gated |
 
 ## Workflow ideas, not yet designed
 
