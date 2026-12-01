@@ -22,6 +22,7 @@ export class DataStack extends cdk.Stack {
   readonly key: kms.Key;
   readonly database: rds.DatabaseInstance;
   readonly databaseSecret: secretsmanager.ISecret;
+  readonly runtimeDatabaseSecret: secretsmanager.Secret;
   /** Shared secret CloudFront sends to the API origin; see AppStack's origin-verify authorizer. */
   readonly originVerifySecret: secretsmanager.Secret;
   /** Kaggle API token for the daily dataset refresh (EVENTS-008); set by hand, read by SportsDataRefresh only. */
@@ -73,6 +74,17 @@ export class DataStack extends cdk.Stack {
       enablePerformanceInsights: false,
     });
     this.databaseSecret = this.database.secret!;
+    this.runtimeDatabaseSecret = new secretsmanager.Secret(this, 'RuntimeDatabaseSecret', {
+      secretName: 'fanwire/database/runtime',
+      description: 'DML-only application login, provisioned before switching database callers',
+      encryptionKey: keyRef,
+      generateSecretString: {
+        secretStringTemplate: JSON.stringify({ username: 'fanwire_runtime' }),
+        generateStringKey: 'password',
+        passwordLength: 40,
+      },
+      removalPolicy: cdk.RemovalPolicy.RETAIN,
+    });
 
     this.originVerifySecret = new secretsmanager.Secret(this, 'OriginVerify', {
       description:
