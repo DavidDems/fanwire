@@ -5,6 +5,7 @@ import {
 } from "@tanstack/react-query";
 
 import { apiClient } from "../../api/client";
+import { fetchPredictionGame } from "../../api/predictions";
 import { ok } from "../../api/ok";
 import type { components, operations } from "../../api/schema";
 import {
@@ -126,16 +127,8 @@ export async function fetchPredictionDays(
 }
 
 /** One game's forecast and the viewer's pick, or `null` on a 404. */
-export async function fetchPredictionGame(
-  nbaGameId: number,
-): Promise<PredictionGame | null> {
-  const answer = await apiClient.GET("/predictions/games/{nba_game_id}", {
-    params: { path: { nba_game_id: nbaGameId } },
-  });
-  return answer.response.status === 404
-    ? null
-    : ok(answer, `/predictions/games/${nbaGameId}`);
-}
+// One game's forecast and pick: the shared read in `api/predictions.ts`.
+export { fetchPredictionGame };
 
 /**
  * One page of a leaderboard ([[0x09-predictions]] "Boards"), or `null` on a

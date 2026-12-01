@@ -1,7 +1,6 @@
 import { format, parseISO } from "date-fns";
 
-import { apiClient } from "../../api/client";
-import { ok } from "../../api/ok";
+import { fetchPredictionGame } from "../../api/predictions";
 import {
   fetchGameDetail,
   fetchPlayerDetail,
@@ -46,7 +45,6 @@ export type TeamRefOut = components["schemas"]["TeamRefOut"];
 export type PlayerListItemOut = components["schemas"]["PlayerListItemOut"];
 export type PlayerDetailOut = components["schemas"]["PlayerDetailOut"];
 export type StatLineOut = components["schemas"]["StatLineOut"];
-type PredictionGameOut = components["schemas"]["PredictionGameOut"];
 
 // ------------------------------------------------------------ the rules
 
@@ -280,22 +278,6 @@ export async function checkAddressLink(
 const PICK_NOT_FOUND = "That pick could not be found";
 
 /**
- * `GET /predictions/games/{nba_game_id}`, or `null` on a 404 (predictions off,
- * or no such game). Read here, through `apiClient`, rather than imported from
- * `features/predictions`: compose imports no other feature.
- */
-async function fetchPickGame(
-  nbaGameId: number,
-): Promise<PredictionGameOut | null> {
-  const answer = await apiClient.GET("/predictions/games/{nba_game_id}", {
-    params: { path: { nba_game_id: nbaGameId } },
-  });
-  return answer.response.status === 404
-    ? null
-    : ok(answer, `/predictions/games/${nbaGameId}`);
-}
-
-/**
  * A pick from "Share" (`FRONTEND-068`): there is no single-pick read, so the
  * address's game is read and its `my_pick` must be this pick, and not void
  * (the server refuses a void pick, `pick_void`). The game read carries no
@@ -307,7 +289,7 @@ async function checkPick(
   gameId: number | null,
 ): Promise<AddressCheck> {
   if (gameId === null) return refused(PICK_NOT_FOUND);
-  const game = await fetchPickGame(gameId);
+  const game = await fetchPredictionGame(gameId);
   const pick = game?.my_pick ?? null;
   if (pick === null || pick.id !== pickId) return refused(PICK_NOT_FOUND);
   if (pick.status === "void")
