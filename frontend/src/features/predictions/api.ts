@@ -1,8 +1,12 @@
-import { queryOptions, type QueryClient } from "@tanstack/react-query";
+import {
+  infiniteQueryOptions,
+  queryOptions,
+  type QueryClient,
+} from "@tanstack/react-query";
 
 import { apiClient } from "../../api/client";
 import { ok } from "../../api/ok";
-import type { components } from "../../api/schema";
+import type { components, operations } from "../../api/schema";
 import {
   PREDICTIONS_KEY_ROOT,
   fetchModelRecord,
@@ -29,6 +33,22 @@ export { PREDICTIONS_KEY_ROOT, fetchModelRecord, type ModelRecord };
 export type PredictionGame = components["schemas"]["PredictionGameOut"];
 export type PredictionPick = components["schemas"]["PickOut"];
 export type PickSide = components["schemas"]["PickIn"]["side"];
+export type PredictionBoard = components["schemas"]["PredictionBoardOut"];
+export type PredictionBoardEntry =
+  components["schemas"]["PredictionBoardEntryOut"];
+export type PredictionBoardMe = components["schemas"]["PredictionBoardMeOut"];
+export type PredictionModelRow = components["schemas"]["PredictionModelRowOut"];
+
+type LeaderboardQuery =
+  operations["get_leaderboard_predictions_leaderboards_get"]["parameters"]["query"];
+
+/** Which leaderboard: the four values the read's key holds. */
+export interface BoardChoice {
+  board: NonNullable<LeaderboardQuery["board"]>;
+  period: LeaderboardQuery["period"];
+  key: string;
+  scope: NonNullable<LeaderboardQuery["scope"]>;
+}
 
 /** The model record changes once a day: five minutes is fresh enough. */
 const MODEL_STALE_TIME = 300_000;
@@ -41,6 +61,15 @@ export const predictionKeys = {
   game: (nbaGameId: number) =>
     [...predictionKeys.games(), "one", nbaGameId] as const,
   model: modelKey,
+  leaderboard: ({ board, period, key, scope }: BoardChoice) =>
+    [
+      ...PREDICTIONS_KEY_ROOT,
+      "leaderboard",
+      board,
+      period,
+      key,
+      scope,
+    ] as const,
 };
 
 /**
@@ -77,6 +106,41 @@ export async function fetchPredictionGame(
   return answer.response.status === 404
     ? null
     : ok(answer, `/predictions/games/${nbaGameId}`);
+}
+
+/**
+ * One page of a leaderboard ([[0x09-predictions]] "Boards"), or `null` on a
+ * 404. `beforeRank` is the previous page's `next_before_rank`, an opaque
+ * cursor sent back unchanged; a refused one (422 `bad_cursor`) throws like
+ * any other failure.
+ */
+export async function fetchLeaderboard(
+  choice: BoardChoice,
+  beforeRank: string | null,
+): Promise<PredictionBoard | null> {
+  const { board, period, key, scope } = choice;
+  const query: LeaderboardQuery = { board, period, key, scope };
+  if (beforeRank !== null) query.before_rank = beforeRank;
+  const answer = await apiClient.GET("/predictions/leaderboards", {
+    params: { query },
+  });
+  return answer.response.status === 404
+    ? null
+    : ok(answer, "/predictions/leaderboards");
+}
+
+/**
+ * A leaderboard as pages, appended by Load more. A first page of `null` is
+ * the flag off, and a `null` page has no next one.
+ */
+export function leaderboardQuery(choice: BoardChoice, enabled: boolean) {
+  return infiniteQueryOptions({
+    queryKey: predictionKeys.leaderboard(choice),
+    queryFn: ({ pageParam }) => fetchLeaderboard(choice, pageParam),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last?.next_before_rank ?? undefined,
+    enabled,
+  });
 }
 
 export function predictionDayQuery(day: string) {
