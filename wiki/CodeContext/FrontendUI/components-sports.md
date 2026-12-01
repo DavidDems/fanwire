@@ -67,6 +67,12 @@ doesn't know:
   header and box score, feed game previews, stats picker rows and the player
   page's team fact (full list: `0x08a-frontend-shell.md` → Team icons).
 
+### Our prediction and picks (`FRONTEND-062`–`068`)
+
+- **The forecast** is text first: visible abbreviations ("BOS 64 %", U+00A0 before `%`), the full sentence ("Our prediction: Boston Celtics 64 percent, …") as the group's hidden name. Whole percents rounded half up from basis points, summing to 100. The game page's bar is `aria-hidden`, two parts in `--color-text` (home) and `--color-border-strong` (away) with a 2 px gap; under forced colours `CanvasText` and an outlined `Canvas`. Never a team colour, never a margin, never "tip", "lock", "odds" or "bet" in the forecast's copy.
+- **The pick control** is a `radiogroup` of two radios, away then home, at least `--target-min` tall; checked is a 2 px `--color-action` border and weight 600 (a `Highlight` border under forced colours). Every state is a word from `lib/pickState.ts` ("Locks 7:30 PM ET", "Locked", "Won +14", "Lost", "Postponed, not counted"), on `Badge` `neutral` or `outline`, never colour alone.
+- **A shared pick's card preview** reads "Pick · BOS at MIA · date · Picked Boston Celtics · +14" and the state word; the game is plain text.
+
 ### Mentions in posts
 
 **`#GameId<n>` is a link since `FRONTEND-008`**, to `/games/<n>`, and only
