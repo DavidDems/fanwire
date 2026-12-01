@@ -35,7 +35,7 @@ Success: the answer names the new head revision.
    $migrationSecret = aws lambda get-function-configuration --region ca-central-1 --function-name Fanwire-App-Migration --query 'Environment.Variables.DATABASE_SECRET_ARN' --output text
    ```
 
-4. Run the owner helper with the backend virtual environment. Supply the local forwarded port and RDS CA bundle when prompted. The helper creates the login if needed, installs grants as the migration owner, sets its SCRAM verifier and opens a second connection as the runtime login. Expect ?Runtime login and privileges verified.? Stop the release on any other result. Close the tunnel and remove any temporary access used for provisioning.
+4. Run the owner helper with the backend virtual environment. Supply the local forwarded port and RDS CA bundle when prompted. The helper creates the login if needed, installs grants as the migration owner, sets its SCRAM verifier and opens a second connection as the runtime login. Expect the message `Runtime login and privileges verified.` Stop the release on any other result. Close the tunnel and remove any temporary access used for provisioning.
 
    ```powershell
    & ./backend/.venv/Scripts/python.exe backend/scripts/provision_runtime_database.py --migration-secret $migrationSecret --forward-port (Read-Host 'Local forwarded port') --ca-file (Read-Host 'RDS CA bundle path')
