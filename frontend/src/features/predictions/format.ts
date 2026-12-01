@@ -3,7 +3,8 @@ import type { components } from "../../api/schema";
 /**
  * The forecast's figures (FRONTEND-062, [[0x08l-frontend-predictions]]):
  * whole percents that always sum to 100, and the sentence a screen reader
- * hears in place of the visible abbreviations.
+ * hears in place of the visible abbreviations. The record page (FRONTEND-063)
+ * shares `wholePercent` and `percentText`.
  */
 
 type TeamRefOut = components["schemas"]["TeamRefOut"];
@@ -17,14 +18,22 @@ export interface Split {
 export type ForecastSide = "home" | "away";
 
 /**
- * `home_win_prob` is rounded to 4 places by the API, so it is an exact number
- * of basis points. The home share is rounded half up from them and clamped to
- * 1..99 (a forecast never reads as certain); the away share is the rest, so
- * the two are never rounded separately and always sum to 100.
+ * A 0..1 share as a whole percent. The API rounds its shares to 4 places, so
+ * each is an exact number of basis points, rounded half up from them (0.645
+ * is 65, 0.6449 is 64).
+ */
+export function wholePercent(share: number): number {
+  const basisPoints = Math.round(share * 10_000);
+  return Math.floor((basisPoints + 50) / 100);
+}
+
+/**
+ * The home share is `wholePercent` of `home_win_prob`, clamped to 1..99 (a
+ * forecast never reads as certain); the away share is the rest, so the two
+ * are never rounded separately and always sum to 100.
  */
 export function splitPercent(homeWinProb: number): Split {
-  const basisPoints = Math.round(homeWinProb * 10_000);
-  const home = Math.min(99, Math.max(1, Math.floor((basisPoints + 50) / 100)));
+  const home = Math.min(99, Math.max(1, wholePercent(homeWinProb)));
   return { home, away: 100 - home };
 }
 
