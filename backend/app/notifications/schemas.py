@@ -40,7 +40,7 @@ class NotificationOut(BaseModel):
     type: NotificationType
     actor_user_id: int
     reference_id: int | None
-    picks: PicksSummaryOut | None
+    picks: PicksSummaryOut | None = None
     created_at: datetime
 
 

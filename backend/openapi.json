@@ -2141,7 +2141,6 @@
           "type",
           "actor_user_id",
           "reference_id",
-          "picks",
           "created_at"
         ],
         "title": "NotificationOut",

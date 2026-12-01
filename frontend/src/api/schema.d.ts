@@ -1762,7 +1762,7 @@ export interface components {
             created_at: string;
             /** Id */
             id: number;
-            picks: components["schemas"]["PicksSummaryOut"] | null;
+            picks?: components["schemas"]["PicksSummaryOut"] | null;
             /** Recipient User Id */
             recipient_user_id: number;
             /** Reference Id */
