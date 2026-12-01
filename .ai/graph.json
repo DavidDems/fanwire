@@ -2473,6 +2473,7 @@
     {"source": ".ai/tasks/POSTS-011/task.json", "target": "frontend/src/api/schema.d.ts", "kind": "allowed_paths"},
     {"source": ".ai/tasks/POSTS-011/task.json", "target": "frontend/src/features/compose/**", "kind": "allowed_paths"},
     {"source": ".ai/tasks/POSTS-011/task.json", "target": "frontend/src/features/feed/previews/**", "kind": "allowed_paths"},
+    {"source": ".ai/tasks/POSTS-011/task.json", "target": "frontend/src/test/previews.ts", "kind": "allowed_paths"},
     {"source": ".ai/tasks/POSTS-011/task.json", "target": "wiki/CodeContext/Modules/0x00-architecture.md", "kind": "required_context"},
     {"source": ".ai/tasks/POSTS-011/task.json", "target": "wiki/CodeContext/Modules/0x03-posts.md", "kind": "required_context"},
     {"source": ".ai/tasks/POSTS-011/task.json", "target": "wiki/CodeContext/Modules/0x03a-posts-post.md", "kind": "allowed_paths"},
