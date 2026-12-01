@@ -98,6 +98,10 @@ by decision ([[0x06-feed]] Security), and a guard on `/` is a regression.
   view directly. `GameScore`, whose `compact` variant only the ticker used, was
   left with no caller and deleted (`FRONTEND-058`).
 
+### A shared pick's preview (`FRONTEND-068`)
+
+`LinkPreview` routes a `pick` to `previews/PickPreview`: the kicker "Pick", "BOS at MIA" with a small `TeamIcon` each and the date, "Picked Boston Celtics · +14", and the state in `lib/pickState.ts`'s words ("Won +14", "Lost", "Postponed, not counted"). An open pick shows no state word: the preview carries no lock time. The game is plain text (the preview has no `games.id`, ADR 0049 item 7), and a pick whose preview is null reads "Pick unavailable".
+
 ### The post card (`UI-009`)
 
 - **One control shape, `PostAction`.** Like, reply and repost are each an
