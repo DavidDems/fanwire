@@ -71,3 +71,13 @@ export function predictionSentence(
     .map(([team, share]) => `${team.name} ${share} percent`)
     .join(", ")}`;
 }
+
+/**
+ * The community's shares (FRONTEND-064): each 0..1 share rounded half up, as
+ * `wholePercent` does, the away share the rest, so the two always sum to 100.
+ * Never clamped: when every fan picked one side it is 100.
+ */
+export function communitySplit(homeShare: number): Split {
+  const home = wholePercent(homeShare);
+  return { home, away: 100 - home };
+}
