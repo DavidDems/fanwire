@@ -9,7 +9,14 @@
  *   `apiClient`: no `fetch`, no `XMLHttpRequest`, no second `openapi-fetch`
  *   client, no other HTTP library.
  *
- * `FRONTEND-062` extends this file with who may import predictions.
+ * - **Who may import it** (`FRONTEND-062`): of the other feature folders,
+ *   `features/games/` imports `features/predictions/GameForecast` and nothing
+ *   else of it; `features/schedule/` imports `features/predictions/schedule`
+ *   and nothing else of it; no other feature imports predictions. And
+ *   `features/schedule/` imports no other feature module but those two
+ *   (`features/games/GameCard`, `features/predictions/schedule`).
+ * - **Its modules**: `api.ts`, `format.ts`, `GameForecast.tsx`,
+ *   `schedule.tsx` and `Forecast.module.css`.
  *
  * Every sweep is guarded against passing vacuously, the way
  * `features/games/games-isolation.test.ts` does it. Comments are stripped
@@ -130,10 +137,16 @@ const HTTP_PACKAGES =
   /^(openapi-fetch|axios|ky|got|node-fetch|cross-fetch|undici|superagent)(\/|$)/;
 
 describe("features/predictions holds shipped source to check", () => {
-  it("has api.ts", () => {
+  it.each([
+    "api.ts",
+    "format.ts",
+    "GameForecast.tsx",
+    "schedule.tsx",
+    "Forecast.module.css",
+  ])("has %s", (module) => {
     expect(
-      existsSync(join(PREDICTIONS_DIR, "api.ts")),
-      "features/predictions/api.ts must exist",
+      existsSync(join(PREDICTIONS_DIR, module)),
+      `features/predictions/${module} must exist`,
     ).toBe(true);
   });
 
@@ -252,5 +265,144 @@ describe("its HTTP goes through api/client only", () => {
     expect(isApiClient(fromApi, "../../api/client.ts")).toBe(true);
     expect(isApiClient(fromApi, "../../api/ok")).toBe(false);
     expect(isApiClient(fromApi, "./client")).toBe(false);
+  });
+});
+
+/**
+ * The feature folder `specifier`, imported from `file`, lands in, and the
+ * path inside it (extension dropped), or `null` outside `features/`.
+ */
+function featureTarget(
+  file: string,
+  specifier: string,
+): { feature: string; path: string } | null {
+  const feature = featureOf(file, specifier);
+  if (feature === null) return null;
+  let inside: string;
+  if (specifier.startsWith(".")) {
+    inside = relative(FEATURES_DIR, join(file, "..", ...specifier.split("/")))
+      .split(sep)
+      .join("/");
+  } else {
+    inside = (/(^|\/)features\/(.+)$/.exec(specifier) as RegExpExecArray)[2];
+  }
+  return {
+    feature,
+    path: withoutExtension(inside.split("/").slice(1).join("/")),
+  };
+}
+
+/** The one predictions module each other feature may import (FRONTEND-062). */
+const MAY_IMPORT: Record<string, string> = {
+  games: "GameForecast",
+  schedule: "schedule",
+};
+
+/** The feature folder `file` (a shipped source) is in, or `null`. */
+function featureOfFile(file: string): string | null {
+  const inside = relative(FEATURES_DIR, file);
+  return inside.startsWith("..") ? null : inside.split(sep)[0];
+}
+
+/** May `file`, outside predictions, import `specifier` if it lands in predictions? */
+function mayImportPredictions(file: string, specifier: string): boolean {
+  const target = featureTarget(file, specifier);
+  if (target === null || target.feature !== "predictions") return true;
+  const from = featureOfFile(file);
+  return from !== null && MAY_IMPORT[from] === target.path;
+}
+
+/** Feature modules `features/schedule/` may import (FRONTEND-044, FRONTEND-062). */
+const SCHEDULE_MAY_IMPORT = ["games/GameCard", "predictions/schedule"];
+
+function scheduleMayImport(file: string, specifier: string): boolean {
+  const target = featureTarget(file, specifier);
+  return (
+    target === null ||
+    target.feature === "schedule" ||
+    SCHEDULE_MAY_IMPORT.includes(`${target.feature}/${target.path}`)
+  );
+}
+
+describe("who may import features/predictions (FRONTEND-062)", () => {
+  const others = () =>
+    shipped(FEATURES_DIR).filter(
+      (file) => featureOfFile(file) !== "predictions",
+    );
+
+  it("games imports only GameForecast, schedule only schedule, no other feature anything", () => {
+    const offenders: string[] = [];
+    for (const file of others()) {
+      for (const specifier of importSpecifiers(read(file))) {
+        if (!mayImportPredictions(file, specifier))
+          offenders.push(`${posix(file)} imports ${specifier}`);
+      }
+    }
+
+    expect(others().length).toBeGreaterThan(0);
+    expect(offenders).toEqual([]);
+  });
+
+  it("features/schedule imports no other feature module but games/GameCard and predictions/schedule", () => {
+    const sources = shipped(join(FEATURES_DIR, "schedule"));
+    const offenders: string[] = [];
+    for (const file of sources) {
+      for (const specifier of importSpecifiers(read(file))) {
+        if (!scheduleMayImport(file, specifier))
+          offenders.push(`${posix(file)} imports ${specifier}`);
+      }
+    }
+
+    expect(sources.length).toBeGreaterThan(0);
+    expect(offenders).toEqual([]);
+  });
+
+  it("allows each importer its one module, and nothing else", () => {
+    // Guards the sweeps above against a resolver that matches nothing.
+    const fromGames = join(FEATURES_DIR, "games", "GamePage.tsx");
+    const fromSchedule = join(FEATURES_DIR, "schedule", "SchedulePage.tsx");
+    const fromFeed = join(FEATURES_DIR, "feed", "PostNode.tsx");
+
+    expect(mayImportPredictions(fromGames, "../predictions/GameForecast")).toBe(
+      true,
+    );
+    expect(mayImportPredictions(fromGames, "../predictions/schedule")).toBe(
+      false,
+    );
+    expect(mayImportPredictions(fromGames, "../predictions/api")).toBe(false);
+    expect(mayImportPredictions(fromGames, "../predictions/format")).toBe(
+      false,
+    );
+    expect(mayImportPredictions(fromSchedule, "../predictions/schedule")).toBe(
+      true,
+    );
+    expect(
+      mayImportPredictions(fromSchedule, "../predictions/schedule.tsx"),
+    ).toBe(true);
+    expect(
+      mayImportPredictions(fromSchedule, "../predictions/GameForecast"),
+    ).toBe(false);
+    expect(mayImportPredictions(fromSchedule, "../predictions/api")).toBe(
+      false,
+    );
+    expect(mayImportPredictions(fromFeed, "../predictions/GameForecast")).toBe(
+      false,
+    );
+    expect(
+      mayImportPredictions(fromFeed, "src/features/predictions/schedule"),
+    ).toBe(false);
+    expect(mayImportPredictions(fromFeed, "../../api/schedule")).toBe(true);
+
+    expect(scheduleMayImport(fromSchedule, "../games/GameCard")).toBe(true);
+    expect(scheduleMayImport(fromSchedule, "../predictions/schedule")).toBe(
+      true,
+    );
+    expect(scheduleMayImport(fromSchedule, "./days")).toBe(true);
+    expect(scheduleMayImport(fromSchedule, "../../api/schedule")).toBe(true);
+    expect(scheduleMayImport(fromSchedule, "../predictions/format")).toBe(
+      false,
+    );
+    expect(scheduleMayImport(fromSchedule, "../games/GamePage")).toBe(false);
+    expect(scheduleMayImport(fromSchedule, "../feed/PostNode")).toBe(false);
   });
 });
