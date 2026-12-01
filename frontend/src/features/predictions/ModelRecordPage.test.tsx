@@ -159,9 +159,14 @@ describe("the route and the read", () => {
 
     const loading = await screen.findByText(LOADING);
     expect(loading.closest('[role="status"]')).not.toBeNull();
-    expect(
-      held.requests.some((path) => /\/predictions\/model$/.test(path)),
-    ).toBe(true);
+    // The status renders before the query's fetch reaches msw: wait for it, or
+    // under load the request lands in the next test's stub.
+    await waitFor(() =>
+      expect(
+        held?.requests.some((path) => /\/predictions\/model$/.test(path)),
+      ).toBe(true),
+    );
+    expect(screen.getByText(LOADING)).toBeInTheDocument();
   });
 
   it("renders the app's not-found view on a 404 (the flag off)", async () => {
@@ -337,7 +342,9 @@ describe("the backtest section", () => {
 
     expect(elementsWithText(backtest, NO_BACKTEST)).toHaveLength(1);
     expect(backtest.querySelectorAll("table")).toHaveLength(0);
-    expect(backtest.textContent).not.toMatch(/Brier|Tested on \d|backtest, not/);
+    expect(backtest.textContent).not.toMatch(
+      /Brier|Tested on \d|backtest, not/,
+    );
     expect(
       [...backtest.querySelectorAll("p")].map(textOf).filter((t) => t !== ""),
     ).toEqual([NO_BACKTEST]);
