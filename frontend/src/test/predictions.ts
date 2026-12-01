@@ -393,6 +393,108 @@ export const MODEL_RECORD_LIVE_99: PredictionModelOut = {
   },
 };
 
+// --- FRONTEND-063: the record page's fixtures ----------------------------------
+
+/**
+ * The record `41-elo-model-spec.md` "Wording" describes, filled in: 21 seasons
+ * (2005-06 to 2025-26), 25,937 games, the favourite winning 66 %; a 70–80 %
+ * bin of 3,142 games at 74 % forecast, 73 % won; live since 5 November 2026
+ * (Eastern), 40 of 61 (66 %), under 100 games. The backtest bins sum to its
+ * games and the live bins to its games, and the live table has a bin of 0
+ * games. A share of exactly half a percent (0.6450) pins the half-up rounding.
+ */
+export const MODEL_RECORD_FULL: PredictionModelOut = {
+  key: MODEL_KEY,
+  name: "Fanwire Elo",
+  description: "Elo ratings updated after every game, with home advantage.",
+  mov_formula_verified: true,
+  backtest: {
+    first_season: "2005-06",
+    last_season: "2025-26",
+    games: 25_937,
+    accuracy: 0.6612,
+    brier: 0.2131,
+    log_loss: 0.6142,
+    calibration: [
+      { low: 0.5, high: 0.6, n: 9871, mean_forecast: 0.5493, observed: 0.5612 },
+      { low: 0.6, high: 0.7, n: 8924, mean_forecast: 0.6488, observed: 0.645 },
+      { low: 0.7, high: 0.8, n: 3142, mean_forecast: 0.7449, observed: 0.7306 },
+      { low: 0.8, high: 0.9, n: 3512, mean_forecast: 0.8391, observed: 0.8402 },
+      { low: 0.9, high: 1.0, n: 488, mean_forecast: 0.9187, observed: 0.9139 },
+    ],
+    ran_at: "2026-11-01T09:30:00Z",
+  },
+  live: {
+    since: "2026-11-05T17:00:00Z",
+    games: 61,
+    won: 40,
+    accuracy: 0.6557,
+    brier: 0.2208,
+    small_sample: true,
+    calibration: [
+      { low: 0.5, high: 0.6, n: 27, mean_forecast: 0.5521, observed: 0.5556 },
+      { low: 0.6, high: 0.7, n: 21, mean_forecast: 0.6467, observed: 0.6667 },
+      { low: 0.7, high: 0.8, n: 13, mean_forecast: 0.7392, observed: 0.7692 },
+      { low: 0.8, high: 0.9, n: 0, mean_forecast: 0, observed: 0 },
+    ],
+  },
+};
+
+/**
+ * A second full record with every figure different from `MODEL_RECORD_FULL`:
+ * a fractional `won` (80.5 of 128), a full sample, and a margin formula that
+ * could not be confirmed (`mov_formula_verified` false).
+ */
+export const MODEL_RECORD_OTHER: PredictionModelOut = {
+  key: "elo-mov-v2",
+  name: "Fanwire Elo v2",
+  description: "A second version, rated from the same results.",
+  mov_formula_verified: false,
+  backtest: {
+    first_season: "2010-11",
+    last_season: "2024-25",
+    games: 17_204,
+    accuracy: 0.6449,
+    brier: 0.2177,
+    log_loss: 0.6233,
+    calibration: [
+      { low: 0.5, high: 0.6, n: 7310, mean_forecast: 0.5512, observed: 0.5398 },
+      { low: 0.6, high: 0.7, n: 6376, mean_forecast: 0.6531, observed: 0.6604 },
+      { low: 0.7, high: 0.8, n: 3518, mean_forecast: 0.7286, observed: 0.7171 },
+    ],
+    ran_at: "2026-11-02T09:30:00Z",
+  },
+  live: {
+    since: "2026-11-12T17:00:00Z",
+    games: 128,
+    won: 80.5,
+    accuracy: 0.6289,
+    brier: 0.2299,
+    small_sample: false,
+    calibration: [
+      { low: 0.5, high: 0.6, n: 70, mean_forecast: 0.5534, observed: 0.5714 },
+      { low: 0.6, high: 0.7, n: 58, mean_forecast: 0.6412, observed: 0.6897 },
+    ],
+  },
+};
+
+/** A live record of exactly 100 games: a full sample, so no small-sample note. */
+export const MODEL_RECORD_LIVE_100: PredictionModelOut = {
+  ...MODEL_RECORD_FULL,
+  live: {
+    since: "2026-11-05T17:00:00Z",
+    games: 100,
+    won: 63.5,
+    accuracy: 0.635,
+    brier: 0.2246,
+    small_sample: false,
+    calibration: [
+      { low: 0.5, high: 0.6, n: 55, mean_forecast: 0.5502, observed: 0.5818 },
+      { low: 0.6, high: 0.7, n: 45, mean_forecast: 0.6433, observed: 0.6889 },
+    ],
+  },
+};
+
 // --- The stubs ----------------------------------------------------------------
 
 /** One request a stub answered, recorded before answering. */

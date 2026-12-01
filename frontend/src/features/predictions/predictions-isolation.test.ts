@@ -15,7 +15,7 @@
  *   and nothing else of it; no other feature imports predictions. And
  *   `features/schedule/` imports no other feature module but those two
  *   (`features/games/GameCard`, `features/predictions/schedule`).
- * - **Its modules**: `api.ts`, `format.ts`, `GameForecast.tsx`,
+ * - **Its modules**: `api.ts`, `figures.ts`, `GameForecast.tsx`,
  *   `schedule.tsx` and `Forecast.module.css`.
  *
  * Every sweep is guarded against passing vacuously, the way
@@ -139,7 +139,7 @@ const HTTP_PACKAGES =
 describe("features/predictions holds shipped source to check", () => {
   it.each([
     "api.ts",
-    "format.ts",
+    "figures.ts",
     "GameForecast.tsx",
     "schedule.tsx",
     "Forecast.module.css",
@@ -370,7 +370,7 @@ describe("who may import features/predictions (FRONTEND-062)", () => {
       false,
     );
     expect(mayImportPredictions(fromGames, "../predictions/api")).toBe(false);
-    expect(mayImportPredictions(fromGames, "../predictions/format")).toBe(
+    expect(mayImportPredictions(fromGames, "../predictions/figures")).toBe(
       false,
     );
     expect(mayImportPredictions(fromSchedule, "../predictions/schedule")).toBe(
@@ -399,7 +399,7 @@ describe("who may import features/predictions (FRONTEND-062)", () => {
     );
     expect(scheduleMayImport(fromSchedule, "./days")).toBe(true);
     expect(scheduleMayImport(fromSchedule, "../../api/schedule")).toBe(true);
-    expect(scheduleMayImport(fromSchedule, "../predictions/format")).toBe(
+    expect(scheduleMayImport(fromSchedule, "../predictions/figures")).toBe(
       false,
     );
     expect(scheduleMayImport(fromSchedule, "../games/GamePage")).toBe(false);
