@@ -33,6 +33,7 @@
     "frontend/src/features/predictions/postLinks.ts",
     "frontend/src/features/predictions/periods.ts",
     "frontend/src/features/predictions/api.ts",
+    "frontend/src/api/predictions.ts",
     "frontend/src/routes/HomeView.tsx",
     "frontend/src/routes/HomeView.module.css",
     "frontend/src/features/notifications/NotificationRow.tsx",
