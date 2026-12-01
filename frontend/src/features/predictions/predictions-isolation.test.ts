@@ -9,10 +9,13 @@
  *   `apiClient`: no `fetch`, no `XMLHttpRequest`, no second `openapi-fetch`
  *   client, no other HTTP library.
  *
- * - **Who may import it** (`FRONTEND-062`): of the other feature folders,
- *   `features/games/` imports `features/predictions/GameForecast` and nothing
- *   else of it; `features/schedule/` imports `features/predictions/schedule`
- *   and nothing else of it; no other feature imports predictions. And
+ * - **Who may import it** (`FRONTEND-062`, `FRONTEND-067`): of the other
+ *   feature folders, `features/games/` imports `features/predictions/GameForecast`
+ *   and nothing else of it; `features/schedule/` imports
+ *   `features/predictions/schedule` and nothing else of it;
+ *   `features/profile/` imports `features/predictions/PicksRecord` and
+ *   `features/predictions/YourPicks` and nothing else of it; no other feature
+ *   imports predictions. And
  *   `features/schedule/` imports no other feature module but those two
  *   (`features/games/GameCard`, `features/predictions/schedule`).
  * - **Its modules**: `api.ts`, `figures.ts`, `GameForecast.tsx`,
@@ -292,10 +295,11 @@ function featureTarget(
   };
 }
 
-/** The one predictions module each other feature may import (FRONTEND-062). */
-const MAY_IMPORT: Record<string, string> = {
-  games: "GameForecast",
-  schedule: "schedule",
+/** The predictions modules each other feature may import (FRONTEND-062, FRONTEND-067). */
+const MAY_IMPORT: Record<string, string[]> = {
+  games: ["GameForecast"],
+  schedule: ["schedule"],
+  profile: ["PicksRecord", "YourPicks"],
 };
 
 /** The feature folder `file` (a shipped source) is in, or `null`. */
@@ -309,7 +313,7 @@ function mayImportPredictions(file: string, specifier: string): boolean {
   const target = featureTarget(file, specifier);
   if (target === null || target.feature !== "predictions") return true;
   const from = featureOfFile(file);
-  return from !== null && MAY_IMPORT[from] === target.path;
+  return from !== null && (MAY_IMPORT[from] ?? []).includes(target.path);
 }
 
 /** Feature modules `features/schedule/` may import (FRONTEND-044, FRONTEND-062). */
@@ -330,7 +334,7 @@ describe("who may import features/predictions (FRONTEND-062)", () => {
       (file) => featureOfFile(file) !== "predictions",
     );
 
-  it("games imports only GameForecast, schedule only schedule, no other feature anything", () => {
+  it("games imports only GameForecast, schedule only schedule, profile only PicksRecord and YourPicks, no other feature anything", () => {
     const offenders: string[] = [];
     for (const file of others()) {
       for (const specifier of importSpecifiers(read(file))) {
@@ -355,6 +359,38 @@ describe("who may import features/predictions (FRONTEND-062)", () => {
 
     expect(sources.length).toBeGreaterThan(0);
     expect(offenders).toEqual([]);
+  });
+
+  it("allows profile only PicksRecord and YourPicks", () => {
+    // Guards the sweep above for features/profile (FRONTEND-067).
+    const fromOwn = join(FEATURES_DIR, "profile", "OwnProfile.tsx");
+    const fromPublic = join(FEATURES_DIR, "profile", "PublicProfile.tsx");
+
+    expect(mayImportPredictions(fromOwn, "../predictions/PicksRecord")).toBe(
+      true,
+    );
+    expect(mayImportPredictions(fromOwn, "../predictions/YourPicks")).toBe(
+      true,
+    );
+    expect(mayImportPredictions(fromOwn, "../predictions/YourPicks.tsx")).toBe(
+      true,
+    );
+    expect(
+      mayImportPredictions(fromPublic, "src/features/predictions/PicksRecord"),
+    ).toBe(true);
+    expect(mayImportPredictions(fromOwn, "../predictions/api")).toBe(false);
+    expect(mayImportPredictions(fromOwn, "../predictions/periods")).toBe(false);
+    expect(mayImportPredictions(fromOwn, "../predictions/GameForecast")).toBe(
+      false,
+    );
+    expect(mayImportPredictions(fromOwn, "../predictions/schedule")).toBe(
+      false,
+    );
+    expect(
+      mayImportPredictions(fromPublic, "../predictions/YourPicks.module.css"),
+    ).toBe(false);
+    expect(mayImportPredictions(fromOwn, "./ProfileSummary")).toBe(true);
+    expect(mayImportPredictions(fromOwn, "../../lib/pickState")).toBe(true);
   });
 
   it("allows each importer its one module, and nothing else", () => {
@@ -392,6 +428,15 @@ describe("who may import features/predictions (FRONTEND-062)", () => {
       mayImportPredictions(fromFeed, "src/features/predictions/schedule"),
     ).toBe(false);
     expect(mayImportPredictions(fromFeed, "../../api/schedule")).toBe(true);
+    expect(mayImportPredictions(fromFeed, "../predictions/PicksRecord")).toBe(
+      false,
+    );
+    expect(mayImportPredictions(fromGames, "../predictions/YourPicks")).toBe(
+      false,
+    );
+    expect(
+      mayImportPredictions(fromSchedule, "../predictions/PicksRecord"),
+    ).toBe(false);
 
     expect(scheduleMayImport(fromSchedule, "../games/GameCard")).toBe(true);
     expect(scheduleMayImport(fromSchedule, "../predictions/schedule")).toBe(

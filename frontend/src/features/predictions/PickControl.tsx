@@ -8,6 +8,12 @@ import { Button } from "../../components/ui/Button";
 import { InlineAlert } from "../../components/ui/InlineAlert";
 import { RATE_LIMITED_MESSAGE } from "../../lib/messages";
 import {
+  LOCKED_TEXT,
+  POSTPONED_TEXT,
+  lockText,
+  settledText,
+} from "../../lib/pickState";
+import {
   PickRefused,
   invalidateAfterPick,
   removePick,
@@ -41,20 +47,6 @@ const STEPS: Record<string, number> = {
   ArrowLeft: -1,
   ArrowUp: -1,
 };
-
-/**
- * `lock_at` is an aware instant, so it is shown in Eastern time whatever the
- * viewer's zone; ICU puts U+202F before "PM", replaced by a plain space.
- */
-const LOCK_TIME = new Intl.DateTimeFormat("en-US", {
-  timeZone: "America/New_York",
-  hour: "numeric",
-  minute: "2-digit",
-});
-
-function lockTime(lockAt: string): string {
-  return LOCK_TIME.format(new Date(lockAt)).replace(/\u202f/g, " ");
-}
 
 /** One write: a side to pick, or `null` to take the pick back. */
 interface PickChoice {
@@ -157,7 +149,7 @@ export function PickControl({ prediction, home, away }: PickProps) {
       <div className={styles.meta}>
         {open ? (
           <>
-            <span>Locks {lockTime(prediction.lock_at)} ET</span>
+            <span>{lockText(prediction.lock_at)}</span>
             {checked === null ? null : (
               <Button variant="ghost" size="sm" onClick={remove}>
                 Remove pick
@@ -165,7 +157,7 @@ export function PickControl({ prediction, home, away }: PickProps) {
             )}
           </>
         ) : (
-          <Badge variant="neutral">Locked</Badge>
+          <Badge variant="neutral">{LOCKED_TEXT}</Badge>
         )}
       </div>
       {mutation.isError ? (
@@ -199,13 +191,17 @@ export function PickOutcome({
   home: TeamRefOut;
   away: TeamRefOut;
 }) {
-  let badge;
-  if (pick.status === "open") badge = <Badge variant="neutral">Locked</Badge>;
-  else if (pick.status === "won")
-    badge = <Badge variant="outline">Won +{pick.points_if_correct}</Badge>;
-  else if (pick.status === "lost")
-    badge = <Badge variant="neutral">Lost</Badge>;
-  else return null;
+  if (pick.status === "void") return null;
+  const text =
+    pick.status === "open"
+      ? LOCKED_TEXT
+      : settledText(pick.status, pick.points_if_correct);
+  const badge =
+    pick.status === "won" ? (
+      <Badge variant="outline">{text}</Badge>
+    ) : (
+      <Badge variant="neutral">{text}</Badge>
+    );
   return (
     <span className={styles.outcome}>
       <span>
@@ -220,7 +216,7 @@ export function PickOutcome({
 export function PostponedPick() {
   return (
     <span className={styles.outcome}>
-      <Badge variant="neutral">Postponed, not counted</Badge>
+      <Badge variant="neutral">{POSTPONED_TEXT}</Badge>
     </span>
   );
 }
