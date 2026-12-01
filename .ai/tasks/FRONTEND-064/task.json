@@ -30,7 +30,6 @@
     "frontend/src/features/schedule/schedule-picks.test.tsx",
     "frontend/src/features/schedule/schedule-predictions.test.tsx",
     "frontend/src/test/predictions.ts",
-    "frontend/src/test/bundle-budgets/FRONTEND-064.ts",
     "wiki/CodeContext/Modules/0x08l-frontend-predictions.md",
     "wiki/CodeContext/Modules/0x08h-frontend-search-games.md"
   ],
