@@ -89,6 +89,7 @@ mostly reads, with a small share of posting. Every request is tagged with its
 | `endpoint`        | Request                     | Weight |
 |-------------------|-----------------------------|--------|
 | `feed`            | `GET /feed` (signed in)     | 8      |
+| `records`         | `GET /events/records` (public catalog) | 1 |
 | `game`            | `GET /events/games/{id}`    | 4      |
 | `profile`         | `GET /users/{id}`           | 3      |
 | `search_posts`    | `GET /search/posts?q=`      | 2      |
