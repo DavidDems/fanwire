@@ -13,6 +13,12 @@ COPY frontend/ .
 FROM deps AS test
 ENTRYPOINT ["npm", "run", "test"]
 
+# Separate lockfile keeps Stryker out of ordinary tests and builds. The
+# Vitest plugin uses the application's installed Vitest and its Vite config.
+FROM test AS mutation
+RUN npm ci --prefix mutation --ignore-scripts
+ENTRYPOINT ["./mutation/node_modules/.bin/stryker", "run"]
+
 # --- build stage: produces the static bundle that gets synced to S3.
 # Vite inlines VITE_* at build time, so these must be the production values,
 # read from the deployed stacks' outputs (TODO/04-first-deploy.md §4 phase 3):
