@@ -237,7 +237,12 @@ describe("an upcoming game's card", () => {
     const time = elementWithText(evening, "7:30 PM ET");
     const line = elementWithText(evening, "Our prediction BOS 64 %");
     expect(follows(time, line)).toBe(true);
-    expect(within(evening).queryAllByRole("link")).toEqual([]);
+    // The forecast line holds no link; the card's only link may be the pick
+    // control's "Sign in to pick" for a guest (FRONTEND-064).
+    expect(line.querySelectorAll("a")).toHaveLength(0);
+    for (const link of within(evening).queryAllByRole("link")) {
+      expect(link).toHaveAccessibleName("Sign in to pick");
+    }
     expect(evening.querySelectorAll("[style]")).toHaveLength(0);
     expect(textOf(evening)).not.toMatch(/How accurate/);
   });
@@ -445,7 +450,10 @@ describe("with the flag off (every predictions read 404)", () => {
 
     expect(textOf(main())).not.toBe(MAIN_TEXT);
     expect(textOf(main())).toMatch(/Our prediction BOS 64 %/);
-    const links = within(main()).getAllByRole("link");
+    // The pick control's guest link (FRONTEND-064) is not one of the cards' links.
+    const links = within(main())
+      .getAllByRole("link")
+      .filter((link) => textOf(link) !== "Sign in to pick");
     expect(links).toHaveLength(MAIN_LINK_NAMES.length);
     // 5 and 6 November have no forecasts: their links read as on main.
     expect(links[0]).toHaveAccessibleName(MAIN_LINK_NAMES[0]);
