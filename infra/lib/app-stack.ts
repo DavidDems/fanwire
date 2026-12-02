@@ -180,6 +180,7 @@ export class AppStack extends cdk.Stack {
         MEDIA_QUARANTINE_BUCKET: storage.quarantineBucket.bucketName,
         MEDIA_PUBLIC_BUCKET: storage.publicMediaBucket.bucketName,
         POST_EVENT_BUS_NAME: messaging.postEventBus.eventBusName,
+        PREDICTIONS_ENABLED: 'true', // ADR 0040 item 18: the predictions launch; the human's deploy approval is the control
         ...fromAddressEnv,
       },
       statements: [
