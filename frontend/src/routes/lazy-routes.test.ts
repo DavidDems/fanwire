@@ -44,6 +44,8 @@ const LAZY_PAGES = [
   "auth/ConfirmPage.tsx",
   "auth/ForgotPasswordPage.tsx",
   "auth/ProfileSetupPage.tsx",
+  // FRONTEND-063: the record page, /predictions/model.
+  "features/predictions/ModelRecordPage.tsx",
 ] as const;
 
 /** What stays in the main chunk: the first paint and the modal's own detail. */

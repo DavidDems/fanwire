@@ -1,0 +1,100 @@
+/*
+ * The record page (/predictions/model, FRONTEND-063): the intro, then the
+ * backtest and the live record, each with its calibration table. The normal
+ * content column, one column at every width: each table scrolls sideways
+ * inside its own focusable region and the page itself never does. Values come
+ * from tokens.css by name only. Nothing here moves.
+ */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.intro,
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.intro h1,
+.section h2,
+.page p {
+  margin: 0;
+}
+
+.name {
+  font-weight: var(--font-weight-semibold);
+}
+
+.figures {
+  font-variant-numeric: tabular-nums;
+}
+
+.failure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+/*
+ * The scroll region `ScrollTable` renders (focusable, tabIndex 0): the ring
+ * below is what shows it has focus.
+ */
+.scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.scroll:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.caption {
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-muted);
+}
+
+.table th,
+.table td {
+  padding: var(--space-1) var(--space-2);
+  text-align: right;
+}
+
+.table thead th {
+  border-bottom: 1px solid var(--color-border-strong);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-muted);
+}
+
+.table tbody tr + tr {
+  border-top: 1px solid var(--color-border);
+}
+
+/* The bin, the row header, reads left to right. */
+.table .bin {
+  text-align: left;
+}
+
+.table tbody .bin {
+  font-weight: var(--font-weight-regular);
+}

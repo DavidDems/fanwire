@@ -9,7 +9,7 @@ import {
   percentText,
   predictionSentence,
   splitPercent,
-} from "./format";
+} from "./figures";
 import styles from "./Forecast.module.css";
 
 type TeamRefOut = components["schemas"]["TeamRefOut"];

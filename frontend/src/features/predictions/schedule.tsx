@@ -9,7 +9,7 @@ import {
   predictionSentence,
   splitPercent,
   type Split,
-} from "./format";
+} from "./figures";
 import styles from "./Forecast.module.css";
 
 /**

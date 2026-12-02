@@ -1,5 +1,5 @@
 /**
- * FRONTEND-062: the forecast's figures, `features/predictions/format.ts`.
+ * FRONTEND-062: the forecast's figures, `features/predictions/figures.ts`.
  *
  * The interface this file pins:
  *
@@ -26,7 +26,7 @@ import {
   percentText,
   predictionSentence,
   splitPercent,
-} from "./format";
+} from "./figures";
 
 describe("splitPercent", () => {
   it.each([
