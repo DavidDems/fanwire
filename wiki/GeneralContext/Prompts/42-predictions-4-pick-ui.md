@@ -45,6 +45,12 @@ its PR body.
 
 Verify: `git log origin/main`, `gh pr list`, `agentctl status`.
 
+- **2026-12-01: every unit is built and merged into the integration branch
+  `outstanding-track-42`** (`FRONTEND-061`–`064`, `PREDICTIONS-011`, with
+  track 43's units and `NOTIFICATIONS-003`/`POSTS-011`), each test-first with
+  CI green and a browser pass; nothing is on `main` yet. Landing is one PR per
+  unit in the integration branch's order. The rest of this section is how it
+  stood before.
 - Nothing of the UI exists. **Depends on** `39` only (ADR 0049). The specs
   were corrected against `39` as built. In `backend-dev`, forecasts come from
   `seed_dev_predictions.py` (`PREDICTIONS-011`, runs beside `FRONTEND-061`),
