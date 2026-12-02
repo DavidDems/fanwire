@@ -131,6 +131,8 @@ each owns one piece:
 
 ### Sports-data attachments (`FRONTEND-013`)
 
+**A shared pick** (`FRONTEND-068`): "Share" on a pick (`YourPicks`) opens `/compose?link=pick&ref=<pick id>&game=<nba_game_id>`. `dataLinkIn` accepts exactly that form; `checkAddressLink` reads the game (`api/predictions.ts`'s shared `fetchPredictionGame`) and accepts only when its `my_pick` is this pick and not void: "Your pick: Boston Celtics · +14" (the name from `fetchTeams`). The region is "Attached pick", the button "Remove attached pick", and the pick refusals `pick_not_yours`, `pick_void` and a missing pick have their own messages.
+
 The attachment colleague preserves the three `POST /posts` `data_link` types
 ([[0x03b-posts-actions]] "Sports-data attachments"). Since `FRONTEND-021` the picker is
 the navigator modal ([[0x08d-frontend-compose-modals#the-stats-picker-modal-frontend-021]]):

@@ -675,6 +675,7 @@
                 "discriminator": {
                   "mapping": {
                     "game_final": "#/components/schemas/GameFinalLink",
+                    "pick": "#/components/schemas/PickLink",
                     "player_career": "#/components/schemas/PlayerCareerLink",
                     "player_game": "#/components/schemas/PlayerGameLink"
                   },
@@ -689,6 +690,9 @@
                   },
                   {
                     "$ref": "#/components/schemas/PlayerCareerLink"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PickLink"
                   }
                 ]
               },
@@ -869,7 +873,8 @@
             "enum": [
               "game_final",
               "player_game",
-              "player_career"
+              "player_career",
+              "pick"
             ],
             "title": "Type",
             "type": "string"
@@ -2106,6 +2111,16 @@
             "title": "Id",
             "type": "integer"
           },
+          "picks": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PicksSummaryOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "recipient_user_id": {
             "title": "Recipient User Id",
             "type": "integer"
@@ -2155,11 +2170,12 @@
         "type": "object"
       },
       "NotificationType": {
-        "description": "Closed set per wiki/CodeContext/Modules/0x05-notifications.md\nbusiness rules -- `like` is explicitly excluded, not a 4th value\nwaiting to happen.",
+        "description": "Closed set per wiki/CodeContext/Modules/0x05-notifications.md\nbusiness rules -- `like` is explicitly excluded. `picks_settled` is\nin-app only (ADR 0037).",
         "enum": [
           "follow",
           "reply",
-          "repost"
+          "repost",
+          "picks_settled"
         ],
         "title": "NotificationType",
         "type": "string"
@@ -2208,6 +2224,28 @@
           "side"
         ],
         "title": "PickIn",
+        "type": "object"
+      },
+      "PickLink": {
+        "additionalProperties": false,
+        "description": "The author's own pick (POSTS-011); `ref_id` is a picks.id.",
+        "properties": {
+          "ref_id": {
+            "exclusiveMinimum": 0.0,
+            "title": "Ref Id",
+            "type": "integer"
+          },
+          "type": {
+            "const": "pick",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "ref_id"
+        ],
+        "title": "PickLink",
         "type": "object"
       },
       "PickOut": {
@@ -2324,6 +2362,89 @@
         "title": "PickPointsOut",
         "type": "object"
       },
+      "PickPreviewView": {
+        "description": "A pick link's preview: every field of\napp.predictions.service.PickPreview, read live (its status follows\nsettlement); a team is null when events/ knows none for the game.",
+        "properties": {
+          "away_team": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeamRefView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "game_date": {
+            "format": "date",
+            "title": "Game Date",
+            "type": "string"
+          },
+          "home_team": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeamRefView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nba_game_id": {
+            "title": "Nba Game Id",
+            "type": "integer"
+          },
+          "pick_id": {
+            "title": "Pick Id",
+            "type": "integer"
+          },
+          "picked_side": {
+            "title": "Picked Side",
+            "type": "string"
+          },
+          "picked_team_id": {
+            "title": "Picked Team Id",
+            "type": "integer"
+          },
+          "points_if_correct": {
+            "title": "Points If Correct",
+            "type": "integer"
+          },
+          "season": {
+            "title": "Season",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "type": {
+            "const": "pick",
+            "title": "Type",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type",
+          "pick_id",
+          "user_id",
+          "nba_game_id",
+          "season",
+          "game_date",
+          "picked_side",
+          "picked_team_id",
+          "home_team",
+          "away_team",
+          "points_if_correct",
+          "status"
+        ],
+        "title": "PickPreviewView",
+        "type": "object"
+      },
       "PickRecordOut": {
         "properties": {
           "accuracy": {
@@ -2366,6 +2487,46 @@
           "vs_model"
         ],
         "title": "PickRecordOut",
+        "type": "object"
+      },
+      "PicksSummaryOut": {
+        "properties": {
+          "lost": {
+            "title": "Lost",
+            "type": "integer"
+          },
+          "points": {
+            "title": "Points",
+            "type": "integer"
+          },
+          "void_nba_game_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Void Nba Game Id"
+          },
+          "voided": {
+            "title": "Voided",
+            "type": "integer"
+          },
+          "won": {
+            "title": "Won",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "won",
+          "lost",
+          "voided",
+          "points",
+          "void_nba_game_id"
+        ],
+        "title": "PicksSummaryOut",
         "type": "object"
       },
       "PlayerCareerLink": {
@@ -3450,7 +3611,7 @@
         "type": "object"
       },
       "PostView": {
-        "description": "feed/'s (and, per this unit's brief, search/'s) response shape for a\nsingle post. Deliberately its own schema, not app.posts.schemas.PostOut\n-- it carries fields (author, like_count, media, mentioned_game_ids)\nPostOut doesn't, assembled from other modules' read interfaces rather\nthan the Post row alone.\n\n`reply_count` counts direct replies, `repost_count` reposts plain and\nquote, both leaving out soft-deleted authors. `reposted_by_viewer` is\nwhether the viewer has a *plain* repost of this post (false for a\nguest). `reposted_post` is, on a repost, the view of the post it\nreposts, one level deep (its own `reposted_post` is always null); null\non every other post and when the original is hidden.\n`reposted_post_deleted` is true on a repost whose original its owner\ndeleted (its `reposted_post` is then null, and the client shows a \"Post\ndeleted\" placeholder); false everywhere else, including a repost whose\noriginal is hidden only because its author is deactivated.\n\n`replied_post` / `replied_post_deleted` (POSTS-009) are the same pair\nfor a reply's parent: the parent's own view (its counts and viewer\nflags), one level deep (its own `replied_post` and `reposted_post` are\nnull). A plain repost parent stands for its original; a quote parent is\nthe quote. Null and false on every post that is not a reply.\n\n`data_link` is the post's own attachment in PostOut's shape (a plain\nrepost has none; its `reposted_post` carries the original's), and\n`data_link_preview` that attachment's events/ preview: null without a\nlink, or when its target has no preview. Legacy EventMention rows\nproduce `mentioned_game_ids` only, never either field.",
+        "description": "feed/'s (and, per this unit's brief, search/'s) response shape for a\nsingle post. Deliberately its own schema, not app.posts.schemas.PostOut\n-- it carries fields (author, like_count, media, mentioned_game_ids)\nPostOut doesn't, assembled from other modules' read interfaces rather\nthan the Post row alone.\n\n`reply_count` counts direct replies, `repost_count` reposts plain and\nquote, both leaving out soft-deleted authors. `reposted_by_viewer` is\nwhether the viewer has a *plain* repost of this post (false for a\nguest). `reposted_post` is, on a repost, the view of the post it\nreposts, one level deep (its own `reposted_post` is always null); null\non every other post and when the original is hidden.\n`reposted_post_deleted` is true on a repost whose original its owner\ndeleted (its `reposted_post` is then null, and the client shows a \"Post\ndeleted\" placeholder); false everywhere else, including a repost whose\noriginal is hidden only because its author is deactivated.\n\n`replied_post` / `replied_post_deleted` (POSTS-009) are the same pair\nfor a reply's parent: the parent's own view (its counts and viewer\nflags), one level deep (its own `replied_post` and `reposted_post` are\nnull). A plain repost parent stands for its original; a quote parent is\nthe quote. Null and false on every post that is not a reply.\n\n`data_link` is the post's own attachment in PostOut's shape (a plain\nrepost has none; its `reposted_post` carries the original's), and\n`data_link_preview` that attachment's events/ (for a pick,\npredictions/) preview: null without a link, or when its target has no\npreview. Legacy EventMention rows produce `mentioned_game_ids` only,\nnever either field.",
         "properties": {
           "author": {
             "$ref": "#/components/schemas/AuthorView"
@@ -3476,6 +3637,7 @@
                 "discriminator": {
                   "mapping": {
                     "game_final": "#/components/schemas/GameFinalPreviewView",
+                    "pick": "#/components/schemas/PickPreviewView",
                     "player_career": "#/components/schemas/PlayerCareerPreviewView",
                     "player_game": "#/components/schemas/PlayerGamePreviewView"
                   },
@@ -3490,6 +3652,9 @@
                   },
                   {
                     "$ref": "#/components/schemas/PlayerCareerPreviewView"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PickPreviewView"
                   }
                 ]
               },

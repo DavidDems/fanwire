@@ -14,6 +14,11 @@
  *   `features/games/GameCard`, the compact card shared with Recent Games (the
  *   spec: "extracted into one shared component that both render"), and
  *   nothing else from this folder.
+ * - **FRONTEND-062**: `features/games/` imports one module of another
+ *   feature, `features/predictions/GameForecast` (the game page's forecast),
+ *   and nothing else from `predictions`, `schedule`, `history`, `account`,
+ *   `thread` or any other feature folder. Read by where each import resolves,
+ *   so `../../auth/account` and `../../api/schedule` (not features) pass.
  * - **All HTTP through `api/`**, and the failure is the shared `InlineAlert`
  *   from `components/ui/` (a hand-rolled `<p role="alert">` renders the same
  *   role, which is why this is read from disk).
@@ -125,6 +130,50 @@ function mayImportCard(file: string, specifier: string): boolean {
   );
 }
 
+/**
+ * The feature folder `specifier`, imported from `file`, lands in, and the
+ * path inside it (extension dropped), or `null` outside `features/`.
+ */
+function featureTarget(
+  file: string,
+  specifier: string,
+): { feature: string; path: string } | null {
+  let inside: string;
+  if (specifier.startsWith(".")) {
+    inside = relative(FEATURES_DIR, join(file, "..", ...specifier.split("/")));
+    if (inside === "" || inside.startsWith("..") || inside.includes(":"))
+      return null;
+    inside = inside.split(sep).join("/");
+  } else {
+    const match = /(^|\/)features\/(.+)$/.exec(specifier);
+    if (match === null) return null;
+    inside = match[2];
+  }
+  const [feature, ...rest] = inside.split("/");
+  return { feature, path: rest.join("/").replace(/\.[cm]?[jt]sx?$/, "") };
+}
+
+/** The one module of another feature `features/games/` may import (FRONTEND-062). */
+function mayImportForecast(file: string, specifier: string): boolean {
+  const target = featureTarget(file, specifier);
+  return (
+    target !== null &&
+    target.feature === "predictions" &&
+    target.path === "GameForecast" &&
+    !relative(GAMES_DIR, file).startsWith("..")
+  );
+}
+
+/** Does `specifier`, imported from a games file, reach another feature it may not? */
+function reachesForbiddenFeature(file: string, specifier: string): boolean {
+  const target = featureTarget(file, specifier);
+  return (
+    target !== null &&
+    target.feature !== "games" &&
+    !mayImportForecast(file, specifier)
+  );
+}
+
 describe("the games feature's modules exist where the brief names them", () => {
   it.each(MODULES)("has %s", (module) => {
     expect(
@@ -199,6 +248,77 @@ describe("other features reach the game page by address only", () => {
     }
 
     expect(offenders).toEqual([]);
+  });
+
+  it("features/games imports no other feature but predictions/GameForecast (FRONTEND-062)", () => {
+    const sources = shipped(GAMES_DIR);
+    const offenders: string[] = [];
+    for (const file of sources) {
+      for (const specifier of importSpecifiers(read(file))) {
+        if (reachesForbiddenFeature(file, specifier))
+          offenders.push(`${posix(file)} imports ${specifier}`);
+      }
+    }
+
+    expect(sources.length).toBeGreaterThan(0);
+    expect(offenders).toEqual([]);
+  });
+
+  it("allows predictions/GameForecast, and only it, to games (FRONTEND-062)", () => {
+    const fromPage = join(GAMES_DIR, "GamePage.tsx");
+    const fromCard = join(GAMES_DIR, "GameCard.tsx");
+    const fromSchedule = join(FEATURES_DIR, "schedule", "SchedulePage.tsx");
+
+    expect(mayImportForecast(fromPage, "../predictions/GameForecast")).toBe(
+      true,
+    );
+    expect(mayImportForecast(fromPage, "../predictions/GameForecast.tsx")).toBe(
+      true,
+    );
+    expect(mayImportForecast(fromCard, "../predictions/GameForecast")).toBe(
+      true,
+    );
+    expect(mayImportForecast(fromPage, "../predictions/api")).toBe(false);
+    expect(mayImportForecast(fromPage, "../predictions/format")).toBe(false);
+    expect(mayImportForecast(fromPage, "../predictions/schedule")).toBe(false);
+    expect(mayImportForecast(fromSchedule, "../predictions/GameForecast")).toBe(
+      false,
+    );
+  });
+
+  it("detects an import of another feature from games when there is one", () => {
+    // Guards the sweep above against a resolver that matches nothing, and
+    // against reading `auth/account` or `api/schedule` as features.
+    const fromPage = join(GAMES_DIR, "GamePage.tsx");
+
+    for (const specifier of [
+      "../predictions/api",
+      "../predictions/schedule",
+      "../schedule/days",
+      "../history/HistoryPage",
+      "../account/AccountPage",
+      "../thread/ThreadView",
+      "../feed/PostNode",
+      "../../features/stats/api",
+      "src/features/players/api",
+    ]) {
+      expect(reachesForbiddenFeature(fromPage, specifier), specifier).toBe(
+        true,
+      );
+    }
+    for (const specifier of [
+      "../predictions/GameForecast",
+      "./GameCard",
+      "../games/api",
+      "../../auth/account",
+      "../../api/schedule",
+      "../../routes/modal-flow",
+      "@tanstack/react-query",
+    ]) {
+      expect(reachesForbiddenFeature(fromPage, specifier), specifier).toBe(
+        false,
+      );
+    }
   });
 
   it("detects an import into features/games when there is one", () => {

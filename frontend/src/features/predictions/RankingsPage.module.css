@@ -1,0 +1,144 @@
+/*
+ * The Rankings page (/rankings, FRONTEND-066): the h1, the Board bar, the
+ * Period select (or the season as text), the Scope bar, the minimum line, the
+ * board's table and Load more. The normal content column, one column at every
+ * width: the table scrolls sideways inside its own focusable region and the
+ * page itself never does. Values come from tokens.css by name only.
+ */
+
+.page,
+.panel,
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.page h1,
+.page p {
+  margin: 0;
+}
+
+.period {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-width: 20rem;
+}
+
+.period label {
+  font-weight: var(--font-weight-semibold);
+}
+
+.season {
+  font-weight: var(--font-weight-semibold);
+}
+
+.minimum {
+  color: var(--color-text-muted);
+}
+
+.failure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+/*
+ * The scroll region `ScrollTable` renders (focusable, tabIndex 0): the ring
+ * below is what shows it has focus.
+ */
+.scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.scroll:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.caption {
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-muted);
+}
+
+.table th,
+.table td {
+  padding: var(--space-1) var(--space-2);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table thead th {
+  border-bottom: 1px solid var(--color-border-strong);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-muted);
+}
+
+.table tbody tr + tr {
+  border-top: 1px solid var(--color-border);
+}
+
+/* The player, the row header, reads left to right and may wrap its note. */
+.table .player {
+  text-align: left;
+  white-space: normal;
+}
+
+.table tbody .player {
+  font-weight: var(--font-weight-regular);
+}
+
+/* The viewer's pinned row, set off from the entries below it. */
+.pinned {
+  border-bottom: 2px solid var(--color-border-strong);
+}
+
+/*
+ * The viewer's loaded row (aria-current), the shared current-row look: a
+ * tint, a rule on its leading edge and a bold name, never the tint alone.
+ */
+.table tbody .current {
+  /* The shared current-row tint (Games.module.css); the rule and weight below
+     carry it too, so it is never the tint alone. */
+  background-color: color-mix(in srgb, var(--color-accent) 12%, transparent);
+}
+
+.table tbody .current > th {
+  box-shadow: inset 0.25rem 0 0 var(--color-accent);
+  font-weight: var(--font-weight-bold);
+}
+
+/* Our prediction: not ranked, set apart by a dashed rule and muted text. */
+.table tbody .ghost {
+  border-top: 1px dashed var(--color-border-strong);
+  border-bottom: 1px dashed var(--color-border-strong);
+  color: var(--color-text-muted);
+}
+
+/* A player cell's second line. */
+.note {
+  display: block;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-muted);
+}
+
+.loadMore {
+  width: 100%;
+}
