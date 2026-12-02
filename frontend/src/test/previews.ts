@@ -187,6 +187,8 @@ export function dataLinkOf(preview: DataLinkPreview): DataLinkOut {
         ref_id: preview.player_id,
         scope: preview.scope === "playoffs" ? "playoffs" : "regular",
       };
+    case "pick":
+      return { type: "pick", ref_id: preview.pick_id, scope: null };
   }
 }
 
@@ -210,6 +212,49 @@ export function postWithUnavailableLink(
   return testPostView({
     like_count: 0,
     data_link: { type: "game_final", ref_id: PREVIEW_GAME_ID, scope: null },
+    data_link_preview: null,
+    ...overrides,
+  });
+}
+
+export type PickPreviewView = components["schemas"]["PickPreviewView"];
+
+/** FRONTEND-068: the shared pick, the profile kit's `OPEN_BOS_AT_MIA`. */
+export const PREVIEW_PICK_ID = 9105;
+export const PREVIEW_PICK_GAME_ID = 22600301;
+
+/**
+ * A pick link's preview (POSTS-011, `pick_previews`): Celtics (away) at Heat,
+ * Saturday 28 November 2026, the author picked Boston for +14, still open. It
+ * carries no `games.id` (ADR 0049 item 7), no `lock_at` and no game state.
+ */
+export function pickPreview(
+  overrides: Partial<PickPreviewView> = {},
+): PickPreviewView {
+  return {
+    type: "pick",
+    pick_id: PREVIEW_PICK_ID,
+    user_id: 7,
+    nba_game_id: PREVIEW_PICK_GAME_ID,
+    season: "2026-27",
+    game_date: "2026-11-28",
+    picked_side: "away",
+    picked_team_id: 2,
+    home_team: { id: 16, name: "Miami Heat", abbreviation: "MIA" },
+    away_team: { id: 2, name: "Boston Celtics", abbreviation: "BOS" },
+    points_if_correct: 14,
+    status: "open",
+    ...overrides,
+  };
+}
+
+/** A post whose link is a pick and whose preview is null. */
+export function postWithUnavailablePick(
+  overrides: Partial<PostView> = {},
+): PostView {
+  return testPostView({
+    like_count: 0,
+    data_link: { type: "pick", ref_id: PREVIEW_PICK_ID, scope: null },
     data_link_preview: null,
     ...overrides,
   });

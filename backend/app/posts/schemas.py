@@ -65,8 +65,20 @@ class PlayerCareerLink(BaseModel):
         return DataLink(type=self.type, ref_id=self.ref_id, scope=self.scope)
 
 
+class PickLink(BaseModel):
+    """The author's own pick (POSTS-011); `ref_id` is a picks.id."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    type: Literal["pick"]
+    ref_id: PositiveInt
+
+    def to_link(self) -> DataLink:
+        return DataLink(type=self.type, ref_id=self.ref_id)
+
+
 DataLinkIn = Annotated[
-    GameFinalLink | PlayerGameLink | PlayerCareerLink, Field(discriminator="type")
+    GameFinalLink | PlayerGameLink | PlayerCareerLink | PickLink, Field(discriminator="type")
 ]
 
 

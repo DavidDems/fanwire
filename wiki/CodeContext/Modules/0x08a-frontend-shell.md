@@ -62,8 +62,8 @@ that here as usual.
   `useLayoutEffect` (`components/ui/ui-css.test.ts`).
 - **The bundle has a budget test**, `src/test/bundle-budget.test.ts`. It
   runs Vite's `build()` in vitest and pins the entry JS (`BASE` in
-  `src/test/bundle-budget.ts`: 146.9 kB gzip, 465.0 kB raw on vite 8 and
-  React 19, never past `ENTRY_JS_RAW_HARD_MAX`, 560.3 kB raw), the entry CSS (7.34 kB gzip, `index.css` plus
+  `src/test/bundle-budget.ts`: 147.2 kB gzip, 467.0 kB raw on vite 8 and
+  React 19, never past `ENTRY_JS_RAW_HARD_MAX`, 560.3 kB raw), the entry CSS (7.49 kB gzip, `index.css` plus
   `InlineAlert.css`), every other chunk to within
   0.1 kB of its recorded size (and no new one), and no file of 500,000 bytes.
   **The same build must hold no bare Node `global`**: the Cognito SDK's

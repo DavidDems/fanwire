@@ -1,6 +1,8 @@
 /**
  * FRONTEND-001 acceptance criterion 8 — the router shell.
  * FRONTEND-002 acceptance criteria 4, 5 and 6 — the guards, in the table.
+ * FRONTEND-066 (`.ai/tasks/FRONTEND-066/task.json`, the route criterion): the
+ * public `/rankings` page in the `VIEWS` sweep, heading "Rankings".
  *
  * The shell is what lets the remaining units be independent: each one fills in
  * a route that already exists and already has a place in the navigation. So
@@ -41,6 +43,8 @@ import {
 } from "../test/auth";
 import { emptyFeed } from "../test/feed";
 import { historyStub } from "../test/history";
+import { predictionsOn } from "../test/predictions";
+import { leaderboardIs } from "../test/rankings";
 import { notificationsAre, preferenceIs } from "../test/notifications";
 import { gameFiltersAre } from "../test/search";
 import { server } from "../test/server";
@@ -99,6 +103,9 @@ const VIEWS: View[] = [
     heading: /^not\s*-?\s*found$/i,
     as: "anonymous",
   },
+  // FRONTEND-066: the Rankings page, public, with predictions available
+  // (`arrange` answers the shell's model read and the leaderboards read).
+  { path: "/rankings", heading: /^rankings$/i, as: "anonymous" },
   { path: "/compose", heading: /^compose$/i, as: "member" },
   { path: "/notifications", heading: /^notifications$/i, as: "member" },
   { path: "/history", heading: /^history$/i, as: "member" },
@@ -131,6 +138,10 @@ function arrange(as: Visitor): AuthService {
   server.use(gameFiltersAre());
   // FRONTEND-009's stats and player routes read on mount too. Same reason.
   server.use(...statsDefaults());
+  // FRONTEND-066: `/rankings` reads the leaderboards on mount, and the shell
+  // reads `GET /predictions/model` (predictions on, so the page is not the
+  // flag-off Not found view). Same reason: answered for every visitor.
+  server.use(predictionsOn().handler, leaderboardIs().handler);
   if (as === "anonymous") return new FakeAuthService();
 
   server.use(as === "member" ? profileFound() : profileMissing());
@@ -228,7 +239,12 @@ describe("the route table", () => {
 
 describe("the guards are wired into the table, not just written", () => {
   it("sends an anonymous visitor from a protected route to sign-in", async () => {
-    for (const path of ["/compose", "/notifications", "/history", "/settings"]) {
+    for (const path of [
+      "/compose",
+      "/notifications",
+      "/history",
+      "/settings",
+    ]) {
       renderAt(path, arrange("anonymous"));
 
       expect(

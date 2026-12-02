@@ -21,9 +21,11 @@ Per wiki/GeneralContext/Architecture/business-rules.md "Notifications" section, 
 |---|---|---|
 | `id` | PK | |
 | `recipient_user_id` | FK → `User.id` | whose notification this is; all reads/writes scoped to this |
-| `type` | enum(`follow`, `reply`, `repost`) | closed set per business rules — `like` is explicitly excluded, not a 4th value waiting to happen |
+| `type` | enum(`follow`, `reply`, `repost`, `picks_settled`) | closed set; `like` stays excluded. `picks_settled` (`NOTIFICATIONS-003`, ADR 0040 items 6–7) is the predictions summary |
 | `actor_user_id` | FK → `User.id` | who performed the action (who to display — avatar/name) |
 | `reference_id` | see semantics below | what the notification navigates to when clicked |
+| `picks_won`, `picks_lost`, `picks_voided`, `picks_points` | integer, nullable | the `picks_settled` counts; CHECK `ck_notifications_picks_summary`: all four or none, the three counts ≥ 0 |
+| `void_nba_game_id` | bigint, nullable, no FK | the one game of a lone void (0 won, 0 lost, 1 voided); only with the counts |
 | `cleared_at` | timestamp, nullable | soft-delete marker for "clear notifications"; `NULL` = active |
 | `created_at` | timestamp | |
 
@@ -31,6 +33,7 @@ Per wiki/GeneralContext/Architecture/business-rules.md "Notifications" section, 
 - `follow` → the actor's `User.id` (same value as `actor_user_id`; kept for uniform "click target" semantics across all types even though redundant here)
 - `reply` → the new reply `Post.id` (per [[0x03a-posts-post]], a reply is a `Post` flagged as a reply)
 - `repost` → the new repost `Post.id` (per [[0x03a-posts-post]], a repost is likewise a `Post` with a flag)
+- `picks_settled` → `NULL`; actor = recipient (the user whose picks settled), the counts are on the row, and the API returns them as `picks` {won, lost, voided, points, void_nba_game_id} (null on the other types). It is in-app only: no email, and the self-notification skip doesn't apply. It arrives as `PicksSettled` (one per user per settlement run, 0x09 "The result"); `notifications/` imports nothing from `predictions/`.
 
 ### `NotificationPreference`
 | column | type | notes |
@@ -72,7 +75,7 @@ None open.
 
 **Self-notification skip.** Not stated in the business rules above, but a self-reply/self-repost (recipient == actor) is skipped — no `Notification` row is created. Mirrors `users/`'s existing no-self-follow rule. `UserFollowed` never hits this branch since `users/` already disallows self-follow at the source.
 
-**Consumer wiring.** `app.notifications.lambda_handler.handler` (infra's `Notifications` function, command `app.notifications.lambda_handler.handler`) is `handle_domain_event`'s real trigger: the notification SQS queue (batch size 10, `reportBatchItemFailures: true`), fed by `messaging-stack.ts`'s `NotificationRule` (`detailType: ["PostCreated", "UserFollowed"]` on `PostEventBus` — filters on detail-type only, so it fires regardless of which module published). Each record's `body` is that EventBridge event, JSON-encoded; the handler unwraps `detail-type`/`detail` and calls `handle_domain_event` unchanged. Per-record failures are reported via `batchItemFailures` rather than raised, so one bad record (batch size 10) doesn't block the rest. `app.eventbus.PostEventBus`'s real backing (`EventBridgePublisher`, see [[0x00-architecture]] "PostEventBus implementation") reaches this queue when `POST_EVENT_BUS_NAME` is configured.
+**Consumer wiring.** `app.notifications.lambda_handler.handler` (infra's `Notifications` function, command `app.notifications.lambda_handler.handler`) is `handle_domain_event`'s real trigger: the notification SQS queue (batch size 10, `reportBatchItemFailures: true`), fed by `messaging-stack.ts`'s `NotificationRule` (`detailType: ["PostCreated", "UserFollowed", "PicksSettled"]` on `PostEventBus` — filters on detail-type only, so it fires regardless of which module published). Each record's `body` is that EventBridge event, JSON-encoded; the handler unwraps `detail-type`/`detail` and calls `handle_domain_event` unchanged. Per-record failures are reported via `batchItemFailures` rather than raised, so one bad record (batch size 10) doesn't block the rest. `app.eventbus.PostEventBus`'s real backing (`EventBridgePublisher`, see [[0x00-architecture]] "PostEventBus implementation") reaches this queue when `POST_EVENT_BUS_NAME` is configured.
 
 **`EmailSender` interface — real adapter.** `app.notifications.email.SesEmailSender` resolves the recipient's real email via Cognito `AdminGetUser(Username=<recipient_cognito_sub>)` at send time — never from anything this module stores, consistent with "No new PII surface" above — then sends via SES `send_email` from `Settings.notification_from_address`. **Disabled-until-a-from-address-exists behaviour**: infra sets `NOTIFICATION_FROM_ADDRESS` (and grants `ses:SendEmail`) only when `config.domainName` **and** `config.sendEmailNotifications` are both set (`infra/lib/app-stack.ts`). `SesEmailSender.send()` treats an unset value as "email disabled" — it logs (no PII: no email address, no cognito sub in the log line) and returns without calling AWS at all. `app.notifications.lambda_handler` always constructs a real `SesEmailSender` regardless — the class itself decides whether to actually send, so in-app notification creation in `handle_domain_event` is never gated on it. `RecordingEmailSender` remains the test double for unit tests that don't need a real Cognito/SES round-trip.
 

@@ -23,14 +23,32 @@ can't point at two different tables (users.id for `follow`, posts.id for
 app.media.models.MediaStatus -- SQLAlchemy's default Enum(...) stores each
 member's *name* (e.g. "FOLLOW"), not its .value ("follow"), matching that
 precedent exactly.
+
+`picks_settled` (ADR 0037) carries its summary in five typed, nullable
+columns, null on every other type: the four counts are all set or all null
+(CHECK ck_notifications_picks_summary), and void_nba_game_id (no FK: it names
+an nba_games row in predictions/'s world) is set only alongside them. The
+CHECK never names the enum value, because migration e4b7d1a9c3f6 adds that
+value in the same transaction, where using it is unsafe.
 """
 
 from __future__ import annotations
 
 import enum
+from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import BigInteger, Boolean, DateTime, Enum, ForeignKey, Identity, true
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Identity,
+    Integer,
+    true,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 
@@ -40,12 +58,33 @@ from app.users.models import User  # noqa: F401 -- real FK target for recipient/
 
 class NotificationType(enum.Enum):
     """Closed set per wiki/CodeContext/Modules/0x05-notifications.md
-    business rules -- `like` is explicitly excluded, not a 4th value
-    waiting to happen."""
+    business rules -- `like` is explicitly excluded. `picks_settled` is
+    in-app only (ADR 0037)."""
 
     FOLLOW = "follow"
     REPLY = "reply"
     REPOST = "repost"
+    PICKS_SETTLED = "picks_settled"
+
+
+PICKS_SUMMARY_CHECK = (
+    "num_nulls(picks_won, picks_lost, picks_voided, picks_points) IN (0, 4)"
+    " AND (picks_won IS NULL OR picks_won >= 0)"
+    " AND (picks_lost IS NULL OR picks_lost >= 0)"
+    " AND (picks_voided IS NULL OR picks_voided >= 0)"
+    " AND (void_nba_game_id IS NULL OR picks_won IS NOT NULL)"
+)
+
+
+@dataclass(frozen=True)
+class PicksSummary:
+    """A picks_settled row's numbers; the frontend writes the sentence."""
+
+    won: int
+    lost: int
+    voided: int
+    points: int
+    void_nba_game_id: int | None
 
 
 class Notification(Base):
@@ -55,6 +94,7 @@ class Notification(Base):
     User/Post."""
 
     __tablename__ = "notifications"
+    __table_args__ = (CheckConstraint(PICKS_SUMMARY_CHECK, name="ck_notifications_picks_summary"),)
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
     recipient_user_id: Mapped[int] = mapped_column(
@@ -67,11 +107,36 @@ class Notification(Base):
     # Polymorphic by `type` -- see module docstring. No DB-level FK: it
     # points at users.id for `follow` and posts.id for `reply`/`repost`.
     reference_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    # picks_settled only; null on every other type -- see module docstring.
+    picks_won: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    picks_lost: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    picks_voided: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    picks_points: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    void_nba_game_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     # Soft-delete marker for "clear notifications"; NULL = active.
     cleared_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+
+    @property
+    def picks(self) -> PicksSummary | None:
+        """The picks summary, or None when the row carries none (every type
+        but picks_settled). The CHECK keeps the four counts all-or-none."""
+        if (
+            self.picks_won is None
+            or self.picks_lost is None
+            or self.picks_voided is None
+            or self.picks_points is None
+        ):
+            return None
+        return PicksSummary(
+            won=self.picks_won,
+            lost=self.picks_lost,
+            voided=self.picks_voided,
+            points=self.picks_points,
+            void_nba_game_id=self.void_nba_game_id,
+        )
 
 
 class NotificationPreference(Base):

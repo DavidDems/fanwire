@@ -1,5 +1,6 @@
 import type { components } from "../../api/schema";
 import { EmptyState } from "../../components/ui/EmptyState";
+import { PicksRecord } from "../predictions/PicksRecord";
 import { FollowButton } from "./FollowButton";
 import styles from "./Profile.module.css";
 import { ProfileSummary } from "./ProfileSummary";
@@ -13,6 +14,8 @@ import { ProfileSummary } from "./ProfileSummary";
  * private field in scope.
  *
  * Follow/Unfollow goes in the header card's action slot, on its right edge.
+ * The season record line follows the header card (FRONTEND-067); there is no
+ * picks list, as the API has no read of another user's picks.
  */
 
 type PublicUserOut = components["schemas"]["PublicUserOut"];
@@ -35,6 +38,8 @@ export function PublicProfile({ profile, isFollowing }: PublicProfileProps) {
         followingCount={profile.following_count}
         action={<FollowButton userId={profile.id} isFollowing={isFollowing} />}
       />
+
+      <PicksRecord userId={profile.id} className={styles.record} />
 
       {profile.description === null ? null : <p>{profile.description}</p>}
 
