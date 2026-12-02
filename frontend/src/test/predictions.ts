@@ -527,6 +527,12 @@ export interface PredictionsStub {
   disconnect(): void;
   /** Answer from the fixtures again. */
   recover(): void;
+  /**
+   * Hold every request that arrives from here on, recorded but unanswered,
+   * until the returned function is called (FRONTEND-064: a pending write).
+   * A request arriving after the release is answered at once.
+   */
+  hold(): () => void;
 }
 
 const DEFAULT_DETAIL: Record<number, string> = {
@@ -570,6 +576,7 @@ function predictionsStub(
 ): PredictionsStub {
   const requests: PredictionsRequest[] = [];
   let refusal: { status: number; detail: unknown } | "network" | null = null;
+  let gate: Promise<void> | null = null;
   return {
     handler: http[method](path, async ({ request, params }) => {
       const id =
@@ -578,6 +585,8 @@ function predictionsStub(
           : null;
       const seen = await record(request, id);
       requests.push(seen);
+      const held = gate;
+      if (held !== null) await held;
       if (refusal === "network") return HttpResponse.error();
       if (refusal !== null) {
         return HttpResponse.json(
@@ -599,6 +608,16 @@ function predictionsStub(
     },
     recover(): void {
       refusal = null;
+    },
+    hold(): () => void {
+      let open: () => void = () => {};
+      gate = new Promise<void>((resolve) => {
+        open = resolve;
+      });
+      return () => {
+        gate = null;
+        open();
+      };
     },
   };
 }
@@ -801,5 +820,74 @@ export function heldPredictions(): HeldPredictions {
     }),
     requests,
     release: () => release(),
+  };
+}
+
+// --- FRONTEND-064: a server that remembers picks --------------------------------
+
+/**
+ * One Eastern day's games on a server that keeps the viewer's picks: a `PUT`
+ * sets the game's `my_pick` (open, on the side asked, worth the game's
+ * `points_if_correct` for it), a `DELETE` clears it, and the day read answers
+ * the games as they now stand, so the refetch after a write reads the write.
+ * A refused write (`refuse`, `disconnect`) changes nothing. `change` moves a
+ * game behind the screen's back (say, to `locked` at tip-off).
+ */
+export interface PickServer {
+  /** The day read, the PUT and the DELETE stubs, in that order. */
+  handlers: RequestHandler[];
+  day: PredictionsStub;
+  put: PredictionsStub;
+  remove: PredictionsStub;
+  /** The game `nbaGameId` as the server now holds it. */
+  game(nbaGameId: number): PredictionGameOut;
+  change(nbaGameId: number, change: Partial<PredictionGameOut>): void;
+}
+
+export function pickServer(
+  games: PredictionGameOut[],
+  day: string = PREDICTIONS_DAY,
+): PickServer {
+  let state = games.map((game) => ({ ...game }));
+  const change = (nbaGameId: number, patch: Partial<PredictionGameOut>) => {
+    state = state.map((game) =>
+      game.nba_game_id === nbaGameId ? { ...game, ...patch } : game,
+    );
+  };
+  const game = (nbaGameId: number) => {
+    const found = state.find((each) => each.nba_game_id === nbaGameId);
+    if (found === undefined) throw new Error(`no game ${nbaGameId}`);
+    return found;
+  };
+  const dayStub = predictionDayStub((asked) => (asked === day ? state : []));
+  const put = predictionsStub(
+    "put",
+    "*/predictions/picks/:nba_game_id",
+    (request) => {
+      const id = request.nbaGameId ?? Number.NaN;
+      const side = (request.body as Partial<PickIn> | null)?.side ?? "home";
+      const pick: PickOut = {
+        ...pickFor(id, side),
+        points_if_correct: game(id).points_if_correct[side],
+      };
+      change(id, { my_pick: pick });
+      return HttpResponse.json<PickOut>(pick);
+    },
+  );
+  const remove = predictionsStub(
+    "delete",
+    "*/predictions/picks/:nba_game_id",
+    (request) => {
+      change(request.nbaGameId ?? Number.NaN, { my_pick: null });
+      return new HttpResponse(null, { status: 204 });
+    },
+  );
+  return {
+    handlers: [dayStub.handler, put.handler, remove.handler],
+    day: dayStub,
+    put,
+    remove,
+    game,
+    change,
   };
 }
