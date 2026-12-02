@@ -21,6 +21,15 @@ Six tables in `app/predictions/models.py`, every id a bigint `Identity(always=Tr
 
 Timestamps are timestamptz, default `now()`; the text columns are not null unless marked.
 
+## Picks shared as posts (`POSTS-011`)
+
+`posts.linked_pick_id` is an inbound FK to `picks.id`, **ON DELETE SET NULL**: deleting an account's picks leaves a shared post without its attachment rather than blocking the deletion. `posts/` and `feed/` call exactly two functions of `app.predictions.service`:
+
+- `validate_pick_link(session, pick_id, author_id)` raises `PickNotFoundError`, `PickNotYoursError` or `PickVoidError` (all `PickLinkError`); one statement.
+- `pick_previews(session, pick_ids)` returns a frozen `PickPreview` per existing pick (`pick_id`, `user_id`, `nba_game_id`, `season`, `game_date`, `picked_side`, `picked_team_id`, `home_team`, `away_team` as `events/`' `TeamRef` or None, `points_if_correct`, live `status`). One picks query plus `game_outcomes`' fixed count, the same for 1 id as for 20, and no `posts/` or `users/` table.
+
+`app.predictions.service` imports nothing from `posts/` or `feed/`.
+
 ## The prediction freeze (ADR 0039 item 1)
 
 `model_predictions_guard()` (plpgsql) runs as `trg_model_predictions_guard`, BEFORE UPDATE OR DELETE, for each row:

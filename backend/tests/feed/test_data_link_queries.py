@@ -7,7 +7,10 @@ each, skipping a call whose set is empty. So:
   types, plus reposts of linked originals, issue the same number of
   statements, on GET /feed, GET /search/posts and GET /feed/thread/{id};
 - a page with no links issues no preview statement at all (none reads
-  games, player_game_stats, players or teams).
+  games, player_game_stats, players or teams, nor POSTS-011's picks);
+- POSTS-011: a page of 2 and a page of 20 carrying pick links, plus plain
+  reposts of pick-linked originals, issue the same number of statements
+  (app.predictions.service.pick_previews is one batched call).
 
 Counted with tests/feed/test_post_view_queries.py's statement recorder, and
 equality, not an upper bound (task brief "Traps"). Each count also asserts
@@ -23,6 +26,8 @@ from datetime import date
 import pytest
 
 from app.db import Base, make_session_factory
+from app.posts.data_link import DataLink
+from app.predictions.models import Pick
 from tests.events.players_support import (
     add_game,
     add_line,
@@ -41,8 +46,11 @@ from tests.feed.data_link_support import (
 from tests.feed.test_post_view_queries import _record_statements
 
 # A statement reading events/' tables: only the preview reads do, on these
-# routes (a guest's feed asks for no team's games).
-_PREVIEW_TABLES = re.compile(r"\b(games|player_game_stats|players|teams)\b", re.IGNORECASE)
+# routes (a guest's feed asks for no team's games). POSTS-011 adds the pick
+# previews' reads: picks, and game_outcomes' scheduled_games.
+_PREVIEW_TABLES = re.compile(
+    r"\b(games|player_game_stats|players|teams|picks|scheduled_games)\b", re.IGNORECASE
+)
 _TYPES = {"game_final", "player_game", "player_career"}
 _WORD = "countword"
 
@@ -257,3 +265,63 @@ def test_a_page_without_links_issues_no_preview_statement(engine, session_factor
             assert view["data_link_preview"] is None
         previews = [s for s in statements if _PREVIEW_TABLES.search(s)]
         assert previews == [], path
+
+
+# ------------------------------------------------- POSTS-011: pick links
+
+
+def _seed_pick_page(session) -> None:
+    """24 pick-linked posts, each by its pick's owner on its own completed
+    game, then 8 plain reposts of the first originals, newest last. The two
+    newest -- the page of 2 -- are a plain repost of a pick-linked original
+    and, newest, a direct pick-linked post."""
+    home, away = add_team(session, "BOS"), add_team(session, "LAL")
+    sharer = make_user(session, "p_sharer")
+    other = make_user(session, "p_other")
+    pick_ids = []
+    for i in range(25):
+        game = add_game(session, home=home, away=away, when=date(2024, 2, 1 + i), season="2023-24")
+        pick = Pick(
+            user_id=sharer.id,
+            nba_game_id=game.nba_game_id,
+            season="2023-24",
+            game_date=date(2024, 2, 1 + i),
+            picked_side="home" if i % 2 else "away",
+            picked_team_id=home.id if i % 2 else away.id,
+            points_if_correct=10 + i % 10,
+            status=("open", "won", "lost")[i % 3],
+        )
+        session.add(pick)
+        session.flush()
+        pick_ids.append(pick.id)
+    session.commit()
+
+    def share(pick_id: int) -> int:
+        return publish(
+            session,
+            sharer.id,
+            text=_WORD,
+            link=DataLink(type="pick", ref_id=pick_id),  # type: ignore[arg-type]
+        )
+
+    originals = [share(pick_id) for pick_id in pick_ids[:24]]
+    for original in originals[:8]:
+        publish(session, other.id, is_repost=True, original_post_id=original)
+    share(pick_ids[24])
+
+
+def test_a_pick_linked_page_of_2_and_of_20_issue_the_same_number_of_statements(
+    engine, session_factory, client
+):
+    with session_factory() as session:
+        _seed_pick_page(session)
+
+    counts = {}
+    for limit in (2, 20):
+        n, body, _ = _count(engine, client, "/feed", {"limit": limit})
+        assert len(body["items"]) == limit
+        assert _carried_types(body["items"]) == {"pick"}, limit
+        assert any(item["reposted_post"] is not None for item in body["items"]), limit
+        counts[limit] = n
+
+    assert counts[20] == counts[2]

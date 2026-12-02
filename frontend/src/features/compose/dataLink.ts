@@ -4,12 +4,13 @@ import type { components } from "../../api/schema";
  * The one sports-data link a post may carry (`POSTS-005`, `FRONTEND-013`).
  *
  * The type is the generated `CreatePostRequest.data_link` with its `null`
- * taken off, so it is exactly the three shapes the backend accepts and
+ * taken off, so it is exactly the shapes the backend accepts and
  * nothing this file has to keep in step by hand:
  *
  * - `{ type: "game_final", ref_id: <game id> }`
  * - `{ type: "player_game", ref_id: <box-score line id> }`
  * - `{ type: "player_career", ref_id: <player id>, scope: "regular" | "playoffs" }`
+ * - `{ type: "pick", ref_id: <pick id> }`
  *
  * Only a career carries `scope`. "Sent exactly as attached" therefore means
  * *only its own keys*, which is why `copyDataLink` builds each shape field by
@@ -38,6 +39,8 @@ export function copyDataLink(link: DataLink): DataLink {
       return { type: "player_game", ref_id: link.ref_id };
     case "player_career":
       return { type: "player_career", ref_id: link.ref_id, scope: link.scope };
+    case "pick":
+      return { type: "pick", ref_id: link.ref_id };
   }
 }
 

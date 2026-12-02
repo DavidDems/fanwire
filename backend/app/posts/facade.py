@@ -158,10 +158,11 @@ class PublishPostFacade:
 
     def _check_data_link(self, request: CreatePostRequest, data_link: DataLink) -> None:
         """A data_link is refused on a reply and on a plain repost (no text
-        of its own); then its target must pass events/' validator. A
+        of its own); then its target must pass its validator (events/', or
+        predictions/' for a pick, which must be the author's own). A
         #GameId token beside it is just text (POSTS-006)."""
         if request.is_reply:
             raise DataLinkRefused("data_link_on_reply")
         if request.is_repost and not request.text:
             raise DataLinkRefused("data_link_needs_quote_text")
-        data_link.validate_target(self._session)
+        data_link.validate_target(self._session, author_id=request.author_id)

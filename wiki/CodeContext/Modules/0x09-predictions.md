@@ -14,7 +14,7 @@ type: reference
 |---|---|---|
 | `__init__.py`, `schemas.py`, `routes.py`, `dependencies.py` | `PREDICTIONS-001` | the contract, the router, the switch |
 | `models.py` | `PREDICTIONS-002` | the six tables and the `model_predictions` trigger |
-| `service.py` | `PREDICTIONS-002`, `-003`, `-005` | account removal, picks, reads |
+| `service.py` | `PREDICTIONS-002`, `-003`, `-005`, `POSTS-011` | account removal, picks, reads, the pick link for posts ([[0x09a-predictions-schema]]) |
 | `scoring.py`, `rate_limit.py` | `PREDICTIONS-003` | `ScoringRule` (Strategy), the 300-an-hour pick limiter |
 | `settlement.py` | `PREDICTIONS-004` | settlement |
 | `boards.py` | `PREDICTIONS-005` | the leaderboards |
