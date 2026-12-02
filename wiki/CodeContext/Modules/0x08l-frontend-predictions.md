@@ -172,6 +172,38 @@ forecast:** until track 41 production has none, and every pick is worth 10.
   `Highlight` border under forced colours (A20). Only `Badge`'s `neutral`
   and `outline` are used.
 
+## Rankings (`FRONTEND-066`)
+
+`/rankings` (`RankingsPage`, lazy, public; ADR 0038, ADR 0040 items 1–2).
+A 404 from the board read renders `NotFoundView`.
+
+- **The address holds the state:** `?board=points|beat_model`,
+  `?period=YYYY-MM|YYYY-YY`, `?scope=global|following`; a missing or invalid
+  value is the default (points, this US Eastern month, global; the season on
+  Beat the model), and every change replaces the history entry.
+- **Controls:** `SegmentedTabs` "Board" (Points, Beat the model); on Points a
+  "Period" select (this month, earlier months of the season newest first,
+  the season), on Beat the model the season as text; `SegmentedTabs` "Scope"
+  (Global, Following). `periods.ts` carries its own Eastern day and 1 August
+  season rule.
+- **The read:** `GET /predictions/leaderboards` (`board`, `period`, `key`,
+  `scope`), paged by `before_rank` from the answer's `next_before_rank`
+  ("Load more" appends); a guest never reads Following and sees "Sign in to
+  see your friends".
+- **The table:** a captioned `ScrollTable` ("Points · November 2026 ·
+  Global"): Rank, Player (row header, a link to the profile), Points or Net
+  (`won − lost`, U+2212), W–L, Accuracy. A shared rank reads "T-2" with the
+  hidden "Tied for 2nd" (`rank.ts`). The minimum line comes from the
+  answer's `minimum`; Following has none.
+- **The viewer:** the `me` row is pinned in a first `tbody` with a hidden
+  "(you)"; unranked, it shows "N more picks to qualify" or, when
+  `needs_verified_email`, the verify link to `/settings` (global only). The
+  viewer's row among the entries has `aria-current` and the shared
+  current-row look (tint, inset rule, bold).
+- **The ghost row** (Points only, when `model_row` is set): "Our
+  prediction", "if it picked every game", unranked, placed before the first
+  entry with fewer points, dashed and muted.
+
 ## The record page (`FRONTEND-063`)
 
 `/predictions/model` (`ModelRecordPage`, lazy, public, not in the
