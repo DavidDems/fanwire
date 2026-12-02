@@ -87,10 +87,31 @@ const REFUSALS: Readonly<Record<string, string>> = {
     "We could not post that: a repost with stats attached needs some text of your own. Your draft is still here — add a few words and try again.",
 };
 
-/** The message for a refused link, or `null` when `detail` is not one of the codes. */
-export function refusalMessage(detail: unknown): string | null {
+/**
+ * A refused pick (`POSTS-011`'s `validate_pick_link`,
+ * `0x03b-posts-actions.md`). `link_target_not_found` is the stats' code too,
+ * so which message it gets depends on what is attached.
+ */
+const PICK_REFUSALS: Readonly<Record<string, string>> = {
+  link_target_not_found:
+    "We could not post that: the pick you attached no longer exists. Your draft is still here — remove it or attach something else.",
+  pick_not_yours:
+    "We could not post that: only your own picks can be shared. Your draft is still here — remove the pick and try again.",
+  pick_void:
+    "We could not post that: the pick you attached was not counted, so it can’t be shared. Your draft is still here — remove it and try again.",
+};
+
+/**
+ * The message for a refused link, or `null` when `detail` is not one of the
+ * codes. With a pick attached (`kind`) its own codes are read first; the
+ * codes every link shares keep their messages.
+ */
+export function refusalMessage(
+  detail: unknown,
+  kind: DataLink["type"] | null = null,
+): string | null {
   if (typeof detail !== "string") return null;
-  return Object.prototype.hasOwnProperty.call(REFUSALS, detail)
-    ? REFUSALS[detail]
-    : null;
+  if (kind === "pick" && Object.hasOwn(PICK_REFUSALS, detail))
+    return PICK_REFUSALS[detail];
+  return Object.hasOwn(REFUSALS, detail) ? REFUSALS[detail] : null;
 }

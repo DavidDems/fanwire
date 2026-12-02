@@ -10,7 +10,9 @@ import { InlineAlert } from "../../components/ui/InlineAlert";
 import { SegmentedTabs } from "../../components/ui/SegmentedTabs";
 import { StatusLine } from "../../components/ui/StatusLine";
 import { TeamIcon } from "../../components/ui/TeamIcon";
+import { VisuallyHidden } from "../../components/ui/VisuallyHidden";
 import { pickStateText } from "../../lib/pickState";
+import { useComposeLinkState } from "../../routes/modal-flow";
 import {
   myPicksQuery,
   type MyPick,
@@ -19,6 +21,7 @@ import {
 } from "./api";
 import { usePredictionsAvailable } from "./available";
 import { easternToday, seasonKey } from "./periods";
+import { sharePickHref } from "./postLinks";
 import styles from "./YourPicks.module.css";
 
 /**
@@ -33,6 +36,11 @@ import styles from "./YourPicks.module.css";
  * Until the first read answers there is only the loading line; the section
  * comes with the answer, and a tab change keeps it (and the tabs) mounted,
  * the panel loading on its own.
+ *
+ * Each row but a void one has "Share" (FRONTEND-068, ADR 0046 item 7): a
+ * link to compose's pre-filled pick address (`postLinks.ts`), opening as the
+ * Compose dialog over the profile, as the game page's "Post about this" does.
+ * The server refuses a void pick (`pick_void`), so a void row offers none.
  *
  * `/profile/<own id>#picks` (the `picks_settled` notification, the rail
  * card) focuses the heading once, when the section has rendered: React
@@ -216,6 +224,27 @@ function Matchup({ pick }: { pick: MyPick }) {
   );
 }
 
+/** "Share", named for the game: "Share your pick for BOS at MIA". */
+function ShareLink({ pick }: { pick: MyPick }) {
+  const composeState = useComposeLinkState();
+  const { picked_team: picked, opponent } = pick;
+  const game =
+    picked === null || opponent === null
+      ? ""
+      : pick.side === "home"
+        ? ` for ${opponent.abbreviation} at ${picked.abbreviation}`
+        : ` for ${picked.abbreviation} at ${opponent.abbreviation}`;
+  return (
+    <Link
+      to={sharePickHref(pick)}
+      state={composeState}
+      className={styles.share}
+    >
+      Share <VisuallyHidden>{`your pick${game}`}</VisuallyHidden>
+    </Link>
+  );
+}
+
 function PickRow({ pick, now }: { pick: MyPick; now: Date }) {
   return (
     <li className={styles.row}>
@@ -237,6 +266,7 @@ function PickRow({ pick, now }: { pick: MyPick; now: Date }) {
           now,
         )}
       </span>
+      {pick.status === "void" ? null : <ShareLink pick={pick} />}
     </li>
   );
 }

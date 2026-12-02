@@ -39,6 +39,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A pick's team and value (FRONTEND-068): body text, under the game. */
+.pick {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .meta {
   margin: 0;
   font-size: var(--font-size-sm);
