@@ -39,6 +39,15 @@ DLQ. The facade commits before it publishes, so a missing row means a later
 delete in practice; it can't be told apart from a wrong id, a silent no-op
 being the accepted cost. A record with no post_id key still fails.
 
+PicksSettled (ADR 0037) is published by predictions/ after settlement. Its
+name is this module's own constant -- notifications/ imports nothing from
+app.predictions (wiki/CodeContext/Modules/0x00-architecture.md "Connection
+rule"). It writes one in-app row for detail["user_id"], who is both recipient
+and actor (actor_user_id is NOT NULL), so the self-notification skip does not
+apply to it, and it never sends email. reference_id is null; the four counts
+are copied, and void_nba_game_id is kept only for a lone void (no win, no
+loss, one void), the case the frontend words around the game.
+
 Account deletion (USERS-008) can also remove actors and recipients before an
 already-published event arrives. Missing referenced rows, deleted new posts and
 anonymous parents are successful no-ops with a non-identifying INFO log. Missing
@@ -63,6 +72,7 @@ from app.users.models import User
 
 POST_CREATED = "PostCreated"
 USER_FOLLOWED = "UserFollowed"
+PICKS_SETTLED = "PicksSettled"
 
 logger = Logger()
 
@@ -83,8 +93,8 @@ def handle_domain_event(
     session: Session, *, event_name: str, detail: dict[str, Any], email_sender: EmailSender
 ) -> Notification | None:
     """Handle one domain event published on PostEventBus. Only
-    PostCreated (reply/repost only, not a plain post) and UserFollowed are
-    notification triggers, per wiki/CodeContext/Modules/
+    PostCreated (reply/repost only, not a plain post), UserFollowed and
+    PicksSettled are notification triggers, per wiki/CodeContext/Modules/
     0x05-notifications.md business rules; every other event name --
     including PostReported and the retired PostMentionedEvent -- returns None without
     raising.
@@ -95,7 +105,7 @@ def handle_domain_event(
     in_app channel (a no-op, for Factory Method uniformity) and, if the
     recipient's NotificationPreference.email_notifications_enabled is true
     (or no preference row exists yet -- default enabled), via the email
-    channel.
+    channel. picks_settled is in-app only and never reaches the email channel.
 
     Email is a best-effort side channel: the committed Notification row is
     the durable outcome, so any exception from email delivery (e.g. SES
@@ -111,20 +121,36 @@ def handle_domain_event(
             )
             if recipient_id is None:
                 return None
+            notification = Notification(
+                recipient_user_id=recipient_id,
+                type=notif_type,
+                actor_user_id=actor_id,
+                reference_id=reference_id,
+            )
         elif event_name == USER_FOLLOWED:
-            recipient_id = detail["followed_user_id"]
             actor_id = detail["follower_user_id"]
-            notif_type = NotificationType.FOLLOW
-            reference_id = actor_id
+            notification = Notification(
+                recipient_user_id=detail["followed_user_id"],
+                type=NotificationType.FOLLOW,
+                actor_user_id=actor_id,
+                reference_id=actor_id,
+            )
+        elif event_name == PICKS_SETTLED:
+            notification = _picks_settled_notification(detail)
         else:
             return None
+        recipient_id = notification.recipient_user_id
+        actor_id = notification.actor_user_id
         _require(session, User, actor_id)
         recipient = _require(session, User, recipient_id)
     except MissingReferenceError:
         logger.info("notification event names data that no longer exists")
         return None
 
-    if recipient_id == actor_id:
+    in_app_only = notification.type is NotificationType.PICKS_SETTLED
+    # The self-skip is for people's actions; a picks summary is addressed to
+    # its own user by design (see the module docstring).
+    if not in_app_only and recipient_id == actor_id:
         return None
     try:
         fence_users(session, [actor_id, recipient_id])
@@ -132,12 +158,6 @@ def handle_domain_event(
         session.rollback()
         return None
 
-    notification = Notification(
-        recipient_user_id=recipient_id,
-        type=notif_type,
-        actor_user_id=actor_id,
-        reference_id=reference_id,
-    )
     session.add(notification)
     session.commit()
 
@@ -147,6 +167,8 @@ def handle_domain_event(
     # though it's a no-op -- see app.notifications.channels.
     factory.create("in_app").deliver(session, notification, recipient=recipient)
 
+    if in_app_only:
+        return notification
     preference = session.get(NotificationPreference, recipient_id)
     email_enabled = preference is None or preference.email_notifications_enabled
     if email_enabled:
@@ -164,6 +186,26 @@ def handle_domain_event(
             )
 
     return notification
+
+
+def _picks_settled_notification(detail: dict[str, Any]) -> Notification:
+    """The unsaved picks_settled row for a PicksSettled detail. A missing
+    user_id, won, lost, voided or points raises KeyError (a malformed event)."""
+    user_id = detail["user_id"]
+    won, lost, voided = detail["won"], detail["lost"], detail["voided"]
+    points = detail["points"]
+    lone_void = won == 0 and lost == 0 and voided == 1
+    return Notification(
+        recipient_user_id=user_id,
+        type=NotificationType.PICKS_SETTLED,
+        actor_user_id=user_id,
+        reference_id=None,
+        picks_won=won,
+        picks_lost=lost,
+        picks_voided=voided,
+        picks_points=points,
+        void_nba_game_id=detail["voided_nba_game_ids"][0] if lone_void else None,
+    )
 
 
 def _resolve_post_created(
