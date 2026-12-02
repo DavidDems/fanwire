@@ -19,6 +19,12 @@
  *   (`index.html`'s "fanwire" stands), so the page leaves it as it was.
  *
  * Whether the bar fits at 320 px with no overflow is a browser row.
+ *
+ * **FRONTEND-065** (ADR 0040 item 15, ADR 0048 item 3): the lists above pin
+ * the unavailable state (the default predictions 404). With predictions
+ * available, Schedule moves before Stats, Rankings sits between them, and the
+ * sidebar-only items are Search and Notifications: the bar reads Home,
+ * Schedule, Rankings, Stats, Sign out.
  */
 import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -26,6 +32,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CalendarIcon } from "../components/ui/icons";
 import { renderAppAt, type Visitor } from "../test/app-route";
 import { drawsIcon, textOf } from "../test/compose-modal";
+import { predictionsOn, rankingsShown } from "../test/predictions";
 import { SCHEDULE_NOON, anyScheduleStub } from "../test/schedule";
 import styles from "./AppLayout.module.css";
 
@@ -56,6 +63,20 @@ async function show(path: string, as: Visitor) {
   if (as === "member") {
     await screen.findByRole("button", { name: "Account menu" });
   }
+  return app;
+}
+
+/** `show()` with predictions available (FRONTEND-065), waiting for Rankings. */
+async function showAvailable(path: string, as: Visitor) {
+  const app = renderAppAt(path, as, [
+    anyScheduleStub().handler,
+    predictionsOn().handler,
+  ]);
+  await screen.findByRole("heading", { level: 1, name: "Feed" });
+  if (as === "member") {
+    await screen.findByRole("button", { name: "Account menu" });
+  }
+  await rankingsShown();
   return app;
 }
 
@@ -92,6 +113,40 @@ describe("the Schedule nav item", () => {
         .filter((item) => !item.classList.contains(styles.sidebarOnly))
         .map(textOf),
     ).toEqual(["Home", "Stats", "Schedule", "Notifications", "Sign out"]);
+  });
+
+  it.each<Visitor>(["anonymous", "member"])(
+    "with predictions available (FRONTEND-065) sits after Home and before Rankings and Stats in the sidebar's links, for a %s visitor",
+    async (as) => {
+      await showAvailable("/", as);
+
+      const links = within(nav()).getAllByRole("link");
+      expect(links.map(textOf)).toEqual([
+        "Home",
+        "Schedule",
+        "Rankings",
+        "Stats",
+        "Search",
+        "Notifications",
+      ]);
+      expect(navLink("Schedule")).toHaveAttribute("href", "/schedule");
+    },
+  );
+
+  it("with predictions available (FRONTEND-065) the bar is Home, Schedule, Rankings, Stats, Sign out: Search and Notifications are sidebar-only", async () => {
+    await showAvailable("/", "member");
+
+    const items = within(nav()).getAllByRole("listitem");
+    expect(
+      items
+        .filter((item) => item.classList.contains(styles.sidebarOnly))
+        .map(textOf),
+    ).toEqual(["Search", "Notifications"]);
+    expect(
+      items
+        .filter((item) => !item.classList.contains(styles.sidebarOnly))
+        .map(textOf),
+    ).toEqual(["Home", "Schedule", "Rankings", "Stats", "Sign out"]);
   });
 
   it("is laid out as Stats is: the same item and link classes", async () => {

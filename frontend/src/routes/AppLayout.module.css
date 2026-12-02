@@ -4,7 +4,8 @@
  * queries widen it. Values come from tokens.css by name only.
  *
  * FRONTEND-035: the header holds the brand at its start and, at its end, the
- * phone-only Search icon link and the Account menu or Sign in. The primary nav
+ * phone-only Search icon link (and, with predictions available, FRONTEND-065's
+ * Notifications icon link) and the Account menu or Sign in. The primary nav
  * follows the header and shares `.body` with main: an icon bar fixed to the
  * bottom on phones and a sticky left sidebar from 40em. From 53.75em the
  * labelled sidebar and main align to the tablet shell's outer spacing; from
@@ -103,7 +104,10 @@
   height: 1.75rem;
 }
 
-/* The header's end: Search (phones), then the Account menu or Sign in. */
+/*
+ * The header's end: Search and, with predictions available, Notifications
+ * (phones), then the Account menu or Sign in.
+ */
 .headerEnd {
   display: flex;
   flex-wrap: wrap;
@@ -119,8 +123,8 @@
   padding: 0;
 }
 
-/* The header's Search: an icon link, phones only (the nav's from 40em). */
-.headerSearch {
+/* The header's icon links (Search, Notifications): phones only (the nav's from 40em). */
+.headerLink {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -131,7 +135,7 @@
   transition: background-color var(--duration-fast) var(--ease-out);
 }
 
-.headerSearch:hover {
+.headerLink:hover {
   background-color: var(--color-surface-muted);
 }
 
@@ -156,7 +160,7 @@
   list-style: none;
 }
 
-/* The nav's Search: the header has it on phones. */
+/* The nav's Search (and, with predictions available, Notifications): the header has them on phones. */
 .sidebarOnly {
   display: none;
 }
@@ -242,7 +246,7 @@
     flex-wrap: nowrap;
   }
 
-  .headerSearch {
+  .headerLink {
     display: none;
   }
 
