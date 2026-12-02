@@ -39,6 +39,16 @@ export type PredictionBoardEntry =
 export type PredictionBoardMe = components["schemas"]["PredictionBoardMeOut"];
 export type PredictionModelRow = components["schemas"]["PredictionModelRowOut"];
 
+export type MyPick = components["schemas"]["MyPickOut"];
+export type MyPicks = components["schemas"]["MyPicksOut"];
+export type PickRecord = components["schemas"]["PickRecordOut"];
+
+type MyPicksQuery =
+  operations["list_my_picks_predictions_me_picks_get"]["parameters"]["query"];
+
+/** A "Your picks" tab: `open` (locked but unsettled included) or `settled`. */
+export type MyPicksState = NonNullable<NonNullable<MyPicksQuery>["state"]>;
+
 type LeaderboardQuery =
   operations["get_leaderboard_predictions_leaderboards_get"]["parameters"]["query"];
 
@@ -70,6 +80,10 @@ export const predictionKeys = {
       key,
       scope,
     ] as const,
+  myPicks: (season: string, state: MyPicksState) =>
+    [...PREDICTIONS_KEY_ROOT, "me", "picks", season, state] as const,
+  record: (userId: number, season: string) =>
+    [...PREDICTIONS_KEY_ROOT, "record", userId, season] as const,
 };
 
 /**
@@ -140,6 +154,61 @@ export function leaderboardQuery(choice: BoardChoice, enabled: boolean) {
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last?.next_before_rank ?? undefined,
     enabled,
+  });
+}
+
+/**
+ * One page of the caller's own picks in a season (`GET /predictions/me/picks`),
+ * newest first, or `null` on a 404. `beforeId` is the previous page's
+ * `next_before_id`.
+ */
+export async function fetchMyPicks(
+  season: string,
+  state: MyPicksState,
+  beforeId: number | null,
+): Promise<MyPicks | null> {
+  const query: NonNullable<MyPicksQuery> = { season, state };
+  if (beforeId !== null) query.before_id = beforeId;
+  const answer = await apiClient.GET("/predictions/me/picks", {
+    params: { query },
+  });
+  return answer.response.status === 404
+    ? null
+    : ok(answer, "/predictions/me/picks");
+}
+
+/**
+ * A tab of "Your picks" as pages, appended by Load more. A first page of
+ * `null` is the flag off, and a `null` page has no next one.
+ */
+export function myPicksQuery(season: string, state: MyPicksState) {
+  return infiniteQueryOptions({
+    queryKey: predictionKeys.myPicks(season, state),
+    queryFn: ({ pageParam }) => fetchMyPicks(season, state, pageParam),
+    initialPageParam: null as number | null,
+    getNextPageParam: (last) => last?.next_before_id ?? undefined,
+    // A pick made on the Schedule shows on the next visit, not 30 s later.
+    staleTime: 0,
+  });
+}
+
+/** A user's record in a season, settled picks only, or `null` on a 404. */
+export async function fetchPickRecord(
+  userId: number,
+  season: string,
+): Promise<PickRecord | null> {
+  const answer = await apiClient.GET("/predictions/users/{user_id}/record", {
+    params: { path: { user_id: userId }, query: { season } },
+  });
+  return answer.response.status === 404
+    ? null
+    : ok(answer, `/predictions/users/${userId}/record`);
+}
+
+export function pickRecordQuery(userId: number, season: string) {
+  return queryOptions({
+    queryKey: predictionKeys.record(userId, season),
+    queryFn: () => fetchPickRecord(userId, season),
   });
 }
 

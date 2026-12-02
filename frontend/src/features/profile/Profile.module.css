@@ -4,7 +4,10 @@
  * Values come from tokens.css by name only.
  */
 
-/* The page: header card, description, private row, settings card, stacked. */
+/*
+ * The page: header card, record line, description, private row, Your picks
+ * and the settings card, stacked.
+ */
 .page {
   display: flex;
   flex-direction: column;
@@ -69,6 +72,13 @@
     grid-column: 3;
     align-items: flex-end;
   }
+}
+
+/* The season record line (FRONTEND-067), under the header card. */
+.record {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 /* The private row: date of birth, with its "only you" note. */
