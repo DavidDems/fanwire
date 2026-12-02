@@ -3,6 +3,8 @@
 `NotificationOut.model_config = ConfigDict(from_attributes=True)` lets it
 build directly from app.notifications.models.Notification ORM instances,
 same pattern as app.posts.schemas.PostOut / app.users.schemas.UserOut.
+Its `picks` is built from the Notification.picks property: the counts of a
+picks_settled row, null on every other type (the frontend writes the words).
 
 NotificationPreferenceOut/UpdateNotificationPreferenceRequest are built by
 hand from plain values in app.notifications.routes (not from_attributes),
@@ -20,6 +22,16 @@ from pydantic import BaseModel, ConfigDict
 from app.notifications.models import NotificationType
 
 
+class PicksSummaryOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    won: int
+    lost: int
+    voided: int
+    points: int
+    void_nba_game_id: int | None
+
+
 class NotificationOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -28,6 +40,7 @@ class NotificationOut(BaseModel):
     type: NotificationType
     actor_user_id: int
     reference_id: int | None
+    picks: PicksSummaryOut | None = None
     created_at: datetime
 
 

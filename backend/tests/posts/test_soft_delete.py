@@ -253,7 +253,9 @@ def test_delete_cascades_nothing(app, client, session_factory):
         assert _deleted_at(session_factory, survivor) is None
 
 
-def test_delete_by_someone_else_answers_403_and_leaves_the_post(app, client, session_factory):
+def test_delete_by_someone_else_answers_403_and_leaves_state_and_events_unchanged(
+    app, client, session_factory, publisher
+):
     with session_factory() as session:
         author = _person(session, "del_victim")
         intruder = _person(session, "del_intruder")
@@ -264,6 +266,7 @@ def test_delete_by_someone_else_answers_403_and_leaves_the_post(app, client, ses
 
     assert response.status_code == 403
     assert _deleted_at(session_factory, post_id) is None
+    assert publisher.published == []
 
 
 def test_delete_of_an_unknown_post_answers_404(app, client, session_factory):
@@ -276,7 +279,9 @@ def test_delete_of_an_unknown_post_answers_404(app, client, session_factory):
     assert response.status_code == 404
 
 
-def test_delete_without_a_token_answers_401(app, client, session_factory):
+def test_delete_without_a_token_answers_401_without_mutation_or_event(
+    app, client, session_factory, publisher
+):
     with session_factory() as session:
         author = _person(session, "del_no_token")
         post_id = _post(session, author, text="anonymous attempt")
@@ -285,6 +290,7 @@ def test_delete_without_a_token_answers_401(app, client, session_factory):
 
     assert response.status_code == 401
     assert _deleted_at(session_factory, post_id) is None
+    assert publisher.published == []
 
 
 def test_delete_by_a_deactivated_author_answers_403_account_deactivated(

@@ -39,10 +39,13 @@ describe('Messaging stack', () => {
     }
   });
 
-  test('PostCreated / UserFollowed on PostEventBus -> notification queue', () => {
+  test('PostCreated / UserFollowed / PicksSettled on PostEventBus -> notification queue', () => {
     const rule = ruleTargeting(queueId('notifications'));
     expect(rule.Properties?.EventBusName).toEqual({ Ref: expect.stringMatching(/PostEventBus/) });
-    expect(rule.Properties?.EventPattern).toEqual({ 'detail-type': ['PostCreated', 'UserFollowed'] });
+    // Exactly these three detail types and no source filter (NOTIFICATIONS-003, ADR 0037).
+    expect(rule.Properties?.EventPattern).toEqual({
+      'detail-type': ['PostCreated', 'UserFollowed', 'PicksSettled'],
+    });
   });
 
   test('GuardDuty malware scan results for the quarantine bucket (default bus) -> media queue', () => {

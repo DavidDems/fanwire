@@ -10,6 +10,7 @@ import { TeamIcon } from "../../components/ui/TeamIcon";
 import { VisuallyHidden } from "../../components/ui/VisuallyHidden";
 import { offersMemberLinks, useAccount } from "../../auth/account";
 import { useComposeLinkState } from "../../routes/modal-flow";
+import { GameForecast } from "../predictions/GameForecast";
 import { fetchGame, gameKey, type GameDetailOut, type TeamRefOut } from "./api";
 import { BoxScore } from "./BoxScore";
 import { formatGameDate, teamShortName } from "../../lib/format";
@@ -162,6 +163,9 @@ function Game({ game }: { game: GameDetailOut }) {
           )}
         </p>
       </header>
+
+      {/* FRONTEND-062: the frozen forecast; nothing with the flag off. */}
+      <GameForecast nbaGameId={game.nba_game_id} home={home} away={away} />
 
       {!hasLineScore ? null : (
         <LineScore

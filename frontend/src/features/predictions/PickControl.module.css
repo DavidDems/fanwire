@@ -1,0 +1,93 @@
+/*
+ * The pick control (FRONTEND-064): two radios in an upcoming card, the line
+ * under them, and the pick's line in a final card. Values come from
+ * tokens.css by name only, and never a team colour (ADR 0016). Nothing here
+ * moves, so there is nothing for reduced motion to stop.
+ */
+
+.control {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* Away left, home right, each half the card. */
+.radios {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+/* `accessibility.md` A6: at least --target-min tall. */
+.radio {
+  min-width: 0;
+  min-height: var(--target-min);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.radio:not(:disabled):hover {
+  border-color: var(--color-action-hover);
+}
+
+/*
+ * `accessibility.md` A7: checked is a 2 px border and a heavier weight, not
+ * colour alone. The padding gives back the extra pixel, so nothing shifts.
+ */
+.radio[aria-checked="true"] {
+  padding: 0 calc(var(--space-2) - 1px);
+  border: 2px solid var(--color-action);
+  font-weight: var(--font-weight-semibold);
+}
+
+.radio:disabled {
+  cursor: default;
+  color: var(--color-text-muted);
+}
+
+/* "Locks 7:30 PM ET" and Remove pick, or the Locked badge. */
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+/* The guest's link, a full-size target (A6). */
+.signIn {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: var(--target-min);
+  color: var(--color-link);
+  font-size: var(--font-size-sm);
+}
+
+/* "You picked NYK" and its badge, or "Postponed, not counted". */
+.outcome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+/* `accessibility.md` A20: the checked radio keeps a visible edge. */
+@media (forced-colors: active) {
+  .radio[aria-checked="true"] {
+    border: 2px solid Highlight;
+  }
+}

@@ -46,6 +46,14 @@ restricted-tree edit is named in its PR body.
 
 Verify: `git log origin/main`, `gh pr list`, `agentctl status`.
 
+- **2026-12-01: `FRONTEND-065`–`068` are built and merged into the
+  integration branch `outstanding-track-42`**, with `NOTIFICATIONS-003` and
+  `POSTS-011`; nothing is on `main` yet. **`INFRA-012` (the launch) waits** for
+  those units to land on `main` and deploy, its start gate. Director defaults
+  taken in `FRONTEND-068` (open to the human): a lone void reads "Your pick
+  was not counted: the game was postponed." (no read gives the teams), and an
+  open pick's post preview shows no state word (no lock time in the preview);
+  both are backlog rows. The rest of this section is how it stood before.
 - Nothing of this track exists. **Depends on** `42` (types, the API layer, the
   pick control), `NOTIFICATIONS-003` and `POSTS-011` (the `picks_settled`
   type and the `pick` link type; pulled forward from `40`, not its batch),

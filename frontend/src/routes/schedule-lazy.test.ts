@@ -12,6 +12,11 @@
  * - The schedule client (`api/schedule.ts`) and the shared game card
  *   (`features/games/GameCard.tsx`) stay out of the entry too: Recent Games
  *   is already lazy (the home rail), and the page is.
+ * - **The predictions modules too** (`FRONTEND-062`): the Schedule page's
+ *   `features/predictions/schedule.tsx`, the game page's
+ *   `features/predictions/GameForecast.tsx` and the data layer
+ *   `features/predictions/api.ts` are on disk and unreachable from the entry
+ *   without an `import()`: they ride in the lazy pages' chunks.
  * - **One shared card.** Both `features/games/RecentGames.tsx` and the
  *   Schedule page reach `GameCard.tsx` by static imports: the card is one
  *   component both render. (What it renders is `SchedulePage.test.tsx`'s.)
@@ -29,6 +34,11 @@ const SCHEDULE_PAGE = "features/schedule/SchedulePage.tsx";
 const SCHEDULE_CLIENT = "api/schedule.ts";
 const GAME_CARD = "features/games/GameCard.tsx";
 const RECENT_GAMES = "features/games/RecentGames.tsx";
+const PREDICTIONS_MODULES = [
+  "features/predictions/schedule.tsx",
+  "features/predictions/GameForecast.tsx",
+  "features/predictions/api.ts",
+];
 const ENTRY = "main.tsx";
 const SOURCE_EXTENSIONS = [".tsx", ".ts"];
 
@@ -151,6 +161,24 @@ describe("the Schedule page is its own chunk", () => {
       `nothing in routes/ lazy-loads ${SCHEDULE_PAGE}`,
     ).not.toEqual([]);
   });
+});
+
+describe("the predictions modules stay out of the entry (FRONTEND-062)", () => {
+  it.each(PREDICTIONS_MODULES)("finds %s on disk", (path) => {
+    expect(existsSync(absolute(path)), `${path} must exist`).toBe(true);
+  });
+
+  it.each(PREDICTIONS_MODULES)(
+    "does not reach %s from the entry without an import()",
+    (path) => {
+      expect(existsSync(absolute(path)), `${path} must exist`).toBe(true);
+      const reachable = staticallyReachable(absolute(ENTRY));
+      expect(
+        reachable.has(path),
+        `${path} is statically reachable from src/${ENTRY}, so it is in the main chunk`,
+      ).toBe(false);
+    },
+  );
 });
 
 describe("one shared game card", () => {

@@ -695,6 +695,7 @@ def remove_account_posts(session: Session, user_id: int, post_ids: Collection[in
             linked_player_id=None,
             linked_player_scope=None,
             linked_line_game_id=None,
+            linked_pick_id=None,
         )
     )
     session.execute(delete(Post).where(Post.id.in_(post_ids), Post.id.not_in(retained_ids)))

@@ -93,7 +93,7 @@ class EventBridgePublisher(EventPublisher):
     Source/DetailType come from the caller (PostEventBus.publish() passes
     PostEventBus.SOURCE == "fanwire" as `source`) -- this class never picks
     its own Source. messaging-stack.ts's NotificationRule filters only on
-    `detailType` (["PostCreated", "UserFollowed"]), never on `source`, so
+    `detailType` (["PostCreated", "UserFollowed", "PicksSettled"]), never on `source`, so
     that "fanwire" source string is already compatible with the rule as-is;
     no infra change was needed to accommodate this adapter.
     """

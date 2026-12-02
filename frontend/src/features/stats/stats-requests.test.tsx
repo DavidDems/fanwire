@@ -19,6 +19,9 @@
  *   it from 5, the three boards having left);
  * - `/stats/players` makes 0 until a query is typed, and one debounced query
  *   makes 1.
+ *
+ * FRONTEND-065: none of these counts includes the shell's one
+ * `GET /predictions/model` per app load (`isShellAvailabilityRead`).
  */
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -45,13 +48,34 @@ import {
 /** Every request msw saw, as `METHOD path?query`, in order. */
 let sent: string[] = [];
 
+/**
+ * FRONTEND-065: the shell (`routes/AppLayout.tsx`) reads
+ * `GET /predictions/model` once per app load, to know whether predictions are
+ * available (`features/predictions/available.ts`). That read is the shell's,
+ * not this page's, so it is left out of the count: exactly that request, and
+ * only the first time it is seen. A second one is counted, and fails the test.
+ */
+const SHELL_AVAILABILITY_READ = "GET /api/predictions/model";
+let shellAvailabilityReadSkipped = false;
+
+function isShellAvailabilityRead(entry: string): boolean {
+  if (shellAvailabilityReadSkipped || entry !== SHELL_AVAILABILITY_READ) {
+    return false;
+  }
+  shellAvailabilityReadSkipped = true;
+  return true;
+}
+
 function record({ request }: { request: Request }): void {
   const url = new URL(request.url);
-  sent.push(`${request.method} ${url.pathname}${url.search}`);
+  const entry = `${request.method} ${url.pathname}${url.search}`;
+  if (isShellAvailabilityRead(entry)) return;
+  sent.push(entry);
 }
 
 beforeEach(() => {
   sent = [];
+  shellAvailabilityReadSkipped = false;
   server.events.on("request:start", record);
 });
 
@@ -185,7 +209,7 @@ describe("requests per screen (Baseline c)", () => {
     expect(requests.filter((r) => /\/leaders/.test(r))).toEqual([]);
   });
 
-  it("/stats/players makes 0 until a query is typed, and one debounced query makes 1", async () => {
+  it("/stats/players makes 0 besides the shell's availability read until a query is typed, and one debounced query makes 1", async () => {
     open("/stats/players");
     const user = userEvent.setup();
     const box = await screen.findByRole("searchbox", {

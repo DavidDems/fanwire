@@ -1,6 +1,8 @@
 import { format, parseISO } from "date-fns";
 
 import type { components } from "../../api/schema";
+import { PicksRecord } from "../predictions/PicksRecord";
+import { YourPicks } from "../predictions/YourPicks";
 import styles from "./Profile.module.css";
 import { ProfileSettings } from "./ProfileSettings";
 import { ProfileSummary } from "./ProfileSummary";
@@ -15,6 +17,10 @@ import { ProfileSummary } from "./ProfileSummary";
  *
  * There is no follow control here: following yourself is not a thing, and the
  * settings form takes its place.
+ *
+ * The season record line follows the header card, and "Your picks" (the
+ * caller's own, so only here) comes before the settings (FRONTEND-067). Both
+ * render nothing while predictions are off.
  */
 
 type MeOut = components["schemas"]["MeOut"];
@@ -45,6 +51,8 @@ export function OwnProfile({ profile }: OwnProfileProps) {
         followingCount={profile.following_count}
       />
 
+      <PicksRecord userId={profile.id} className={styles.record} />
+
       {profile.description === null ? null : <p>{profile.description}</p>}
 
       {/* Never rendered on a public profile: `PublicProfile` has no such field. */}
@@ -53,6 +61,8 @@ export function OwnProfile({ profile }: OwnProfileProps) {
         <dd>{formatDateOfBirth(profile.date_of_birth)}</dd>
         <dd className={styles.muted}>Only you can see this</dd>
       </dl>
+
+      <YourPicks />
 
       <ProfileSettings profile={profile} />
     </section>
