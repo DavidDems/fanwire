@@ -13,6 +13,12 @@ import { Skeleton } from "../../components/ui/Skeleton";
 import { useMediaQuery } from "../../routes/useMediaQuery";
 import { GameCard } from "../games/GameCard";
 import {
+  FinalPrediction,
+  UpcomingPrediction,
+  useDayPredictions,
+  type PredictionGame,
+} from "../predictions/schedule";
+import {
   addDays,
   dayLabel,
   dayOfGame,
@@ -51,6 +57,11 @@ type SeasonResult = UseQueryResult<ScheduleOut | null>;
  * A final game is the shared `GameCard` as Recent Games renders it, one link
  * opening the game in the detail modal over this page; a game not played yet
  * is the same card with its Eastern start time and no link.
+ *
+ * **Our prediction** (`FRONTEND-062`): each day cell reads that day's
+ * forecasts (one read per visible day, kept while the day stays on screen),
+ * and a card with one carries its line. Nothing waits for them: pending, a
+ * 404 (the flag off) or a failure shows the cards as they are, with no alert.
  */
 export function SchedulePage() {
   const [params, setParams] = useSearchParams();
@@ -178,6 +189,7 @@ function DayGames({
   day: string;
   result: SeasonResult | undefined;
 }) {
+  const predictions = useDayPredictions(day);
   if (result === undefined || result.isError) return null;
   if (result.isPending) {
     return (
@@ -194,32 +206,48 @@ function DayGames({
     <ul className={styles.games}>
       {games.map((game) => (
         <li key={game.nba_game_id}>
-          <ScheduleCard game={game} season={result.data?.season ?? ""} />
+          <ScheduleCard
+            game={game}
+            season={result.data?.season ?? ""}
+            prediction={predictions?.get(game.nba_game_id)}
+          />
         </li>
       ))}
     </ul>
   );
 }
 
-/** A final game links to its page; a game not played yet shows its start. */
+/**
+ * A final game links to its page; a game not played yet shows its start. Its
+ * forecast line, when it has one and both teams are decided, follows.
+ */
 function ScheduleCard({
   game,
   season,
+  prediction,
 }: {
   game: ScheduleGameOut;
   season: string;
+  prediction: PredictionGame | undefined;
 }) {
   const final =
     game.status === "final" &&
     game.game_id !== null &&
     game.away_score !== null &&
     game.home_score !== null;
+  const teams =
+    prediction === undefined ||
+    game.home_team === null ||
+    game.away_team === null
+      ? null
+      : { prediction, home: game.home_team, away: game.away_team };
   if (final) {
     return (
       <GameCard
         to={`/games/${game.game_id}?${new URLSearchParams({ season }).toString()}`}
         away={{ team: game.away_team, score: game.away_score ?? undefined }}
         home={{ team: game.home_team, score: game.home_score ?? undefined }}
+        footer={teams === null ? undefined : <FinalPrediction {...teams} />}
       />
     );
   }
@@ -228,6 +256,7 @@ function ScheduleCard({
       away={{ team: game.away_team }}
       home={{ team: game.home_team }}
       time={game.time_tbd ? "Time TBD" : easternStartTime(game.date)}
+      footer={teams === null ? undefined : <UpcomingPrediction {...teams} />}
     />
   );
 }

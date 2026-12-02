@@ -1,3 +1,6 @@
+import type { QueryClient } from "@tanstack/react-query";
+import { act, waitFor } from "@testing-library/react";
+import { expect } from "vitest";
 import { HttpResponse, http, type RequestHandler } from "msw";
 
 import type { components } from "../api/schema";
@@ -127,9 +130,12 @@ export function testPredictionGame(
 
 // --- Raptors at Celtics, 7:30 PM, 7 November: open ---------------------------
 
-/** Celtics (home) at 0.645: home 10, away (0.355) 13. */
+/**
+ * Celtics (home) at 0.6449: home 10, away (0.3551) 13. Shown as "BOS 64 %":
+ * 0.6449 rounds to 64 (half up from basis points), where 0.645 would be 65.
+ */
 const EVENING_FORECAST = testOurPrediction({
-  home_win_prob: 0.645,
+  home_win_prob: 0.6449,
   expected_margin: 4.2,
 });
 
@@ -150,7 +156,7 @@ export const PREDICTION_OPEN_HOME_PICK = testPredictionGame({
     nba_game_id: NOV_7_EVENING.nba_game_id,
     side: "home",
     picked_team_id: CELTICS_REF.id,
-    model_prob: 0.645,
+    model_prob: 0.6449,
     points_if_correct: 10,
   }),
 });
@@ -299,18 +305,22 @@ export const PREDICTION_NO_FORECAST = testPredictionGame({
 
 // --- The game page's game, 15 January 2024: settled ---------------------------
 
-/** Raptors (home) at 0.5873: home 10, away (0.4127) 12. No pick of the viewer's. */
+/**
+ * Raptors (home) at 0.3551, so the Suns (away, 0.6449) are the favourite:
+ * home 13, away 10. Shown as "We gave Phoenix Suns 64 %". No pick of the
+ * viewer's.
+ */
 export const PREDICTION_GAME_PAGE = testPredictionGame({
   nba_game_id: GAME_PAGE_GAME_ID,
   season: "2023-24",
   lock_at: GAME_PAGE_LOCK,
   state: "settled",
   our_prediction: testOurPrediction({
-    home_win_prob: 0.5873,
-    expected_margin: 2.4,
+    home_win_prob: 0.3551,
+    expected_margin: -4.2,
     computed_at: "2024-01-15T11:00:00Z",
   }),
-  points_if_correct: { home: 10, away: 12 },
+  points_if_correct: { home: 13, away: 10 },
   community: { home_share: 0.7059, away_share: 0.2941, picks: 17 },
 });
 
@@ -567,7 +577,7 @@ export function pickFor(nbaGameId: number, side: PickIn["side"]): PickOut {
     nba_game_id: nbaGameId,
     side,
     picked_team_id: side === "home" ? CELTICS_REF.id : RAPTORS.id,
-    model_prob: side === "home" ? 0.645 : 0.355,
+    model_prob: side === "home" ? 0.6449 : 0.3551,
     points_if_correct: side === "home" ? 10 : 13,
     created_at: "2026-11-07T17:00:00Z",
     updated_at: "2026-11-07T17:00:00Z",
@@ -600,4 +610,94 @@ export function pickDeleteStub(): PredictionsStub {
     "*/predictions/picks/:nba_game_id",
     () => new HttpResponse(null, { status: 204 }),
   );
+}
+
+// --- FRONTEND-062: reading what the forecast renders ----------------------------
+
+/**
+ * Every element under `root` whose text, whitespace collapsed (a no-break
+ * space is whitespace), is `text` (or matches it, for a pattern), innermost
+ * only: an ancestor that holds the same text and nothing else is left out.
+ */
+export function elementsWithText(
+  root: ParentNode,
+  text: string | RegExp,
+): HTMLElement[] {
+  const collapse = (element: Element) =>
+    (element.textContent ?? "").replace(/\s+/g, " ").trim();
+  const matches = (element: Element) =>
+    typeof text === "string"
+      ? collapse(element) === text
+      : text.test(collapse(element));
+  const matching = [...root.querySelectorAll<HTMLElement>("*")].filter(matches);
+  return matching.filter(
+    (element) =>
+      !matching.some((other) => other !== element && element.contains(other)),
+  );
+}
+
+/** The one element `elementsWithText` finds; throws on none or several. */
+export function elementWithText(
+  root: ParentNode,
+  text: string | RegExp,
+): HTMLElement {
+  const found = elementsWithText(root, text);
+  if (found.length !== 1)
+    throw new Error(`${found.length} elements read ${String(text)}`);
+  return found[0];
+}
+
+/**
+ * The words no forecast copy uses (ADR 0039 item 5): tip, lock, odds, bet, in
+ * any of their forms ("tips", "locked", "betting"), never inside another
+ * word ("Block", "between").
+ */
+export const FORBIDDEN_FORECAST_WORDS =
+  /\b(tip|lock|odds|bet)(s|ed|ped|ted|ping|ting|ing)?\b/i;
+
+/**
+ * Wait until `answered()` has reached `count` (the stub recorded its requests)
+ * and no query is fetching, then let React render what the queries settled
+ * on, so a test asserting that nothing is shown is not just early.
+ */
+export async function predictionsSettled(
+  queryClient: QueryClient,
+  answered: () => number,
+  count = 1,
+): Promise<void> {
+  await waitFor(() => expect(answered()).toBeGreaterThanOrEqual(count));
+  await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
+export interface HeldPredictions {
+  handler: RequestHandler;
+  /** The path of every request held, in order. */
+  readonly requests: string[];
+  /** Answer every held request (and every later one) 404, as the switch does. */
+  release(): void;
+}
+
+/**
+ * Every predictions request (`* /predictions/ *`) held open, unanswered, until `release()`:
+ * a read that stays pending. Release it after the test, so msw has nothing
+ * left in flight.
+ */
+export function heldPredictions(): HeldPredictions {
+  const requests: string[] = [];
+  let release: () => void = () => {};
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return {
+    handler: http.all("*/predictions/*", async ({ request }) => {
+      requests.push(new URL(request.url).pathname);
+      await released;
+      return HttpResponse.json({ detail: "Not Found" }, { status: 404 });
+    }),
+    requests,
+    release: () => release(),
+  };
 }

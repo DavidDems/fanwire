@@ -85,8 +85,11 @@ with the Schedule page.
 ### The shared game card (`FRONTEND-044`)
 
 `GameCard` (`features/games/GameCard.tsx`, `GameCard.module.css`) takes
-`away` and `home` sides (`{ team, record?, score? }`), an optional `to`
-and an optional `time`.
+`away` and `home` sides (`{ team, record?, score? }`), an optional `to`,
+an optional `time` and an optional `footer` (`FRONTEND-062`), a node
+rendered after the time line inside the card's root: inside the link when
+the card is one, so it is text there, never a control. Without it the
+markup is unchanged.
 - **With `to`**, it is a `Link` carrying `useDetailLinkState()`, so the
   game opens in the detail modal over the page.
 - **Without `to`**, it is a plain block: a scheduled game.
@@ -119,6 +122,12 @@ The item sits after Stats in the sidebar and in the phone bar. `main` takes
   - A scheduled game has no link: the start as "7:30 PM ET" (the stored
     Eastern wall-clock, whatever the viewer's zone) or "Time TBD".
   - No team records. A day with no game reads "No games".
+  - **Our prediction** (`FRONTEND-062`, [[0x08l-frontend-predictions]]):
+    each cell reads its own day's forecasts (`useDayPredictions(day)`, one
+    read per visible day, so moving a day reads one new day). An upcoming
+    card's `footer` is "Our prediction BOS 64 %", a final card's "We gave
+    NYK 55 %" (part of the link's name). A card with an undecided team gets
+    neither; nothing waits for the read, and a failed one shows no alert.
 - **Data:** `api/schedule.ts` makes one `GET /events/seasons/{season}/schedule`
   read per season shown. The season is derived from the date (from 1 August,
   the season starting that year), and `staleTime` is 5 minutes.
@@ -135,10 +144,16 @@ path ([[0x02-events]]). One read, `GET /events/games/{id}`, through
 `features/games/api.ts`, typed by the schema's own `GameDetailOut`,
 `TeamBoxScoreOut` and `BoxScorePlayerOut` with no renamed client model.
 
+- **Our prediction** (`FRONTEND-062`): `GameForecast` sits between the
+  score header and the line score, reading the game's `nba_game_id`
+  ([[0x08l-frontend-predictions]]). It renders only for a settled game with
+  a forecast; with the flag off the page is unchanged. It shows in the
+  detail modal too, which renders `GamePage`.
 - **Reached by address only.** Post text (`PostText`) and the Stats page's
   game rows link to `/games/<id>`. Only `features/schedule` imports from
   `features/games/` (`GameCard`), and `features/games` imports no other
-  feature (`games-isolation.test.ts` pins both).
+  feature but `features/predictions/GameForecast` (`games-isolation.test.ts`
+  pins both).
 - **A 404 is not-found, not an error.** `fetchGame` returns `null` on 404 and
   the page says "Game not found" with a link back to the feed; any other
   failure throws and shows `InlineAlert`. A non-numeric id is not-found
