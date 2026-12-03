@@ -18,7 +18,7 @@
     "`format_report(report) -> str` is tested on a hand-built `BacktestReport` for those headings, the 9 calibration rows and the number formats. One end-to-end test runs `main([\"--model\", \"elo-mov-1\"])` against testcontainers Postgres with 2 teams and a few games seeded in 2003-04, 2004-05 and 2005-06, exits 0, prints the headings, and leaves `prediction_backtests`, `team_ratings` and `model_predictions` empty.",
     "Proof: the PR body pastes the full report from a run against the full local load (2003-04 to 2025-26, loaded once with `scripts/load_nba_history.py` into Postgres on port 5433, never reloaded between runs), and states the weaknesses it shows (for example playoffs or the Cup final) as candidate backlog rows, changing no parameter (ADR 0040 item 11). The new-franchises line names exactly one team, Charlotte's `teams.id`; if it names any other, the unit reports it instead of changing the start rule.",
     "CI's backend-test is green; ruff and mypy are clean. No new dependency (no numpy, pandas, scipy, scikit-learn), no migration, no route, `backend/openapi.json` unchanged, nothing under `app/predictions/forecasting/` changes except the new `registry.py`.",
-    "`wiki/CodeContext/Modules/0x09-predictions.md` gains `Metrics and the backtest`: each metric's definition, the bins, the seasons, the command, and the measured numbers from the PR (overall, by game type, the calibration table, margin MAE, runtime, the date and season range of the data)."
+    "`wiki/CodeContext/Modules/0x09b-predictions-model.md` (the model part of `0x09`) gains `Metrics and the backtest`: each metric's definition, the bins, the seasons, the command, and the measured numbers from the PR (overall, by game type, the calibration table, margin MAE, runtime, the date and season range of the data)."
   ],
   "allowed_paths": [
     "backend/app/predictions/metrics.py",
@@ -26,7 +26,8 @@
     "backend/app/predictions/forecasting/registry.py",
     "backend/scripts/predictions_backtest.py",
     "backend/tests/predictions/**",
-    "wiki/CodeContext/Modules/0x09-predictions.md"
+    "wiki/CodeContext/Modules/0x09-predictions.md",
+    "wiki/CodeContext/Modules/0x09b-predictions-model.md"
   ],
   "forbidden_paths": [
     ".ai/**",
@@ -48,11 +49,15 @@
   ],
   "required_context": [
     "wiki/CodeContext/Modules/0x09-predictions.md",
+    "wiki/CodeContext/Modules/0x09b-predictions-model.md",
     "wiki/CodeContext/Modules/0x02-events.md",
     "wiki/CodeContext/Modules/0x02b-events-loading.md",
     "wiki/CodeContext/Standards/design-principles.md"
   ],
-  "required_skills": ["backend-testing", "git-workflow"],
+  "required_skills": [
+    "backend-testing",
+    "git-workflow"
+  ],
   "workflow_policy": {
     "max_impl_attempts": 3,
     "require_red_baseline": true,
