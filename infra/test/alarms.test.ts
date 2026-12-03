@@ -34,16 +34,17 @@ const SYNTH_MODES: Record<string, Record<string, unknown>> = {
 /**
  * The pinned alarm count, the same in every synth mode. Changing it is a
  * deliberate change to this line:
- *   2 DLQ (notification, media-scan-result)
+ *   3 DLQ (notification, media-scan-result, predictions)
  * + 3 HTTP API ($default 5xx, Latency p95, Latency p99)
- * + 2 x 8 Lambda functions in Fanwire-App (Errors + Throttles each: Api, Media,
+ * + 2 x 9 Lambda functions in Fanwire-App (Errors + Throttles each: Api, Media,
  *   Notifications, Migration, SportsDataLoad, SportsDataRefresh,
- *   OriginVerifyAuthorizer, AccountDeletion)
+ *   OriginVerifyAuthorizer, AccountDeletion, PredictionsBatch)
  * + 3 RDS (CPUUtilization, FreeStorageSpace, DatabaseConnections)
  * + 1 SportsDataConflictsAlarm (Fanwire/SportsData GamesConflicting; EVENTS-008)
- * = 25 (was 26: INFRA-005 removed the ingestion-retry DLQ and its alarm)
+ * = 28 (was 25: INFRA-011 added the predictions DLQ alarm and PredictionsBatch's
+ *   Errors and Throttles; was 26 before INFRA-005 removed the ingestion-retry DLQ)
  */
-const EXPECTED_ALARM_COUNT = 2 + 3 + 2 * 8 + 3 + 1;
+const EXPECTED_ALARM_COUNT = 3 + 3 + 2 * 9 + 3 + 1;
 
 beforeAll(() => {
   ensureFrontendDist();
@@ -209,8 +210,9 @@ describe('alarm topic (Fanwire-Messaging)', () => {
 });
 
 describe('dead-letter queue alarms (Fanwire-Messaging)', () => {
-  test('the two DLQs are derived from the redrive policies', () => {
-    expect(deadLetterQueueIds()).toHaveLength(2);
+  // INFRA-011 (deliberate change): two -> three, the predictions DLQ.
+  test('the three DLQs are derived from the redrive policies', () => {
+    expect(deadLetterQueueIds()).toHaveLength(3);
   });
 
   test('every DLQ alarms on ApproximateNumberOfMessagesVisible: Maximum > 0 over one 5-minute period', () => {
@@ -312,6 +314,30 @@ describe('sports data alarms (Fanwire-App, EVENTS-008)', () => {
       .filter(([, a]) => a.Properties?.MetricName === 'GamesConflicting')
       .map(([id]) => id);
     expect(ids.some((id) => id.startsWith('SportsDataConflictsAlarm'))).toBe(true);
+  });
+});
+
+describe('predictions batch alarms (Fanwire-App, INFRA-011)', () => {
+  const batchId = () => {
+    const hits = Object.entries(resourcesOfType(appRaw(), 'AWS::Lambda::Function')).filter(
+      ([, f]) =>
+        JSON.stringify((f.Properties?.ImageConfig as { Command?: string[] })?.Command) ===
+        JSON.stringify(['app.predictions.batch_handler.handler']),
+    );
+    expect(hits).toHaveLength(1);
+    return hits[0][0];
+  };
+
+  test.each(['Errors', 'Throttles'])('PredictionsBatch has exactly one %s alarm, to the topic', (metric) => {
+    const alarm = onlyAlarmOn(appRaw(), 'AWS/Lambda', metric, 'FunctionName', { Ref: batchId() });
+    expect(alarm).toMatchObject({
+      Statistic: 'Sum',
+      Period: FIVE_MINUTES,
+      ComparisonOperator: 'GreaterThanOrEqualToThreshold',
+      Threshold: 1,
+      AlarmActions: [importedTopicArn()],
+      OKActions: [importedTopicArn()],
+    });
   });
 });
 
