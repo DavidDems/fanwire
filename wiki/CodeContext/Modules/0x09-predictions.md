@@ -83,7 +83,7 @@ The six tables, their constraints and indexes, the `model_predictions` trigger a
 
 **The ledger.** For each changed pick, target `points_if_correct` if won, otherwise 0. Insert any difference from its ledger sum as one award or reversal with the pick's season, `game_date` and `created_at = now()`. Status changes set `settled_at = now()` and leave `updated_at` for the pick limiter.
 
-**The result.** `SettlementResult` reports `picks_won`, `picks_lost` and `picks_voided` (transitions into each status, including corrections), `picks_corrected` (won ? lost), `ledger_entries`, `predictions_final` and `predictions_void`. `users` holds one `UserSettlement` per user with a changed pick. `publish(result, bus)` logs publish exceptions by type and returns the number published.
+**The result.** `SettlementResult` reports `picks_won`, `picks_lost` and `picks_voided` (transitions into each status, including corrections), `picks_corrected` (won ↔ lost), `ledger_entries`, `predictions_final` and `predictions_void`. `users` holds one `UserSettlement` per user with a changed pick. `publish(result, bus)` logs publish exceptions by type and returns the number published.
 
 **The CLI.** `python scripts/predictions_run.py settle [--recheck-season YYYY-YY]` builds its session from settings, locks, runs, commits, unlocks and publishes through `get_event_bus()`. Success prints one JSON object and exits 0. A held lock prints "already running" to stderr and exits 1. Other errors are redacted and exit 1. Unknown commands exit 2.
 
@@ -93,7 +93,7 @@ The six tables, their constraints and indexes, the `model_predictions` trigger a
 
 With any valid records, the batch runs once even with `PREDICTIONS_ENABLED` off. It holds the settlement lock across settle, commit, publish and `run_model_step(session)` (a no-op until PREDICTIONS-009). `PostEventBus` sends one `PicksSettled` per changed user with `user_id`, latest `season`, `won`, `lost`, `voided`, net ledger `points`, ascending `voided_nba_game_ids` and `published_at`.
 
-`batchItemFailures` lists invalid records by `messageId` as `itemIdentifier`. Lock contention also fails all valid records for redelivery after the visibility timeout, as do settlement and hook errors. With no valid records, no run starts. Settlement errors roll back. Hook errors preserve committed picks and published events. Publish errors log ?PicksSettled was not published? with the exception type, then continue publishing for other users. The run emits `PicksSettledPublishFailed` (Fanwire/Predictions, Count, zero on a clean run). A completed run logs "settled {won + lost} picks, {voided} voided" once.
+`batchItemFailures` lists invalid records by `messageId` as `itemIdentifier`. Lock contention also fails all valid records for redelivery after the visibility timeout, as do settlement and hook errors. With no valid records, no run starts. Settlement errors roll back. Hook errors preserve committed picks and published events. Publish errors log "PicksSettled was not published" with the exception type, then continue publishing for other users. The run emits `PicksSettledPublishFailed` (Fanwire/Predictions, Count, zero on a clean run). A completed run logs "settled {won + lost} picks, {voided} voided" once.
 
 ## Reads and boards (`PREDICTIONS-005`)
 
