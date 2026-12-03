@@ -43,6 +43,14 @@ What it does, in order, and why:
    warning is logged per conflict, and the CloudWatch EMF metric
    `GamesConflicting` (namespace Fanwire/SportsData, Count) carries the run's
    total, 0 when there are none, so an alarm can watch it.
+6. **Publishes `SportsDataLoaded`** on PostEventBus (EVENTS-024), once, after
+   the load has committed, the lock is released and the directory is gone:
+   `{"seasons": [...], "source": "kaggle" | "scraper", "games_written": n}`,
+   n being the games loaded plus updated (0 is still published). It is what
+   PredictionsBatch settles on. A publish that fails is logged, redacted,
+   and counted (`SportsDataLoadedPublishFailed`, 0 on success, flushed with
+   GamesConflicting); it never fails or changes the committed load, and the
+   next daily run is the safety net.
 
 **It raises on failure**, never returns an error value: the Lambda console
 shows a returned `{"ok": false}` as a successful invocation. **It never
@@ -70,6 +78,8 @@ from sqlalchemy import Engine
 from sqlalchemy import text as sql_text
 
 from app.db import make_engine, make_session_factory
+from app.dependencies import get_event_bus
+from app.eventbus import PostEventBus
 from app.events.dataset import DatasetError
 from app.events.nba_history import LoadReport, load_nba_history, validate_seasons
 from app.events.schedule import schedule_file_name
@@ -79,7 +89,9 @@ from app.settings import Settings
 __all__ = [
     "DATASET_FILES",
     "DATASET_PREFIX",
+    "DEFAULT_LOAD_SOURCE",
     "LOAD_LOCK_KEY",
+    "SPORTS_DATA_LOADED",
     "InvalidLoadEvent",
     "LoadReport",
     "SportsDataLoadFailed",
@@ -104,6 +116,13 @@ DATASET_FILES = ("Games.csv", "PlayerStatistics.csv", "TeamStatistics.csv", "Pla
 #: reads, holding the same five names as DATASET_PREFIX. A source's load is
 #: insert-only.
 _SOURCES = {"scraper": "nba-scraper/"}
+
+#: The detail-type of the event a successful load publishes (step 6), owned
+#: here beside its one publish call, like app.posts.facade.POST_CREATED.
+SPORTS_DATA_LOADED = "SportsDataLoaded"
+
+#: The event's "source" when the load named none: the Kaggle dataset.
+DEFAULT_LOAD_SOURCE = "kaggle"
 
 
 class InvalidLoadEvent(ValueError):
@@ -216,6 +235,11 @@ def _download(bucket: str, prefix: str, data_dir: Path, seasons: list[str]) -> N
             raise DatasetError(f"s3://{bucket}/{key} could not be downloaded: {exc}") from exc
 
 
+def _event_bus() -> PostEventBus:
+    """The bus from the one composition root; tests replace this seam."""
+    return get_event_bus()
+
+
 def _as_data(report: LoadReport) -> dict[str, Any]:
     return {
         "teams_created": report.teams_created,
@@ -274,5 +298,26 @@ def handler(event: Any, context: Any) -> dict[str, Any]:
             extra=asdict(conflict),
         )
     metrics.add_metric(name="GamesConflicting", unit=MetricUnit.Count, value=len(conflicts))
+
+    # After the commit and outside the lock: a failed publish is the next
+    # daily run's to recover, never a reason to fail the load. Blind for the
+    # same reason as the load's except; building the bus is inside it too.
+    failed = 0
+    try:
+        _event_bus().publish(
+            SPORTS_DATA_LOADED,
+            {
+                "seasons": seasons,
+                "source": source or DEFAULT_LOAD_SOURCE,
+                "games_written": sum(
+                    counts.games_loaded + counts.games_updated for counts in report.seasons.values()
+                ),
+            },
+        )
+    except Exception as exc:  # noqa: BLE001
+        reason = f"{type(exc).__name__}: {redact(str(exc), database_url)}"
+        logger.error("SportsDataLoaded was not published", extra={"reason": reason})
+        failed = 1
+    metrics.add_metric(name="SportsDataLoadedPublishFailed", unit=MetricUnit.Count, value=failed)
     metrics.flush_metrics()
     return result

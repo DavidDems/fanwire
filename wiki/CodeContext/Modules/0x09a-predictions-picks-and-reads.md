@@ -1,0 +1,60 @@
+---
+type: reference
+---
+
+# 0x09a — Predictions: picks and reads
+
+**Agent-facing.** Part of [[0x09-predictions]] (the package, the switch, routes, schemas, settlement and the batch). Current-state only.
+
+## Picks (`PREDICTIONS-003`)
+
+**Scoring** (`scoring.py`, Strategy, ADR 0038 item 2). `ScoringRule.points_if_correct(p: Decimal | None) -> int`; `FlatPlusUpsetBonus` gives 10, plus `round(20 × (0.5 − p))` half up, capped at 10, when `p < 0.5`; 10 when `p` is `None` or `p ≥ 0.5`. `p` outside 0..1 is `ValueError`, a float `TypeError`. Callers use the one instance `SCORING_RULE`. Pinned: 0.4751 → 10, 0.4750 → 11, 0.4250 → 12, 0.2500 → 15, 0.1000 → 18, 0.0251 → 19, 0.0250 → 20.
+
+**The lock** (ADR 0039 item 2). `service.lock_at(game)` takes any of `FinalOutcome`, `ScheduledOutcome` or `UpcomingGame` and returns its `starts_at`: for a time-TBD game, 00:00 US Eastern on its date (2027-03-14 → 05:00Z, 2027-11-07 → 04:00Z).
+
+**`PUT /picks/{nba_game_id}`**, in order: an unknown game (absent from `game_outcomes`) 404 "Game not found"; a final game 409 `pick_locked`, whatever the schedule says; an undecided team 409 `teams_not_decided`; over the limit 429 "pick rate limit exceeded"; then **one statement** writes it, `INSERT … SELECT … WHERE now() < :lock_at ON CONFLICT (user_id, nba_game_id) WHERE status <> 'void' DO UPDATE … WHERE picks.status = 'open' AND now() < :lock_at RETURNING …`, against the database clock (`created_at` and `updated_at` are `now()`). No row written is 409 `pick_locked`. The stored `model_prediction_id` and `model_prob` come from the featured model's non-void prediction (`home_win_prob`, or `1 − p` for away), and `points_if_correct` is `SCORING_RULE` of it, so 10 with no prediction. `game_date` is the Eastern date of the lock. A re-pick keeps the pick's id. A void pick leaves room for a new row (the unique index is partial).
+
+**`DELETE /picks/{nba_game_id}`**: 404 unknown; 409 final; otherwise one `DELETE … WHERE status = 'open' AND now() < :lock_at` hard-deletes the open pick, 204. Deleting nothing is 204 before the lock and 409 `pick_locked` at or after it (one more `SELECT now() >= :lock_at`; the race between the two only flips a no-op's answer). Not rate-limited.
+
+**The limiter** (`rate_limit.py`, ADR 0040 item 3): `PickRateLimiter` (ABC), `PickCountRateLimiter(session, per_hour)` and `FakePickRateLimiter`, wired by `dependencies.get_pick_rate_limiter` from `Settings.pick_rate_limit_per_hour` (`PICK_RATE_LIMIT_PER_HOUR`, default 300). One statement counts the caller's picks with `updated_at > now() - interval '1 hour'`, any status, over `ix_picks_user_id_updated_at`. **Accepted gap:** it counts pick rows touched in the hour, not writes, so churn on one game is left to WAF and the stage throttle; it stops the bot that picks hundreds of games.
+
+## Reads and boards (`PREDICTIONS-005`)
+
+`now()` is read once per request from the database; the void window is `Settings.prediction_void_after_hours`, as in settlement.
+
+**Game states.** `open` (not final, `now() < lock_at`), `locked` (not final, before `lock_at` + the void window), `void` (not final, after it), `settled` (final).
+
+**`GET /games`** reads the window through `app.events.service.season_schedule`: an unknown season or team is 404, `date_from` after `date_to` 422. It returns the schedule's order and leaves out games with an undecided team. **`GET /games/{id}`** reads one game through `game_outcomes`; absent or undecided is 404. Each game carries:
+- `our_prediction`: the featured model's non-void prediction, or null;
+- `points_if_correct`: `SCORING_RULE` at p for home and 1 − p for away (10 and 10 without a prediction);
+- `my_pick`: the caller's non-void pick, null for a guest;
+- `community`: null before the lock; after it, `{home_share, away_share, picks}` over the non-void picks of active users (`inactive_user_ids` leaves out deactivated accounts), shares rounded to 4 places, and null at 0 picks.
+
+**`GET /me/picks`**: the caller's picks, newest id first, 25 a page. `state=open` is status open; `settled` is won, lost or void. `before_id` pages, and `next_before_id` is null on the last page. The team refs come from one `game_outcomes` call per page. A pick whose game is gone has null refs and `lock_at` at 00:00 US Eastern on its `game_date`.
+
+**`GET /users/{id}/record`**: 404 for an unknown or deactivated user (`get_public_profiles`). It counts settled picks only: won, lost, voided, points (the ledger's sum, filtered by `season` too), accuracy won/(won + lost) or null, and `vs_model` over picks with `model_prob < 0.5`.
+
+**Boards** (`boards.py`), one rows statement:
+- `points` ranks by the ledger's sum in the period.
+- `beat_model` ranks by won − lost over settled picks with `model_prob < 0.5` (no prediction, or exactly 0.5, does not count). It is season-only: a month is 422 `beat_model_is_season_only`.
+- A month key is `YYYY-MM` over game dates, filtered on its season (August starts one) so the indexes serve it. A season key is `YYYY-YY` with consecutive years. A malformed key is 422 `bad_key`.
+- **Global** lists active users with a verified email (`verified_user_ids`) who meet the minimum. **Following** lists the viewer and `active_followed_user_ids`, with no minimum and no email rule; a guest gets 401 `sign_in_required`.
+- The filter runs **before** ranking, so a hidden user holds no rank. Ranks are competition ranks on points (1, 2, 2, 4).
+- Order is points, then accuracy (rounded to 4, null last), then the case-folded username, then the id. Never time.
+- 50 a page. `next_before_rank` is the URL-safe, unpadded base64 of the compact JSON `[points, accuracy4, username_cf, user_id]`. The next page is the rows after that key, so a tie split across pages keeps its rank and no row repeats. A cursor that does not decode is 422 `bad_cursor`.
+- `me` (null for a guest) is computed whether or not the viewer qualifies, with `picks_to_qualify` = max(0, minimum − settled picks) and `needs_verified_email`. `model_row` is null until `PREDICTIONS-010`.
+
+**Hidden open picks** (ADR 0040 item 4): an open pick shows only in its owner's `my_pick` and `/me/picks`, and in `community` after the lock. Boards and records count won and lost picks only.
+
+**Statement counts** are fixed per request: `/games` is the same for 1 game and 30 (signed in adds at most the one my-picks statement), and `/leaderboards` the same for 3 qualifying users and 60. `tests/predictions/test_statement_counts.py` pins them.
+
+**Measured** (`scripts/measure_predictions_boards.py`, 2026-11-30): 10,000 users (90 % verified, 50 follows each), 1,000,000 settled picks and 520,000 ledger rows, seeded in 141 s. 50 warm calls each, on an i5-1145G7 with 7.7 GB RAM, Postgres 18 in Docker:
+
+| Board | p50 | p95 |
+|---|---|---|
+| points/month/global | 182 ms | 224 ms |
+| points/season/global | 321 ms | **392 ms** |
+| beat_model/season/global | 284 ms | **363 ms** |
+| points/month/following | 12 ms | 15 ms |
+
+**Over budget:** the two season boards pass ADR 0038's 300 ms. The human decided on 2026-11-30 to record this and finish the unit; materializing the season boards is a follow-up unit. On the season board the rows statement is about 165 ms, `verified_user_ids` with ~10,000 ids about 50 ms, and fetching and sorting in Python 60–75 ms.
