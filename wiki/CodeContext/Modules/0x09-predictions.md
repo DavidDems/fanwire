@@ -62,7 +62,7 @@ In [[0x09a-predictions-picks-and-reads]].
 
 ## Settlement (`PREDICTIONS-004`)
 
-**Every caller**, in this order: `with settlement.locked(session): result = settlement.run(session); session.commit()`, then `settlement.publish(result, bus)` after the block. `run` takes no lock, does not commit and publishes nothing.
+**The CLI**, in this order: `with settlement.locked(session): result = settlement.run(session); session.commit()`, then `settlement.publish(result, bus)` after the block. [The batch](#the-batch) holds the lock through publish and `run_model_step`. `run` takes no lock, does not commit and publishes nothing.
 
 **The lock.** `PREDICTIONS_LOCK_KEY = 8_315_402_771_010`, after `app.migrate`'s `…_001` and `app.events.load_handler`'s `…_002`; `tests/test_lock_keys.py` scans every `*_LOCK_KEY = <int>` under `app/` for a clash. `locked()` takes a session-level `pg_try_advisory_lock` on a connection of its own from `session.get_bind().engine`, so the lock spans the caller's commits, and unlocks in a `finally`. A dying process drops it with the connection. Held elsewhere, it raises `SettlementLocked` (a `RuntimeError`) at entry and nothing runs.
 
@@ -81,6 +81,14 @@ In [[0x09a-predictions-picks-and-reads]].
 **The result.** `SettlementResult` (`picks_won`, `picks_lost`, `picks_voided` count picks that moved to that status, corrections included; `picks_corrected` counts won ↔ lost; `ledger_entries`; `predictions_final`; `predictions_void`; `users`). It holds one `UserSettlement` per user with a changed pick: `user_id`, `season` (the latest), `won`, `lost`, `voided`, `points` (the net of the rows written) and `voided_nba_game_ids` (ascending). `publish` sends one `PicksSettled` per user with exactly those keys on `PostEventBus`. A publish error is logged (event name and exception type) and counted, never raised; it returns the number published.
 
 **The CLI.** `python scripts/predictions_run.py settle [--recheck-season YYYY-YY]` builds its session from `get_settings()`, then locks, runs, commits, releases the lock, and publishes through `app.dependencies.get_event_bus()`. It prints the result as one JSON object and exits 0. Locked: "already running" on stderr and exit 1. Any other failure: exit 1 with the message passed through `app.migrate.redact`. An unknown command exits 2.
+
+## The batch
+
+`batch_handler.handler` reads only `detail-type` from each SQS record's JSON body. EventBridge sends `SportsDataLoaded` with source `fanwire` and detail `{seasons, source, games_written, published_at}`. The daily 15:00 UTC schedule sends `{"detail-type": "PredictionsDailyRun", "source": "fanwire", "detail": {}}`.
+
+With any valid records, the batch runs once even with `PREDICTIONS_ENABLED` off. It holds the settlement lock across settle, commit, publish and `run_model_step(session)` (a no-op until PREDICTIONS-009). `PostEventBus` sends one `PicksSettled` per changed user with `user_id`, latest `season`, `won`, `lost`, `voided`, net ledger `points`, ascending `voided_nba_game_ids` and `published_at`.
+
+`batchItemFailures` lists invalid records by `messageId` as `itemIdentifier`. Lock contention also fails all valid records for redelivery after the visibility timeout, as do settlement and hook errors. With no valid records, no run starts. Settlement errors roll back. Hook errors preserve committed picks and published events. Publish errors log "PicksSettled was not published" with the exception type, then continue publishing for other users. The run emits `PicksSettledPublishFailed` (Fanwire/Predictions, Count, zero on a clean run). A completed run logs "settled {won + lost} picks, {voided} voided" once.
 
 ## Reads and boards (`PREDICTIONS-005`)
 
