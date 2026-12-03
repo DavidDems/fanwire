@@ -5,12 +5,13 @@ from __future__ import annotations
 import json
 import logging
 import time
+from datetime import UTC, datetime
 from typing import Any
 
 from app.dependencies import get_event_bus, get_settings, open_session
 from app.eventbus import PostEventBus
 from app.migrate import redact
-from app.predictions import settlement
+from app.predictions import live, settlement
 from app.predictions.settlement import Session
 
 DAILY_RUN = "PredictionsDailyRun"
@@ -26,7 +27,19 @@ def _event_bus() -> PostEventBus:
 
 
 def run_model_step(session: Session) -> None:
-    """PREDICTIONS-009 fills this hook with the PredictionModel replay and forecasts."""
+    """The forecast step (PREDICTIONS-009), after settlement committed and
+    published: app.predictions.live.refresh_forecasts in its own transaction,
+    still under the run's session-level PREDICTIONS_LOCK_KEY. Commits, then
+    logs each live model's report as one line starting with its key. On an
+    error the caller rolls this transaction back; settlement stays committed.
+    """
+    started = time.perf_counter()
+    reports = live.refresh_forecasts(session, now=datetime.now(UTC))
+    session.commit()
+    elapsed = time.perf_counter() - started
+    for report in reports:
+        logger.info("%s", report.line())
+    logger.info("forecast step took %.1fs", elapsed)
 
 
 def _is_trigger(record: dict[str, Any]) -> bool:
