@@ -51,6 +51,7 @@ standards that apply on every change are listed in
 **Notifications:**
 - Create notifications when certain actions happen (follow, reply or repost, but not like)
 - Send a notification by email to a user if someone has followed them, replied to their post, or reposted their post. Built, but email is off in production ([[wiki/CodeContext/Modules/0x05-notifications|0x05]] "Email is off in production")
+- When picks settle, one in-app summary per user per settlement run ("Your picks: 6 won, 4 lost · +68 points", plus "· 1 not counted" for a void); never email ([ADR 0040](../Decisions/0040-predictions-track-answers.md) items 6–7)
 - Store notifications and display them in the website
 - Allow the user to clear notifications (soft-delete)
 - Allow the user to block email notifications but not the UI for the in-website notifications.
@@ -77,7 +78,8 @@ standards that apply on every change are listed in
 - "Our prediction" is written before tip-off and never changed after it, beside its honest record ([ADR 0039](../Decisions/0039-our-prediction-disclosure-and-immutability.md))
 - Leaderboards rank points by calendar month and by season (a pick belongs to its game's US Eastern date), plus a season "Beat the model" board; Global needs a verified email and a minimum of settled picks, Following has none
 - One switch, `PREDICTIONS_ENABLED`: off, every `/predictions` route answers 404 like an unknown path
-- Two accepted gaps in production ([ADR 0049](../Decisions/0049-predictions-ui-first.md)): until track 40's batch deploys, picks do not settle (no points, no settled notification, empty boards); until track 41, there are no forecasts ("Our prediction" is absent and every pick is worth 10)
+- Picks settle by themselves after each sports-data load and daily at 15:00 UTC (track 40)
+- One accepted gap in production ([ADR 0049](../Decisions/0049-predictions-ui-first.md)): until track 41, there are no forecasts ("Our prediction" is absent and every pick is worth 10)
 
 
 **There will be no moderation or reporting for now, only a reported flag on posts with a table for all reported cases**.
