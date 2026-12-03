@@ -6,6 +6,9 @@ type: reference
 
 **Agent-facing.** Current-state only — see [[wiki/GeneralContext/index|index]] for how this wiki is organized.
 
+
+**Batch transaction isolation.** The SQS handler rolls back a failed record before processing the next, preserving notifications already committed by earlier records. Only failed message IDs enter `batchItemFailures`. `tests/notifications/test_lambda_handler.py` exercises a real database failure between valid summaries and a corrected retry; valid rows remain stable and picks summaries send no email.
+
 ## Business rules (source: [[wiki/GeneralContext/Architecture/business-rules|Projects]])
 Per wiki/GeneralContext/Architecture/business-rules.md "Notifications" section, verbatim intent:
 - Create a `Notification` when one of three actions happens: **follow**, **reply**, or **repost** — explicitly **not** like.
