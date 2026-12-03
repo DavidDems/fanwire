@@ -4,7 +4,7 @@ Prose for the Manager. Nothing parses this file; the contract is `task.json`.
 
 ## Why
 
-Track 42 deliverable 3 (`wiki/GeneralContext/Prompts/42-predictions-4-pick-ui.md`).
+Track 42 deliverable 3 (brief retired at launch; now `wiki/CodeContext/Modules/0x08l-frontend-predictions.md`, ADR 0049).
 ADR 0039: a forecast is worth showing only if its record can be trusted, so
 the record is one link from every forecast ("How accurate is this?",
 FRONTEND-062). It shows two records that are never merged: the backtest (out of

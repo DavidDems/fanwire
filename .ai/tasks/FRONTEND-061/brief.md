@@ -4,8 +4,7 @@ Prose for the Manager. Nothing parses this file; the contract is `task.json`.
 
 ## Why
 
-First unit of track 42 (`wiki/GeneralContext/Prompts/42-predictions-4-pick-ui.md`,
-deliverable 1). Every later predictions screen (062 forecast, 063 record page,
+First unit of track 42 (deliverable 1; brief retired at launch; now `wiki/CodeContext/Modules/0x08l-frontend-predictions.md`, ADR 0049). Every later predictions screen (062 forecast, 063 record page,
 064 pick control, then track 43) reads the API through one module, and every
 one of them must vanish while `PREDICTIONS_ENABLED` is off, because production
 stays exactly as it is until `INFRA-012`. This unit builds that layer and the

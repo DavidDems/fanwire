@@ -67,6 +67,18 @@ standards that apply on every change are listed in
 - Sanitize all images for security, cost and sizing purposes
 - Fortify the file upload/handler to ensure no malicious files can be processed
 
+**Predictions** (live since 2026-12-02; [[wiki/CodeContext/Modules/0x09-predictions|0x09]], [ADR 0038](../Decisions/0038-picks-scoring-and-leaderboards.md)–[0040](../Decisions/0040-predictions-track-answers.md)):
+- A signed-in user picks the winner of an upcoming NBA game, home or away, one pick per game, changeable or withdrawn until the lock
+- A pick locks at the scheduled tip-off, enforced by the server against the database clock; a game with no start time yet locks at 00:00 US Eastern on its date
+- A correct pick earns 10 points, plus an upset bonus of up to 10 when "Our prediction" gave the picked side under 50 %; a wrong pick earns 0. Its value is shown and fixed when the pick is saved
+- Points are non-monetary: never bought, sold, transferred or redeemed, and there are no prizes
+- Settlement decides each pick from the final score: won, lost, or void for a postponed, cancelled or changed game. Points are signed entries in a ledger, so a corrected score is a new entry, never an edit, and settlement is safe to rerun ([[wiki/CodeContext/Modules/0x09a-predictions-schema|0x09a]])
+- An open pick is visible only to its owner; after the lock everyone sees the community split. A pick can be shared in a post
+- "Our prediction" is written before tip-off and never changed after it, beside its honest record ([ADR 0039](../Decisions/0039-our-prediction-disclosure-and-immutability.md))
+- Leaderboards rank points by calendar month and by season (a pick belongs to its game's US Eastern date), plus a season "Beat the model" board; Global needs a verified email and a minimum of settled picks, Following has none
+- One switch, `PREDICTIONS_ENABLED`: off, every `/predictions` route answers 404 like an unknown path
+- Two accepted gaps in production ([ADR 0049](../Decisions/0049-predictions-ui-first.md)): until track 40's batch deploys, picks do not settle (no points, no settled notification, empty boards); until track 41, there are no forecasts ("Our prediction" is absent and every pick is worth 10)
+
 
 **There will be no moderation or reporting for now, only a reported flag on posts with a table for all reported cases**.
 That means no moderation workflow: the pre-publish checks in

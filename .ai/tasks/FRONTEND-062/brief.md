@@ -4,7 +4,7 @@ Prose for the Manager. Nothing parses this file; the contract is `task.json`.
 
 ## Why
 
-Track 42 deliverable 2 (`wiki/GeneralContext/Prompts/42-predictions-4-pick-ui.md`).
+Track 42 deliverable 2 (brief retired at launch; now `wiki/CodeContext/Modules/0x08l-frontend-predictions.md`, ADR 0049).
 Every coming game shows the app's forecast, and every finished game shows the
 forecast that was frozen at tip-off beside its score, so anyone can see how it
 did. ADR 0039 sets the honesty rules (no tip, no lock, no odds, the record a
