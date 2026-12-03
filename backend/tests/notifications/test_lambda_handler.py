@@ -187,6 +187,83 @@ def test_a_record_that_raises_is_reported_as_a_batch_item_failure(session_factor
     assert result == {"batchItemFailures": [{"itemIdentifier": event["Records"][0]["messageId"]}]}
 
 
+@mock_aws
+def test_a_database_failure_does_not_poison_other_notification_records(
+    session_factory, monkeypatch
+):
+    """A failed flush must not make unrelated records retry or erase prior commits."""
+    from app.notifications import lambda_handler
+    from app.notifications.email import RecordingEmailSender
+    from app.notifications.models import NotificationType
+
+    email_sender = RecordingEmailSender()
+    monkeypatch.setattr(lambda_handler, "SesEmailSender", lambda *args, **kwargs: email_sender)
+    with session_factory() as session:
+        first = _make_user(session, username="batch_before_failure")
+        middle = _make_user(session, username="batch_constraint_failure")
+        last = _make_user(session, username="batch_after_failure")
+
+    def record(message_id: str, user_id: int, *, won: int, points: int) -> dict:
+        return {
+            "messageId": message_id,
+            "body": json.dumps(
+                {
+                    "detail-type": "PicksSettled",
+                    "source": "fanwire",
+                    "detail": {
+                        "user_id": user_id,
+                        "season": "2026-27",
+                        "won": won,
+                        "lost": 0,
+                        "voided": 0,
+                        "points": points,
+                        "voided_nba_game_ids": [],
+                    },
+                }
+            ),
+        }
+
+    result = lambda_handler.handler(
+        {
+            "Records": [
+                record("before", first.id, won=1, points=10),
+                # Real PostgreSQL rejects this at commit through the summary CHECK.
+                # A KeyError before SQL would leave the session usable and miss the bug.
+                record("constraint-failed", middle.id, won=-1, points=30),
+                record("after", last.id, won=2, points=20),
+            ]
+        },
+        None,
+    )
+
+    assert result == {"batchItemFailures": [{"itemIdentifier": "constraint-failed"}]}
+    with session_factory() as session:
+        rows = session.query(Notification).order_by(Notification.id).all()
+        assert [
+            (row.recipient_user_id, row.actor_user_id, row.type, row.picks_won, row.picks_points)
+            for row in rows
+        ] == [
+            (first.id, first.id, NotificationType.PICKS_SETTLED, 1, 10),
+            (last.id, last.id, NotificationType.PICKS_SETTLED, 2, 20),
+        ]
+        original_ids = {row.recipient_user_id: row.id for row in rows}
+    assert email_sender.sent == []
+
+    # Retrying only the corrected failed record starts a fresh invocation. Earlier
+    # successful records are not redelivered, and their persisted identities stay.
+    corrected = record("constraint-failed", middle.id, won=3, points=30)
+    assert lambda_handler.handler({"Records": [corrected]}, None) == {"batchItemFailures": []}
+    with session_factory() as session:
+        rows = session.query(Notification).order_by(Notification.id).all()
+        assert [
+            (row.recipient_user_id, row.picks_won, row.picks_points) for row in rows
+        ] == [(first.id, 1, 10), (last.id, 2, 20), (middle.id, 3, 30)]
+        assert {row.recipient_user_id: row.id for row in rows if row.recipient_user_id != middle.id} == (
+            original_ids
+        )
+    assert email_sender.sent == []
+
+
 def _post_created_record(message_id: str, *, post_id: int, author_id: int) -> dict:
     record = _load_fixture("notification_post_created_sqs_event.json")["Records"][0]
     body = json.loads(record["body"])
