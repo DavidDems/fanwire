@@ -10,7 +10,8 @@ at least the minimum settled picks in the period (15 a month, 50 a season,
 users they follow, with no minimum and no email rule, and is 401
 sign_in_required for a guest. Ranks are shared competition ranks on equal
 points; inside a tie, accuracy descending, then the case-folded username,
-then the user id. `me` is the viewer's own row; model_row is null.
+then the user id. `me` is the viewer's own row; model_row, the ghost row, is
+in test_ghost_row.py (PREDICTIONS-010), and null on beat_model.
 
 Paging and the cursor are in test_boards_paging.py, statement counts in
 test_statement_counts.py, hidden open picks in test_hidden_open_picks.py.
@@ -108,7 +109,20 @@ def test_minimum_states_the_global_rule(reads_world, reads_api, query, minimum):
     assert body["minimum"] == minimum
     assert body["entries"] == []
     assert body["me"] is None
-    assert body["model_row"] is None
+    # PREDICTIONS-010: the featured model with no predictions is a zero ghost
+    # row on the points boards; beat_model has none.
+    assert body["model_row"] == (
+        None
+        if minimum == 10
+        else {
+            "model_key": "elo-v1",
+            "name": "elo-v1",
+            "points": 0,
+            "won": 0,
+            "lost": 0,
+            "accuracy": None,
+        }
+    )
     assert body["next_before_rank"] is None
 
 
@@ -590,7 +604,8 @@ def test_me_on_beat_model_counts_disagreements(reads_world, reads_api, predictio
     assert me["picks_to_qualify"] == 6
 
 
-def test_model_row_is_null(reads_world, reads_api):
+def test_model_row_is_null_on_beat_the_model(reads_world, reads_api):
+    # The points boards' ghost row is pinned in test_ghost_row.py (PREDICTIONS-010).
     viewer = _member(reads_world, "viewer", won=50)
-    for query in (MONTH_GLOBAL, SEASON_GLOBAL, BEAT_GLOBAL, MONTH_FOLLOWING):
+    for query in (BEAT_GLOBAL, BEAT_FOLLOWING):
         assert _board(reads_api, query, as_=viewer)["model_row"] is None

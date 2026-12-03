@@ -138,7 +138,8 @@ class Backtest(Base):
     accuracy: Mapped[Decimal] = mapped_column(Numeric(5, 4), nullable=False)
     brier: Mapped[Decimal] = mapped_column(Numeric(5, 4), nullable=False)
     log_loss: Mapped[Decimal] = mapped_column(Numeric(6, 4), nullable=False)
-    calibration: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    # The 9 bins, each CalibrationBin.as_json().
+    calibration: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False)
     code_ref: Mapped[str] = mapped_column(Text, nullable=False)
     ran_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
