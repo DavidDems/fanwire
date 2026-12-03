@@ -10,7 +10,7 @@ The initial source review was pinned to `a2b8542f39635226900a7e54a0444d4bb5d670e
 
 | Surface | Entry points | Owner and applicable review | Evidence and result |
 |---|---|---|---|
-| Backend HTTP API | `backend/app/main.py`, registered routers for events, users, media, posts, notifications, feed, search and predictions | Module owners; security/abuse, TDD, verification; UI design for browser flows | Current `backend/openapi.json` reconciles 53 path templates and 61 operations. Prediction routes and `backend/scripts/predictions_run.py` are included. TRACK50-002 adds denial-side-effect evidence; full privileged-actor coverage remains open. |
+| Backend HTTP API | `backend/app/main.py`, registered routers for events, users, media, posts, notifications, feed, search and predictions | Module owners; security/abuse, TDD, verification; UI design for browser flows | Current `backend/openapi.json` reconciles 53 path templates and 61 operations. Prediction routes and `backend/scripts/predictions_run.py` are included. TRACK50-002 covers denials; no moderator/admin principal is supported. |
 | Media ingest | `POST /media/uploads`, quarantine S3, GuardDuty scan result SQS and media Lambda | Media owner; security/abuse, AWS cost/latency, TDD, verification | `backend/tests/media/` and CDK storage/messaging tests. Source had a 5 MiB policy but read the body before applying it and decoded pixels before app dimension checks. Private advisory GHSA-7hm3-qxpx-qpch. Test commit `4a20584`, implementation PR #205. |
 | Database access | API, media, notification, account deletion, migration and sports data load Lambda handlers; CLI history and prediction settlement scripts | Data/schema owner; security/abuse, infra, TDD, verification | Seven database functions are inventoried: six runtime callers, including PredictionsBatch, use the restricted credential and the migration function retains owner access. Disposable Postgres and CDK tests cover grants and secret isolation. The sports scraper's scheduled and CLI entry points lead to the sports data loader. Private advisory GHSA-95vm-vrj2-5cj9. |
 | Predictions batch | `backend/app/predictions/batch_handler.py`; sports-load/daily EventBridge to SQS | Predictions/platform; security, cost, TDD, verification | #256 tests partial publication and hook failure. #258 wires 300s/1024MiB, batch10/concurrency2, 1800s visibility, five receives, 14-day DLQ and depth/Errors/Throttles alarms. Failed publication metrics lack dedicated alarms (TRACK50-007); durable replay needs TRACK50-008. |
@@ -45,7 +45,7 @@ Coverage is separate from finding closure.
 | Skill | Applied surface | Evidence or applicability |
 |---|---|---|
 | `fanwire-director` | Dependencies and owner actions in #206. |
-| `security-abuse-review` | Private DB/media advisories; TRACK50-002 denial-side-effect tests merged in #249; full privileged-actor coverage remains open. |
+| `security-abuse-review` | Private DB/media advisories; TRACK50-002 denial tests merged in #249; moderator/admin principal unsupported. |
 | `aws-cost-latency-review` | Local feed/records and media RSS; photo/CDN and billing open. |
 | `test-driven-development` | Test-first commits #205, #214/#215, #221/#222; mutants in #213. |
 | `verification-before-completion` | Combined backend/frontend, infra and `.ai` results above. |
