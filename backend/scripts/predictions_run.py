@@ -1,6 +1,7 @@
 """Runs a predictions batch step by hand (PREDICTIONS-004).
 
     python scripts/predictions_run.py settle [--recheck-season YYYY-YY]
+    python scripts/predictions_run.py forecast
 
 `settle` takes the settlement lock, runs app.predictions.settlement.run and
 commits, then, with the lock released, publishes one PicksSettled per changed
@@ -12,6 +13,11 @@ printed. An unknown command exits 2 (argparse).
 
 `--recheck-season` re-examines every settled pick and final prediction of
 that season, for a corrected result older than the 14-day re-check.
+
+`forecast` (PREDICTIONS-009) takes the same lock, runs
+app.predictions.live.refresh_forecasts with the current UTC time and
+commits, then prints each live model's report line (starting with its key)
+and the run's duration. Exit codes as for `settle`.
 """
 
 from __future__ import annotations
@@ -27,12 +33,14 @@ if str(BACKEND_ROOT) not in sys.path:
 
 import argparse
 import json
+import time
 from dataclasses import asdict
+from datetime import UTC, datetime
 
 from app.db import make_engine, make_session_factory
 from app.dependencies import get_event_bus, get_settings
 from app.migrate import redact
-from app.predictions import settlement
+from app.predictions import live, settlement
 
 
 def _parse_args(argv: list[str] | None) -> argparse.Namespace:
@@ -44,6 +52,7 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
         metavar="YYYY-YY",
         help="also re-examine every settled pick and final prediction of this season",
     )
+    commands.add_parser("forecast", help="replay the live models and refresh the forecasts")
     return parser.parse_args(argv)
 
 
@@ -68,8 +77,34 @@ def _settle(recheck_season: str | None) -> int:
     return 0
 
 
+def _forecast() -> int:
+    database_url = get_settings().database_url
+    engine = make_engine(database_url)
+    try:
+        with make_session_factory(engine)() as session, settlement.locked(session):
+            started = time.perf_counter()
+            reports = live.refresh_forecasts(session, now=datetime.now(UTC))
+            session.commit()
+            elapsed = time.perf_counter() - started
+    except settlement.SettlementLocked as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    except Exception as exc:  # noqa: BLE001 -- reported redacted, exit 1
+        message = redact(f"{type(exc).__name__}: {exc}", database_url)
+        print(f"forecast failed: {message}", file=sys.stderr)
+        return 1
+    finally:
+        engine.dispose()
+    for report in reports:
+        print(report.line())
+    print(f"forecast took {elapsed:.1f}s")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _parse_args(argv)
+    if args.command == "forecast":
+        return _forecast()
     return _settle(args.recheck_season)
 
 
