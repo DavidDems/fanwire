@@ -6,6 +6,9 @@ type: reference
 
 **Agent-facing.** Part of [[0x09-predictions]] (the package, the switch, routes, schemas, settlement and the batch). Current-state only.
 
+
+**Concurrent pick characterization.** `tests/predictions/test_picks.py` releases 20 same-user writes to distinct eligible games in disposable PostgreSQL. At a test-only hourly threshold of 5, one sample accepted 15 picks with matching stored games and no events; the next eligible write received 429 without effects. The count-then-write limiter is approximate: this observed overshoot neither estimates the shipped default's exposure nor establishes a maximum. Configured defaults remain unchanged.
+
 ## Picks (`PREDICTIONS-003`)
 
 **Scoring** (`scoring.py`, Strategy, ADR 0038 item 2). `ScoringRule.points_if_correct(p: Decimal | None) -> int`; `FlatPlusUpsetBonus` gives 10, plus `round(20 × (0.5 − p))` half up, capped at 10, when `p < 0.5`; 10 when `p` is `None` or `p ≥ 0.5`. `p` outside 0..1 is `ValueError`, a float `TypeError`. Callers use the one instance `SCORING_RULE`. Pinned: 0.4751 → 10, 0.4750 → 11, 0.4250 → 12, 0.2500 → 15, 0.1000 → 18, 0.0251 → 19, 0.0250 → 20.
