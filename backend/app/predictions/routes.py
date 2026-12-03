@@ -21,6 +21,7 @@ from app.events.service import FinalOutcome, ScheduledOutcome, game_outcomes, se
 from app.predictions import boards
 from app.predictions.boards import Board, Period, Scope
 from app.predictions.dependencies import get_pick_rate_limiter, require_predictions_enabled
+from app.predictions.model_record import model_record
 from app.predictions.rate_limit import PickRateLimiter
 from app.predictions.schemas import (
     MyPicksOut,
@@ -273,12 +274,8 @@ def get_leaderboard(
 
 
 @router.get("/model", response_model=PredictionModelOut)
-def get_model() -> PredictionModelOut:
-    return PredictionModelOut(
-        key=None,
-        name=None,
-        description=None,
-        mov_formula_verified=None,
-        backtest=None,
-        live=None,
-    )
+def get_model(session: Session = Depends(get_session)) -> PredictionModelOut:
+    # The featured model's stored backtest and its live record, computed on
+    # read; the all-null body when none is featured. A comment, not a
+    # docstring: FastAPI would publish a docstring in openapi.json.
+    return model_record(session)

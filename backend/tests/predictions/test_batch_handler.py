@@ -325,9 +325,17 @@ def test_duplicate_delivery_writes_and_publishes_nothing(world, monkeypatch):
     _wire(batch, world, monkeypatch)
     _final(world)
     _pick(world)
+    model_id = support.add_model(world.engine)
+    # Not live: since PREDICTIONS-009 the batch runs every live model, and
+    # "elo-v1" is not in the registry (a live one would raise LookupError).
+    with world.engine.begin() as conn:
+        conn.execute(
+            text("UPDATE prediction_models SET status = 'retired' WHERE id = :id"),
+            {"id": model_id},
+        )
     support.add_prediction(
         world.engine,
-        model_id=support.add_model(world.engine),
+        model_id=model_id,
         nba_game_id=GAME,
         home=world.home,
         away=world.away,
