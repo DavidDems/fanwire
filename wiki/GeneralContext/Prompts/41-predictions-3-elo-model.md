@@ -36,29 +36,17 @@ body.
 6. Code: `backend/app/predictions/`, `app.events.service.final_games` and
    `upcoming_games`.
 
-## Where things stand (2026-12-03)
+## Where things stand (2026-12-03, after the overnight run)
 
-Verify: `git log origin/main`, `gh pr list`, `agentctl status`.
+Verify: `git log origin/outstanding-track-41`, `gh pr list`, `agentctl status`.
 
-- Nothing of the model exists. Its code dependencies are on `main`: `39`'s
-  tables and trigger, `EVENTS-023`, and `40`'s `PREDICTIONS-006` batch
-  (#256), whose model hook `PREDICTIONS-009` fills. Only `40`'s `INFRA-011`
-  (the `PredictionsBatch` Lambda) is left, and it touches `infra/` alone, so
-  this track runs beside it; production forecasts start once both are
-  deployed. Until then every pick is worth 10.
-- **In dev, run `seed_dev_predictions.py --unfeature` before
-  `PREDICTIONS-009`** (or `docker compose down`): the dev-only `dev-fixture`
-  model (`PREDICTIONS-011`) is featured, and `elo-mov-1`'s migration would
-  fail on `ux_prediction_models_featured` (ADR 0049 item 8). It may run while `38` is still in
-  shadow ([ADR 0046](../Decisions/0046-scraper-and-predictions-readiness.md)):
-  ratings then update from the daily Kaggle refresh, a day or two late, so a
-  team's latest game can be missing from a forecast. That is already the
-  "older ratings" case in `41-elo-model-spec.md` "Running it".
-- The full history (2003-04 onward) loads into a throwaway Postgres on port
-  5433 in about 133 s (`0x02b` "Measured"), from `C:\data\nba` or
-  `C:\data\nba-refresh`.
-- **FiveThirtyEight's site is gone**; the human pasted the archived article
-  (`41-elo-model-spec.md` "Sources"), all but its footnotes.
+- **All four units are built and merged into `outstanding-track-41`**, each test-first with green PR CI: `PREDICTIONS-007` (#262, the model and the 538 check script), `PREDICTIONS-008` (#270, metrics and the backtest), `PREDICTIONS-009` (#272, live forecasts in the batch, migration `c4e8a2f6d0b3`), `PREDICTIONS-010` (#274, `GET /predictions/model` and the ghost row). Director PRs #267 (model docs moved to `0x09b-predictions-model.md`; 008/009 specs write there) and this one also landed there. **One landing PR** takes the branch to `main` (the human's choice, 2026-12-03).
+- **Next, the human:** merge the landing PR, approve the deploy (it runs migration `c4e8a2f6d0b3`, registering `elo-mov-1` as live and featured). `INFRA-011` is already on `main` (#258); deploy it first if it hasn't deployed yet. The first batch run after both writes the forecasts, about 60,000 `team_ratings` rows and the `prediction_backtests` row.
+- **Not done, so track 41 is not finished:**
+  - deliverable 0 never ran (no 538 file; formula unverified, `41-elo-model-spec.md` "Sources");
+  - no full-load backtest report: the Kaggle history is not on the machine (the `nba` and `nba-refresh` folders under `C:\data` are gone). The first production run's `prediction_backtests` row holds the numbers; paste them into `0x09b` "Metrics and the backtest", and file a backlog row per weakness (ADR 0040 item 11);
+  - brief "Done": the batch log's `elo-mov-1:` line and frozen predictions becoming `final`, then `GET /predictions/model` in `backend-dev` with the flag on.
+- **In dev, run `seed_dev_predictions.py --unfeature` before `backend-dev` migrates to `c4e8a2f6d0b3`** (or `docker compose down`): the dev-only `dev-fixture` model is featured, and the migration would fail on `ux_prediction_models_featured` (ADR 0049 item 8).
 
 ## Deliverables
 
