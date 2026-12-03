@@ -402,3 +402,16 @@ def test_batch_settles_with_http_flag_off(world, monkeypatch):
     assert dependencies.get_settings().predictions_enabled is False
     assert _invoke(batch, _record(1, DAILY)) == _failures()
     assert support.pick_state(world.engine, pick).status == "won"
+
+
+def test_completed_run_logs_info_with_lambda_root_at_warning(world, monkeypatch, caplog):
+    batch = _batch()
+    _wire(batch, world, monkeypatch)
+    root = logging.getLogger()
+    previous_level = root.level
+    root.setLevel(logging.WARNING)
+    try:
+        assert _invoke(batch) == _failures()
+        assert (batch.__name__, logging.INFO, "settled 0 picks, 0 voided") in caplog.record_tuples
+    finally:
+        root.setLevel(previous_level)
