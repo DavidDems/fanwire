@@ -8,6 +8,8 @@ type: reference
 
 `media/` is the highest-risk module in the app: it is the only place the backend accepts untrusted binary data from a client. Every rule below exists to bound that risk.
 
+**Concurrent upload characterization.** `tests/media/test_routes.py` releases 20 same-user uploads from a barrier against disposable PostgreSQL and Moto. With dormant lifecycle settings and the complete schema, one sample accepted 5 slots (5/minute, 20/hour), with matching stored IDs and presigning keys and no events. A fresh request receives 429 without another row or presign. User-row fencing remains active in this configuration; this minute-threshold sample does not prove an unfenced or universal hard bound.
+
 ## Schema — `Media`
 
 | Field | Type | Notes |
