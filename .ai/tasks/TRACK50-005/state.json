@@ -1,0 +1,38 @@
+{
+  "attempt": 0,
+  "branch": "agent/TRACK50-005",
+  "consecutive_failures": 0,
+  "control": "RUN",
+  "distilled": null,
+  "escalation_reason": null,
+  "hand_usage": null,
+  "history": [
+    {
+      "at": "2026-12-03T06:48:05Z",
+      "event": "HAND_STARTED",
+      "from": "DRAFT",
+      "note": "hand run started",
+      "to": "HAND_RUNNING"
+    },
+    {
+      "at": "2026-12-03T07:02:19Z",
+      "event": "HAND_FINISHED",
+      "from": "HAND_RUNNING",
+      "note": "hand run finished, PR #266",
+      "to": "COMPLETE"
+    }
+  ],
+  "last_ci": null,
+  "last_ci_run": null,
+  "last_dispatch": null,
+  "manager_invocations": 0,
+  "max_attempts": 3,
+  "mode": "hand",
+  "pr": 266,
+  "require_red_baseline": false,
+  "schema": 1,
+  "sessions": {},
+  "state": "COMPLETE",
+  "task_id": "TRACK50-005",
+  "updated_at": "2026-12-03T07:02:19Z"
+}
