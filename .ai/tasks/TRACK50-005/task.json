@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "task_id": "TRACK50-005",
+  "objective": "Characterize prediction viewer-cache isolation through sign-out and account change.",
+  "acceptance_criteria": [
+    "Start gate: this Director spec PR merges into outstanding-track-50 before any hand unit starts; incorporate the integration base. No overnight main merge.",
+    "Use synthetic accounts and disposable local services only; no AWS, Cognito, production, paid calls or secret values. Locally run only touched test files and applicable lint/type checks; CI supplies full-suite results.",
+    "Use real AuthProvider, useSignOut, QueryClient and generated client through MSW, with independently literal A and B data and the application stale-time policy.",
+    "Populate prediction game, global/following leaderboard and own-picks reads as A; sign out and sign in B using the same cache. A my_pick, leaderboard me/following and own-pick data must not appear for B.",
+    "Guests must issue no private Following or own-picks reads. A response delayed until after sign-out must not repopulate A state.",
+    "No API client or auth hook mocks and no production edits. Prove cache-reset removal is detected by an isolated mutation; route a baseline failure into a separate reviewed fix instead of weakening assertions."
+  ],
+  "allowed_paths": [
+    "frontend/src/auth/predictions-cache.test.tsx"
+  ],
+  "forbidden_paths": [
+    ".github/**",
+    "AGENTS.md",
+    "backend/openapi.json",
+    "backend/alembic/**",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "backend/pyproject.toml",
+    "infra/package.json",
+    "infra/package-lock.json",
+    "infra/lib/**",
+    "backend/app/predictions/**"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x08b-frontend-auth.md",
+    "wiki/CodeContext/Modules/0x08l-frontend-predictions.md"
+  ],
+  "required_skills": [
+    "frontend-unit",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": false,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": false
+  }
+}

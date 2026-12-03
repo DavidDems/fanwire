@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "task_id": "TRACK50-007",
+  "objective": "Specify actionable alarms for sports-load and settlement notification publication failures.",
+  "acceptance_criteria": [
+    "Start gate: this Director spec PR merges into outstanding-track-50 before any hand unit starts; incorporate the integration base. No overnight main merge.",
+    "Use synthetic accounts and disposable local services only; no AWS, Cognito, production, paid calls or secret values. Locally run only touched test files and applicable lint/type checks; CI supplies full-suite results.",
+    "Before implementation obtain owner scope release for infra/lib; leave unstarted tonight because track 40 owns that tree.",
+    "Commit failing synth assertions for Fanwire/Predictions PicksSettledPublishFailed and Fanwire/SportsData SportsDataLoadedPublishFailed alarms, including dimensions, threshold, missing-data policy and actionable recovery owner.",
+    "Review observability privacy/cost and prove no deploy or production mutation is part of the unit."
+  ],
+  "allowed_paths": [
+    "infra/lib/app-stack.ts",
+    "infra/lib/messaging-stack.ts",
+    "infra/test/alarms.test.ts",
+    "wiki/CodeContext/Modules/0x00b-architecture-iam-gaps.md"
+  ],
+  "forbidden_paths": [
+    ".github/**",
+    "AGENTS.md",
+    "backend/openapi.json",
+    "backend/alembic/**",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "backend/pyproject.toml",
+    "infra/package.json",
+    "infra/package-lock.json",
+    "backend/app/predictions/**"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x00b-architecture-iam-gaps.md"
+  ],
+  "required_skills": [
+    "infra-cdk",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}
