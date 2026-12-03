@@ -48,3 +48,24 @@ python scripts/predictions_backtest.py --model elo-mov-1
 ```
 
 **Measured numbers: none yet.** The Kaggle history was not on hand for the 2026-12-03 run, so no full-load report exists. The batch stores the same backtest as the model's `prediction_backtests` row on its first run (`PREDICTIONS-009`), and that row's numbers are the published ones until a full-load run is pasted here.
+
+## The live run (`PREDICTIONS-009`)
+
+**The migration** `c4e8a2f6d0b3` (after `a9c2f5e8b1d4`) registers `elo-mov-1`: name "Elo with margin of victory", status `live`, `featured`, `code_ref` `app.predictions.forecasting.elo.EloMov1`, and `params` as a literal that a test pins to `EloMov1().params()` (`mov_formula_verified` false). Its downgrade deletes the model's `team_ratings`, `prediction_backtests` and row, but refuses with `RuntimeError` ("elo-mov-1 has <n> stored predictions") while any prediction exists: the record is public. In a dev database, run `seed_dev_predictions.py --unfeature` first ([[0x09-predictions]] "Dev forecasts").
+
+**Order.** The batch settles, commits, publishes `PicksSettled`, then `batch_handler.run_model_step` calls `app.predictions.live.refresh_forecasts(session, now=<UTC now>)` and commits. All four run under the one session-level `PREDICTIONS_LOCK_KEY` lock `settlement.locked` holds for the whole run. A forecast error rolls back only the forecast transaction; settlement stays committed and published, and every record is reported in `batchItemFailures` so SQS retries. The batch runs whatever `PREDICTIONS_ENABLED` says.
+
+**`refresh_forecasts`** runs every `live` model in id order (a live key missing from `registry.MODELS` raises `LookupError`), does not commit, and returns one `ForecastRunReport` each (`games_replayed`, `ratings_written`, `ratings_rewritten`, `backtest_stored`, `inserted`, `refreshed`, `unchanged`, `skipped_locked`), logged as one line starting with the key (`elo-mov-1: …`). It reads only `final_games(session, "2003-04")` and `upcoming_games`, and its statement count does not grow with the number of games.
+
+- **Ratings.** One replay of everything, each run. `team_ratings` is a cache of it: one row per team per game (`game_date` the ET date, `rating_before`/`rating_after` at the column's 2 places). New rows are appended in one batched insert. When a stored row differs from the replay, or its game is no longer replayed (a resolved correction), the model's set is deleted and rewritten in the same transaction, and the earliest differing `nba_game_id` is logged.
+- **Backtest on first run.** With no `prediction_backtests` row, the run stores `run_backtest`'s overall block (2005-06–2025-26, `games`, `accuracy`, `brier`, `log_loss`, the 9 bins, `code_ref` the class's dotted path, `ran_at`). With 0 scored games it logs and stores nothing; a later run stores it. Never a second row.
+- **Window.** A game is forecast when `now < tipoff_at <= now + 7 days`, where `tipoff_at` is `service.lock_at(game)`, the pick lock (00:00 ET for a time-TBD game). Both teams must be decided.
+- **Upsert.** One read of the model's non-void rows for the window, then at most one batched insert and one batched update. New: `open`, `home_win_prob` to 4 places and `expected_margin` to 1 (`ROUND_HALF_UP`), `expected_total` null, `inputs` = `Forecast.inputs`, `computed_at` = now. An `open` row whose stored tip-off is still ahead is updated only when a forecast column, the teams or the tip-off changed, so `computed_at` moves only when the forecast did. A row whose stored tip-off has passed is never written (ADR 0039): counted in `skipped_locked`, logged, and the run goes on (a postponed game keeps its frozen row until settlement voids it).
+
+**The CLI** runs the same step by hand under the lock, commits and prints each line and the elapsed time:
+
+```powershell
+python scripts/predictions_run.py forecast
+```
+
+**Measured runtime:** 0.1 s on the tests' 3-game fixture. The full-history first run (about 60,000 rating rows, the backtest) has not been measured; the first production run's `forecast step took` log line is the number.

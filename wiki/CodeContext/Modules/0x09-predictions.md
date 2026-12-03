@@ -87,7 +87,7 @@ In [[0x09a-predictions-picks-and-reads]].
 
 `batch_handler.handler` reads only `detail-type` from each SQS record's JSON body. EventBridge sends `SportsDataLoaded` with source `fanwire` and detail `{seasons, source, games_written, published_at}`. The daily 15:00 UTC schedule sends `{"detail-type": "PredictionsDailyRun", "source": "fanwire", "detail": {}}`.
 
-With any valid records, the batch runs once even with `PREDICTIONS_ENABLED` off. It holds the settlement lock across settle, commit, publish and `run_model_step(session)` (a no-op until PREDICTIONS-009). `PostEventBus` sends one `PicksSettled` per changed user with `user_id`, latest `season`, `won`, `lost`, `voided`, net ledger `points`, ascending `voided_nba_game_ids` and `published_at`.
+With any valid records, the batch runs once even with `PREDICTIONS_ENABLED` off. It holds the settlement lock across settle, commit, publish and `run_model_step(session)`, the forecast step ([[0x09b-predictions-model]] "The live run"). `PostEventBus` sends one `PicksSettled` per changed user with `user_id`, latest `season`, `won`, `lost`, `voided`, net ledger `points`, ascending `voided_nba_game_ids` and `published_at`.
 
 `batchItemFailures` lists invalid records by `messageId` as `itemIdentifier`. Lock contention also fails all valid records for redelivery after the visibility timeout, as do settlement and hook errors. With no valid records, no run starts. Settlement errors roll back. Hook errors preserve committed picks and published events. Publish errors log "PicksSettled was not published" with the exception type, then continue publishing for other users. The run emits `PicksSettledPublishFailed` (Fanwire/Predictions, Count, zero on a clean run). A completed run logs "settled {won + lost} picks, {voided} voided" once.
 
@@ -99,7 +99,7 @@ In [[0x09a-predictions-picks-and-reads]].
 
 ## Dev forecasts (`PREDICTIONS-011`)
 
-Until `PREDICTIONS-009`, `backend-dev` gets forecasts from `scripts/seed_dev_predictions.py` ([[wiki/GeneralContext/Decisions/0049-predictions-ui-first|ADR 0049]] items 2, 8), rerun daily like `settle`: a forecast must exist before tip-off.
+Without `elo-mov-1`, `backend-dev` got forecasts from `scripts/seed_dev_predictions.py` ([[wiki/GeneralContext/Decisions/0049-predictions-ui-first|ADR 0049]] items 2, 8), rerun daily like `settle`: a forecast must exist before tip-off.
 
 - It refuses ("refusing to run", exit 1) unless `ENVIRONMENT` is exactly `development` or `perf`, before connecting.
 - It features one `live` model, `dev-fixture`, unless another model is featured: then it writes nothing and exits 1 ("already featured").
