@@ -35,14 +35,17 @@ included, are gathered into three key sets, and app.events.service's
 game_final_previews, player_game_previews and player_career_previews are
 each called once, and not at all when their set is empty. So links cost a
 fixed number of statements whatever the page size, and a page without
-links reads no events/ table.
+links reads no events/ table. A pick link (POSTS-011) is previewed the same
+way, by one app.predictions.service.pick_previews call per pass, skipped
+when the pass has no pick link; its status is read live, so a shared pick
+shows its settlement with no change to the post.
 """
 
 from __future__ import annotations
 
 import dataclasses
 from collections.abc import Collection, Sequence
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
@@ -67,6 +70,7 @@ from app.posts.service import (
     repost_counts,
     reposted_post_ids,
 )
+from app.predictions.service import pick_previews
 from app.users.schemas import AvatarInnerColor, AvatarOuterColor
 from app.users.service import get_public_profiles
 
@@ -177,8 +181,27 @@ class PlayerCareerPreviewView(BaseModel):
     free_throw_pct: float | None
 
 
+class PickPreviewView(BaseModel):
+    """A pick link's preview: every field of
+    app.predictions.service.PickPreview, read live (its status follows
+    settlement); a team is null when events/ knows none for the game."""
+
+    type: Literal["pick"]
+    pick_id: int
+    user_id: int
+    nba_game_id: int
+    season: str
+    game_date: date
+    picked_side: str
+    picked_team_id: int
+    home_team: TeamRefView | None
+    away_team: TeamRefView | None
+    points_if_correct: int
+    status: str
+
+
 DataLinkPreview = Annotated[
-    GameFinalPreviewView | PlayerGamePreviewView | PlayerCareerPreviewView,
+    GameFinalPreviewView | PlayerGamePreviewView | PlayerCareerPreviewView | PickPreviewView,
     Field(discriminator="type"),
 ]
 
@@ -209,9 +232,10 @@ class PostView(BaseModel):
 
     `data_link` is the post's own attachment in PostOut's shape (a plain
     repost has none; its `reposted_post` carries the original's), and
-    `data_link_preview` that attachment's events/ preview: null without a
-    link, or when its target has no preview. Legacy EventMention rows
-    produce `mentioned_game_ids` only, never either field."""
+    `data_link_preview` that attachment's events/ (for a pick,
+    predictions/) preview: null without a link, or when its target has no
+    preview. Legacy EventMention rows produce `mentioned_game_ids` only,
+    never either field."""
 
     id: int
     text: str | None
@@ -237,8 +261,9 @@ class PostView(BaseModel):
 
 
 class _Previews:
-    """The events/ previews of every link in one assemble_post_views pass:
-    one batch read per link type, skipped when no link has that type."""
+    """The previews of every link in one assemble_post_views pass: one
+    batch read per link type (events/' three, predictions/' pick_previews),
+    skipped when no link has that type."""
 
     def __init__(self, session: Session, links: Collection[DataLink]) -> None:
         game_ids = {link.ref_id for link in links if link.type == "game_final"}
@@ -249,6 +274,8 @@ class _Previews:
         self._games = game_final_previews(session, game_ids) if game_ids else {}
         self._lines = player_game_previews(session, line_ids) if line_ids else {}
         self._careers = player_career_previews(session, career_keys) if career_keys else {}
+        pick_ids = {link.ref_id for link in links if link.type == "pick"}
+        self._picks = pick_previews(session, pick_ids) if pick_ids else {}
 
     def for_link(self, link: DataLink | None) -> DataLinkPreview | None:
         """`link`'s preview: the dataclass's fields plus the link's type, a
@@ -265,6 +292,11 @@ class _Previews:
             if line is None:
                 return None
             return PlayerGamePreviewView(type="player_game", **dataclasses.asdict(line))
+        if link.type == "pick":
+            pick = self._picks.get(link.ref_id)
+            if pick is None:
+                return None
+            return PickPreviewView(type="pick", **dataclasses.asdict(pick))
         career = self._careers.get((link.ref_id, link.scope or ""))
         if career is None:
             return None

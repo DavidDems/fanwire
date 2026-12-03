@@ -28,6 +28,10 @@
  * FRONTEND-058 deletes lucide `user` (`UserIcon`), which nothing rendered:
  * twelve of the thirteen of `components-shared.md` §3 remain, nineteen Lucide
  * icons in all, plus the two pressed variants.
+ *
+ * FRONTEND-065 adds lucide `trophy` for the Rankings nav item (ADR 0040 item
+ * 15): `TrophyIcon`, copied from the same commit under the same licence, its
+ * six paths pinned below as Lucide draws them: twenty Lucide icons in all.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -56,6 +60,7 @@ import {
   Repeat2Icon,
   SearchIcon,
   SquarePenIcon,
+  TrophyIcon,
   XIcon,
 } from "./index";
 import type { IconProps } from "./index";
@@ -82,6 +87,7 @@ const ICONS: [string, ComponentType][] = [
   ["circle-x (UI-010)", CircleXIcon],
   ["log-out (FRONTEND-035)", LogOutIcon],
   ["calendar (FRONTEND-044)", CalendarIcon],
+  ["trophy (FRONTEND-065)", TrophyIcon],
 ];
 
 const SHAPES = "path, circle, line, rect, polyline, polygon, ellipse";
@@ -123,10 +129,11 @@ describe("the retired sharing and user icons", () => {
     const removedExport = ["Link", "Icon"].join("");
 
     expect(index).not.toContain(removedExport);
-    // FRONTEND-058 deletes user: nineteen.
+    // FRONTEND-058 deletes user: nineteen; FRONTEND-065 adds trophy: twenty.
     expect(index).not.toContain(["User", "Icon"].join(""));
     expect(index).not.toContain(["lucide:", "user"].join(" "));
-    expect(index).toContain("nineteen Lucide icons in all");
+    expect(index).toContain("twenty Lucide icons in all");
+    expect(index).not.toContain("nineteen Lucide icons in all");
   });
 });
 
@@ -135,8 +142,9 @@ describe.each([
   ["paperclip", PaperclipIcon],
   ["circle-x", CircleXIcon],
   ["log-out", LogOutIcon],
+  ["trophy", TrophyIcon],
 ] as [string, ComponentType<IconProps>][])(
-  "%s (UI-010, FRONTEND-032, FRONTEND-035)",
+  "%s (UI-010, FRONTEND-032, FRONTEND-035, FRONTEND-065)",
   (_name, Icon) => {
     it("is 20 px by default, like the others", () => {
       const { container } = render(<Icon />);
@@ -193,6 +201,31 @@ describe("log-out (FRONTEND-035)", () => {
     const index = readFileSync(join(findSrcDirForIcons(), "index.tsx"), "utf8");
 
     expect(index).toMatch(/lucide: log-out(?![\w-])/);
+  });
+});
+
+describe("trophy (FRONTEND-065)", () => {
+  it("draws Lucide's six paths, unchanged", () => {
+    const { container } = render(<TrophyIcon />);
+
+    const paths = [...container.querySelectorAll("svg > *")].map(
+      (shape) => `${shape.localName} ${shape.getAttribute("d") ?? ""}`,
+    );
+    // icons/trophy.svg at the commit the index's header names.
+    expect(paths).toEqual([
+      "path M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2",
+      "path M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2",
+      "path M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3",
+      "path M4 22h16",
+      "path M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z",
+      "path M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3",
+    ]);
+  });
+
+  it("is documented in the index's header with the others", () => {
+    const index = readFileSync(join(findSrcDirForIcons(), "index.tsx"), "utf8");
+
+    expect(index).toMatch(/lucide: trophy(?![\w-])/);
   });
 });
 

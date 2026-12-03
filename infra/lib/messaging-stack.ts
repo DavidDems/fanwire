@@ -18,6 +18,8 @@ export interface MessagingStackProps extends cdk.StackProps {
 export const CONSUMER_TIMEOUTS = {
   notifications: cdk.Duration.seconds(30),
   media: cdk.Duration.seconds(60),
+  /** Settlement plus, from PREDICTIONS-009, an Elo replay over about 30,000 games. */
+  predictions: cdk.Duration.minutes(5),
 } as const;
 
 /** The period every fanwire alarm evaluates over. */
@@ -46,6 +48,7 @@ export class MessagingStack extends cdk.Stack {
   readonly postEventBus: events.EventBus;
   readonly notificationQueue: sqs.Queue;
   readonly mediaScanResultQueue: sqs.Queue;
+  readonly predictionsQueue: sqs.Queue;
   /** Where every fanwire alarm sends ALARM and OK; App's alarms import its ARN. */
   readonly alarmTopic: sns.Topic;
 
@@ -84,16 +87,17 @@ export class MessagingStack extends cdk.Stack {
 
     this.postEventBus = new events.EventBus(this, 'PostEventBus', {
       eventBusName: 'PostEventBus',
-      description: 'fanwire domain events (PostCreated, PostMentionedEvent, PostReported, UserFollowed)',
+      description:
+        'fanwire domain events (PostCreated, PostMentionedEvent, PostReported, UserFollowed, SportsDataLoaded, PicksSettled)',
     });
 
-    // --- notifications: PostCreated / UserFollowed -> queue -> notifications consumer Lambda
+    // --- notifications: PostCreated / UserFollowed / PicksSettled -> queue -> notifications consumer Lambda
     const notifications = this.queueWithDlq('Notification', 'notifications', CONSUMER_TIMEOUTS.notifications, 5);
     this.notificationQueue = notifications.queue;
     const notificationRule = new events.Rule(this, 'NotificationRule', {
       eventBus: this.postEventBus,
       description: 'Domain events that can produce a notification',
-      eventPattern: { detailType: ['PostCreated', 'UserFollowed'] },
+      eventPattern: { detailType: ['PostCreated', 'UserFollowed', 'PicksSettled'] },
     });
     this.routeRuleToQueue(notificationRule, this.notificationQueue);
 
@@ -112,6 +116,32 @@ export class MessagingStack extends cdk.Stack {
       },
     });
     this.routeRuleToQueue(scanRule, this.mediaScanResultQueue);
+
+    // --- predictions: SportsDataLoaded on PostEventBus, and a daily safety run,
+    // -> one queue -> the predictions batch Lambda (ADR 0037). One entry point,
+    // one DLQ and one retry policy for both triggers. maxReceiveCount 5: a run
+    // that found the settlement lock held retries every 30 min, ~2.5 h in all.
+    const predictions = this.queueWithDlq('Predictions', 'predictions', CONSUMER_TIMEOUTS.predictions, 5);
+    this.predictionsQueue = predictions.queue;
+    const predictionsRule = new events.Rule(this, 'PredictionsRule', {
+      eventBus: this.postEventBus,
+      description: 'A finished sports data load: settle picks',
+      eventPattern: { detailType: ['SportsDataLoaded'] },
+    });
+    this.routeRuleToQueue(predictionsRule, this.predictionsQueue);
+    // 15:00 UTC (ADR 0040 item 5). Schedules run only on the default bus. The
+    // input is EventBridge-shaped so the handler reads `detail-type` the same
+    // way for both triggers; without it the body is AWS's "Scheduled Event".
+    const dailyRun = new events.Rule(this, 'PredictionsDailyRunSchedule', {
+      description: 'The daily predictions safety run, 15:00 UTC',
+      schedule: events.Schedule.expression('cron(0 15 * * ? *)'),
+    });
+    this.routeRuleToQueue(
+      dailyRun,
+      this.predictionsQueue,
+      'AllowPredictionsDailyRunSchedule',
+      events.RuleTargetInput.fromObject({ 'detail-type': 'PredictionsDailyRun', source: 'fanwire', detail: {} }),
+    );
 
     // --- GuardDuty findings, Medium and above -> the alarm topic's email (INFRA-009).
     // Same account, default bus; no cross-account forwarding. Severity: Medium
@@ -195,13 +225,20 @@ export class MessagingStack extends cdk.Stack {
   /**
    * Rule -> queue with an explicit, single-action queue policy statement
    * scoped to this rule's ARN. (The stock targets.SqsQueue helper also grants
-   * GetQueueAttributes/GetQueueUrl, which EventBridge doesn't need.)
+   * GetQueueAttributes/GetQueueUrl, which EventBridge doesn't need.) A queue
+   * fed by several rules needs a distinct `sid` per rule: SQS rejects a
+   * policy with duplicate Sids.
    */
-  private routeRuleToQueue(rule: events.Rule, queue: sqs.Queue): void {
-    rule.addTarget({ bind: () => ({ arn: queue.queueArn }) });
+  private routeRuleToQueue(
+    rule: events.Rule,
+    queue: sqs.Queue,
+    sid = 'AllowEventBridgeRule',
+    input?: events.RuleTargetInput,
+  ): void {
+    rule.addTarget({ bind: () => ({ arn: queue.queueArn, input }) });
     queue.addToResourcePolicy(
       new iam.PolicyStatement({
-        sid: 'AllowEventBridgeRule',
+        sid,
         principals: [new iam.ServicePrincipal('events.amazonaws.com')],
         actions: ['sqs:SendMessage'],
         resources: [queue.queueArn],

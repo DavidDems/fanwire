@@ -12,11 +12,14 @@ just the route handlers in isolation).
 
 from __future__ import annotations
 
+import os
+import subprocess
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from sqlalchemy import event
 
 from app.db import Base, make_engine, make_session_factory
 from app.dependencies import get_event_bus, get_session
@@ -57,7 +60,12 @@ def session_factory(postgres_url):
 
 
 @pytest.fixture()
-def app(session_factory):
+def publisher():
+    return InMemoryEventPublisher()
+
+
+@pytest.fixture()
+def app(session_factory, publisher):
     app = FastAPI()
     app.include_router(router)
 
@@ -69,7 +77,7 @@ def app(session_factory):
             session.close()
 
     app.dependency_overrides[get_session] = _get_session_override
-    app.dependency_overrides[get_event_bus] = lambda: PostEventBus(InMemoryEventPublisher())
+    app.dependency_overrides[get_event_bus] = lambda: PostEventBus(publisher)
     app.dependency_overrides[get_moderation_chain] = lambda: NeverRejects()
     return app
 
@@ -463,7 +471,9 @@ def test_unlike_post_when_not_liked_returns_404(app, client, session_factory):
 # --- POST /posts/{post_id}/report --------------------------------------------
 
 
-def test_report_post_first_time_returns_204_and_creates_row(app, client, session_factory):
+def test_report_post_first_time_returns_204_and_creates_row_and_event(
+    app, client, session_factory, publisher
+):
     with session_factory() as session:
         author = _make_user(session, cognito_sub="sub-report-author", username="report_author")
         reporter = _make_user(session, cognito_sub="sub-reporter", username="reporter")
@@ -483,6 +493,111 @@ def test_report_post_first_time_returns_204_and_creates_row(app, client, session
             .all()
         )
         assert len(reports) == 1
+        assert session.get(Post, post_id).reported is True
+    assert [(event.name, event.detail["post_id"], event.detail["reporter_id"])
+            for event in publisher.published] == [("PostReported", post_id, reporter.id)]
+
+
+def test_post_author_can_report_own_post_and_creates_one_report_and_event(
+    app, client, session_factory, publisher
+):
+    with session_factory() as session:
+        author = _make_user(session, cognito_sub="sub-self-report", username="self_reporter")
+        post = Post(author_id=author.id, text="self-reported post")
+        session.add(post)
+        session.commit()
+        post_id = post.id
+        author_id = author.id
+    _as_user(app, author)
+
+    response = client.post(f"/posts/{post_id}/report")
+
+    assert response.status_code == 204
+    with session_factory() as session:
+        report = session.query(Report).filter_by(post_id=post_id, reporter_id=author_id).one()
+        assert report.post_id == post_id
+        assert session.get(Post, post_id).reported is True
+    assert [(event.name, event.detail["post_id"], event.detail["reporter_id"])
+            for event in publisher.published] == [("PostReported", post_id, author_id)]
+
+
+def test_anonymous_report_returns_401_without_row_flag_or_event(
+    app, client, session_factory, publisher
+):
+    with session_factory() as session:
+        author = _make_user(session, cognito_sub="sub-anon-report-author", username="anon_author")
+        post = Post(author_id=author.id, text="anonymous report attempt")
+        session.add(post)
+        session.commit()
+        post_id = post.id
+
+    response = client.post(f"/posts/{post_id}/report")
+
+    assert response.status_code == 401
+    with session_factory() as session:
+        assert session.query(Report).filter_by(post_id=post_id).count() == 0
+        assert session.get(Post, post_id).reported is False
+    assert publisher.published == []
+
+
+def test_report_binds_actor_and_object_ids_without_starting_a_process(
+    app, client, session_factory, monkeypatch
+):
+    with session_factory() as session:
+        author = _make_user(session, username="bound_report_author")
+        reporter = _make_user(
+            session, username="bound_reporter", cognito_sub="sub-bound-reporter"
+        )
+        post = Post(author_id=author.id, text="bound report")
+        session.add(post)
+        session.commit()
+        actor_id = reporter.id
+        post_id = post.id
+    _as_user(app, reporter)
+
+    def forbidden_process(*args, **kwargs):
+        raise AssertionError("an API request must not launch a process")
+
+    for name in ("Popen", "run", "call", "check_call", "check_output"):
+        monkeypatch.setattr(subprocess, name, forbidden_process)
+    monkeypatch.setattr(os, "system", forbidden_process)
+
+    engine = session_factory.kw["bind"]
+    seen: list[tuple[str, object]] = []
+
+    def record(conn, cursor, statement, parameters, context, executemany):
+        seen.append((statement, parameters))
+
+    event.listen(engine, "before_cursor_execute", record)
+    try:
+        response = client.post(f"/posts/{post_id}/report")
+    finally:
+        event.remove(engine, "before_cursor_execute", record)
+
+    assert response.status_code == 204
+    report_queries = [
+        (statement, parameters)
+        for statement, parameters in seen
+        if "reports" in statement.lower()
+        and "post_id" in statement.lower()
+        and "reporter_id" in statement.lower()
+    ]
+    assert report_queries
+
+    def bound_values(statement, parameters):
+        if not isinstance(parameters, dict):
+            return []
+        return [
+            value
+            for name, value in parameters.items()
+            if f"%({name})s" in statement
+        ]
+
+    assert any(
+        actor_id in bound_values(statement, parameters)
+        and post_id in bound_values(statement, parameters)
+        for statement, parameters in report_queries
+    )
 
 
 def test_report_post_duplicate_returns_204_and_creates_no_second_row(app, client, session_factory):

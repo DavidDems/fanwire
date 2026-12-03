@@ -7,6 +7,7 @@ import { Button } from "../../components/ui/Button";
 import { XIcon } from "../../components/ui/icons";
 import styles from "./Notifications.module.css";
 import { ACTOR_STALE_TIME_MS, actorKey, fetchActor } from "./api";
+import { picksSettledText } from "./picksSettled";
 
 /**
  * One entry in the list.
@@ -23,11 +24,17 @@ import { ACTOR_STALE_TIME_MS, actorKey, fetchActor } from "./api";
  * post whose id is really a user's, and look entirely plausible doing it.
  *
  * **An unrecognised `type` renders a generic entry.** `NotificationType` is the
- * closed set `follow | reply | repost` in the generated schema, so this switch
+ * closed set `follow | reply | repost | picks_settled` in the generated schema
+ * (the last routed to its own row before the switch), so this switch
  * could be written exhaustively and the compiler would agree — but the bundle
  * outlives the contract it was built against, and a list that throws on one row
  * takes down the rows it *does* understand, while one that renders nothing is
  * indistinguishable from a broken fetch.
+ *
+ * **A `picks_settled` entry has no actor** (FRONTEND-068). Its actor query is
+ * disabled, whatever `actor_user_id` holds, and its text is one link to the
+ * recipient's own picks, `/profile/<recipient_user_id>#picks`, worded from its
+ * `picks` counts (`picksSettledText`): no read is made for it at all.
  *
  * **Styled as one divided row of the page's list card** (`components-map-posts.md` §5):
  * the actor link is the strongest thing in it, the time is muted and tabular,
@@ -47,10 +54,16 @@ export interface NotificationRowProps {
   onClear: (notificationId: number) => void;
 }
 
-export function NotificationRow({
-  notification,
-  onClear,
-}: NotificationRowProps) {
+export function NotificationRow(props: NotificationRowProps) {
+  return props.notification.type === "picks_settled" ? (
+    <PicksSettledRow {...props} />
+  ) : (
+    <ActorRow {...props} />
+  );
+}
+
+/** An entry from someone: the actor linked, then what they did. */
+function ActorRow({ notification, onClear }: NotificationRowProps) {
   const {
     actor_user_id: actorId,
     reference_id: referenceId,
@@ -73,9 +86,49 @@ export function NotificationRow({
   );
 
   return (
+    <Row
+      notification={notification}
+      text={describe(type, actorLink, referenceId)}
+      clearName={`Clear this notification from ${name}`}
+      onClear={onClear}
+    />
+  );
+}
+
+/**
+ * The settled picks (`picks_settled`): one link to the recipient's own picks,
+ * already in the row, so it makes no read. `picks` is null on the other types
+ * only; a row without it still says something and still links.
+ */
+function PicksSettledRow({ notification, onClear }: NotificationRowProps) {
+  const { picks, recipient_user_id: recipientId } = notification;
+  return (
+    <Row
+      notification={notification}
+      text={
+        <Link to={`/profile/${recipientId}#picks`}>
+          {picks === null || picks === undefined
+            ? "Your picks have settled."
+            : picksSettledText(picks)}
+        </Link>
+      }
+      clearName="Clear this notification about your picks"
+      onClear={onClear}
+    />
+  );
+}
+
+/** The row's frame: its text and time, then Clear. */
+function Row({
+  notification,
+  text,
+  clearName,
+  onClear,
+}: NotificationRowProps & { text: ReactNode; clearName: string }) {
+  return (
     <li className={styles.row}>
       <div className={styles.body}>
-        <p>{describe(type, actorLink, referenceId)}</p>
+        <p>{text}</p>
         <time dateTime={notification.created_at} className={styles.when}>
           {formatWhen(notification.created_at)}
         </time>
@@ -91,7 +144,7 @@ export function NotificationRow({
         variant="ghost"
         size="sm"
         className={styles.clear}
-        aria-label={`Clear this notification from ${name}`}
+        aria-label={clearName}
         onClick={() => {
           onClear(notification.id);
         }}

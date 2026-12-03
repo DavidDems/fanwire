@@ -9,8 +9,9 @@
  * for the stats and compose redesign: `circle-plus` (the floating new-post
  * button), `paperclip` (attach) and `circle-x` (clear). `FRONTEND-035` adds
  * lucide `log-out`, Sign out as the primary nav's last item. `FRONTEND-044`
- * adds lucide: calendar, the Schedule nav item: nineteen Lucide icons in all,
- * plus the two pressed variants.
+ * adds lucide: calendar, the Schedule nav item. `FRONTEND-065` adds lucide:
+ * trophy, the Rankings nav item: twenty Lucide icons in all, plus the two
+ * pressed variants.
  *
  * Source: https://github.com/lucide-icons/lucide, `icons/<name>.svg` at commit
  * 1fae58d0a9c661a338036838caf3399b5507bab6. The shape elements below are those
@@ -248,6 +249,20 @@ export function CalendarIcon(props: IconProps) {
       <path d="M16 2v4" />
       <rect width="18" height="18" x="3" y="4" rx="2" />
       <path d="M3 10h18" />
+    </Icon>
+  );
+}
+
+/** lucide: trophy — the Rankings nav item (FRONTEND-065) */
+export function TrophyIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2" />
+      <path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2" />
+      <path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3" />
+      <path d="M4 22h16" />
+      <path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z" />
+      <path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3" />
     </Icon>
   );
 }

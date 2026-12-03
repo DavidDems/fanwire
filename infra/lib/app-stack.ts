@@ -70,7 +70,7 @@ export const MIGRATION_FUNCTION_NAME = 'Fanwire-App-Migration';
 
 /**
  * Compute: the one shared backend Lambda image (build-deployment.md) run as
- * seven functions, the HTTP API in front of the API function, and every
+ * eight functions, the HTTP API in front of the API function, and every
  * trigger (SQS event source mappings, the two schedules). The migration runner
  * is deliberately the target of no trigger at all (`migrationRunner()`); the
  * sports data load is invoked only by the daily refresh function and by a
@@ -180,6 +180,7 @@ export class AppStack extends cdk.Stack {
         MEDIA_QUARANTINE_BUCKET: storage.quarantineBucket.bucketName,
         MEDIA_PUBLIC_BUCKET: storage.publicMediaBucket.bucketName,
         POST_EVENT_BUS_NAME: messaging.postEventBus.eventBusName,
+        PREDICTIONS_ENABLED: 'true', // ADR 0040 item 18: the predictions launch; the human's deploy approval is the control
         ...fromAddressEnv,
       },
       statements: [
@@ -282,6 +283,25 @@ export class AppStack extends cdk.Stack {
       statements: notificationStatements,
     });
     this.sqsTrigger('NotificationTrigger', notifications, messaging.notificationQueue, 10);
+
+    // --- predictions batch (SportsDataLoaded rule + daily schedule -> SQS -> here; ADR 0037).
+    // No reserved concurrency (ADR 0046 item 5): the mapping's maxConcurrency
+    // (CloudFormation's minimum, 2) bounds invocations, and the settlement
+    // advisory lock in Postgres is what stops two runs. Publishes PicksSettled.
+    const predictionsBatch = this.backendFunction('PredictionsBatch', {
+      command: 'app.predictions.batch_handler.handler',
+      databaseSecret: data.runtimeDatabaseSecret,
+      timeout: CONSUMER_TIMEOUTS.predictions,
+      memorySize: 1024,
+      image,
+      keyRef,
+      environment: { ...common, POST_EVENT_BUS_NAME: messaging.postEventBus.eventBusName },
+      statements: [
+        ...this.consumeQueueStatements('Predictions', messaging.predictionsQueue),
+        this.putEventsStatement(),
+      ],
+    });
+    this.sqsTrigger('PredictionsTrigger', predictionsBatch, messaging.predictionsQueue, 10, { maxConcurrency: 2 });
 
     // Five-minute recovery scans only previously accepted DB work while dormant.
     // PostgreSQL claim epochs provide concurrency control; no quota reservation.
@@ -547,9 +567,10 @@ export class AppStack extends cdk.Stack {
    * 2048 MB is about three times that peak and buys CPU; the four files are
    * ~440 MB, over the 512 MB of `/tmp` a function gets by default.
    *
-   * Two grants beyond what backendFunction gives every database function:
+   * Three grants beyond what backendFunction gives every database function:
    * `s3:GetObject` on the dataset prefix, and on the scraper's prefix for a
-   * `"source": "scraper"` load (ADR 0047). It knows the file names, so no
+   * `"source": "scraper"` load (ADR 0047); and `events:PutEvents` on
+   * PostEventBus for SportsDataLoaded (EVENTS-024). It knows the file names, so no
    * `s3:ListBucket`. The bucket is encrypted with the CMK
    * `DecryptEnvironmentAndData` already names.
    */
@@ -567,7 +588,12 @@ export class AppStack extends cdk.Stack {
       ephemeralStorageSize: cdk.Size.mebibytes(1024),
       image,
       keyRef,
-      environment: { ...common, SPORTS_DATA_BUCKET: bucket.bucketName },
+      // POST_EVENT_BUS_NAME: the load publishes SportsDataLoaded (EVENTS-024).
+      environment: {
+        ...common,
+        SPORTS_DATA_BUCKET: bucket.bucketName,
+        POST_EVENT_BUS_NAME: this.props.messaging.postEventBus.eventBusName,
+      },
       statements: [
         new iam.PolicyStatement({
           sid: 'ReadSportsDataset',
@@ -579,6 +605,7 @@ export class AppStack extends cdk.Stack {
           actions: ['s3:GetObject'],
           resources: [bucket.arnForObjects(`${StorageStack.SCRAPER_PREFIX}*`)],
         }),
+        this.putEventsStatement(),
       ],
     });
     load.configureAsyncInvoke({ retryAttempts: 0 });
@@ -840,12 +867,19 @@ export class AppStack extends cdk.Stack {
     ];
   }
 
-  private sqsTrigger(id: string, fn: lambda.IFunction, queue: sqs.IQueue, batchSize: number): void {
+  private sqsTrigger(
+    id: string,
+    fn: lambda.IFunction,
+    queue: sqs.IQueue,
+    batchSize: number,
+    opts?: { maxConcurrency?: number },
+  ): void {
     new lambda.EventSourceMapping(this, id, {
       target: fn,
       eventSourceArn: queue.queueArn,
       batchSize,
       reportBatchItemFailures: true,
+      maxConcurrency: opts?.maxConcurrency,
     });
   }
 

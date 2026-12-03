@@ -37,6 +37,7 @@
     "frontend/src/api/schema.d.ts",
     "frontend/src/features/compose/**",
     "frontend/src/features/feed/previews/**",
+    "frontend/src/test/previews.ts",
     "wiki/CodeContext/Modules/0x03a-posts-post.md",
     "wiki/CodeContext/Modules/0x03b-posts-actions.md",
     "wiki/CodeContext/Modules/0x06-feed.md",

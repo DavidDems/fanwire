@@ -34,6 +34,11 @@ interface Summaries {
 
 const NO_SUMMARIES: ReadonlyMap<string, string> = new Map();
 
+/** What the summary calls an attached link: a pick (`FRONTEND-068`) or stats. */
+function attachedNoun(link: DataLink): string {
+  return link.type === "pick" ? "pick" : "stats";
+}
+
 /** Summaries survive picker unmounts and mediator Undo. */
 export function useAttachments(
   mediator: ComposeMediator,
@@ -101,7 +106,13 @@ export function useAttachments(
   let addressNote: ReactNode = null;
   if (prefill !== null && draft.dataLink === null) {
     if (check.isPending) {
-      addressNote = <StatusLine>Loading the stats in this link…</StatusLine>;
+      addressNote = (
+        <StatusLine>
+          {prefill.link.type === "pick"
+            ? "Loading the pick in this link…"
+            : "Loading the stats in this link…"}
+        </StatusLine>
+      );
     } else if (check.data?.ok === false) {
       addressNote = <StatusLine>{check.data.note}</StatusLine>;
     }
@@ -112,7 +123,10 @@ export function useAttachments(
       <>
         {addressNote}
         {draft.dataLink === null ? null : (
-          <section className={styles.summary} aria-label="Attached stats">
+          <section
+            className={styles.summary}
+            aria-label={`Attached ${attachedNoun(draft.dataLink)}`}
+          >
             <p className={styles.summaryText}>
               {summaryOf(draft.dataLink) ?? describeBareLink(draft.dataLink)}
             </p>
@@ -124,7 +138,7 @@ export function useAttachments(
                 mediator.send("attachment", { kind: "link-removed" })
               }
             >
-              Remove attached stats
+              {`Remove attached ${attachedNoun(draft.dataLink)}`}
             </Button>
           </section>
         )}

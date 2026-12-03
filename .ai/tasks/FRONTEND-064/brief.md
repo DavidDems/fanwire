@@ -4,7 +4,7 @@ Prose for the Manager. Nothing parses this file; the contract is `task.json`.
 
 ## Why
 
-Track 42 deliverable 4 (`wiki/GeneralContext/Prompts/42-predictions-4-pick-ui.md`).
+Track 42 deliverable 4 (brief retired at launch; now `wiki/CodeContext/Modules/0x08l-frontend-predictions.md`, ADR 0049).
 ADR 0040 item 13: picks live in the Schedule tab's card for a coming game,
 with no Picks tab. Item 14: the buttons read "BOS +10" / "MIA +16" and are
 named like "Pick Boston Celtics, 10 points if correct". ADR 0038: one pick per

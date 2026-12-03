@@ -842,3 +842,108 @@ def test_the_import_scan_sees_both_import_forms(tmp_path, monkeypatch):
     }
 
     assert caught == {"a.py", "b.py", "c.py", "d.py"}
+
+
+# ---------------------------------- POSTS-011: the import scan, predictions/
+#
+# app.posts.models imports app.predictions.models only to register picks.id
+# as linked_pick_id's FK target (the app.events.models precedent above);
+# app.posts.data_link reaches predictions/ through app.predictions.service
+# alone; and predictions/ never imports posts/ or feed/, so the two
+# directions cannot cycle (.ai/tasks/POSTS-011/brief.md "Traps").
+
+_APP = _POSTS_PACKAGE.parent
+_PREDICTIONS_MODELS = "app.predictions.models"
+_PREDICTIONS_SERVICE = "app.predictions.service"
+
+
+def _within(name: str, module: str) -> bool:
+    return name == module or name.startswith(module + ".")
+
+
+def _module_imports(path: Path, package: str) -> set[str]:
+    """_imported_modules for a file of any package under app/: `package` is
+    the dotted package `path` sits in, for its relative imports."""
+    found: set[str] = set()
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"), filename=str(path))):
+        if isinstance(node, ast.Import):
+            found.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            if node.level:
+                parts = package.split(".")
+                base_parts = parts[: len(parts) - node.level + 1]
+                base = ".".join(base_parts + ([node.module] if node.module else []))
+            else:
+                base = node.module or ""
+            found.add(base)
+            found.update(f"{base}.{alias.name}" for alias in node.names)
+    return found
+
+
+def test_posts_reaches_predictions_models_only_from_models_py():
+    offenders = sorted(
+        str(path.relative_to(_POSTS_PACKAGE))
+        for path in _POSTS_PACKAGE.rglob("*.py")
+        if path not in _ALLOWED
+        and any(_within(name, _PREDICTIONS_MODELS) for name in _imported_modules(path))
+    )
+
+    assert offenders == []
+
+
+def test_data_link_imports_from_predictions_only_its_service():
+    names = _imported_modules(_POSTS_PACKAGE / "data_link.py")
+    predictions = {
+        name for name in names if _within(name, "app.predictions") and name != "app.predictions"
+    }
+
+    # It calls validate_pick_link, so it does import the service ...
+    assert any(_within(name, _PREDICTIONS_SERVICE) for name in predictions), sorted(names)
+    # ... and nothing else of predictions/.
+    assert {name for name in predictions if not _within(name, _PREDICTIONS_SERVICE)} == set()
+
+
+def test_predictions_service_imports_nothing_from_posts_or_feed():
+    names = _module_imports(_APP / "predictions" / "service.py", "app.predictions")
+
+    assert (
+        sorted(name for name in names if _within(name, "app.posts") or _within(name, "app.feed"))
+        == []
+    )
+
+
+def test_the_predictions_scan_sees_every_import_form(tmp_path):
+    """The scan itself, for both rules: absolute, from-module, from-package
+    and relative forms are all caught."""
+    sources = {
+        "a.py": "import app.predictions.models\n",
+        "b.py": "from app.predictions.models import Pick\n",
+        "c.py": "from app.predictions import models\n",
+        "d.py": "from ..predictions.models import Pick\n",
+        "e.py": "from app.predictions.service import validate_pick_link\n",
+        "f.py": "from app.predictions import service\n",
+    }
+    for name, source in sources.items():
+        (tmp_path / name).write_text(source, encoding="utf-8")
+
+    caught = {
+        name
+        for name in sources
+        if any(
+            _within(found, _PREDICTIONS_MODELS)
+            for found in _module_imports(tmp_path / name, "app.posts")
+        )
+    }
+    assert caught == {"a.py", "b.py", "c.py", "d.py"}
+    via_service = {
+        name
+        for name in sources
+        if any(
+            _within(found, _PREDICTIONS_SERVICE)
+            for found in _module_imports(tmp_path / name, "app.posts")
+        )
+    }
+    assert via_service == {"e.py", "f.py"}
+    feed = tmp_path / "g.py"
+    feed.write_text("from ..feed.views import PostView\nimport app.posts.models\n", "utf-8")
+    assert {"app.feed.views", "app.posts.models"} <= _module_imports(feed, "app.predictions")

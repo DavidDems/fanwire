@@ -7,8 +7,7 @@ type: prompt
 **Brief for Director sessions** (a high-tier model, driven turn by turn by the
 human). Self-contained: read this file, then your track's file.
 
-**Objective:** the order of the results scraper (`38`) and the predictions
-tracks, and the rules every one of those sessions shares. The eight
+**Objective:** the order of the predictions tracks left, and the rules every one of those sessions shares. The eight
 Outstanding-work tracks that finished everything in `TODO/02-backlog.md` are
 done and their briefs deleted ([ADR 0035](../Decisions/0035-outstanding-work-answers.md)
 holds the human's answers; don't re-ask them). The human starts one session
@@ -19,32 +18,21 @@ per track with:
 
 ## The order
 
-The final track (`48`) and the docs graph (`49`) are done and their briefs
-deleted. Two lines of work run side by side
-([ADR 0046](../Decisions/0046-scraper-and-predictions-readiness.md)):
+The final track (`48`), the docs graph (`49`), the results scraper (`38`,
+live since 2026-12-02) and the predictions batch (`40`) are done and their
+briefs deleted.
 
-- **The results scraper** (`38-results-scraper.md`, part
-  `38-results-scraper-api.md`) starts first. Its shadow run takes at least 14
-  game days.
 - **The predictions tracks** (ADRs [0037](../Decisions/0037-predictions-module-and-batch-lambda.md)–[0040](../Decisions/0040-predictions-track-answers.md))
-  run **UI first** ([ADR 0049](../Decisions/0049-predictions-ui-first.md)),
-  on the daily Kaggle refresh's results: P1; then the UI, P4 and P5, with
-  `PREDICTIONS-011` (dev forecasts) beside `FRONTEND-061` and P2's
-  `NOTIFICATIONS-003` and `POSTS-011` pulled forward; the launch
-  (`INFRA-012`) right after the last UI unit; then the rest of P2, then P3.
-  **Nothing waits for `38` to be live**, the launch included: until P2's
-  batch deploys, production picks don't settle, and until P3 there are no
-  forecasts (the human accepted both, ADR 0049). Two sessions never edit the
-  same module at once: `38` touches `events/` (the load handler) and
-  `EVENTS-024` does too, so whichever runs second starts from a `main` that
-  holds the other.
+  ran **UI first** ([ADR 0049](../Decisions/0049-predictions-ui-first.md)):
+  the backend core, pick UI, boards and batch (tracks `39`, `42`, `43`, `40`)
+  are done. Predictions are live since 2026-12-02 (`INFRA-012`), and picks
+  settle by themselves after each load and daily at 15:00 UTC (`INFRA-011`).
+  Next: P3, on the Kaggle refresh's results and the scraper's same-night
+  finals; P6 stays parked. Until P3 there are no forecasts (the human
+  accepted it, ADR 0049).
 
 | Track | File | What |
 |---|---|---|
-| P1 | `39-predictions-1-backend-core.md` | `predictions` module, picks and lock, settlement, boards, the API contract (flag off) |
-| P4 | `42-predictions-4-pick-ui.md` | "Our prediction", its record page, the pick control; `PREDICTIONS-011` first |
-| P5 | `43-predictions-5-boards-launch.md` | Leaderboards, my picks, sharing (after `NOTIFICATIONS-003` and `POSTS-011`), then the launch (flag on) |
-| P2 | `40-predictions-2-batch-integrations.md` | `SportsDataLoaded`, `PredictionsBatch`: settlement by itself in production |
 | P3 | `41-predictions-3-elo-model.md` | `elo-mov-1`, its out-of-sample backtest, live forecasts |
 | P6 | `44-predictions-6-ai-model.md` | A machine-learning model against Elo. Parked until P3 is live |
 
@@ -66,10 +54,21 @@ row, and `Timeline/` has one line. When the last track in this table is done, de
 - **Work in a worktree**, never the shared checkout. Commit as the noreply
   address (`git config user.email` shows it). Run each unit's guard check
   before pushing.
-- **Prove it** with the containers (`docker compose run --rm backend-test`,
-  `frontend-test`, `npm test` in `infra/`, `.ai` suite for restricted edits).
-  Run the frontend suite alone: beside the others it flakes. Test sibling PRs
-  as a merged preview. `docs lint` exits 0 on errors: read its "0 errors" line.
+- **Prove it on the PR's CI** (the human, 2026-12-03: the PC runs out of
+  memory). `test-agent.yml` on the unit's PR is the container result
+  (backend, frontend, infra, `.ai`); locally run only the test files the
+  unit touches, plus ruff, mypy, typecheck or lint for its layer. Never run a
+  full suite or `docker compose run` locally. Wait for the PR's checks with
+  `gh pr checks <N> --watch --interval 120`, not a tighter loop (the API rate
+  limit). Test sibling PRs as a merged preview PR. `docs lint` exits 0 on
+  errors: read its "0 errors" line.
+- **Overnight runs** use an integration branch `outstanding-track-<n>` cut
+  from `main` (the only names `pr-base` allows besides `main`). Unit PRs
+  target it, and the Director merges a reviewed, green unit into it with
+  `--merge` so the next unit's start gate can read "main" as that branch.
+  `agent-guard` runs only on PRs to `main`, so run each role's `guard check`
+  yourself. The human lands it on `main` later through one landing PR per
+  unit, in order. Two overnight tracks never share a module's code.
 - **Manual steps for the human** are an ordered list, each a single-line
   PowerShell command in its own block. A deploy waits for the human's
   approval and runs the Migration Lambda itself

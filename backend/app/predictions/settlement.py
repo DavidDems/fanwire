@@ -1,11 +1,13 @@
 """Settlement: open picks and predictions decided from the stored results.
 
-Every caller does, in this order (PREDICTIONS-004):
+The CLI does, in this order (PREDICTIONS-004):
 
     with locked(session):
         result = run(session)
         session.commit()
     publish(result, bus)
+
+The batch caller keeps the lock through publish and the model hook.
 
 `run` decides each in-scope pick and prediction from what the loader stored,
 read only through app.events.service.game_outcomes (the connection rule),
@@ -25,7 +27,7 @@ from datetime import date, datetime, time, timedelta
 from typing import Any, Final, Literal
 
 from sqlalchemy import Row, and_, or_, select, text
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session as Session  # noqa: PLC0414 -- batch hook session type
 
 from app.dependencies import get_settings
 from app.eventbus import PostEventBus
@@ -386,7 +388,7 @@ def publish(result: SettlementResult, bus: PostEventBus) -> int:
         try:
             bus.publish(PICKS_SETTLED, detail)
         except Exception as exc:  # noqa: BLE001 -- counted and logged, never raised
-            logger.error("%s publish failed: %s", PICKS_SETTLED, type(exc).__name__)
+            logger.error("%s was not published: %s", PICKS_SETTLED, type(exc).__name__)
             continue
         published += 1
     return published

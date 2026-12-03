@@ -26,6 +26,14 @@
  * `/forgot-password` carry their own "Back to sign in" link, so a whole-page
  * query for a sign-in link would be ambiguous there; scoping to the banner
  * pins the header's link and nothing else.
+ *
+ * **FRONTEND-065** (ADR 0040 item 15, ADR 0048 item 3): the navigation change
+ * waits for the launch. Every pinned list in this file (`NAV_ITEMS`, the
+ * aria-current `CASES`) keeps pinning the unavailable state, which is what the
+ * default `*` `/predictions/*` 404 of `test/server.ts` gives every render. The
+ * available state (`GET /predictions/model` answers 200, `predictionsOn()`)
+ * has its own cases beside them: the nav reads Home, Schedule, Rankings,
+ * Stats, Search, Notifications, and Rankings is current on `/rankings`.
  */
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -45,6 +53,7 @@ import {
   ChartColumnIcon,
   HouseIcon,
   SearchIcon,
+  TrophyIcon,
   type IconProps,
 } from "../components/ui/icons";
 import { deactivatedShown } from "../test/account";
@@ -57,6 +66,7 @@ import {
   topLevelFixedBottomRules,
 } from "../test/module-css";
 import { notificationsStub } from "../test/notifications";
+import { predictionsOn, rankingsShown } from "../test/predictions";
 import { anyScheduleStub } from "../test/schedule";
 import { testPlayerDetail } from "../test/stats";
 import { expectAvatarColours } from "../test/profile";
@@ -201,6 +211,41 @@ const NAV_ITEMS: [string, ComponentType<IconProps>][] = [
 
 function navNamesFor(): string[] {
   return NAV_ITEMS.map(([name]) => name);
+}
+
+/**
+ * FRONTEND-065, predictions available: ADR 0040 item 15's order, one DOM order
+ * for the bar and the sidebar (Schedule before Stats, Rankings between them,
+ * Search and Notifications the sidebar-only pair before Sign out).
+ */
+const AVAILABLE_NAV_ITEMS: [string, ComponentType<IconProps>][] = [
+  ["Home", HouseIcon],
+  ["Schedule", CalendarIcon],
+  ["Rankings", TrophyIcon],
+  ["Stats", ChartColumnIcon],
+  ["Search", SearchIcon],
+  ["Notifications", BellIcon],
+];
+
+function availableNavNames(): string[] {
+  return AVAILABLE_NAV_ITEMS.map(([name]) => name);
+}
+
+/**
+ * Render the app with predictions available and wait for the shell to show
+ * it: the view's heading when the route is one of `VISITS`, the Account menu
+ * for a member, and the nav's Rankings link.
+ */
+async function renderAvailable(path: string, as: Visitor): Promise<void> {
+  renderAppAt(path, as, [predictionsOn().handler]);
+  const known = VISITS.find((v) => v.path === path && v.as === as);
+  if (known !== undefined) {
+    await screen.findByRole("heading", { name: known.heading });
+  }
+  if (as === "member") {
+    await within(pageBanner()).findByRole("button", { name: "Account menu" });
+  }
+  await rankingsShown();
 }
 
 /** An icon's drawing — its shape elements and their attributes — independent of size or class. */
@@ -457,6 +502,82 @@ describe("aria-current on the current route's nav link (criterion 5)", () => {
       expect(marked).toEqual(current === null ? [] : [current]);
     },
   );
+});
+
+describe("aria-current with predictions available (FRONTEND-065)", () => {
+  const AVAILABLE_CASES: {
+    path: string;
+    as: Visitor;
+    current: string | null;
+  }[] = [
+    { path: "/", as: "anonymous", current: "Home" },
+    { path: "/", as: "member", current: "Home" },
+    { path: "/search", as: "anonymous", current: "Search" },
+    { path: "/notifications", as: "member", current: "Notifications" },
+    { path: "/rankings", as: "anonymous", current: "Rankings" },
+    { path: "/rankings", as: "member", current: "Rankings" },
+    { path: "/stats/seasons", as: "anonymous", current: "Stats" },
+    { path: PLAYER_PATH, as: "member", current: "Stats" },
+    { path: "/compose", as: "member", current: null },
+    { path: OTHER_PROFILE_PATH, as: "member", current: null },
+    { path: "/no-such-page-exists", as: "anonymous", current: null },
+  ];
+
+  it.each(AVAILABLE_CASES)(
+    "$path for a $as visitor marks $current and nothing else",
+    async ({ path, as, current }) => {
+      await renderAvailable(path, as);
+      const nav = primaryNav();
+      const names = availableNavNames();
+
+      expect(within(nav).getAllByRole("link")).toHaveLength(names.length);
+      const marked = names.filter(
+        (name) =>
+          within(nav)
+            .getByRole("link", { name })
+            .getAttribute("aria-current") === "page",
+      );
+
+      expect(marked).toEqual(current === null ? [] : [current]);
+    },
+  );
+});
+
+describe("nav link names and icons with predictions available (FRONTEND-065)", () => {
+  it.each<Visitor>(["anonymous", "member"])(
+    "lists Home, Schedule, Rankings, Stats, Search, Notifications in that order for a %s visitor",
+    async (as) => {
+      await renderAvailable("/", as);
+      const nav = primaryNav();
+
+      expect(within(nav).getAllByRole("link")).toEqual(
+        availableNavNames().map((name) =>
+          within(nav).getByRole("link", { name }),
+        ),
+      );
+    },
+  );
+
+  it.each(AVAILABLE_NAV_ITEMS)(
+    "%s carries its aria-hidden icon from src/components/ui/icons",
+    async (name, Icon) => {
+      await renderAvailable("/", "member");
+      const link = within(primaryNav()).getByRole("link", { name });
+
+      const icons = [...link.querySelectorAll("svg")];
+      expect(icons, `no <svg> inside the ${name} link`).toHaveLength(1);
+      expect(icons[0]).toHaveAttribute("aria-hidden", "true");
+      expect(shapes(icons[0])).toEqual(referenceShapes(Icon));
+    },
+  );
+
+  it("Rankings links to /rankings", async () => {
+    await renderAvailable("/", "anonymous");
+
+    expect(
+      within(primaryNav()).getByRole("link", { name: "Rankings" }),
+    ).toHaveAttribute("href", "/rankings");
+  });
 });
 
 describe("nav link names and icons (criterion 6)", () => {

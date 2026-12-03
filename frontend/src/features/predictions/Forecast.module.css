@@ -1,0 +1,102 @@
+/*
+ * "Our prediction" (FRONTEND-062): the game page's block (the "We gave"
+ * line, the label, the figures with the bar between them, the link) and the
+ * one line a schedule card carries. Values come from tokens.css by name only,
+ * and never a team colour (ADR 0016): the bar is a neutral split, not a chart.
+ * Nothing here moves, so there is nothing for reduced motion to stop.
+ */
+
+/* The game page's block, between the score header and the line score. */
+.forecast {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.text {
+  margin: 0;
+}
+
+.label {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-muted);
+}
+
+/* Away abbreviation and share, the bar, home share and abbreviation. */
+.split {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.figure {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Away part left, home part right, as the heading reads "away at home". */
+.bar {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 2px;
+  min-width: var(--space-6);
+  block-size: var(--space-2);
+  overflow: hidden;
+  border-radius: var(--radius-full);
+}
+
+.home,
+.away {
+  display: block;
+  block-size: 100%;
+}
+
+.home {
+  background-color: var(--color-text);
+}
+
+.away {
+  background-color: var(--color-border-strong);
+}
+
+.more {
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+
+/* A schedule card's one line, under its time (or its teams, when final). */
+.cardLine {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+/* Backgrounds are dropped under forced colours: keep both parts visible (A20). */
+@media (forced-colors: active) {
+  .bar {
+    forced-color-adjust: none;
+  }
+
+  .home {
+    background-color: CanvasText;
+  }
+
+  .away {
+    background-color: Canvas;
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+}
