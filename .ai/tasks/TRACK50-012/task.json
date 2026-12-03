@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "task_id": "TRACK50-012",
+  "objective": "Scope and verify the owner-approved remediation for a privately reported UI lifecycle finding.",
+  "acceptance_criteria": [
+    "Start gate: this Director scope merges into outstanding-track-50; owner security review of private advisory GHSA-3hc5-96j9-3jpg approves implementation and disclosure timing before the unit starts. Leave unstarted overnight.",
+    "Use the private reporting channel for the detailed contract, reproduction and review; public output shows only disposition and acceptance evidence approved for disclosure.",
+    "Commit the approved failing regression test alone before implementation; it exercises real UI, auth, query and generated-client code with synthetic actors and checks the approved session lifecycle invariant.",
+    "Preserve normal single-session behavior, error handling and cache isolation; the focused tests return no unexpected request or state transition.",
+    "No production calls, secret values, deployment or dependency changes. CI supplies full-suite evidence; the Director runs each applicable role guard."
+  ],
+  "allowed_paths": [
+    "frontend/src/auth/account.ts",
+    "frontend/src/auth/AuthContext.tsx",
+    "frontend/src/features/predictions/PickControl.tsx",
+    "frontend/src/auth/session-lifecycle.test.tsx",
+    "wiki/CodeContext/Modules/0x08b-frontend-auth.md",
+    "wiki/CodeContext/Modules/0x08l-frontend-predictions.md"
+  ],
+  "forbidden_paths": [
+    ".github/**",
+    "AGENTS.md",
+    "backend/openapi.json",
+    "backend/alembic/**",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "backend/pyproject.toml",
+    "infra/package.json",
+    "infra/package-lock.json",
+    "infra/lib/**",
+    "backend/app/predictions/**"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x08b-frontend-auth.md",
+    "wiki/CodeContext/Modules/0x08l-frontend-predictions.md"
+  ],
+  "required_skills": [
+    "frontend-unit",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}
