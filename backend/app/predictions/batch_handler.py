@@ -18,6 +18,7 @@ ACCEPTED_DETAIL_TYPES = frozenset({"SportsDataLoaded", DAILY_RUN})
 _PUBLISH_FAILED = "PicksSettledPublishFailed"
 
 logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
 
 
 def _event_bus() -> PostEventBus:
