@@ -23,6 +23,8 @@ const HANDLERS = {
   // EVENTS-008: the daily Kaggle download, outside the VPC; it invokes the load.
   sportsDataRefresh: 'app.events.refresh_handler.handler',
   accountDeletion: 'app.account_deletion_handler.handler',
+  // INFRA-011: the predictions batch consumer (PREDICTIONS-006), behind its SQS queue.
+  predictionsBatch: 'app.predictions.batch_handler.handler',
 } as const;
 
 /**
@@ -44,7 +46,15 @@ const RETIRED_ENV_VARS = [
 ] as const;
 
 /** The functions that connect to RDS: everything on the image but the refresh (EVENTS-008). */
-const DATABASE_FUNCTIONS = ['api', 'media', 'notifications', 'accountDeletion', 'migration', 'sportsDataLoad'] as const;
+const DATABASE_FUNCTIONS = [
+  'api',
+  'media',
+  'notifications',
+  'accountDeletion',
+  'migration',
+  'sportsDataLoad',
+  'predictionsBatch',
+] as const;
 
 function fn(kind: keyof typeof HANDLERS): [string, CfnResource] {
   const hit = imageFunctions().find(([, f]) =>
@@ -68,6 +78,44 @@ function statementsForRole(roleId: string): Record<string, unknown>[] {
 const actionsForRole = (roleId: string) =>
   statementsForRole(roleId).flatMap((s) => (Array.isArray(s.Action) ? s.Action : [s.Action]) as string[]);
 const envOf = (f: CfnResource) => (f.Properties?.Environment as { Variables: Record<string, unknown> }).Variables;
+
+/** How Fanwire-App names a Fanwire-Messaging value: an import of the export whose Value is `value`. */
+function messagingImport(value: unknown): { 'Fn::ImportValue': unknown } {
+  const outputs = Object.values(synth().json(STACK_NAMES.messaging).Outputs ?? {}) as {
+    Value: unknown;
+    Export?: { Name: unknown };
+  }[];
+  const out = outputs.find((o) => JSON.stringify(o.Value) === JSON.stringify(value) && o.Export?.Name !== undefined);
+  if (!out) throw new Error(`Fanwire-Messaging exports no ${JSON.stringify(value)}`);
+  return { 'Fn::ImportValue': out.Export!.Name };
+}
+
+/** A Fanwire-Messaging queue's logical id, by its `purpose` tag. */
+function messagingQueueId(purpose: string): string {
+  const hit = Object.entries(resourcesOfType(synth().json(STACK_NAMES.messaging), 'AWS::SQS::Queue')).find(([, q]) =>
+    JSON.stringify(q.Properties?.Tags ?? []).includes(`"Value":"${purpose}"`),
+  );
+  if (!hit) throw new Error(`no queue tagged purpose=${purpose}`);
+  return hit[0];
+}
+
+const queueArnImport = (purpose: string) => messagingImport({ 'Fn::GetAtt': [messagingQueueId(purpose), 'Arn'] });
+
+function postEventBusId(): string {
+  const ids = Object.keys(resourcesOfType(synth().json(STACK_NAMES.messaging), 'AWS::Events::EventBus'));
+  expect(ids).toHaveLength(1);
+  return ids[0]!;
+}
+const postEventBusNameImport = () => messagingImport({ Ref: postEventBusId() });
+const postEventBusArnImport = () => messagingImport({ 'Fn::GetAtt': [postEventBusId(), 'Arn'] });
+
+/** The one PublishDomainEvents statement every publisher holds: events:PutEvents on PostEventBus. */
+const publishDomainEvents = () => ({
+  Sid: 'PublishDomainEvents',
+  Effect: 'Allow',
+  Action: 'events:PutEvents',
+  Resource: postEventBusArnImport(),
+});
 
 describe('App stack: one shared Lambda image', () => {
   test('exactly one Docker image asset in the whole app', () => {
@@ -107,8 +155,9 @@ describe('App stack: one shared Lambda image', () => {
     for (const banned of ['node_modules', '.git', '__pycache__', '.venv', 'cdk.out']) expect(names).not.toContain(banned);
   });
 
-  test('seven image functions share one image URI; each overrides only its command', () => {
-    expect(imageFunctions()).toHaveLength(7);
+  // INFRA-011 (deliberate change): seven -> eight, PredictionsBatch.
+  test('eight image functions share one image URI; each overrides only its command', () => {
+    expect(imageFunctions()).toHaveLength(8);
     const uris = new Set(imageFunctions().map(([, f]) => JSON.stringify((f.Properties?.Code as { ImageUri: unknown }).ImageUri)));
     expect(uris.size).toBe(1);
     for (const kind of Object.keys(HANDLERS) as (keyof typeof HANDLERS)[]) expect(fn(kind)).toBeDefined();
@@ -409,11 +458,12 @@ describe('App stack: triggers', () => {
     expect(config?.Properties?.DestinationConfig).toBeUndefined();
   });
 
-  test('SQS event source mappings: notifications and media scan results only', () => {
+  // INFRA-011 (deliberate change): 2 -> 3, the predictions mapping.
+  test('SQS event source mappings: notifications, media scan results and predictions only', () => {
     const esms = Object.entries(resourcesOfType(raw(), 'AWS::Lambda::EventSourceMapping'));
-    expect(esms).toHaveLength(2);
+    expect(esms).toHaveLength(3);
     const targets = esms.map(([, e]) => (e.Properties?.FunctionName as { Ref: string }).Ref).sort();
-    expect(targets).toEqual([fn('media')[0], fn('notifications')[0]].sort());
+    expect(targets).toEqual([fn('media')[0], fn('notifications')[0], fn('predictionsBatch')[0]].sort());
     for (const [, e] of esms) expect(e.Properties?.FunctionResponseTypes).toEqual(['ReportBatchItemFailures']);
     expect(esms.map(([id]) => id).filter((id) => id.startsWith('IngestionRetry'))).toEqual([]);
   });
@@ -547,6 +597,12 @@ describe('App stack: migration runner', () => {
     // and nothing schedules the load or the migration
     expect(invokersOf(fn('sportsDataLoad')[0])).toEqual([]);
     expect(invokersOf(fn('migration')[0])).toEqual([]);
+  });
+
+  test('PredictionsBatch is invoked by its event source mapping and nothing else (INFRA-011)', () => {
+    const hits = invokersOf(fn('predictionsBatch')[0]);
+    expect(hits).toHaveLength(1);
+    expect(hits[0]).toMatch(/^Fanwire-App\/PredictionsTrigger[0-9A-F]{8} \(AWS::Lambda::EventSourceMapping\)$/);
   });
 
   test('same VPC, app subnets and Lambda security group as the api function (so it can reach RDS)', () => {
@@ -723,11 +779,15 @@ describe('App stack: sports data load (EVENTS-002)', () => {
     expect(load().Properties?.VpcConfig).toEqual(fn('api')[1].Properties?.VpcConfig);
   });
 
-  test('environment: the common variables plus SPORTS_DATA_BUCKET, the sports-data bucket', () => {
+  // INFRA-011 (deliberate change): plus POST_EVENT_BUS_NAME, so SportsDataLoaded reaches the bus.
+  test('environment: the common variables plus SPORTS_DATA_BUCKET and POST_EVENT_BUS_NAME (PostEventBus)', () => {
     const env = envOf(load());
     expect(JSON.stringify(env.SPORTS_DATA_BUCKET)).toContain('SportsDataBucket');
+    expect(env.POST_EVENT_BUS_NAME).toEqual(postEventBusNameImport());
+    expect(env.POST_EVENT_BUS_NAME).toEqual(envOf(fn('api')[1]).POST_EVENT_BUS_NAME);
     const rest = { ...env };
     delete rest.SPORTS_DATA_BUCKET;
+    delete rest.POST_EVENT_BUS_NAME;
     // The migration runner gets exactly the common variables.
     expect(rest).toEqual({ ...envOf(fn('migration')[1]), DATABASE_SECRET_ARN: envOf(fn('api')[1]).DATABASE_SECRET_ARN });
   });
@@ -741,19 +801,21 @@ describe('App stack: sports data load (EVENTS-002)', () => {
 
   // INFRA-008: four, with the ENI self-deny beside the ENI allow.
   // INFRA-010 (deliberate change): 6 -> 7, ReadScraperResults after ReadSportsDataset.
-  test('its policy is the five every database function has plus ReadSportsDataset and ReadScraperResults', () => {
+  // INFRA-011 (deliberate change): 7 -> 8, PublishDomainEvents (asserted by Sid).
+  test('its policy is the five every database function has plus ReadSportsDataset, ReadScraperResults and PublishDomainEvents', () => {
     const statements = statementsForRole(roleOf(load()));
     const common = statementsForRole(roleOf(fn('migration')[1]));
     // ADR 0045: the four, plus reading the database secret.
     expect(common).toHaveLength(5);
-    expect(statements).toHaveLength(7);
-    expect(statements.map((st) => st.Sid)).toEqual([
+    expect(statements).toHaveLength(8);
+    expect(statements.filter((st) => st.Sid === 'PublishDomainEvents')).toEqual([publishDomainEvents()]);
+    expect(statements.map((st) => st.Sid).filter((sid) => sid !== 'PublishDomainEvents')).toEqual([
       ...common.map((st) => st.Sid),
       'ReadSportsDataset',
       'ReadScraperResults',
     ]);
 
-    const extra = statements[5]!;
+    const extra = statements.find((st) => st.Sid === 'ReadSportsDataset')!;
     expect(extra.Effect).toBe('Allow');
     expect(extra.Action).toBe('s3:GetObject');
     const resource = JSON.stringify(extra.Resource);
@@ -843,7 +905,7 @@ describe('App stack: sports data refresh (EVENTS-008)', () => {
 
   test('every other image function keeps its VpcConfig and a DATABASE_SECRET_ARN', () => {
     const others = imageFunctions().filter(([id]) => id !== fn('sportsDataRefresh')[0]);
-    expect(others).toHaveLength(6);
+    expect(others).toHaveLength(7); // INFRA-011 (deliberate change): 6 -> 7, PredictionsBatch
     for (const [, f] of others) {
       expect(f.Properties?.VpcConfig).toBeDefined();
       expect(Object.keys(envOf(f))).toContain('DATABASE_SECRET_ARN');
@@ -931,7 +993,7 @@ describe('App stack: ENI self-deny (INFRA-008)', () => {
     'ec2:AssignPrivateIpAddresses',
     'ec2:UnassignPrivateIpAddresses',
   ];
-  const IN_VPC = ['api', 'media', 'notifications', 'accountDeletion', 'migration', 'sportsDataLoad'] as const;
+  const IN_VPC = ['api', 'media', 'notifications', 'accountDeletion', 'migration', 'sportsDataLoad', 'predictionsBatch'] as const;
   const bySid = (statements: Record<string, unknown>[], sid: string) => statements.filter((st) => st.Sid === sid);
   /** Renders an Fn::Join / Ref value as one string, `${Ref}` for each reference. */
   const flatten = (v: unknown): string => {
@@ -945,9 +1007,11 @@ describe('App stack: ENI self-deny (INFRA-008)', () => {
     throw new Error(`unexpected value ${JSON.stringify(v)}`);
   };
   const denyOf = (template: ReturnType<typeof raw>, kind: (typeof IN_VPC)[number]) => {
-    const [, f] = Object.entries(resourcesOfType(template, 'AWS::Lambda::Function')).find(([, r]) =>
+    const hit = Object.entries(resourcesOfType(template, 'AWS::Lambda::Function')).find(([, r]) =>
       JSON.stringify((r.Properties?.ImageConfig as { Command?: string[] })?.Command) === JSON.stringify([HANDLERS[kind]]),
-    )!;
+    );
+    if (!hit) throw new Error(`no function for ${kind}`);
+    const [, f] = hit;
     const roleId = roleOf(f);
     return Object.values(resourcesOfType(template, 'AWS::IAM::Policy'))
       .filter((p) => ((p.Properties?.Roles ?? []) as { Ref?: string }[]).some((r) => r.Ref === roleId))
@@ -1009,9 +1073,157 @@ describe('App stack: ENI self-deny (INFRA-008)', () => {
 
   test('only the Migration function sets FunctionName (ADR 0044), and it keeps the Fanwire-App- prefix the deny matches', () => {
     const fns = Object.entries(functions());
-    expect(fns.length).toBe(8);
+    expect(fns.length).toBe(9); // INFRA-011 (deliberate change): 8 -> 9, PredictionsBatch
     const named = fns.filter(([, f]) => f.Properties?.FunctionName !== undefined);
     expect(named.map(([id]) => id)).toEqual([fn('migration')[0]]);
     expect(named[0]![1].Properties?.FunctionName).toMatch(/^Fanwire-App-/);
+  });
+});
+
+/**
+ * INFRA-011 (ADR 0037, ADR 0046 item 5): PredictionsBatch, one more command on
+ * the one image, in the VPC, consuming the predictions queue (fed by the
+ * SportsDataLoaded rule and the daily schedule in Fanwire-Messaging) through
+ * an SQS mapping capped at two concurrent invocations, and publishing
+ * PicksSettled to PostEventBus.
+ */
+describe('App stack: predictions batch (INFRA-011)', () => {
+  const batch = () => fn('predictionsBatch')[1];
+  const esms = () => Object.entries(resourcesOfType(raw(), 'AWS::Lambda::EventSourceMapping'));
+  const mappingFor = (kind: keyof typeof HANDLERS): [string, CfnResource] => {
+    const hits = esms().filter(([, e]) => JSON.stringify(e.Properties?.FunctionName) === JSON.stringify({ Ref: fn(kind)[0] }));
+    expect({ kind, count: hits.length }).toEqual({ kind, count: 1 });
+    return hits[0]!;
+  };
+  const TAGS = [{ Key: 'project', Value: 'fanwire' }];
+
+  test('image function: command app.predictions.batch_handler.handler, 300 s timeout, 1024 MB', () => {
+    expect(batch().Properties?.PackageType).toBe('Image');
+    expect((batch().Properties?.ImageConfig as { Command: string[] }).Command).toEqual([
+      'app.predictions.batch_handler.handler',
+    ]);
+    expect(batch().Properties?.Timeout).toBe(300);
+    expect(batch().Properties?.MemorySize).toBe(1024);
+  });
+
+  test('same VPC, app subnets and security group as the api function', () => {
+    expect(batch().Properties?.VpcConfig).toBeDefined();
+    expect(batch().Properties?.VpcConfig).toEqual(fn('api')[1].Properties?.VpcConfig);
+  });
+
+  test('no FunctionName and no reserved concurrency (ADR 0046 item 5)', () => {
+    expect(batch().Properties?.FunctionName).toBeUndefined();
+    expect(batch().Properties?.ReservedConcurrentExecutions).toBeUndefined();
+  });
+
+  test('environment: the common variables, POST_EVENT_BUS_NAME and the database variables; no ENVIRONMENT', () => {
+    const env = envOf(batch());
+    expect(env).not.toHaveProperty('ENVIRONMENT');
+    expect(env.POST_EVENT_BUS_NAME).toEqual(postEventBusNameImport());
+    // The migration runner gets exactly the common and database variables; the
+    // batch reads the runtime secret, as every database function but migration does.
+    expect(env).toEqual({
+      ...envOf(fn('migration')[1]),
+      DATABASE_SECRET_ARN: envOf(fn('api')[1]).DATABASE_SECRET_ARN,
+      POST_EVENT_BUS_NAME: postEventBusNameImport(),
+    });
+  });
+
+  test('its policy is the five every database function has plus ConsumePredictions and PublishDomainEvents, nothing else', () => {
+    const statements = statementsForRole(roleOf(batch()));
+    const common = statementsForRole(roleOf(fn('migration')[1]));
+    expect(common).toHaveLength(5);
+    expect(statements).toHaveLength(7);
+    expect(statements.map((st) => st.Sid).sort()).toEqual(
+      [...common.map((st) => st.Sid), 'ConsumePredictions', 'PublishDomainEvents'].sort(),
+    );
+    // The five common statements are the migration runner's, but for the secret it reads.
+    const commonSids = new Set(common.map((st) => st.Sid));
+    const mine = statements.filter((st) => commonSids.has(st.Sid) && st.Sid !== 'ReadDatabaseSecret' && st.Sid !== 'OwnLogGroup');
+    const theirs = common.filter((st) => st.Sid !== 'ReadDatabaseSecret' && st.Sid !== 'OwnLogGroup');
+    expect(mine).toEqual(theirs);
+  });
+
+  test('ConsumePredictions: the four SQS consumer actions on the predictions queue ARN only', () => {
+    const st = statementsForRole(roleOf(batch())).filter((s) => s.Sid === 'ConsumePredictions');
+    expect(st).toEqual([
+      {
+        Sid: 'ConsumePredictions',
+        Effect: 'Allow',
+        Action: ['sqs:ReceiveMessage', 'sqs:DeleteMessage', 'sqs:ChangeMessageVisibility', 'sqs:GetQueueAttributes'],
+        Resource: queueArnImport('predictions'),
+      },
+    ]);
+  });
+
+  test('PublishDomainEvents: events:PutEvents on PostEventBus ARN only', () => {
+    const st = statementsForRole(roleOf(batch())).filter((s) => s.Sid === 'PublishDomainEvents');
+    expect(st).toEqual([publishDomainEvents()]);
+  });
+
+  test('PredictionsTrigger: predictions queue -> PredictionsBatch, batch 10, partial batch failures, MaximumConcurrency 2', () => {
+    const [id, mapping] = mappingFor('predictionsBatch');
+    expect(id).toMatch(/^PredictionsTrigger[0-9A-F]{8}$/);
+    expect(mapping.Properties).toEqual({
+      BatchSize: 10,
+      EventSourceArn: queueArnImport('predictions'),
+      FunctionName: { Ref: fn('predictionsBatch')[0] },
+      FunctionResponseTypes: ['ReportBatchItemFailures'],
+      ScalingConfig: { MaximumConcurrency: 2 },
+      Tags: TAGS,
+    });
+  });
+
+  test('the notification and media-scan-result mappings are unchanged: no ScalingConfig', () => {
+    expect(mappingFor('notifications')[1].Properties).toEqual({
+      BatchSize: 10,
+      EventSourceArn: queueArnImport('notifications'),
+      FunctionName: { Ref: fn('notifications')[0] },
+      FunctionResponseTypes: ['ReportBatchItemFailures'],
+      Tags: TAGS,
+    });
+    expect(mappingFor('media')[1].Properties).toEqual({
+      BatchSize: 1,
+      EventSourceArn: queueArnImport('media-scan-results'),
+      FunctionName: { Ref: fn('media')[0] },
+      FunctionResponseTypes: ['ReportBatchItemFailures'],
+      Tags: TAGS,
+    });
+  });
+
+  test('the sports data load holds PublishDomainEvents, the same statement as the api', () => {
+    expect(statementsForRole(roleOf(fn('sportsDataLoad')[1])).filter((s) => s.Sid === 'PublishDomainEvents')).toEqual([
+      publishDomainEvents(),
+    ]);
+    expect(statementsForRole(roleOf(fn('api')[1])).filter((s) => s.Sid === 'PublishDomainEvents')).toEqual([
+      publishDomainEvents(),
+    ]);
+  });
+
+  test('exactly Api, SportsDataLoad and PredictionsBatch hold events:PutEvents', () => {
+    const asList = (v: unknown): string[] => (Array.isArray(v) ? v : [v]) as string[];
+    const grantsPutEvents = (roleId: string) =>
+      statementsForRole(roleId).some(
+        (st) => st.Effect === 'Allow' && asList(st.Action).some((a) => a === 'events:PutEvents' || a === 'events:*' || a === '*'),
+      );
+    const holders = Object.entries(functions())
+      .filter(([, f]) => grantsPutEvents(roleOf(f)))
+      .map(([id]) => id)
+      .sort();
+    expect(holders).toEqual([fn('api')[0], fn('sportsDataLoad')[0], fn('predictionsBatch')[0]].sort());
+  });
+
+  test('no other stack grants events:PutEvents', () => {
+    const s = synth();
+    const offenders = s
+      .stackNames()
+      .filter((stack) => stack !== STACK_NAMES.app)
+      .flatMap((stack) =>
+        Object.entries(s.json(stack).Resources ?? {})
+          .filter(([, r]) => r.Type === 'AWS::IAM::Policy' || r.Type === 'AWS::IAM::Role' || r.Type === 'AWS::IAM::ManagedPolicy')
+          .filter(([, r]) => JSON.stringify(r.Properties).includes('"events:PutEvents"'))
+          .map(([id]) => `${stack}/${id}`),
+      );
+    expect(offenders).toEqual([]);
   });
 });
