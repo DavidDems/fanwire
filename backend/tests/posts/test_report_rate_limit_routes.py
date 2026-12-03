@@ -16,7 +16,10 @@ its own missing name instead of the whole module failing to collect.
 
 from __future__ import annotations
 
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime
+from threading import Barrier
 
 import pytest
 from fastapi import FastAPI
@@ -179,9 +182,7 @@ def test_a_deleted_post_at_the_limit_answers_404(app, client, session_factory, r
 # --- below the limit --------------------------------------------------------
 
 
-def test_report_below_the_limit_is_unchanged(
-    client, session_factory, publisher, reporter, post_id
-):
+def test_report_below_the_limit_is_unchanged(client, session_factory, publisher, reporter, post_id):
     response = client.post(f"/posts/{post_id}/report")
 
     assert response.status_code == 204
@@ -236,3 +237,77 @@ def test_the_report_route_declares_429_in_openapi():
 
     assert "429" in responses
     assert responses["429"]["description"] != "Post rate limit exceeded"
+
+
+def test_concurrent_reports_record_the_observed_limit_and_side_effects(
+    app, session_factory, publisher, monkeypatch
+):
+    """Match burst responses to durable reports, flags and published events.
+
+    Distinct targets avoid the intentional repeat-report bypass. Complete
+    schema user-row fences remain active with dormant lifecycle settings.
+    """
+    per_minute, per_hour = 5, 10
+    settings = Settings(
+        database_url="postgresql+psycopg://unused",
+        _env_file=None,
+        cognito_region="ca-central-1",
+        cognito_user_pool_id="ca-central-1_concurrency",
+        cognito_app_client_id="fixture-client",
+        account_lifecycle_enabled=False,
+        account_lifecycle_cutover_at=None,
+        report_rate_limit_per_minute=per_minute,
+        report_rate_limit_per_hour=per_hour,
+    )
+    app.dependency_overrides[get_settings] = lambda: settings
+    app.dependency_overrides.pop(dependencies.get_report_rate_limiter, None)
+    monkeypatch.setattr("app.users.lifecycle._settings", lambda: settings)
+    request_count = 20
+    with session_factory() as session:
+        reporter = _make_user(session, "concurrent_reporter")
+        author = _make_user(session, "concurrent_report_author")
+        targets = [
+            Post(author_id=author.id, text=f"report target {index}")
+            for index in range(request_count + 1)
+        ]
+        session.add_all(targets)
+        session.commit()
+        target_ids = [post.id for post in targets]
+    _as_user(app, reporter)
+    barrier = Barrier(request_count)
+
+    def send(post_id: int) -> int:
+        with TestClient(app) as concurrent_client:
+            barrier.wait(timeout=15)
+            return concurrent_client.post(f"/posts/{post_id}/report").status_code
+
+    with ThreadPoolExecutor(max_workers=request_count) as executor:
+        statuses = list(executor.map(send, target_ids[:request_count]))
+
+    accepted_ids = {post_id for post_id, status in zip(target_ids, statuses) if status == 204}
+    accepted = statuses.count(204)
+    with session_factory() as session:
+        reports = list(session.scalars(select(Report).where(Report.reporter_id == reporter.id)))
+        flagged_ids = set(session.scalars(select(Post.id).where(Post.reported.is_(True))))
+    print(
+        "TRACK50-001 POST /posts/{post_id}/report concurrent result: "
+        f"lifecycle=dormant, schema=complete; per-minute={per_minute}, per-hour={per_hour}; "
+        f"requests={request_count}, successful={accepted}, stored={len(reports)}, "
+        f"statuses={dict(sorted(Counter(statuses).items()))}"
+    )
+    assert all(status in (204, 429) for status in statuses), statuses
+    assert accepted >= per_minute
+    assert len(reports) == accepted
+    assert {report.post_id for report in reports} == accepted_ids
+    assert flagged_ids == accepted_ids
+    assert len(publisher.published) == accepted
+    assert {event.name for event in publisher.published} == {"PostReported"}
+    assert {event.detail["post_id"] for event in publisher.published} == accepted_ids
+    assert {event.detail["reporter_id"] for event in publisher.published} == {reporter.id}
+
+    with TestClient(app) as sequential_client:
+        refused = sequential_client.post(f"/posts/{target_ids[-1]}/report")
+    assert refused.status_code == 429
+    assert _report_count(session_factory, reporter.id) == accepted
+    assert _is_reported(session_factory, target_ids[-1]) is False
+    assert len(publisher.published) == accepted

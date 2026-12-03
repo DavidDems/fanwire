@@ -14,7 +14,10 @@ now()), so only the request under test goes through the route.
 
 from __future__ import annotations
 
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
+from threading import Barrier
 
 import pytest
 from fastapi import FastAPI
@@ -228,3 +231,72 @@ def test_reposts_made_through_the_repost_route_count_against_the_limit(
 
     assert client.post(f"/posts/{original_ids[2]}/repost").status_code == 429
     assert client.post("/posts", json={"text": "and an original"}).status_code == 429
+
+
+def test_concurrent_create_post_records_the_observed_limit_and_side_effects(
+    app, session_factory, publisher, monkeypatch
+):
+    """Characterize a burst; catch lost writes/events and a bypassed limiter.
+
+    The complete schema retains lifecycle user-row fencing even with dormant
+    lifecycle settings. This one burst does not establish a universal maximum.
+    """
+    per_minute, per_hour = 10, 100
+    settings = Settings(
+        database_url="postgresql+psycopg://unused",
+        _env_file=None,
+        cognito_region="ca-central-1",
+        cognito_user_pool_id="ca-central-1_concurrency",
+        cognito_app_client_id="fixture-client",
+        account_lifecycle_enabled=False,
+        account_lifecycle_cutover_at=None,
+        post_rate_limit_per_minute=per_minute,
+        post_rate_limit_per_hour=per_hour,
+    )
+    app.dependency_overrides[get_settings] = lambda: settings
+    monkeypatch.setattr("app.users.lifecycle._settings", lambda: settings)
+    with session_factory() as session:
+        author = _make_user(session, "concurrent_author")
+        author_id = author.id
+    _as_user(app, author)
+
+    request_count = 20
+    barrier = Barrier(request_count)
+
+    def send(index: int) -> tuple[int, int | None]:
+        with TestClient(app) as concurrent_client:
+            barrier.wait(timeout=15)
+            response = concurrent_client.post("/posts", json={"text": f"concurrent post {index}"})
+            return response.status_code, response.json().get("id")
+
+    with ThreadPoolExecutor(max_workers=request_count) as executor:
+        results = list(executor.map(send, range(request_count)))
+
+    statuses = [status for status, _post_id in results]
+    accepted_ids = {post_id for status, post_id in results if status == 201}
+    accepted = statuses.count(201)
+    with session_factory() as session:
+        persisted_ids = set(session.scalars(select(Post.id).where(Post.author_id == author_id)))
+    print(
+        "TRACK50-001 POST /posts concurrent result: "
+        f"lifecycle=dormant, schema=complete; per-minute={per_minute}, per-hour={per_hour}; "
+        f"requests={request_count}, successful={accepted}, stored={len(persisted_ids)}, "
+        f"statuses={dict(sorted(Counter(statuses).items()))}"
+    )
+    assert all(status in (201, 429) for status in statuses), statuses
+    assert accepted >= per_minute
+    assert len(accepted_ids) == accepted
+    assert persisted_ids == accepted_ids
+    assert len(publisher.published) == accepted
+    assert {event.name for event in publisher.published} == {"PostCreated"}
+    assert {event.detail["post_id"] for event in publisher.published} == accepted_ids
+    assert {event.detail["author_id"] for event in publisher.published} == {author_id}
+
+    with TestClient(app) as sequential_client:
+        refused = sequential_client.post("/posts", json={"text": "after the burst"})
+    assert refused.status_code == 429
+    with session_factory() as session:
+        assert (
+            set(session.scalars(select(Post.id).where(Post.author_id == author_id))) == accepted_ids
+        )
+    assert len(publisher.published) == accepted
