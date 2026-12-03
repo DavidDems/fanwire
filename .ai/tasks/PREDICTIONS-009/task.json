@@ -22,7 +22,7 @@
     "Query count: with ratings already stored, the forecast step issues the same number of statements for 2 and for 12 upcoming games (pinned like `tests/events/test_recent_games.py`'s statement-count test).",
     "The batch writes forecasts while `PREDICTIONS_ENABLED` is false (a test runs the handler with the flag off and finds the rows). No route changes; `backend/openapi.json` unchanged.",
     "Proof: CI's backend-test is green; ruff and mypy are clean. `scripts/predictions_run.py` (PREDICTIONS-004's CLI) gains a `forecast` subcommand that calls `refresh_forecasts` with the current UTC time, commits and prints each report line; a test runs it against testcontainers Postgres. The PR body pastes one local `predictions_run.py forecast` run against the full local load showing the `elo-mov-1:` line, its runtime and the stored backtest row. No new dependency.",
-    "`wiki/CodeContext/Modules/0x09-predictions.md` documents the live run: the order (settle, commit, publish, forecast), the 7-day window, the locked-row rule, the `inputs` keys, the ratings rewrite on a correction, the backtest-on-first-run rule, the registry, the migration, and the measured runtime per run."
+    "`wiki/CodeContext/Modules/0x09b-predictions-model.md` (the model part of `0x09`; `0x09` \"The batch\" keeps a one-line pointer) documents the live run: the order (settle, commit, publish, forecast), the 7-day window, the locked-row rule, the `inputs` keys, the ratings rewrite on a correction, the backtest-on-first-run rule, the registry, the migration, and the measured runtime per run."
   ],
   "allowed_paths": [
     "backend/app/predictions/live.py",
@@ -31,7 +31,8 @@
     "backend/scripts/predictions_run.py",
     "backend/alembic/versions/**",
     "backend/tests/**",
-    "wiki/CodeContext/Modules/0x09-predictions.md"
+    "wiki/CodeContext/Modules/0x09-predictions.md",
+    "wiki/CodeContext/Modules/0x09b-predictions-model.md"
   ],
   "forbidden_paths": [
     ".ai/**",
@@ -53,6 +54,7 @@
   ],
   "required_context": [
     "wiki/CodeContext/Modules/0x09-predictions.md",
+    "wiki/CodeContext/Modules/0x09b-predictions-model.md",
     "wiki/CodeContext/Modules/0x02-events.md",
     "wiki/CodeContext/Modules/0x02b-events-loading.md",
     "wiki/CodeContext/Modules/0x00-architecture.md",
