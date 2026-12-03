@@ -36,14 +36,16 @@ body.
 6. Code: `backend/app/predictions/`, `app.events.service.final_games` and
    `upcoming_games`.
 
-## Where things stand (2026-11-30)
+## Where things stand (2026-12-03)
 
 Verify: `git log origin/main`, `gh pr list`, `agentctl status`.
 
-- Nothing of the model exists. **Depends on** `39` (tables, the trigger) and
-  `40` (the batch running in production). It runs after the UI and the
-  launch (ADR 0049): until it lands, production has no forecasts and every
-  pick is worth 10.
+- Nothing of the model exists. Its code dependencies are on `main`: `39`'s
+  tables and trigger, `EVENTS-023`, and `40`'s `PREDICTIONS-006` batch
+  (#256), whose model hook `PREDICTIONS-009` fills. Only `40`'s `INFRA-011`
+  (the `PredictionsBatch` Lambda) is left, and it touches `infra/` alone, so
+  this track runs beside it; production forecasts start once both are
+  deployed. Until then every pick is worth 10.
 - **In dev, run `seed_dev_predictions.py --unfeature` before
   `PREDICTIONS-009`** (or `docker compose down`): the dev-only `dev-fixture`
   model (`PREDICTIONS-011`) is featured, and `elo-mov-1`'s migration would

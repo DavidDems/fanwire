@@ -63,10 +63,21 @@ row, and `Timeline/` has one line. When the last track in this table is done, de
 - **Work in a worktree**, never the shared checkout. Commit as the noreply
   address (`git config user.email` shows it). Run each unit's guard check
   before pushing.
-- **Prove it** with the containers (`docker compose run --rm backend-test`,
-  `frontend-test`, `npm test` in `infra/`, `.ai` suite for restricted edits).
-  Run the frontend suite alone: beside the others it flakes. Test sibling PRs
-  as a merged preview. `docs lint` exits 0 on errors: read its "0 errors" line.
+- **Prove it on the PR's CI** (the human, 2026-12-03: the PC runs out of
+  memory). `test-agent.yml` on the unit's PR is the container result
+  (backend, frontend, infra, `.ai`); locally run only the test files the
+  unit touches, plus ruff, mypy, typecheck or lint for its layer. Never run a
+  full suite or `docker compose run` locally. Wait for the PR's checks with
+  `gh pr checks <N> --watch --interval 120`, not a tighter loop (the API rate
+  limit). Test sibling PRs as a merged preview PR. `docs lint` exits 0 on
+  errors: read its "0 errors" line.
+- **Overnight runs** use an integration branch `outstanding-track-<n>` cut
+  from `main` (the only names `pr-base` allows besides `main`). Unit PRs
+  target it, and the Director merges a reviewed, green unit into it with
+  `--merge` so the next unit's start gate can read "main" as that branch.
+  `agent-guard` runs only on PRs to `main`, so run each role's `guard check`
+  yourself. The human lands it on `main` later through one landing PR per
+  unit, in order. Two overnight tracks never share a module's code.
 - **Manual steps for the human** are an ordered list, each a single-line
   PowerShell command in its own block. A deploy waits for the human's
   approval and runs the Migration Lambda itself
