@@ -4286,7 +4286,7 @@
     {"source": "wiki/GeneralContext/Architecture/production-security-cost-review.md", "target": ".github/SECURITY.md", "kind": "mention"},
     {"source": "wiki/GeneralContext/Architecture/production-security-cost-review.md", "target": "backend/app/main.py", "kind": "mention"},
     {"source": "wiki/GeneralContext/Architecture/production-security-cost-review.md", "target": "backend/openapi.json", "kind": "mention"},
-    {"source": "wiki/GeneralContext/Architecture/production-security-cost-review.md", "target": "infra/lib/app-stack.ts", "kind": "mention"},
+    {"source": "wiki/GeneralContext/Architecture/production-security-cost-review.md", "target": "backend/scripts/predictions_run.py", "kind": "mention"},
     {"source": "wiki/GeneralContext/Architecture/production-security-cost-review.md", "target": "infra/lib/app.ts", "kind": "mention"},
     {"source": "wiki/GeneralContext/Architecture/production-security-cost-review.md", "target": "perf/run.ps1", "kind": "mention"},
     {"source": "wiki/GeneralContext/Architecture/repo-cutover.md", "target": ".ai/tests/test_deploy_workflow.py", "kind": "mention"},
