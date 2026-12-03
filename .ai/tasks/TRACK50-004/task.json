@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "task_id": "TRACK50-004",
+  "objective": "Characterize PredictionsBatch recovery after event bus construction or model hook failure.",
+  "acceptance_criteria": [
+    "Start gate: this Director spec PR merges into outstanding-track-50 before any hand unit starts; incorporate the integration base. No overnight main merge.",
+    "Use synthetic accounts and disposable local services only; no AWS, Cognito, production, paid calls or secret values. Locally run only touched test files and applicable lint/type checks; CI supplies full-suite results.",
+    "Test event-bus construction failure after settlement: committed picks and ledger remain, every unsent recipient is measured, and settled SQS input is not retried solely for failed best-effort notification delivery. The handler returns an empty batchItemFailures list.",
+    "Test model-hook failure followed by successful redelivery: settled pick and ledger state remains stable and no duplicate PicksSettled events appear.",
+    "Commit tests alone and prove meaningful assertions with isolated runtime monkeypatch mutations; do not edit backend/app/predictions, migrations or OpenAPI. Record any missing behavior as a separate unstarted fix."
+  ],
+  "allowed_paths": [
+    "backend/tests/predictions/test_batch_handler.py"
+  ],
+  "forbidden_paths": [
+    ".github/**",
+    "AGENTS.md",
+    "backend/openapi.json",
+    "backend/alembic/**",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "backend/pyproject.toml",
+    "infra/package.json",
+    "infra/package-lock.json",
+    "infra/lib/**",
+    "backend/app/predictions/**"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x09-predictions.md"
+  ],
+  "required_skills": [
+    "backend-testing",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": false,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": false
+  }
+}
