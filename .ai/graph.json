@@ -4593,7 +4593,6 @@
     {"source": "wiki/GeneralContext/Prompts/41-predictions-3-elo-model.md", "target": "wiki/CodeContext/Modules/0x09-predictions.md", "kind": "mention"},
     {"source": "wiki/GeneralContext/Prompts/41-predictions-3-elo-model.md", "target": "wiki/GeneralContext/Decisions/0039-our-prediction-disclosure-and-immutability.md", "kind": "link"},
     {"source": "wiki/GeneralContext/Prompts/41-predictions-3-elo-model.md", "target": "wiki/GeneralContext/Decisions/0040-predictions-track-answers.md", "kind": "link"},
-    {"source": "wiki/GeneralContext/Prompts/41-predictions-3-elo-model.md", "target": "wiki/GeneralContext/Decisions/0046-scraper-and-predictions-readiness.md", "kind": "link"},
     {"source": "wiki/GeneralContext/Prompts/41-predictions-3-elo-model.md", "target": "wiki/GeneralContext/Decisions/0049-predictions-ui-first.md", "kind": "link"},
     {"source": "wiki/GeneralContext/Prompts/41-predictions-3-elo-model.md", "target": "wiki/GeneralContext/Prompts/29-outstanding-work.md", "kind": "mention"},
     {"source": "wiki/GeneralContext/Prompts/41-predictions-3-elo-model.md", "target": "wiki/GeneralContext/Prompts/41-elo-model-spec.md", "kind": "link"},

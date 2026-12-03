@@ -47,6 +47,8 @@ and require `elo_n` to match to 0.1. Then check that `forecast` matches the
 win-probability formula with `H` = 100. A mismatch means the formula is fixed
 until it matches, and the fix is recorded here. Keep the file outside the repo.
 
+**Result, 2026-12-03: not run.** 538's `nbaallelo.csv` was not on the machine, and the overnight session was told not to download it. So the formula ships as DiPerna restates it, marked unverified (`MOV_FORMULA_VERIFIED = False`, stored in `elo-mov-1`'s `params`; ADR 0040 item 8). To check it: put the file outside the repo and run `python scripts/elo_538_check.py <path>` from `backend/`. Flipping the flag to true after a 0 exit changes `params()`, so it also needs a data migration that updates the stored row (009's migration test pins the two together).
+
 ## Model `elo-mov-1`
 
 | Element | Value | Source / status |
