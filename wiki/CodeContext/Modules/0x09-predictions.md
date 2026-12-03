@@ -6,7 +6,7 @@ type: reference
 
 **Agent-facing.** Current-state only. Module boundaries and the connection rule are in [[0x00-architecture]]. The decisions are [[wiki/GeneralContext/Decisions/0037-predictions-module-and-batch-lambda|ADR 0037]] (the module and the switch), [[wiki/GeneralContext/Decisions/0038-picks-scoring-and-leaderboards|ADR 0038]] (picks, scoring, boards) and [[wiki/GeneralContext/Decisions/0040-predictions-track-answers|ADR 0040]] (the human's answers).
 
-`predictions/` locks NBA winner picks at tip-off, settles points and serves boards. Route and schema name changes require Director review.
+`predictions/` lets a user pick the winner of an upcoming NBA game, locks the pick at tip-off, settles it into a points ledger and serves the boards. `PREDICTIONS-001` fixed the API contract first; a change to a route or a schema name is a contract change and goes back to the Director.
 
 ## The package
 
@@ -62,22 +62,25 @@ In [[0x09a-predictions-picks-and-reads]].
 
 ## Settlement (`PREDICTIONS-004`)
 
-`run(session)` decides picks and predictions. The caller locks and commits, then publishes.
+**The CLI**, in this order: `with settlement.locked(session): result = settlement.run(session); session.commit()`, then `settlement.publish(result, bus)` after the block. [The batch](#the-batch) holds the lock through publish and `run_model_step`. `run` takes no lock, does not commit and publishes nothing.
 
-**The lock.** `locked(session)` takes `PREDICTIONS_LOCK_KEY = 8_315_402_771_010` with `pg_try_advisory_lock` on a separate engine connection, so it survives commits. It releases in `finally` or on process death. Contention raises `SettlementLocked` immediately. `tests/test_lock_keys.py` checks key uniqueness.
+**The lock.** `PREDICTIONS_LOCK_KEY = 8_315_402_771_010`, after `app.migrate`'s `…_001` and `app.events.load_handler`'s `…_002`; `tests/test_lock_keys.py` scans every `*_LOCK_KEY = <int>` under `app/` for a clash. `locked()` takes a session-level `pg_try_advisory_lock` on a connection of its own from `session.get_bind().engine`, so the lock spans the caller's commits, and unlocks in a `finally`. A dying process drops it with the connection. Held elsewhere, it raises `SettlementLocked` (a `RuntimeError`) at entry and nothing runs.
 
-**Scope.** All open picks and predictions, plus won/lost picks and final predictions from the last `RECHECK_DAYS = 14` US Eastern days inclusive (pick `game_date` or prediction tip-off). `recheck_season` adds all such rows in that season. One `SELECT now()` and one `game_outcomes` call per pass. Decided rows are re-read `FOR UPDATE` and decided again to serialize with pick writes. Statement count stays fixed as picks grow.
+**Scope.** Every open pick and prediction; won and lost picks and final predictions of the last `RECHECK_DAYS = 14` US Eastern days, inclusive (a pick's `game_date`, a prediction's Eastern tip-off date); and with `recheck_season`, every one of that season. The clock is one `SELECT now()`, the games one `game_outcomes` call. The decided games' rows are re-read `FOR UPDATE` and decided again, so a concurrent `PUT` cannot slip between the decision and the write. The statement count does not grow with the number of picks.
 
 **Decisions per game.**
-- A final with the picked team on the picked side settles the pick as won or lost by that side's score. A prediction requires both teams to match and moves from open to final with `home_won`.
-- A team mismatch or tie voids the row. An absent game or a scheduled game at or after `lock_at + Settings.prediction_void_after_hours` (`PREDICTION_VOID_AFTER_HOURS`, default 96, ADR 0048 item 5) voids open rows. The setting is read each run. Settled picks and final predictions stay as they are for absent or scheduled games. Void picks stay out of scope.
-- A corrected final can reverse a won/lost pick. Corrections to a final prediction's teams or winner void it and keep `home_won` under the freeze trigger.
+- A final whose team on the pick's side is `picked_team_id` decides the pick: won when that side scored more, else lost. Only the picked side is compared, since a pick stores no opponent. A prediction needs both teams to match, and an open one becomes final with `home_won`.
+- A final with other teams, or a tie (defensive; the NBA has none), is void.
+- A game absent from `game_outcomes` is void. So is a scheduled game at or after `lock_at + Settings.prediction_void_after_hours` (`PREDICTION_VOID_AFTER_HOURS`, default 96, ADR 0048 item 5), read on each run. Before that, it is unchanged.
+- Void is final for a pick: a void pick is never in scope again.
 
-**The ledger.** For each changed pick, target `points_if_correct` if won, otherwise 0. Insert any difference from its ledger sum as one award or reversal with the pick's season, `game_date` and `created_at = now()`. Status changes set `settled_at = now()` and leave `updated_at` for the pick limiter.
+**Corrections.** A won pick whose final now says lost becomes lost, and the reverse; a final prediction whose winner or teams changed goes final → void with `home_won` unchanged (the trigger's only move). A settled pick or final prediction whose game is now absent or scheduled is left as it is.
 
-**The result.** `SettlementResult` reports `picks_won`, `picks_lost` and `picks_voided` (transitions into each status, including corrections), `picks_corrected` (won ↔ lost), `ledger_entries`, `predictions_final` and `predictions_void`. `users` holds one `UserSettlement` per user with a changed pick. `publish(result, bus)` logs publish exceptions by type and returns the number published.
+**The ledger**, per pick whose status changed: the target is `points_if_correct` when won, else 0. When the ledger's sum differs, one row with the difference is inserted (`award` when positive, `reversal` when negative; the pick's season and `game_date`; `created_at = now()`). Status changes set `settled_at = now()` and never `updated_at` (the limiter counts it).
 
-**The CLI.** `python scripts/predictions_run.py settle [--recheck-season YYYY-YY]` builds its session from settings, locks, runs, commits, unlocks and publishes through `get_event_bus()`. Success prints one JSON object and exits 0. A held lock prints "already running" to stderr and exits 1. Other errors are redacted and exit 1. Unknown commands exit 2.
+**The result.** `SettlementResult` (`picks_won`, `picks_lost`, `picks_voided` count picks that moved to that status, corrections included; `picks_corrected` counts won ↔ lost; `ledger_entries`; `predictions_final`; `predictions_void`; `users`). It holds one `UserSettlement` per user with a changed pick: `user_id`, `season` (the latest), `won`, `lost`, `voided`, `points` (the net of the rows written) and `voided_nba_game_ids` (ascending). `publish` sends one `PicksSettled` per user with exactly those keys on `PostEventBus`. A publish error is logged (event name and exception type) and counted, never raised; it returns the number published.
+
+**The CLI.** `python scripts/predictions_run.py settle [--recheck-season YYYY-YY]` builds its session from `get_settings()`, then locks, runs, commits, releases the lock, and publishes through `app.dependencies.get_event_bus()`. It prints the result as one JSON object and exits 0. Locked: "already running" on stderr and exit 1. Any other failure: exit 1 with the message passed through `app.migrate.redact`. An unknown command exits 2.
 
 ## The batch
 
