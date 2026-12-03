@@ -591,7 +591,7 @@
     {"path": "frontend/src/auth/errors.ts", "kind": "code"},
     {"path": "frontend/src/auth/form-field.test.tsx", "kind": "code"},
     {"path": "frontend/src/auth/no-secret-leak.test.tsx", "kind": "code"},
-    {"path": "frontend/src/auth/predictions-cache.test.tsx", "kind": "missing"},
+    {"path": "frontend/src/auth/predictions-cache.test.tsx", "kind": "code"},
     {"path": "frontend/src/auth/profile.ts", "kind": "code"},
     {"path": "frontend/src/auth/sdk-isolation.test.ts", "kind": "code"},
     {"path": "frontend/src/auth/session-lifecycle.test.tsx", "kind": "missing"},
