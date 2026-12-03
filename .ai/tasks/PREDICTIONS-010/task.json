@@ -15,13 +15,14 @@
     "The ghost row is never in `entries`, never changes a user's rank, and is shown whatever the board's minimum; if PREDICTIONS-005's `model_row` schema has a `rank`, it is 1 + the number of qualifying entries with more points (the shared-rank rule), computed without paging. Adding it costs one fixed extra statement per leaderboard request (statement-count test for 2 and 20 users).",
     "No new dependency, no migration, no change under `app/predictions/forecasting/`, `metrics.py`, `backtest.py` or `live.py`. CI's backend-test is green; ruff and mypy are clean; `backend/openapi.json` matches `export_openapi.py` output.",
     "Proof: the PR body pastes `GET /predictions/model` from `backend-dev` with the flag on, after `seed_dev.py`, the full local load and one batch run; its `backtest` numbers equal those PREDICTIONS-008's PR published.",
-    "`wiki/CodeContext/Modules/0x09-predictions.md` documents the record route (which rows count, `since`, `small_sample` under 100, the statement count) and the ghost row (side, scoring, month by ET tip-off date, null on Beat the model)."
+    "`wiki/CodeContext/Modules/0x09a-predictions-picks-and-reads.md` (\"Reads and boards\") documents the record route (which rows count, `since`, `small_sample` under 100, the statement count) and the ghost row (side, scoring, month by ET tip-off date, null on Beat the model)."
   ],
   "allowed_paths": [
     "backend/app/predictions/*.py",
     "backend/openapi.json",
     "backend/tests/**",
-    "wiki/CodeContext/Modules/0x09-predictions.md"
+    "wiki/CodeContext/Modules/0x09-predictions.md",
+    "wiki/CodeContext/Modules/0x09a-predictions-picks-and-reads.md"
   ],
   "forbidden_paths": [
     ".ai/**",
