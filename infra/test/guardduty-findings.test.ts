@@ -116,11 +116,12 @@ describe('GuardDuty findings rule (INFRA-009)', () => {
     expect(Object.keys(st?.Condition ?? {}).sort()).toEqual(['ArnLike', 'StringEquals']);
   });
 
-  test('the malware scan-result and notification rules are still the only other rules', () => {
+  // INFRA-011 (deliberate change): plus the predictions rule and its daily schedule.
+  test('the malware scan-result, notification and two predictions rules are the only other rules', () => {
     const others = Object.entries(resourcesOfType(raw(), 'AWS::Events::Rule'))
       .filter(([, r]) => !JSON.stringify(r.Properties?.EventPattern ?? {}).includes('"GuardDuty Finding"'))
       .map(([id]) => id.replace(/[0-9A-F]{8}$/, ''))
       .sort();
-    expect(others).toEqual(['MalwareScanResultRule', 'NotificationRule']);
+    expect(others).toEqual(['MalwareScanResultRule', 'NotificationRule', 'PredictionsDailyRunSchedule', 'PredictionsRule']);
   });
 });

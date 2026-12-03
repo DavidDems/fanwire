@@ -90,6 +90,8 @@ With any valid records, the batch runs once even with `PREDICTIONS_ENABLED` off.
 
 `batchItemFailures` lists invalid records by `messageId` as `itemIdentifier`. Lock contention also fails all valid records for redelivery after the visibility timeout, as do settlement and hook errors. With no valid records, no run starts. Settlement errors roll back. Hook errors preserve committed picks and published events. Publish errors log "PicksSettled was not published" with the exception type, then continue publishing for other users. The run emits `PicksSettledPublishFailed` (Fanwire/Predictions, Count, zero on a clean run). A completed run logs "settled {won + lost} picks, {voided} voided" once.
 
+**Wiring** (`INFRA-011`). `PredictionsRule` (`Fanwire-Messaging`, on `PostEventBus`, detail-type `SportsDataLoaded` only) and `PredictionsDailyRunSchedule` (default bus, `cron(0 15 * * ? *)`, ADR 0040 item 5) both target `PredictionsQueue`: visibility 1800 s, `maxReceiveCount` 5 to its DLQ, the CMK, and a DLQ-depth alarm. The `PredictionsBatch` function (`Fanwire-App`, shared image, in the VPC, 300 s, 1024 MB, runtime database secret, `POST_EVENT_BUS_NAME`) reads it through `PredictionsTrigger`: batch 10, `ReportBatchItemFailures`, `maxConcurrency` 2 and no reserved concurrency (ADR 0046 item 5; the lock stops overlapping runs). Its role adds `ConsumePredictions` and `PublishDomainEvents` to the database function's five statements. Errors and Throttles alarm like every function.
+
 ## Reads and boards (`PREDICTIONS-005`)
 
 In [[0x09a-predictions-picks-and-reads]].
