@@ -9,6 +9,9 @@ type: reference
 
 **Batch transaction isolation.** The SQS handler rolls back a failed record before processing the next, preserving notifications already committed by earlier records. Only failed message IDs enter `batchItemFailures`. `tests/notifications/test_lambda_handler.py` exercises a real database failure between valid summaries and a corrected retry; valid rows remain stable and picks summaries send no email.
 
+
+**Duplicate delivery.** The handler does not deduplicate EventBridge/SQS identities. `tests/notifications/test_lambda_handler.py` delivers identical records twice: both follow and picks-summary events create two distinct rows. Follow delivery attempts email twice, including when the first post-commit send fails; summaries send no email. These are observed at-least-once effects, without an exactly-once guarantee.
+
 ## Business rules (source: [[wiki/GeneralContext/Architecture/business-rules|Projects]])
 Per wiki/GeneralContext/Architecture/business-rules.md "Notifications" section, verbatim intent:
 - Create a `Notification` when one of three actions happens: **follow**, **reply**, or **repost** — explicitly **not** like.
