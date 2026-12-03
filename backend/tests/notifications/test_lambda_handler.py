@@ -187,6 +187,83 @@ def test_a_record_that_raises_is_reported_as_a_batch_item_failure(session_factor
     assert result == {"batchItemFailures": [{"itemIdentifier": event["Records"][0]["messageId"]}]}
 
 
+@mock_aws
+def test_a_database_failure_does_not_poison_other_notification_records(
+    session_factory, monkeypatch
+):
+    """A failed flush must not make unrelated records retry or erase prior commits."""
+    from app.notifications import lambda_handler
+    from app.notifications.email import RecordingEmailSender
+    from app.notifications.models import NotificationType
+
+    email_sender = RecordingEmailSender()
+    monkeypatch.setattr(lambda_handler, "SesEmailSender", lambda *args, **kwargs: email_sender)
+    with session_factory() as session:
+        first = _make_user(session, username="batch_before_failure")
+        middle = _make_user(session, username="batch_constraint_failure")
+        last = _make_user(session, username="batch_after_failure")
+
+    def record(message_id: str, user_id: int, *, won: int, points: int) -> dict:
+        return {
+            "messageId": message_id,
+            "body": json.dumps(
+                {
+                    "detail-type": "PicksSettled",
+                    "source": "fanwire",
+                    "detail": {
+                        "user_id": user_id,
+                        "season": "2026-27",
+                        "won": won,
+                        "lost": 0,
+                        "voided": 0,
+                        "points": points,
+                        "voided_nba_game_ids": [],
+                    },
+                }
+            ),
+        }
+
+    result = lambda_handler.handler(
+        {
+            "Records": [
+                record("before", first.id, won=1, points=10),
+                # Real PostgreSQL rejects this at commit through the summary CHECK.
+                # A KeyError before SQL would leave the session usable and miss the bug.
+                record("constraint-failed", middle.id, won=-1, points=30),
+                record("after", last.id, won=2, points=20),
+            ]
+        },
+        None,
+    )
+
+    assert result == {"batchItemFailures": [{"itemIdentifier": "constraint-failed"}]}
+    with session_factory() as session:
+        rows = session.query(Notification).order_by(Notification.id).all()
+        assert [
+            (row.recipient_user_id, row.actor_user_id, row.type, row.picks_won, row.picks_points)
+            for row in rows
+        ] == [
+            (first.id, first.id, NotificationType.PICKS_SETTLED, 1, 10),
+            (last.id, last.id, NotificationType.PICKS_SETTLED, 2, 20),
+        ]
+        original_ids = {row.recipient_user_id: row.id for row in rows}
+    assert email_sender.sent == []
+
+    # Retrying only the corrected failed record starts a fresh invocation. Earlier
+    # successful records are not redelivered, and their persisted identities stay.
+    corrected = record("constraint-failed", middle.id, won=3, points=30)
+    assert lambda_handler.handler({"Records": [corrected]}, None) == {"batchItemFailures": []}
+    with session_factory() as session:
+        rows = session.query(Notification).order_by(Notification.id).all()
+        assert [
+            (row.recipient_user_id, row.picks_won, row.picks_points) for row in rows
+        ] == [(first.id, 1, 10), (last.id, 2, 20), (middle.id, 3, 30)]
+        assert {row.recipient_user_id: row.id for row in rows if row.recipient_user_id != middle.id} == (
+            original_ids
+        )
+    assert email_sender.sent == []
+
+
 def _post_created_record(message_id: str, *, post_id: int, author_id: int) -> dict:
     record = _load_fixture("notification_post_created_sqs_event.json")["Records"][0]
     body = json.loads(record["body"])
@@ -306,3 +383,145 @@ def test_user_followed_record_is_not_a_batch_failure_when_ses_rejects_the_email(
 
     account_id = boto3.client("sts", region_name="us-east-1").get_caller_identity()["Account"]
     assert ses_backends[account_id]["us-east-1"].sent_messages == []
+
+
+@pytest.mark.parametrize("fail_first_email", [False, True], ids=["email-ok", "first-email-fails"])
+@mock_aws
+def test_duplicate_follow_delivery_creates_distinct_rows_and_repeats_email_attempts(
+    session_factory, monkeypatch, fail_first_email
+):
+    """Characterize delivery work; this does not promise notification deduplication."""
+    from app.notifications import lambda_handler
+    from app.notifications.email import RecordingEmailSender
+    from app.notifications.models import NotificationType
+
+    monkeypatch.setenv("NOTIFICATION_FROM_ADDRESS", "notifications@fanwire.example")
+    get_settings.cache_clear()
+    with session_factory() as session:
+        follower = _make_user(session, username="duplicate_follower")
+        followed = _make_user(session, username="duplicate_followed")
+
+    email_sender = RecordingEmailSender()
+    committed_at_email = []
+    record_email = email_sender.send
+
+    def observe_email(*, recipient_cognito_sub, notification):
+        # This independent connection sees only durable state. Probe before the
+        # external send failure so rollback cannot masquerade as safe delivery.
+        with session_factory() as session:
+            stored = session.get(Notification, notification.id)
+            committed_at_email.append(
+                None if stored is None else (stored.id, stored.recipient_user_id, stored.type)
+            )
+        record_email(recipient_cognito_sub=recipient_cognito_sub, notification=notification)
+        if fail_first_email and len(email_sender.sent) == 1:
+            raise RuntimeError("synthetic post-commit email failure")
+
+    monkeypatch.setattr(email_sender, "send", observe_email)
+    monkeypatch.setattr(lambda_handler, "SesEmailSender", lambda *args, **kwargs: email_sender)
+    event = _load_fixture("notification_user_followed_sqs_event.json")
+    body = json.loads(event["Records"][0]["body"])
+    body["detail"]["follower_user_id"] = follower.id
+    body["detail"]["followed_user_id"] = followed.id
+    event["Records"][0]["body"] = json.dumps(body)
+
+    assert lambda_handler.handler(event, None) == {"batchItemFailures": []}
+    with session_factory() as session:
+        [first] = session.query(Notification).all()
+        first_id = first.id
+        assert (first.recipient_user_id, first.actor_user_id, first.type, first.reference_id) == (
+            followed.id,
+            follower.id,
+            NotificationType.FOLLOW,
+            follower.id,
+        )
+    assert len(email_sender.sent) == 1
+
+    # Independently redeliver the identical SQS/EventBridge record, even when
+    # email failure was acknowledged. Both deliveries create a new in-app row.
+    assert lambda_handler.handler(event, None) == {"batchItemFailures": []}
+    with session_factory() as session:
+        rows = session.query(Notification).order_by(Notification.id).all()
+        assert len(rows) == 2
+        assert rows[0].id == first_id
+        assert rows[1].id != first_id
+        row_ids = [row.id for row in rows]
+        assert [
+            (row.recipient_user_id, row.actor_user_id, row.type, row.reference_id) for row in rows
+        ] == [
+            (followed.id, follower.id, NotificationType.FOLLOW, follower.id),
+            (followed.id, follower.id, NotificationType.FOLLOW, follower.id),
+        ]
+    assert [email.notification.id for email in email_sender.sent] == row_ids
+    assert [email.recipient_cognito_sub for email in email_sender.sent] == [
+        followed.cognito_sub,
+        followed.cognito_sub,
+    ]
+    assert committed_at_email == [
+        (row_ids[0], followed.id, NotificationType.FOLLOW),
+        (row_ids[1], followed.id, NotificationType.FOLLOW),
+    ]
+
+
+@mock_aws
+def test_duplicate_picks_settled_delivery_creates_distinct_rows_without_email(
+    session_factory, monkeypatch
+):
+    """Repeated summaries currently create two rows while remaining in-app only."""
+    from app.notifications import lambda_handler
+    from app.notifications.email import RecordingEmailSender
+    from app.notifications.models import NotificationType
+
+    monkeypatch.setenv("NOTIFICATION_FROM_ADDRESS", "notifications@fanwire.example")
+    get_settings.cache_clear()
+    email_sender = RecordingEmailSender()
+    monkeypatch.setattr(lambda_handler, "SesEmailSender", lambda *args, **kwargs: email_sender)
+    with session_factory() as session:
+        picker = _make_user(session, username="duplicate_settlement_picker")
+
+    event = _load_fixture("notification_user_followed_sqs_event.json")
+    body = json.loads(event["Records"][0]["body"])
+    body["detail-type"] = "PicksSettled"
+    body["detail"] = {
+        "user_id": picker.id,
+        "season": "2026-27",
+        "won": 2,
+        "lost": 1,
+        "voided": 0,
+        "points": 18,
+        "voided_nba_game_ids": [],
+        "published_at": "2026-01-01T00:00:00+00:00",
+    }
+    event["Records"][0]["body"] = json.dumps(body)
+
+    assert lambda_handler.handler(event, None) == {"batchItemFailures": []}
+    with session_factory() as session:
+        [first] = session.query(Notification).all()
+        first_id = first.id
+        assert first.recipient_user_id == picker.id
+        assert first.picks_points == 18
+    assert email_sender.sent == []
+
+    assert lambda_handler.handler(event, None) == {"batchItemFailures": []}
+    with session_factory() as session:
+        rows = session.query(Notification).order_by(Notification.id).all()
+        assert len(rows) == 2
+        assert rows[0].id == first_id
+        assert rows[1].id != first_id
+        assert [
+            (
+                row.recipient_user_id,
+                row.actor_user_id,
+                row.type,
+                row.reference_id,
+                row.picks_won,
+                row.picks_lost,
+                row.picks_voided,
+                row.picks_points,
+            )
+            for row in rows
+        ] == [
+            (picker.id, picker.id, NotificationType.PICKS_SETTLED, None, 2, 1, 0, 18),
+            (picker.id, picker.id, NotificationType.PICKS_SETTLED, None, 2, 1, 0, 18),
+        ]
+    assert email_sender.sent == []

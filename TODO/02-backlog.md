@@ -49,7 +49,7 @@ reviving one takes a new brief.
 
 | Item | Mode | Task | Next delivery |
 |---|---|---|---|
-| [Production security, cost and test effectiveness](../wiki/GeneralContext/Prompts/50-production-review.md) | director | TRACK50-001, TRACK50-002 | Measure concurrent bounds and finish the post/report/media actor and denial-side-effect matrix; continue measured baselines with production actions owner-gated |
+| [Production security, cost and test effectiveness](../wiki/GeneralContext/Prompts/50-production-review.md) | director | TRACK50-007 through TRACK50-012 | Owner-reviewed alarms/publication/observability and private follow-up; photo/SQL/cache/downstream cost evidence and interactive authority review. Implementation units 001/003/004/005/006 land together; remaining owner decisions and track boundaries apply |
 
 ## Workflow ideas, not yet designed
 

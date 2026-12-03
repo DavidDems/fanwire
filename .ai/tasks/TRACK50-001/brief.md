@@ -11,3 +11,7 @@ Run the four same-user workloads against disposable PostgreSQL with a barrier, c
 ## Known constraints
 
 Do not call AWS, Cognito, S3, deployed APIs or paid services. Do not change limits or accept risk. Review the existing limiter and lifecycle-fence code before writing tests; preserve a test-first commit if implementation is separately authorized.
+
+## Integration and ownership
+
+Merge this amendment into `outstanding-track-50` before the hand-unit PR. Incorporate the integration base into the existing hand branch; retain its separately committed hand start. Picks documentation belongs to `0x09a-predictions-picks-and-reads.md` after #255. This unit characterizes existing behavior; no production implementation is authorized. Do not edit `backend/app/predictions/`, migrations, `backend/openapi.json` or `infra/lib/`. Run only touched test files locally; CI supplies the full-suite evidence.

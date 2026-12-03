@@ -385,6 +385,44 @@ def test_publish_failure_is_counted_and_other_users_still_publish(
     _metric(capsys, 1)
 
 
+def test_event_bus_construction_failure_counts_all_unsent_users_without_retry(
+    world, monkeypatch, caplog, capsys
+):
+    """Unavailable publication must preserve settlement and count every recipient."""
+    batch = _batch()
+    _final(world)
+    first_pick = _pick(world)
+    second_pick = _pick(world, user=world.other)
+    committed_at_bus_construction = []
+
+    def unavailable_bus():
+        committed_at_bus_construction.append(
+            (
+                support.pick_state(world.engine, first_pick).status,
+                support.pick_state(world.engine, second_pick).status,
+                support.ledger_count(world.engine),
+            )
+        )
+        raise RuntimeError(CANARY)
+
+    monkeypatch.setattr(batch, "_event_bus", unavailable_bus)
+
+    assert _invoke(batch, _record(1), _record(2, DAILY)) == _failures()
+    assert committed_at_bus_construction == [("won", "won", 2)]
+    assert support.pick_state(world.engine, first_pick).status == "won"
+    assert support.pick_state(world.engine, second_pick).status == "won"
+    assert support.ledger_count(world.engine) == 2
+    assert world.publisher.published == []
+    assert any(
+        entry.levelno == logging.ERROR
+        and "PicksSettled was not published" in entry.getMessage()
+        and "RuntimeError" in entry.getMessage()
+        for entry in caplog.records
+    )
+    assert CANARY not in caplog.text
+    _metric(capsys, 2)
+
+
 def test_hook_failure_preserves_committed_rows_and_published_events(world, monkeypatch):
     batch = _batch()
     _wire(batch, world, monkeypatch)
@@ -405,6 +443,45 @@ def test_hook_failure_preserves_committed_rows_and_published_events(world, monke
     assert support.pick_state(world.engine, pick).status == "won"
     assert support.ledger_count(world.engine) == 1
     assert len(world.publisher.published) == 1
+
+
+def test_hook_failure_then_successful_redelivery_preserves_rows_and_does_not_republish(
+    world, monkeypatch
+):
+    """Recovery reruns the hook without awarding or announcing settled picks twice."""
+    batch = _batch()
+    _wire(batch, world, monkeypatch)
+    _final(world)
+    pick = _pick(world)
+    hook_observations = []
+
+    def fail_once(session):
+        hook_observations.append(
+            (
+                support.pick_state(world.engine, pick).status,
+                support.ledger_count(world.engine),
+                len(world.publisher.published),
+            )
+        )
+        if len(hook_observations) == 1:
+            raise RuntimeError("transient model hook failure")
+
+    monkeypatch.setattr(batch, "run_model_step", fail_once)
+    record = _record(1)
+
+    assert _invoke(batch, record) == _failures(1)
+    before_redelivery = _snapshot(world)
+    assert tuple(map(len, before_redelivery)) == (1, 0, 1)
+    assert support.pick_state(world.engine, pick).status == "won"
+    events_before_redelivery = list(world.publisher.published)
+    assert len(events_before_redelivery) == 1
+    assert events_before_redelivery[0].name == "PicksSettled"
+    assert events_before_redelivery[0].detail["user_id"] == world.picker.id
+
+    assert _invoke(batch, record) == _failures()
+    assert hook_observations == [("won", 1, 1), ("won", 1, 1)]
+    assert _snapshot(world) == before_redelivery
+    assert world.publisher.published == events_before_redelivery
 
 
 def test_batch_settles_with_http_flag_off(world, monkeypatch):

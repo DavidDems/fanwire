@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "task_id": "TRACK50-009",
+  "objective": "Collect successful-action cost and latency attribution for feed, records and published photos.",
+  "acceptance_criteria": [
+    "Start gate: this Director spec PR merges into outstanding-track-50 before any hand unit starts; incorporate the integration base. No overnight main merge.",
+    "Use synthetic accounts and disposable local services for workloads; no real AWS, Cognito, production or paid workload calls or secret values. Read-only aggregate AWS evidence may use the existing SSO profile; skip if expired. Locally run only touched tests and lint/types; CI supplies full suites.",
+    "Use the existing synthetic dataset and identical local workloads; record SQL counts/plans by page size, requests/bytes, cache warmth, downstream attempts and p95/p99 for successful feed/records views and published images.",
+    "Attribute failed/retried work to successful outcomes and keep fixed costs separate. Any AWS measurements are read-only under the existing SSO profile; if expired, skip and record unavailable.",
+    "Do not claim per-action production cost, savings or budgets without an approved denominator and billing aggregates. No paid load runs or production writes; preserve already measured baselines."
+  ],
+  "allowed_paths": [
+    "perf/**",
+    "backend/tests/feed/**",
+    "backend/tests/media/**",
+    "backend/tests/events/**"
+  ],
+  "forbidden_paths": [
+    ".github/**",
+    "AGENTS.md",
+    "backend/openapi.json",
+    "backend/alembic/**",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "backend/pyproject.toml",
+    "infra/package.json",
+    "infra/package-lock.json",
+    "infra/lib/**",
+    "backend/app/predictions/**"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x06-feed.md",
+    "wiki/CodeContext/Modules/0x04-media.md",
+    "wiki/CodeContext/Modules/0x02-events.md"
+  ],
+  "required_skills": [
+    "backend-testing",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": false,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": false
+  }
+}
