@@ -44,6 +44,13 @@ def _failures(*numbers):
     return {"batchItemFailures": [{"itemIdentifier": f"m{number}"} for number in numbers]}
 
 
+@pytest.fixture(autouse=True)
+def enable_batch_loggers(monkeypatch):
+    # Alembic env.py's fileConfig disables existing loggers if a migration runs earlier.
+    monkeypatch.setattr(settlement.logger, "disabled", False)
+    monkeypatch.setattr(logging.getLogger("app.predictions.batch_handler"), "disabled", False)
+
+
 @pytest.fixture(scope="module")
 def db(postgres_url):
     database = support.create_timed_schema(postgres_url)
