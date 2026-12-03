@@ -14,6 +14,10 @@ order: the cursor is the last row's whole sort key, so a tie split across
 two pages keeps its rank on both and no row repeats or is skipped.
 
 Only won and lost picks count, so an open pick is on no board.
+
+The points boards carry the ghost row, `model_row`: the featured model's
+record in the period as if it had picked every game (`_model_row`). It is
+never an entry and never moves a rank; Beat the model has none.
 """
 
 from __future__ import annotations
@@ -25,19 +29,23 @@ import re
 from bisect import bisect_left, bisect_right
 from collections.abc import Collection
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime, time
+from decimal import Decimal
 from typing import Any, Literal
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session
 
-from app.predictions.models import LedgerEntry, Pick
+from app.events.service import EASTERN
+from app.predictions.models import LedgerEntry, ModelPrediction, ModelVersion, Pick
 from app.predictions.schemas import (
     PredictionBoardEntryOut,
     PredictionBoardMeOut,
     PredictionBoardOut,
     PredictionBoardUserOut,
+    PredictionModelRowOut,
 )
+from app.predictions.scoring import SCORING_RULE
 from app.predictions.service import DECIDED, DISAGREES_WITH_MODEL, accuracy
 from app.users.service import (
     PublicProfile,
@@ -187,6 +195,76 @@ def _rows(
     ]
 
 
+# ------------------------------------------------------------- the ghost row
+
+_EVEN = Decimal("0.5")
+_ONE = Decimal(1)
+
+
+def _eastern_midnight(day: date) -> datetime:
+    return datetime.combine(day, time(0), EASTERN)
+
+
+def _model_row(session: Session, period: Window) -> PredictionModelRowOut | None:
+    """The featured model's record over its final predictions in the window,
+    as a player who picked every game: home when home_win_prob >= 0.5, else
+    away; won when that side won, for ScoringRule's points at that side's
+    own probability. A month is the US Eastern date of tipoff_at; a season
+    is the row's season. None with no featured model; a zero row when it has
+    nothing in the window. One statement, grouped by (probability, outcome)."""
+    counted = and_(
+        ModelPrediction.model_id == ModelVersion.id,
+        ModelPrediction.status == "final",
+        ModelPrediction.home_won.is_not(None),
+        ModelPrediction.season == period.season,
+    )
+    if period.first is not None and period.next_first is not None:
+        counted = and_(
+            counted,
+            ModelPrediction.tipoff_at >= _eastern_midnight(period.first),
+            ModelPrediction.tipoff_at < _eastern_midnight(period.next_first),
+        )
+    rows = session.execute(
+        select(
+            ModelVersion.key,
+            ModelVersion.name,
+            ModelPrediction.home_win_prob,
+            ModelPrediction.home_won,
+            func.count(ModelPrediction.id),
+        )
+        .select_from(ModelVersion)
+        .outerjoin(ModelPrediction, counted)
+        .where(ModelVersion.featured)
+        .group_by(
+            ModelVersion.key,
+            ModelVersion.name,
+            ModelPrediction.home_win_prob,
+            ModelPrediction.home_won,
+        )
+    ).all()
+    if not rows:
+        return None
+    points = won = lost = 0
+    for _key, _name, home_win_prob, home_won, games in rows:
+        if home_win_prob is None:
+            continue
+        picks_home = home_win_prob >= _EVEN
+        if picks_home == home_won:
+            side_p = home_win_prob if picks_home else _ONE - home_win_prob
+            points += SCORING_RULE.points_if_correct(side_p) * games
+            won += games
+        else:
+            lost += games
+    return PredictionModelRowOut(
+        model_key=rows[0].key,
+        name=rows[0].name,
+        points=points,
+        won=won,
+        lost=lost,
+        accuracy=accuracy(won, lost),
+    )
+
+
 # -------------------------------------------------------- order and cursor
 
 #: (-points, -accuracy with null last): the part of the sort key the rows
@@ -288,7 +366,8 @@ def leaderboard(
     cursor) before any statement, then SignInRequired for following
     without a viewer. A fixed number of statements whatever the number of
     users: the follows (following) or the email check (global), the rows,
-    the viewer's row when it is not among them, and the profiles.
+    the viewer's row when it is not among them, the profiles, and on the
+    points board the ghost row.
     """
     if board == "beat_model" and period == "month":
         raise BoardRequestError(BEAT_MODEL_IS_SEASON_ONLY)
@@ -369,5 +448,9 @@ def leaderboard(
             needs_verified_email=scope == "global" and own.user_id not in verified,
         )
     return PredictionBoardOut(
-        entries=entries, me=me, minimum=floor, model_row=None, next_before_rank=next_cursor
+        entries=entries,
+        me=me,
+        minimum=floor,
+        model_row=_model_row(session, counted) if board == "points" else None,
+        next_before_rank=next_cursor,
     )

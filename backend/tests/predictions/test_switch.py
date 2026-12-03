@@ -4,8 +4,9 @@ One router-level dependency, app.predictions.dependencies.
 require_predictions_enabled, answers 404 {"detail": "Not Found"} -- what an
 unknown path answers -- on every predictions route while the flag is off,
 before auth, body validation or any database session. With the flag on,
-this file checks only what is answered before any session is used (auth,
-validation and /model's null body); the real routes are pinned elsewhere.
+this file checks only what is answered before any session is used (auth and
+validation); the real routes, /model included (test_model_record.py,
+PREDICTIONS-010), are pinned elsewhere.
 
 Settings is never built from the environment here: get_settings is overridden
 with an explicit Settings, as the brief says.
@@ -212,19 +213,6 @@ def test_flag_off_route_is_still_in_the_schema(disabled):
 
 
 # ----------------------------------------------------------------- flag on
-
-
-def test_flag_on_model_is_all_null(enabled):
-    response = enabled().get("/predictions/model")
-    assert response.status_code == 200
-    assert response.json() == {
-        "key": None,
-        "name": None,
-        "description": None,
-        "mov_formula_verified": None,
-        "backtest": None,
-        "live": None,
-    }
 
 
 @pytest.mark.parametrize("method", ["PUT", "DELETE"])
