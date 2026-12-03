@@ -3,12 +3,12 @@
   "task_id": "TRACK50-001",
   "objective": "Measure concurrency guarantees for post, report, media-upload and prediction limits, then record which are hard or approximate.",
   "acceptance_criteria": [
-    "Start gate: this Director spec PR has merged into main and the hand branch is cut from that main.",
+    "Start gate: the Director amendment PR has merged into outstanding-track-50, which starts at origin/main; the hand branch incorporates that integration base before its test commit. Merge the amendment before the unit and never merge into main overnight.",
     "Test-first: commit the PostgreSQL characterization tests alone before recording their results in module docs. If a required behavior gap is found, use a separate owner-reviewed implementation spec with a failing-test commit before changing code.",
     "For POST /posts, POST /posts/{post_id}/report, POST /media/uploads and PUT /predictions/picks/{nba_game_id}, tests release 20 requests for one synthetic user from a barrier against disposable PostgreSQL and record responses, stored rows and emitted events or verify that the route emits none.",
     "For the prediction test only, set pick_rate_limit_per_hour to 5 in the test Settings so the 20-request burst exercises that threshold; do not change shipped defaults. Compare the configured window(s) each route actually supports (posts, reports and uploads: per-minute and per-hour; predictions: per-hour) with the maximum accepted operations, and call a request hard-limited only when database evidence proves the bound holds.",
     "For every overshoot, the report labels the limit approximate, records the measured maximum and the number of successful operations, and makes no claim that the configured threshold is a hard bound.",
-    "The module references `0x03a-posts-post.md`, `0x03d-posts-reports.md`, `0x04-media.md` and `0x09-predictions.md` state the observed concurrency semantics and the accepted unit tests.",
+    "The module references `0x03a-posts-post.md`, `0x03d-posts-reports.md`, `0x04-media.md` and `0x09a-predictions-picks-and-reads.md` state the observed concurrency semantics and the accepted unit tests.",
     "The run makes no AWS, Cognito, S3, paid or production calls, and it does not change configured limits or accept a risk on the owner's behalf.",
     "If a hard bound is required but the concurrent tests show an overshoot, the task records the evidence and proposes a separate owner-reviewed implementation change instead of silently tightening behavior."
   ],
@@ -20,7 +20,7 @@
     "wiki/CodeContext/Modules/0x03a-posts-post.md",
     "wiki/CodeContext/Modules/0x03d-posts-reports.md",
     "wiki/CodeContext/Modules/0x04-media.md",
-    "wiki/CodeContext/Modules/0x09-predictions.md"
+    "wiki/CodeContext/Modules/0x09a-predictions-picks-and-reads.md"
   ],
   "forbidden_paths": [
     ".ai/**",
@@ -41,7 +41,7 @@
     "wiki/CodeContext/Modules/0x03a-posts-post.md",
     "wiki/CodeContext/Modules/0x03d-posts-reports.md",
     "wiki/CodeContext/Modules/0x04-media.md",
-    "wiki/CodeContext/Modules/0x09-predictions.md",
+    "wiki/CodeContext/Modules/0x09a-predictions-picks-and-reads.md",
     "wiki/CodeContext/Standards/security.md"
   ],
   "required_skills": [
