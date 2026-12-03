@@ -20,8 +20,11 @@ with a seeded User row (get_current_user still applies the deactivated check).
 
 from __future__ import annotations
 
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
+from threading import Barrier
 from types import SimpleNamespace
 
 import pytest
@@ -29,7 +32,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from app.db import make_session_factory
-from app.dependencies import get_session, get_settings
+from app.dependencies import get_event_bus, get_session, get_settings
+from app.eventbus import InMemoryEventPublisher, PostEventBus
 from app.main import app
 from app.predictions.dependencies import get_pick_rate_limiter
 from app.predictions.rate_limit import FakePickRateLimiter
@@ -644,3 +648,80 @@ def test_delete_is_not_rate_limited(world, api):
     app.dependency_overrides[get_pick_rate_limiter] = lambda: FakePickRateLimiter(False)
     assert api.delete().status_code == 204
     assert _rows(world) == []
+
+
+def test_concurrent_pick_writes_record_the_observed_hourly_limit_and_side_effects(
+    world, api, monkeypatch
+):
+    """Characterize distinct-game writes, then prove saturation rejects work.
+
+    The test-only hourly threshold is five, while the shipped default stays
+    unchanged. A burst sample is not a maximum-exposure estimate.
+    """
+    per_hour = 5
+    settings = Settings(
+        database_url="postgresql+psycopg://unused",
+        _env_file=None,
+        cognito_region="ca-central-1",
+        cognito_user_pool_id="ca-central-1_concurrency",
+        cognito_app_client_id="fixture-client",
+        account_lifecycle_enabled=False,
+        account_lifecycle_cutover_at=None,
+        predictions_enabled=True,
+        pick_rate_limit_per_hour=per_hour,
+    )
+    app.dependency_overrides[get_settings] = lambda: settings
+    app.dependency_overrides.pop(get_pick_rate_limiter, None)
+    monkeypatch.setattr("app.users.lifecycle._settings", lambda: settings)
+    request_count = 20
+    games = [22601000 + index for index in range(request_count + 1)]
+    for game in games:
+        _schedule(world, game=game)
+    db_clock.set_clock(world.engine, EARLY)
+    publisher = InMemoryEventPublisher()
+    app.dependency_overrides[get_event_bus] = lambda: PostEventBus(publisher)
+    barrier = Barrier(request_count)
+
+    def send(game: int) -> int:
+        with TestClient(app) as concurrent_client:
+            barrier.wait(timeout=15)
+            return concurrent_client.put(
+                f"/predictions/picks/{game}", json={"side": "home"}
+            ).status_code
+
+    with ThreadPoolExecutor(max_workers=request_count) as executor:
+        statuses = list(executor.map(send, games[:request_count]))
+
+    accepted_games = {game for game, status in zip(games, statuses) if status == 200}
+    accepted = statuses.count(200)
+    with world.engine.connect() as connection:
+        rows = connection.execute(
+            text("SELECT nba_game_id, picked_side FROM picks WHERE user_id = :user_id"),
+            {"user_id": world.picker.id},
+        ).all()
+    print(
+        "TRACK50-001 PUT /predictions/picks/{nba_game_id} concurrent result: "
+        f"lifecycle=dormant, schema=complete; per-hour={per_hour}; "
+        f"requests={request_count}, successful={accepted}, stored={len(rows)}, "
+        f"statuses={dict(sorted(Counter(statuses).items()))}"
+    )
+    assert all(status in (200, 429) for status in statuses), statuses
+    assert accepted >= per_hour
+    assert len(rows) == accepted
+    assert {row.nba_game_id for row in rows} == accepted_games
+    assert {row.picked_side for row in rows} == {"home"}
+    assert publisher.published == []
+
+    refused = api.put(game=games[-1])
+    assert refused.status_code == 429
+    with world.engine.connect() as connection:
+        assert (
+            set(
+                connection.execute(
+                    text("SELECT nba_game_id FROM picks WHERE user_id = :user_id"),
+                    {"user_id": world.picker.id},
+                ).scalars()
+            )
+            == accepted_games
+        )
+    assert publisher.published == []

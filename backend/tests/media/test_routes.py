@@ -38,7 +38,10 @@ import base64
 import json
 import os
 import subprocess
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
+from threading import Barrier
 
 import boto3
 import pytest
@@ -49,11 +52,13 @@ from moto import mock_aws
 from sqlalchemy import event
 
 from app.db import Base, make_engine, make_session_factory
-from app.dependencies import get_session
+from app.dependencies import get_event_bus, get_session, get_settings
+from app.eventbus import InMemoryEventPublisher, PostEventBus
 from app.media.dependencies import get_s3_client
 from app.media.models import Media, MediaStatus
 from app.media.pipeline import ImageUploadPipeline
 from app.media.routes import router
+from app.settings import Settings
 from app.users.dependencies import get_current_user
 from app.users.models import User
 
@@ -254,6 +259,86 @@ def test_anonymous_upload_returns_401_without_row_or_presigned_request(
 # --- GET /media/{media_id} --------------------------------------------------
 
 
+def test_concurrent_uploads_record_the_observed_limit_and_persisted_rows(
+    app, session_factory, s3_client, monkeypatch
+):
+    """Match issued upload slots to rows and local presigning, without events.
+
+    Complete-schema user-row fences remain active with dormant lifecycle
+    settings. A burst sample does not establish a universal maximum.
+    """
+    per_minute, per_hour = 5, 20
+    settings = Settings(
+        database_url="postgresql+psycopg://unused",
+        _env_file=None,
+        cognito_region="ca-central-1",
+        cognito_user_pool_id="ca-central-1_concurrency",
+        cognito_app_client_id="fixture-client",
+        account_lifecycle_enabled=False,
+        account_lifecycle_cutover_at=None,
+        media_quarantine_bucket=QUARANTINE_BUCKET,
+        media_upload_rate_limit_per_minute=per_minute,
+        media_upload_rate_limit_per_hour=per_hour,
+    )
+    app.dependency_overrides[get_settings] = lambda: settings
+    monkeypatch.setattr("app.users.lifecycle._settings", lambda: settings)
+    publisher = InMemoryEventPublisher()
+    app.dependency_overrides[get_event_bus] = lambda: PostEventBus(publisher)
+    original_presign = s3_client.generate_presigned_post
+    presigned_keys = []
+
+    def record_presign(**kwargs):
+        result = original_presign(**kwargs)
+        presigned_keys.append(kwargs["Key"])
+        return result
+
+    monkeypatch.setattr(s3_client, "generate_presigned_post", record_presign)
+    with session_factory() as session:
+        user = _make_user(session, cognito_sub="sub-concurrent-upload", username="burst_uploader")
+        user_id = user.id
+    _as_user(app, user)
+    request_count = 20
+    barrier = Barrier(request_count)
+
+    def send(_index: int) -> tuple[int, int | None]:
+        with TestClient(app) as concurrent_client:
+            barrier.wait(timeout=15)
+            response = concurrent_client.post("/media/uploads", json={"mime_type": "image/jpeg"})
+            return response.status_code, response.json().get("media_id")
+
+    with ThreadPoolExecutor(max_workers=request_count) as executor:
+        results = list(executor.map(send, range(request_count)))
+
+    statuses = [status for status, _media_id in results]
+    accepted_ids = {media_id for status, media_id in results if status == 201}
+    accepted = statuses.count(201)
+    with session_factory() as session:
+        media_rows = session.query(Media).filter(Media.uploader_id == user_id).all()
+    print(
+        "TRACK50-001 POST /media/uploads concurrent result: "
+        f"lifecycle=dormant, schema=complete; per-minute={per_minute}, per-hour={per_hour}; "
+        f"requests={request_count}, successful={accepted}, stored={len(media_rows)}, "
+        f"statuses={dict(sorted(Counter(statuses).items()))}"
+    )
+    assert all(status in (201, 429) for status in statuses), statuses
+    assert accepted >= per_minute
+    assert len(accepted_ids) == accepted
+    assert len(media_rows) == accepted
+    assert {media.id for media in media_rows} == accepted_ids
+    assert all(media.status == MediaStatus.UPLOADED for media in media_rows)
+    assert len(presigned_keys) == accepted
+    assert set(presigned_keys) == {media.s3_key_quarantine for media in media_rows}
+    assert publisher.published == []
+
+    with TestClient(app) as sequential_client:
+        refused = sequential_client.post("/media/uploads", json={"mime_type": "image/jpeg"})
+    assert refused.status_code == 429
+    with session_factory() as session:
+        assert session.query(Media).filter(Media.uploader_id == user_id).count() == accepted
+    assert len(presigned_keys) == accepted
+    assert publisher.published == []
+
+
 def test_get_media_returns_200_for_owning_uploader(app, client, session_factory):
     with session_factory() as session:
         user = _make_user(session, cognito_sub="sub-get-1", username="getter_1")
@@ -369,8 +454,7 @@ def test_media_status_binds_path_id_without_starting_a_process(
     assert any(
         isinstance(parameters, dict)
         and any(
-            value == media_id and f"%({name})s" in statement
-            for name, value in parameters.items()
+            value == media_id and f"%({name})s" in statement for name, value in parameters.items()
         )
         for statement, parameters in media_queries
     )
