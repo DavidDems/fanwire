@@ -49,7 +49,7 @@ reviving one takes a new brief.
 
 | Item | Mode | Task | Next delivery |
 |---|---|---|---|
-| [Production security, cost and test effectiveness](../wiki/GeneralContext/Prompts/50-production-review.md) | director | TRACK50-001, TRACK50-003 through TRACK50-011 | Concurrent bounds; notification transaction/recovery and duplicate evidence; viewer-cache isolation; scoped production observability/cost and authority evidence (007/008/010/011 unstarted; owner decisions and track boundaries apply) |
+| [Production security, cost and test effectiveness](../wiki/GeneralContext/Prompts/50-production-review.md) | director | TRACK50-001, TRACK50-003 through TRACK50-012 | Concurrent bounds; notification transaction/recovery and duplicate evidence; viewer-cache isolation; scoped production observability/cost and authority evidence (007/008/010/011/012 unstarted; owner decisions and track boundaries apply) |
 
 ## Workflow ideas, not yet designed
 
