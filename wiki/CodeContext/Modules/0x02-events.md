@@ -47,3 +47,4 @@ The module's sections live in one part file each:
 - [[0x02c-events-routes]]: the public API routes: teams, games, the game detail, players and seasons
 - [[0x02d-events-records]]: the records library: the registry, aggregate tables, the three records routes, the edge cache and the indexes
 - [[0x02e-events-results]]: the results scraper (`app/results/`, run on the human's PC): balldontlie to nba.com game and team ids
+- [[0x02f-events-results-operations]]: running the results scraper on the human's PC: the scheduled tasks, access, and what goes wrong (an expired SSO session, a sleeping laptop, the October 2027 file-name limit)

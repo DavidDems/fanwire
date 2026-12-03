@@ -23,6 +23,11 @@ RETIRED = (
     "39-predictions-1-backend-core.md",
     "42-predictions-4-pick-ui.md",
     "43-predictions-5-boards-launch.md",
+    # Track 38 live 2026-12-02 (--invoke-load); track 40 finished (INFRA-011).
+    "38-results-scraper.md",
+    "38-results-scraper-api.md",
+    "38-results-scraper-run-order.md",
+    "40-predictions-2-batch-integrations.md",
 )
 
 

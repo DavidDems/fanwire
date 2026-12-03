@@ -14,7 +14,7 @@ Optimized for near-zero idle cost with room to scale if traffic grows. Every com
 - If a feature later needs a persistent connection (live score push to open clients), add it as a separate small service on **API Gateway WebSocket API** rather than moving the whole API off Lambda.
 
 ## Compute
-- **Lambda** runs the FastAPI app (via Mangum), event consumers (notifications), media processing, the migration runner and the sports-data load. No scheduled ingestion job exists. At low/variable traffic Lambda is dramatically cheaper than Fargate or EC2 — cost is per-invocation and per-GB-second, zero when idle. Only move a workload off Lambda if a single invocation regularly runs >5s sustained or needs >15 min runtime (Lambda's hard cap) — then use **Fargate**, not EC2.
+- **Lambda** runs the FastAPI app (via Mangum), event consumers (notifications, the predictions batch), media processing, the migration runner, the sports-data load and its daily refresh. At low/variable traffic Lambda is dramatically cheaper than Fargate or EC2 — cost is per-invocation and per-GB-second, zero when idle. Only move a workload off Lambda if a single invocation regularly runs >5s sustained or needs >15 min runtime (Lambda's hard cap) — then use **Fargate**, not EC2.
 - **API Gateway (HTTP API, not REST API)** in front of Lambda — ~70% cheaper per request than REST API with the features this project needs.
 
 ## Data
@@ -23,7 +23,7 @@ Optimized for near-zero idle cost with room to scale if traffic grows. Every com
 - **DynamoDB, on-demand**, only ever a cache/idempotency store — never the system of record. No table exists: the two API-SPORTS tables went with `INFRA-005`. No idle cost, which is exactly right for data that's disposable, if one is ever needed.
 
 ## Sports data
-- Game and stats data is the NBA dataset (CSVs under `nba-eoin/` in the sports-data bucket), loaded into Postgres by the `SportsDataLoad` Lambda, invoked by hand ([[wiki/CodeContext/Modules/0x02b-events-loading|0x02b]]; [[wiki/CodeContext/Standards/build-deployment-post-deploy|After a deploy]] "Load sports data"). No live provider is polled.
+- Game and stats data is the NBA dataset (CSVs under `nba-eoin/` in the sports-data bucket), loaded into Postgres by the `SportsDataLoad` Lambda, invoked by the daily `SportsDataRefresh`, by the results scraper on the human's PC for the current season's same-night finals (`nba-scraper/`), or by hand ([[wiki/CodeContext/Modules/0x02b-events-loading|0x02b]]; [[wiki/CodeContext/Modules/0x02f-events-results-operations|0x02f]]; [[wiki/CodeContext/Standards/build-deployment-post-deploy|After a deploy]] "Load sports data"). No live provider is polled.
 
 ## Media uploads
 - Client never uploads to a public bucket directly. Backend issues a short-lived, scoped **presigned S3 upload URL** with stricter limits than anything else in the app: max ~5MB per image, allow-list `image/jpeg`, `image/png`, `image/webp` only — reject everything else, including SVG (it can carry executable/script content).
@@ -48,8 +48,8 @@ Optimized for near-zero idle cost with room to scale if traffic grows. Every com
 - **Cognito** — free tier covers 50k+ MAU, handles password storage, MFA, token issuance. Do not roll your own auth.
 
 ## Async / decoupling
-- **EventBridge** `PostEventBus` for domain events — the literal implementation of the Observer pattern in [[wiki/CodeContext/Standards/gof-patterns|Gang of Four Example]]. Today `posts/` publishes `PostCreated` and `PostReported`, `users/` publishes `UserFollowed`, and the notifications consumer subscribes to `PostCreated` and `UserFollowed`.
-- **SQS** (with a dead-letter queue on every consumer queue) for anything that must survive a downstream outage — notification fan-out.
+- **EventBridge** `PostEventBus` for domain events — the literal implementation of the Observer pattern in [[wiki/CodeContext/Standards/gof-patterns|Gang of Four Example]]. Today `posts/` publishes `PostCreated` and `PostReported`, `users/` publishes `UserFollowed`, `events/` publishes `SportsDataLoaded` and `predictions/` publishes `PicksSettled`. The notifications consumer subscribes to `PostCreated`, `UserFollowed` and `PicksSettled`; the predictions batch to `SportsDataLoaded`, plus a daily 15:00 UTC run.
+- **SQS** (with a dead-letter queue on every consumer queue) for anything that must survive a downstream outage — notification fan-out and the predictions batch.
 
 ## Messaging
 - **SES** for transactional email, **SNS** for push/SMS. Both pay-per-message, no idle cost.
