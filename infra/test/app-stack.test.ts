@@ -1150,7 +1150,8 @@ describe('App stack: predictions batch (INFRA-011)', () => {
       {
         Sid: 'ConsumePredictions',
         Effect: 'Allow',
-        Action: ['sqs:ReceiveMessage', 'sqs:DeleteMessage', 'sqs:ChangeMessageVisibility', 'sqs:GetQueueAttributes'],
+        // Sorted: cdk.json's @aws-cdk/aws-iam:minimizePolicies sorts each statement's actions at synth.
+        Action: ['sqs:ChangeMessageVisibility', 'sqs:DeleteMessage', 'sqs:GetQueueAttributes', 'sqs:ReceiveMessage'],
         Resource: queueArnImport('predictions'),
       },
     ]);
