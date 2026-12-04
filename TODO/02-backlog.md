@@ -79,7 +79,8 @@ One row per track; its brief lists the units.
 
 | Item | Mode | Task | Where it came from | Notes |
 |---|---|---|---|---|
-| **Predictions track 41**: the `elo-mov-1` model, its out-of-sample backtest, live forecasts and the model record | `hand` | `PREDICTIONS-007`–`010` | ADR 0039 | `Prompts/41-predictions-3-elo-model.md`. All four units built on `outstanding-track-41` (2026-12-03); left: land, deploy, record the backtest numbers and the 538 check (brief "Where things stand") |
+| **Predictions track 41**: the `elo-mov-1` model, its out-of-sample backtest, live forecasts and the model record | `hand` | `PREDICTIONS-007`–`010` | ADR 0039 | `Prompts/41-predictions-3-elo-model.md`. Live since 2026-12-04 (#276–#278): forecasts and the backtest row in production. Left: the 538 check, a full-load backtest report, the first predictions settling `final` (brief "Where things stand") |
+| **`elo-mov-1` is overconfident**: in its stored backtest (27,061 games) the favourite wins 0.4–4.2 points less often than forecast in every calibration bin, largest at 0.65–0.75 and 0.80–0.85 (`0x09b` "Metrics and the backtest") | `hand` | — | ADR 0040 item 11, 2026-12-04 | Never a change to `elo-mov-1` (ADR 0039): a candidate fix (e.g. a smaller K or a shrunk home edge, fitted on burn-in seasons only) is `elo-mov-2`, through track 44's comparison or its own ADR |
 | **Serve empty calibration bins as null**: `CalibrationBinOut.mean_forecast`/`observed` are non-nullable, so `GET /predictions/model` serves an empty bin's means as 0.0 (the page shows "–" for n = 0) | `hand` | — | PREDICTIONS-010 (#274), Director default | Backend schema + `openapi.json` + FRONTEND-061's generated types and `ModelRecordPage` in one unit |
 | **Predictions track 44**: a machine-learning model compared with Elo (TabPFN, LightGBM, a Bayesian/Kalman rating model) | `hand` | — | ADR 0039 item 6 | **Parked** until 41 is live. `Prompts/44-predictions-6-ai-model.md` |
 

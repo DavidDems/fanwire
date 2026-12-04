@@ -47,7 +47,21 @@ type: reference
 python scripts/predictions_backtest.py --model elo-mov-1
 ```
 
-**Measured numbers: none yet.** The Kaggle history was not on hand for the 2026-12-03 run, so no full-load report exists. The batch stores the same backtest as the model's `prediction_backtests` row on its first run (`PREDICTIONS-009`), and that row's numbers are the published ones until a full-load run is pasted here.
+**Measured (production's stored row, 2026-12-04 01:15 UTC).** The batch's first run stored `elo-mov-1`'s `prediction_backtests` row over the production history; `GET /predictions/model` serves it. 2005-06…2025-26, 27,061 games: **accuracy 0.6605, Brier 0.2134, log loss 0.6152**. The row holds only the overall scores and calibration; the per-season, game-type and margin breakdowns need the command above against a full local load, which the Kaggle history was not on hand for.
+
+| Favourite's p | n | Mean forecast | Observed |
+|---|---|---|---|
+| 0.50–0.55 | 3,840 | 0.525 | 0.521 |
+| 0.55–0.60 | 3,807 | 0.575 | 0.556 |
+| 0.60–0.65 | 3,895 | 0.625 | 0.602 |
+| 0.65–0.70 | 3,845 | 0.675 | 0.643 |
+| 0.70–0.75 | 3,436 | 0.724 | 0.685 |
+| 0.75–0.80 | 2,995 | 0.775 | 0.753 |
+| 0.80–0.85 | 2,476 | 0.824 | 0.782 |
+| 0.85–0.90 | 1,853 | 0.873 | 0.846 |
+| 0.90–1.00 | 914 | 0.923 | 0.903 |
+
+**Weakness: overconfident.** The favourite wins less often than forecast in every bin, by 0.4 to 4.2 points, largest at 0.65–0.75 (3.1, 3.9) and 0.80–0.85 (4.2). Published as measured; per [[wiki/GeneralContext/Decisions/0040-predictions-track-answers|ADR 0040]] item 11 it is a backlog row, not a change to `elo-mov-1`.
 
 ## The live run (`PREDICTIONS-009`)
 
@@ -68,4 +82,4 @@ python scripts/predictions_backtest.py --model elo-mov-1
 python scripts/predictions_run.py forecast
 ```
 
-**Measured runtime:** 0.1 s on the tests' 3-game fixture. The full-history first run (about 60,000 rating rows, the backtest) has not been measured; the first production run's `forecast step took` log line is the number.
+**Measured runtime:** production's first run (2026-12-04): `elo-mov-1: 29968 games replayed, 59936 ratings written, backtest stored, forecasts 22 inserted`, `forecast step took 11.7s`; the whole invocation 12.4 s, 350 MB of the Lambda's 1,024 MB. Later runs append only new rows.
