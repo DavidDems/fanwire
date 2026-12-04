@@ -4,6 +4,8 @@ type: prompt
 
 # 41 — Predictions 3: the Elo model, its backtest and the live forecast
 
+**Update, 2026-12-04: paused by the human.** `elo-mov-1` is live and stays the only model; the human moved on to other tracks. Two items are left, both needing data that is not on the machine ("Where things stand"). Resume here when the data is at hand.
+
 **Brief for hand-run sessions** (a high-tier model, driven turn by turn by the
 human), one unit per session. Self-contained: read this file, then what it
 names.
@@ -45,7 +47,7 @@ Verify: `gh pr list`, the `PredictionsBatch` log group, `GET /api/predictions/mo
 - **Not done, so track 41 is not finished:**
   - deliverable 0 never ran (no 538 file; formula unverified, `41-elo-model-spec.md` "Sources");
   - no full-load report: the per-season, game-type and margin breakdowns need `predictions_backtest.py` against a local Kaggle load, which is not on the machine;
-  - brief "Done": the first frozen predictions becoming `final` after a results load (the first tipped off 2026-12-04 03:00 UTC).
+  - ~~the first frozen predictions becoming `final`~~: done; 22600340 (home 0.8807) settled `final` and won, so the points board's model row read 1–0 on 2026-12-04.
 - **Open question for the human:** `GET /predictions/games` serves `expected_margin` with each forecast, while ADR 0040 item 10 says no margin is shown in v1; check whether the page shows it.
 - **In dev, run `seed_dev_predictions.py --unfeature` before `backend-dev` migrates to `c4e8a2f6d0b3`** (or `docker compose down`): the dev-only `dev-fixture` model is featured, and the migration would fail on `ux_prediction_models_featured` (ADR 0049 item 8).
 
