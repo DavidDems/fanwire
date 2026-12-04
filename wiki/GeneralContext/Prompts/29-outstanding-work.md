@@ -27,13 +27,13 @@ briefs deleted.
   the backend core, pick UI, boards and batch (tracks `39`, `42`, `43`, `40`)
   are done. Predictions are live since 2026-12-02 (`INFRA-012`), and picks
   settle by themselves after each load and daily at 15:00 UTC (`INFRA-011`).
-  Next: P3, on the Kaggle refresh's results and the scraper's same-night
-  finals; P6 stays parked. Until P3 there are no forecasts (the human
-  accepted it, ADR 0049).
+  P3 is live since 2026-12-04 (`elo-mov-1` forecasts every coming game) and
+  **paused by the human** with two items left that need data not on the
+  machine: the 538 check and a full-load backtest report. P6 stays parked.
 
 | Track | File | What |
 |---|---|---|
-| P3 | `41-predictions-3-elo-model.md` | `elo-mov-1`, its out-of-sample backtest, live forecasts |
+| P3 | `41-predictions-3-elo-model.md` | `elo-mov-1`, live since 2026-12-04. Paused: the 538 check and a full-load backtest report |
 | P6 | `44-predictions-6-ai-model.md` | A machine-learning model against Elo. Parked until P3 is live |
 
 A track is done when its backlog rows are deleted, each changed module's
