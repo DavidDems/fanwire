@@ -19,22 +19,22 @@ per track with:
 ## The order
 
 The final track (`48`), the docs graph (`49`), the results scraper (`38`,
-live since 2026-12-02) and the predictions batch (`40`) are done and their
-briefs deleted.
+live since 2026-12-02), the predictions batch (`40`) and the Elo model (`41`,
+P3, live since 2026-12-04) are done and their briefs deleted.
 
 - **The predictions tracks** (ADRs [0037](../Decisions/0037-predictions-module-and-batch-lambda.md)–[0040](../Decisions/0040-predictions-track-answers.md))
   ran **UI first** ([ADR 0049](../Decisions/0049-predictions-ui-first.md)):
   the backend core, pick UI, boards and batch (tracks `39`, `42`, `43`, `40`)
   are done. Predictions are live since 2026-12-02 (`INFRA-012`), and picks
   settle by themselves after each load and daily at 15:00 UTC (`INFRA-011`).
-  P3 is live since 2026-12-04 (`elo-mov-1` forecasts every coming game);
-  its 538 check and full-load report are done, and `PREDICTIONS-012` is its
-  last unit. P6 stays parked.
+  `elo-mov-1` forecasts every coming game
+  ([`0x09b`](../../CodeContext/Modules/0x09b-predictions-model.md)). P6 stays
+  parked; `elo-mov-1`'s weakness rows in `TODO/02-backlog.md` are what it
+  would try to beat.
 
 | Track | File | What |
 |---|---|---|
-| P3 | `41-predictions-3-elo-model.md` | `elo-mov-1`, live since 2026-12-04. Left: `PREDICTIONS-012`, then retirement |
-| P6 | `44-predictions-6-ai-model.md` | A machine-learning model against Elo. Parked until P3 is live |
+| P6 | `44-predictions-6-ai-model.md` | A machine-learning model against Elo. Parked by the human |
 
 A track is done when its backlog rows are deleted, each changed module's
 reference states the new fact, its prompt is deleted, this table loses its

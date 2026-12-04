@@ -396,7 +396,7 @@ export const MODEL_RECORD_LIVE_99: PredictionModelOut = {
 // --- FRONTEND-063: the record page's fixtures ----------------------------------
 
 /**
- * The record `41-elo-model-spec.md` "Wording" describes, filled in: 21 seasons
+ * The record FRONTEND-063 shows (`0x09c` "Sources and wording"), filled in: 21 seasons
  * (2005-06 to 2025-26), 25,937 games, the favourite winning 66 %; a 70–80 %
  * bin of 3,142 games at 74 % forecast, 73 % won; live since 5 November 2026
  * (Eastern), 40 of 61 (66 %), under 100 games. The backtest bins sum to its

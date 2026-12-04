@@ -1,7 +1,7 @@
 /**
  * FRONTEND-063: every figure on the record page comes from
- * `GET /predictions/model`, never typed in (`41-elo-model-spec.md`
- * "Wording", ADR 0039). Rendering a second record with other numbers is
+ * `GET /predictions/model`, never typed in (`0x09c` "Sources and wording",
+ * ADR 0039). Rendering a second record with other numbers is
  * `ModelRecordPage.test.tsx`'s; this is the static half: no shipped (non-test)
  * file under `features/predictions/` holds the full fixture's figures (25937,
  * 0.6612, 3142) in any spelling a literal could take.

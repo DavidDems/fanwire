@@ -106,9 +106,9 @@ Without `elo-mov-1`, `backend-dev` got forecasts from `scripts/seed_dev_predicti
 - With `now` the database's `now()`, it forecasts each `upcoming_games(now, now + 7 days)` game with `now < lock_at(game)`: `home_win_prob` 0.56 ± 0.19 hashed from `nba_game_id` (`fixture_probability`), clamped to 0.25–0.75. It inserts, refreshes changed open rows, skips frozen ones, and prints one JSON line of counts.
 - **`--unfeature`** (featured false, status `retired`) must run in a dev database before `PREDICTIONS-009`'s migration features `elo-mov-1`, or `ux_prediction_models_featured` fails it. Or `docker compose down`: dev Postgres has no volume.
 
-## The model, its backtest and live forecasts (`PREDICTIONS-007`–`009`)
+## The model, its backtest and live forecasts (`PREDICTIONS-007`–`009`, `-012`)
 
-In [[0x09b-predictions-model]].
+In [[0x09b-predictions-model]]; the measured backtest, its weaknesses and the model's sources in [[0x09c-predictions-backtest-results]].
 
 ## Connection rule
 

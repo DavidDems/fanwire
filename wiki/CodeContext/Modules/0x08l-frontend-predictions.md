@@ -234,7 +234,7 @@ A 404 from the board read renders `NotFoundView`.
 ## The record page (`FRONTEND-063`)
 
 `/predictions/model` (`ModelRecordPage`, lazy, public, not in the
-navigation; ADR 0039 items 3–5, `41-elo-model-spec.md` "Wording"). One read,
+navigation; ADR 0039 items 3–5, [[0x09c-predictions-backtest-results]] "Sources and wording"). One read,
 `modelRecordQuery`.
 - **404 is not found:** a `null` record renders `NotFoundView`, the
   catch-all's view, so with the flag off the address looks as before.
