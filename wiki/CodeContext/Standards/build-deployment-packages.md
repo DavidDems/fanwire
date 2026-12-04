@@ -11,7 +11,7 @@ The dependency inventory for the backend, frontend and infra, and why each packa
 Runtime (ships in the Lambda image):
 | Package | Why |
 |---|---|
-| `fastapi` | app framework, per [[wiki/CodeContext/Standards/aws-stack|AWS Stack]] |
+| `fastapi` | app framework, per [[wiki/CodeContext/Standards/aws-stack|AWS Stack]]. Its native OpenTelemetry instrumentation is switched off in `app/main.py`: Fanwire configures no OpenTelemetry, and FastAPI's guess at a configured provider can fail every request (`tests/test_main_telemetry.py`) |
 | `pydantic` v2 | request/response schemas |
 | `pydantic-settings` | env-based config, 12-factor per [[wiki/CodeContext/Standards/design-principles|Design principles]] |
 | `sqlalchemy` 2.0 | ORM, against Postgres |

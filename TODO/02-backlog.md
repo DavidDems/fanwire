@@ -93,6 +93,7 @@ One row per track; its brief lists the units.
 | **Break the posts → predictions import cycle**: `posts.models` → `data_link` → `predictions.service` → `users.service` → `media.models` → `posts.models`; `data_link.py` imports `predictions.service` at call time to avoid it | `hand` | — | POSTS-011 review (#219) | A small refactor of `users/` or `media/` imports, then a top-level import |
 | **Give a shared pick's preview its lock time**: `PickPreviewView` has no `lock_at`, so an open pick's card shows no "Locks…"/"Locked" word | `hand` | — | FRONTEND-068 (#226), Director default | Backend field + the card's state word |
 | **Name the game in a lone-void picks_settled notification**: the row reads "Your pick was not counted: the game was postponed." because no read gives `void_nba_game_id`'s teams (ADR 0040 item 7 wants "for BOS–MIA") | `hand` | — | FRONTEND-068 (#226), Director default | Expose the teams on the notification, or a cheap game read |
+| **Make CI test the dependencies a deploy would install**: the backend's dependencies are unpinned ranges with no lockfile, `backend-test` reuses a cached `pip install` layer, and the Lambda image installs fresh, so a new transitive release reaches production untested (opentelemetry-api 1.46.0 failed every request on 2026-12-04; only `perf-advisory` built fresh) | `director` | — | perf-advisory on #282, Director | A lockfile or constraints file that CI and the image share, or a scheduled fresh-build run |
 
 ## Dropped: new-device security
 
