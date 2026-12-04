@@ -219,6 +219,14 @@ def test_module_constants():
     assert isinstance(elo.MOV_FORMULA_VERIFIED, bool)
 
 
+def test_the_mov_formula_is_verified():
+    # PREDICTIONS-012: scripts/elo_538_check.py exited 0 against 538's
+    # nbaallelo.csv on 2026-12-04 (ADR 0040 item 8), the only condition
+    # under which the flag may be true.
+    assert elo.MOV_FORMULA_VERIFIED is True
+    assert EloMov1().params()["mov_formula_verified"] is True
+
+
 def test_key_and_params_are_json_safe_and_equal_the_constants():
     assert EloMov1.key == "elo-mov-1"
     assert EloMov1().key == "elo-mov-1"

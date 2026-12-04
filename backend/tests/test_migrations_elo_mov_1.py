@@ -10,9 +10,11 @@ rows; when any model_predictions row references the model it raises
 RuntimeError starting `elo-mov-1 has <n> stored predictions` and deletes
 nothing (ADR 0039: the record is public).
 
-The revision's id is not known when this test is written, so it is found by
-its source text (the one revision that inserts key 'elo-mov-1'), and the
-downgrade goes to its own parent. The tests share this module's one database
+The revision is named by id, `c4e8a2f6d0b3` (PREDICTIONS-012: a later
+revision also names 'elo-mov-1', so finding it by source text no longer
+works), and the downgrade goes to its own parent. Its literal has
+mov_formula_verified false; PREDICTIONS-012's migration sets it true, so the
+row equals EloMov1().params() at head, not at this revision. The tests share this module's one database
 (tests/conftest.py postgres_url), so each starts from an empty public schema.
 """
 
@@ -47,18 +49,18 @@ def _config() -> Config:
     return Config(str(_BACKEND_DIR / "alembic.ini"))
 
 
+_REVISION = "c4e8a2f6d0b3"
+
+
+def _at_revision_params() -> dict:
+    """c4e8a2f6d0b3's literal: the code's params with the flag false."""
+    return {**EloMov1().params(), "mov_formula_verified": False}
+
+
 def _revision():
-    script = ScriptDirectory.from_config(_config())
-    found = []
-    for rev in script.walk_revisions():
-        source = Path(rev.path).read_text(encoding="utf8")
-        if ("'elo-mov-1'" in source or '"elo-mov-1"' in source) and "prediction_models" in source:
-            found.append(rev)
-    assert len(found) == 1, (
-        "expected exactly one Alembic revision that inserts the prediction_models row "
-        f"with key 'elo-mov-1', found {[rev.revision for rev in found]}"
-    )
-    return found[0]
+    revision = ScriptDirectory.from_config(_config()).get_revision(_REVISION)
+    assert revision is not None, _REVISION
+    return revision
 
 
 def _parent() -> str:
@@ -206,7 +208,7 @@ def test_upgrade_inserts_the_row(alembic_config, engine):
     (row,) = rows
     assert {name: getattr(row, name) for name in _ROW} == _ROW
     assert row.created_at is not None
-    assert row.params == json.loads(json.dumps(EloMov1().params()))
+    assert row.params == json.loads(json.dumps(_at_revision_params()))
 
 
 def test_the_stored_params_equal_the_code_at_head(alembic_config, engine):
