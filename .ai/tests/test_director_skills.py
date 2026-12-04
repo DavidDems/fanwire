@@ -17,7 +17,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 PRODUCTION_REVIEWS = ["security-abuse-review", "aws-cost-latency-review"]
-SKILLS = ["wiki-update", "wiki-review", "ai-review", *PRODUCTION_REVIEWS]
+UI_SKILLS = ["ui-evaluator", "ui-dev"]
+SKILLS = ["wiki-update", "wiki-review", "ai-review", *PRODUCTION_REVIEWS, *UI_SKILLS]
 _LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)\)")
 
 
@@ -107,3 +108,24 @@ def test_ai_review_covers_its_sources():
     text = _canonical("ai-review").read_text(encoding="utf-8")
     for needle in ("agentctl status", "HAND_RUNNING", "handoff-live-proof.md", "agentctl metrics report", "Scorecard", "Dependabot"):
         assert needle in text, needle
+
+
+def test_ui_evaluator_only_reports_and_hands_each_finding_to_the_human():
+    text = _canonical("ui-evaluator").read_text(encoding="utf-8")
+    assert re.search(r"never edits? `?frontend/", text, re.IGNORECASE)
+    assert "Your call" in text, "every finding carries a slot for the human's verdict"
+    assert "references/measure.js" in text
+    assert "NOT DONE" in text, "an unchecked surface is reported, never assumed"
+
+
+def test_ui_dev_builds_only_approved_findings_and_ranks_below_the_wiki():
+    text = _canonical("ui-dev").read_text(encoding="utf-8")
+    assert re.search(r"only (?:the )?approved findings", text, re.IGNORECASE)
+    assert "ADR 0012" in text and "FrontendUI" in text
+    assert "1.4.1" in text, "removing underlines keeps inline links distinguishable"
+    assert "frontend-unit" in text
+
+
+@pytest.mark.parametrize("name", UI_SKILLS)
+def test_ui_skills_apply_the_stats_presentation_decision(name):
+    assert "0050-stats-presentation.md" in _canonical(name).read_text(encoding="utf-8")
