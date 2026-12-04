@@ -4,7 +4,7 @@ type: prompt
 
 # 41 — Predictions 3: the Elo model, its backtest and the live forecast
 
-**Update, 2026-12-04: paused by the human.** `elo-mov-1` is live and stays the only model; the human moved on to other tracks. Two items are left, both needing data that is not on the machine ("Where things stand"). Resume here when the data is at hand.
+**Update, 2026-12-04 (afternoon): resumed and finishing.** The 538 check passed and the full-load report is in `0x09b`. Left: `PREDICTIONS-012` (the verified flag), then the retirement of this track.
 
 **Brief for hand-run sessions** (a high-tier model, driven turn by turn by the
 human), one unit per session. Self-contained: read this file, then what it
@@ -45,10 +45,10 @@ Verify: `gh pr list`, the `PredictionsBatch` log group, `GET /api/predictions/mo
 - **Live in production.** The four units landed through #276 (migration `c4e8a2f6d0b3`). The first runs exposed two blockers, both fixed by Director PRs: #277 (migration `d7f3b9e1a5c2`) corrected two Kaggle finals stored as ties, which the replay refuses, and #278 (migration `e2a6c8f4b7d1`) granted the runtime login the forecast step's writes, which track 50's grants had left read-only. The 2026-12-04 01:15 UTC run replayed 29,968 games, wrote 59,936 ratings, stored the backtest row and inserted 22 forecasts in 11.7 s. The flag has been on since 2026-12-02, so the model page is public.
 - **Backtest published** in `0x09b` "Metrics and the backtest" (accuracy 0.6605, Brier 0.2134, log loss 0.6152 over 27,061 games); its weakness, overconfidence, is a backlog row.
 - **Not done, so track 41 is not finished:**
-  - deliverable 0 never ran (no 538 file; formula unverified, `41-elo-model-spec.md` "Sources");
-  - no full-load report: the per-season, game-type and margin breakdowns need `predictions_backtest.py` against a local Kaggle load, which is not on the machine;
+  - ~~deliverable 0~~: passed 2026-12-04 (`41-elo-model-spec.md` "Sources"); `PREDICTIONS-012` sets the flag true;
+  - ~~the full-load report~~: in `0x09b` "The full local load", its three weaknesses backlog rows;
   - ~~the first frozen predictions becoming `final`~~: done; 22600340 (home 0.8807) settled `final` and won, so the points board's model row read 1–0 on 2026-12-04.
-- **Open question for the human:** `GET /predictions/games` serves `expected_margin` with each forecast, while ADR 0040 item 10 says no margin is shown in v1; check whether the page shows it.
+- **Answered:** `GET /predictions/games` serves `expected_margin`, and the page never shows it (`GameForecast.test.tsx` "never shows the expected margin"), as ADR 0040 item 10 says.
 - **In dev, run `seed_dev_predictions.py --unfeature` before `backend-dev` migrates to `c4e8a2f6d0b3`** (or `docker compose down`): the dev-only `dev-fixture` model is featured, and the migration would fail on `ux_prediction_models_featured` (ADR 0049 item 8).
 
 ## Deliverables
