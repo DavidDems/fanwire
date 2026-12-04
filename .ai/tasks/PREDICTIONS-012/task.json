@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "task_id": "PREDICTIONS-012",
+  "objective": "Mark `elo-mov-1`'s margin-of-victory formula verified. On 2026-12-04 `scripts/elo_538_check.py` exited 0 against 538's `nbaallelo.csv` (15,484 of 15,485 rows match `elo_n` within 0.1; every forecast within 0.001; every carryover within 0.1), the condition ADR 0040 item 8 and `0x09b` set for the flag. `MOV_FORMULA_VERIFIED` becomes True, and a new data migration sets `mov_formula_verified` true in the stored `elo-mov-1` row's `params`, so the row still equals `EloMov1().params()` at head. Nothing else changes: no parameter, no formula, no other key of `params` (ADR 0039).",
+  "acceptance_criteria": [
+    "Start gate: this spec's Director PR has merged into main, and agent/PREDICTIONS-012 is cut from a main that holds it.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because `MOV_FORMULA_VERIFIED` is False and no migration sets `mov_formula_verified` true.",
+    "`backend/tests/predictions/test_elo.py` asserts `elo.MOV_FORMULA_VERIFIED is True` and `EloMov1().params()[\"mov_formula_verified\"] is True`; every other constant assertion in the file is unchanged.",
+    "`backend/tests/test_migrations_elo_mov_1.py` names its revision `c4e8a2f6d0b3` instead of finding it by source text (a second revision now names `elo-mov-1`), and its at-revision assertions compare with `c4e8a2f6d0b3`'s literal (`EloMov1().params()` with `mov_formula_verified` False), while `test_the_stored_params_equal_the_code_at_head` and the round-trip test still compare the head row with `EloMov1().params()`. No other assertion in that file changes.",
+    "One new Alembic data migration (down_revision is the single head on main when the unit starts, `e2a6c8f4b7d1` today; `alembic heads` shows one before and after) imports no app code. Its upgrade sets `params` -> `mov_formula_verified` to true on the `prediction_models` row with key `elo-mov-1` only, leaving every other key and column of that row, and every other model's row, unchanged; with no such row it does nothing. Its downgrade sets it back to false on that row only. It never touches `model_predictions`, `team_ratings` or `prediction_backtests`.",
+    "`backend/tests/test_migrations_elo_mov_1_verified.py`, each test from an empty public schema like `test_migrations_elo_mov_1.py`: upgrade from the parent sets the flag true and leaves the other `params` keys and another model's row unchanged; at head the row equals `EloMov1().params()`; downgrade to the parent sets it false and leaves the rest unchanged; downgrade then upgrade round-trips; the migration imports no app code; the history has a single head.",
+    "No route, schema or `openapi.json` change: `GET /predictions/model` already reads `mov_formula_verified` from the row's `params` (`model_record.py`), and the model page drops its unverified-formula sentence when it is true (FRONTEND-061).",
+    "Proof: CI's backend-test is green; ruff and mypy are clean. Locally, only the two migration test files and `tests/predictions/test_elo.py`.",
+    "`wiki/CodeContext/Modules/0x09b-predictions-model.md`: the MOV multiplier row and the formula bullet say verified, naming the check's result, and the migration paragraph names the new revision and that it sets `mov_formula_verified` true."
+  ],
+  "allowed_paths": [
+    "backend/app/predictions/forecasting/elo.py",
+    "backend/alembic/versions/**",
+    "backend/tests/predictions/test_elo.py",
+    "backend/tests/test_migrations_elo_mov_1.py",
+    "backend/tests/test_migrations_elo_mov_1_verified.py",
+    "wiki/CodeContext/Modules/0x09b-predictions-model.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "backend/app/events/**",
+    "backend/app/predictions/routes.py",
+    "backend/app/predictions/schemas.py",
+    "backend/openapi.json",
+    "backend/pyproject.toml",
+    "frontend/**",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x09b-predictions-model.md",
+    "wiki/CodeContext/Modules/0x09-predictions.md",
+    "wiki/CodeContext/Standards/design-principles.md"
+  ],
+  "required_skills": [
+    "backend-testing",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

@@ -47,7 +47,7 @@ and require `elo_n` to match to 0.1. Then check that `forecast` matches the
 win-probability formula with `H` = 100. A mismatch means the formula is fixed
 until it matches, and the fix is recorded here. Keep the file outside the repo.
 
-**Result, 2026-12-03: not run.** 538's `nbaallelo.csv` was not on the machine, and the overnight session was told not to download it. So the formula ships as DiPerna restates it, marked unverified (`MOV_FORMULA_VERIFIED = False`, stored in `elo-mov-1`'s `params`; ADR 0040 item 8). To check it: put the file outside the repo and run `python scripts/elo_538_check.py <path>` from `backend/`. Flipping the flag to true after a 0 exit changes `params()`, so it also needs a data migration that updates the stored row (009's migration test pins the two together).
+**Result, 2026-12-04: pass.** From `backend/`, `python scripts/elo_538_check.py C:\data\538\nbaallelo.csv` (sha256 `d46ed354…d616bc`, years 2004–2015) exited 0: 15,485 rows checked; `elo_n` matched within 0.1 in 15,484 (100.0 %, pass mark 99.0 %); every `forecast` within 0.001 (largest difference 0.000000); all 358 carryovers within 0.1 (largest 0.0001). The one mismatch is 538's own row: gameorder 63156, the 2015 Finals Game 5 (GSW 104, CLE 91), `elo_n` 1813.6349 against our 1814.9126. 538's stored change, +3.6558, is exactly our formula at a margin of 8, not 13, so its update used a different score than its file shows. The formula is confirmed as restated; `PREDICTIONS-012` sets `MOV_FORMULA_VERIFIED` true with a data migration for the stored `params`.
 
 ## Model `elo-mov-1`
 
