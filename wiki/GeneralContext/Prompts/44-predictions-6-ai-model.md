@@ -24,7 +24,7 @@ body.
 ## Read first, in this order
 
 1. `29-outstanding-work.md` "How every track runs".
-2. ADR 0039; [`41-elo-model-spec.md`](41-elo-model-spec.md) "Backtest method".
+2. ADR 0039; `wiki/CodeContext/Modules/0x09b-predictions-model.md` "Metrics and the backtest" and `0x09c-predictions-backtest-results.md` (the measured baseline and the tuning rule in "Sources and wording").
 3. `wiki/CodeContext/Modules/0x09-predictions.md` (`PredictionModel`, the
    batch, the stored backtests); `Standards/aws-stack.md` (the Lambda sizing
    rule).
