@@ -59,11 +59,11 @@ MOV_EXPONENT = 0.8
 MOV_BASE = 7.5
 MOV_DIFF_WEIGHT = 0.006
 
-# False: 538's nbaallelo.csv was not available on 2026-12-03, so the MOV
-# formula is used as restated and is unverified (ADR 0040 item 8).
-# `scripts/elo_538_check.py` verifies it against 538's own game-by-game
-# ratings once the file is at hand; set True only if that check exits 0.
-MOV_FORMULA_VERIFIED = False
+# True: `scripts/elo_538_check.py` exited 0 against 538's own game-by-game
+# ratings (nbaallelo.csv) on 2026-12-04, 15,484 of 15,485 rows matching
+# elo_n within 0.1 (ADR 0040 item 8). Migration f4c8e2a6b9d3 carries it into
+# the stored params.
+MOV_FORMULA_VERIFIED = True
 
 # The places `Forecast.inputs` rounds a rating to (stored as jsonb).
 INPUT_DECIMALS = 4

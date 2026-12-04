@@ -504,7 +504,7 @@
     {"path": "backend/tests/test_migrations_account_lifecycle.py", "kind": "code"},
     {"path": "backend/tests/test_migrations_drop_api_sports.py", "kind": "code"},
     {"path": "backend/tests/test_migrations_elo_mov_1.py", "kind": "code"},
-    {"path": "backend/tests/test_migrations_elo_mov_1_verified.py", "kind": "missing"},
+    {"path": "backend/tests/test_migrations_elo_mov_1_verified.py", "kind": "code"},
     {"path": "backend/tests/test_migrations_nba_ids.py", "kind": "code"},
     {"path": "backend/tests/test_migrations_notification_picks_settled.py", "kind": "code"},
     {"path": "backend/tests/test_migrations_players.py", "kind": "code"},
