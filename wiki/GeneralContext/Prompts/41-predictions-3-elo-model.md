@@ -36,16 +36,17 @@ body.
 6. Code: `backend/app/predictions/`, `app.events.service.final_games` and
    `upcoming_games`.
 
-## Where things stand (2026-12-03, after the overnight run)
+## Where things stand (2026-12-04, live)
 
-Verify: `git log origin/outstanding-track-41`, `gh pr list`, `agentctl status`.
+Verify: `gh pr list`, the `PredictionsBatch` log group, `GET /api/predictions/model`.
 
-- **All four units are built and merged into `outstanding-track-41`**, each test-first with green PR CI: `PREDICTIONS-007` (#262, the model and the 538 check script), `PREDICTIONS-008` (#270, metrics and the backtest), `PREDICTIONS-009` (#272, live forecasts in the batch, migration `c4e8a2f6d0b3`), `PREDICTIONS-010` (#274, `GET /predictions/model` and the ghost row). Director PRs #267 (model docs moved to `0x09b-predictions-model.md`; 008/009 specs write there) and this one also landed there. **One landing PR** takes the branch to `main` (the human's choice, 2026-12-03).
-- **Next, the human:** merge the landing PR, approve the deploy (it runs migration `c4e8a2f6d0b3`, registering `elo-mov-1` as live and featured). `INFRA-011` is already on `main` (#258); deploy it first if it hasn't deployed yet. The first batch run after both writes the forecasts, about 60,000 `team_ratings` rows and the `prediction_backtests` row.
+- **Live in production.** The four units landed through #276 (migration `c4e8a2f6d0b3`). The first runs exposed two blockers, both fixed by Director PRs: #277 (migration `d7f3b9e1a5c2`) corrected two Kaggle finals stored as ties, which the replay refuses, and #278 (migration `e2a6c8f4b7d1`) granted the runtime login the forecast step's writes, which track 50's grants had left read-only. The 2026-12-04 01:15 UTC run replayed 29,968 games, wrote 59,936 ratings, stored the backtest row and inserted 22 forecasts in 11.7 s. The flag has been on since 2026-12-02, so the model page is public.
+- **Backtest published** in `0x09b` "Metrics and the backtest" (accuracy 0.6605, Brier 0.2134, log loss 0.6152 over 27,061 games); its weakness, overconfidence, is a backlog row.
 - **Not done, so track 41 is not finished:**
   - deliverable 0 never ran (no 538 file; formula unverified, `41-elo-model-spec.md` "Sources");
-  - no full-load backtest report: the Kaggle history is not on the machine (the `nba` and `nba-refresh` folders under `C:\data` are gone). The first production run's `prediction_backtests` row holds the numbers; paste them into `0x09b` "Metrics and the backtest", and file a backlog row per weakness (ADR 0040 item 11);
-  - brief "Done": the batch log's `elo-mov-1:` line and frozen predictions becoming `final`, then `GET /predictions/model` in `backend-dev` with the flag on.
+  - no full-load report: the per-season, game-type and margin breakdowns need `predictions_backtest.py` against a local Kaggle load, which is not on the machine;
+  - brief "Done": the first frozen predictions becoming `final` after a results load (the first tipped off 2026-12-04 03:00 UTC).
+- **Open question for the human:** `GET /predictions/games` serves `expected_margin` with each forecast, while ADR 0040 item 10 says no margin is shown in v1; check whether the page shows it.
 - **In dev, run `seed_dev_predictions.py --unfeature` before `backend-dev` migrates to `c4e8a2f6d0b3`** (or `docker compose down`): the dev-only `dev-fixture` model is featured, and the migration would fail on `ux_prediction_models_featured` (ADR 0049 item 8).
 
 ## Deliverables
@@ -135,6 +136,8 @@ launch has a record to show.
   `nba_game_id`.
 - **Charlotte's franchise id** first appears in 2004-05. Check the start rule
   against the data instead of assuming it.
+- **The production history held two finals stored as ties** (20400090, 21000028; corrected by #277). A reload of 2004-05 or 2010-11 reports them as `GameConflict`s.
+- **The runtime login has only the rights a migration grants it** (`runtime_grants_50.sql`): a new table write needs its own grant migration, and the tests run as the owner unless they use the login (`test_database_authority_predictions.py`).
 - **The local full load takes about 133 s**, and a second run writes nothing.
   Don't reload between backtest runs.
 
