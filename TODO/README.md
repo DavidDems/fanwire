@@ -18,6 +18,7 @@ This folder is written for you.
 |---|---|
 | [`01-for-you.md`](01-for-you.md) | Only you can do these: the two `RETAIN` API-SPORTS resources to delete by hand, the Kaggle token for `EVENTS-008`, watching each deploy, rolling out IAM policy changes, axe on every route, SES reapplication (optional, later) |
 | [`02-backlog.md`](02-backlog.md) | What is left to build, each item with its mode (`hand`, `auto` or `director`). Not human-only, but kept here so the remaining work is one list |
+| `03-ui-review.md` (only while a review is open) | The `ui-evaluator` skill's findings. Fill in **Your call** under each one; the Director turns your answers into an ADR and a UI track, then deletes the file |
 
 ## Commands in this folder are PowerShell, one per line
 

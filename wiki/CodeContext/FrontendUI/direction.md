@@ -20,10 +20,13 @@ any styling unit; it is short on purpose. [ADR 0014](../../GeneralContext/Decisi
   the action you can take, the state colours for success, warning and error, and
   raspberry for **Live**. A screen with nothing live and nothing wrong is almost
   monochrome, and then a live game stands out.
-- **Dense.** A fan scrolls a lot of short posts. Cards are compact, metadata
-  sits on one line, and spacing is tight inside a post and generous between
-  posts. Dense is not cramped: every target stays at least 24 px (and 44 px for
-  primary controls on touch; `accessibility.md`).
+- **Dense where fans scroll, roomy where they read figures.** A fan scrolls a
+  lot of short posts, so post cards are compact, metadata sits on one line,
+  and spacing is tight inside a post and generous between posts. Stats are the
+  opposite ([ADR 0050](../../GeneralContext/Decisions/0050-stats-presentation.md)): the minimum figures first with one control for more,
+  rows at least 48 px, each entry one hit area, and no underline on a
+  standalone link. Dense is never cramped: every target stays at least 24 px
+  (and 44 px for primary controls on touch; `accessibility.md`).
 
 ## What it borrows from
 
