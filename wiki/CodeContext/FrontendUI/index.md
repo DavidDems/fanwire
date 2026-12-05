@@ -18,13 +18,15 @@ file in this folder: a page here that contradicts one of them is wrong, not
 the ADR. Only the human changes a decision; an agent that thinks one should
 change says so in its PR and asks.
 `wiki/CodeContext/Standards/design-principles.md` and these pages outrank the
-`ui-design` skill ([ADR 0012](../../GeneralContext/Decisions/0012-ui-design-skill-precedence.md)).
+`ui-design` skill ([ADR 0012](../../GeneralContext/Decisions/0012-ui-design-skill-precedence.md)). The project's own `ui-evaluator` and `ui-dev`
+skills (`.claude/skills/`) rank below these pages and above `ui-design`
+([ADR 0050](../../GeneralContext/Decisions/0050-stats-presentation.md)).
 
 ## Which file answers which question
 
 | File | What it holds |
 |---|---|
-| Decisions: ADR 0010–0018 and 0043 | The human's decisions, dated; one ADR each (list below this table). They outrank every page here. |
+| Decisions: ADR 0010–0018, 0043 and 0050 | The human's decisions, dated; one ADR each (list below this table). They outrank every page here. |
 | [`direction.md`](direction.md) | The personality ("scoreboard-crisp, calm, dense"), what it borrows from, what fanwire is not, the fan moments to design for, principles in priority order. |
 | [`tokens.md`](tokens.md) | Every token with its value, light and dark: brand primitives, neutral ramp, semantic colours, type, space, radius, elevation, motion, breakpoints, z-index, team colours. |
 | [`tokens-contrast.md`](tokens-contrast.md) | The measured contrast of every pair used, the banned pairs, and each chromatic token's distance from team colours (`tokens.md` §5 to `tokens.md` §7). |
@@ -56,6 +58,7 @@ Decisions:
   - [ADR 0017](../../GeneralContext/Decisions/0017-navigation-and-home-rail.md): the sidebar, the two Search links, the home rail, reply context, no Invite.
   - [ADR 0018](../../GeneralContext/Decisions/0018-ui-adjustments-2026-11-07.md): the adjustments after the track: game view, Recent Games, records, Schedule.
   - [ADR 0043](../../GeneralContext/Decisions/0043-track-5b-answers.md): track 5b: no italics with no exception, the floating + overlap accepted, tidy-ups may change tests.
+  - [ADR 0050](../../GeneralContext/Decisions/0050-stats-presentation.md): stats show the minimum first with a way to see more, tall whole-row entries, no underline on standalone links; the `ui-evaluator` → human → `ui-dev` review loop.
 
 ## What to hand which unit
 
@@ -64,4 +67,6 @@ Never the whole folder (`AGENTS.md` "Context loading"):
 | Unit | Hand it |
 |---|---|
 | Anyone proposing a palette or token change | [ADR 0011](../../GeneralContext/Decisions/0011-brand-palette.md), `tokens.md`, `tokens-contrast.md`, `tokens-check.md` |
+| A UI review sweep | the `ui-evaluator` skill, which names its own reading list |
+| A unit from a UI-review track | the `ui-dev` skill with `frontend-unit`; its approved findings; the rows below |
 | A later frontend unit (`TODO/02-backlog.md`) | its `layout.md` §3 row, `components-shared.md` §2 "As built", the components map part for its area (`components-map-pages.md` or `components-map-posts.md`), `verification.md`, and `verification-browser.md` for a hand-run browser pass |
