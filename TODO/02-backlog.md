@@ -103,5 +103,6 @@ One row per track; its brief lists the units.
 
 | Item | Mode | Task | Where it came from | Notes |
 |---|---|---|---|---|
+| **[Track 51, UI review](../wiki/GeneralContext/Prompts/51-ui-review.md)**: a `ui-evaluator` sweep writes `TODO/03-ui-review.md`; the human answers each finding; the approved ones are built with `ui-dev` | `hand` (sweep), then `director` (units) | — | [ADR 0050](../wiki/GeneralContext/Decisions/0050-stats-presentation.md) | Phase A is a read-only hand-run session; phase B's units are specified from the human's verdicts |
 | **Notifications read state and an unread badge**: a `read_at` column, mark-read on open, an unread count, the badge on the header icon | `hand` | — | ADR 0048 item 4 | Not in v1. Needs a backend unit, then the badge on `FRONTEND-065`'s header icon |
 

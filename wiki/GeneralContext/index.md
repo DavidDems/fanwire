@@ -82,6 +82,7 @@ No module reaches into another module's tables directly — see `wiki/CodeContex
 
 Live:
 
+- [UI review, track 51](Prompts/51-ui-review.md): a `ui-evaluator` sweep for the human's verdicts, then a `ui-dev` build of the approved findings ([ADR 0050](Decisions/0050-stats-presentation.md)).
 - [Production review, track 50](Prompts/50-production-review.md) covers existing application code, AWS infrastructure and the development tools that can change them.
 - **`29-outstanding-work.md`**: the predictions track left (`44`, parked), and the rules every one of those sessions shares. The eight Outstanding-work tracks, the final track (`48`) and the docs graph (`49`) are finished. Account deletion is live since 2026-11-26 (#124, cutover 2026-11-05); how it was switched on and how to roll it back: [account-lifecycle-activation](Architecture/account-lifecycle-activation.md).
 - **`04-cheap-automations.md`**: the four Haiku 5.5 automations are built and live. Proving two fixes live needs API spend, so it is parked ([ADR 0035](Decisions/0035-outstanding-work-answers.md)). `jev` stays off.

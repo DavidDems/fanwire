@@ -41,6 +41,24 @@ broken. The weak area is stats.
   home rail (Recent games, Your picks). Then the feed, a profile, search,
   notifications and compose's stats picker, for clickability and speed only.
 
+## Start with the guest sweep
+
+[references/sweep.cjs](references/sweep.cjs) loads the stats surfaces and a
+game, a player and a team page in headless Chrome at both widths. It saves
+full-page screenshots and `measure.js` output under
+`.playwright-mcp/ui-review/`, and prints one summary line a page. It never
+signs in and refuses any host but localhost and the live site. It needs
+`npm ci` in `frontend/` once. From the repository root:
+
+```powershell
+node .claude/skills/ui-evaluator/references/sweep.cjs https://fanwire.daviddems.com
+```
+
+Its numbers point you at what to look at; they aren't findings. Read every
+screenshot, then go through the steps below by hand in a real browser for
+each surface. That covers hover, focus, tasks and the signed-in states,
+which the sweep can't reach.
+
 ## For each surface and viewport
 
 1. Load it cold and wait for content. Take a screenshot to

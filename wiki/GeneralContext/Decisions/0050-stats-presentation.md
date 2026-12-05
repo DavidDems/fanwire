@@ -4,8 +4,9 @@ type: decision
 
 # 0050 - Stats presentation: the minimum first, tall rows, no link underlines, and a review loop
 
-Decision: 2026-12-04, the human (items 1–4), with the Director's defaults
-(items 5–7) for the human to confirm in the PR. **Amends
+Decision: 2026-12-04, the human (items 1–4), and the Director's defaults
+(items 5–7), which the human accepted the same day, to be judged on screen
+after the first track. **Amends
 [ADR 0014](0014-look-and-feel.md)'s "dense" direction for stats surfaces
 only**; every other part of 0014 stands.
 
@@ -36,7 +37,7 @@ underlines every `<a>`. Both produced what the human now wants changed.
    each, the approved ones become a track, and that track is built with the
    `ui-dev` skill.
 
-**The Director's defaults (confirm or change in the PR)**
+**The Director's defaults, accepted by the human**
 
 5. **Inline links in prose keep a cue.** A link inside a sentence (a post
    body, a help line) is surrounded by plain text, so WCAG 2.2 SC 1.4.1 needs
@@ -67,3 +68,5 @@ underlines every `<a>`. Both produced what the human now wants changed.
   ([ADR 0012](0012-ui-design-skill-precedence.md)).
 - Removing `base.css`'s global underline is a decision for the track, since
   it touches every link. Item 5 decides what replaces it in prose.
+- The first review runs as track 51
+  ([brief](../Prompts/51-ui-review.md)).
