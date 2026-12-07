@@ -650,13 +650,13 @@ def test_delete_is_not_rate_limited(world, api):
     assert _rows(world) == []
 
 
-def test_concurrent_pick_writes_record_the_observed_hourly_limit_and_side_effects(
-    world, api, monkeypatch
-):
-    """Characterize distinct-game writes, then prove saturation rejects work.
+def test_concurrent_pick_writes_preserve_the_hourly_limit_and_side_effects(world, api, monkeypatch):
+    """Require the transactional bound, then prove saturation rejects work.
 
     The test-only hourly threshold is five, while the shipped default stays
-    unchanged. A burst sample is not a maximum-exposure estimate.
+    unchanged. TRACK50-001's earlier overshoot samples remain in the audit;
+    TRACK50-013 now requires the configured bound. The barrier is before
+    client.put, so a request never waits at it while holding a database lock.
     """
     per_hour = 5
     settings = Settings(
@@ -700,13 +700,13 @@ def test_concurrent_pick_writes_record_the_observed_hourly_limit_and_side_effect
             {"user_id": world.picker.id},
         ).all()
     print(
-        "TRACK50-001 PUT /predictions/picks/{nba_game_id} concurrent result: "
+        "TRACK50-013 PUT /predictions/picks/{nba_game_id} concurrent result: "
         f"lifecycle=dormant, schema=complete; per-hour={per_hour}; "
         f"requests={request_count}, successful={accepted}, stored={len(rows)}, "
         f"statuses={dict(sorted(Counter(statuses).items()))}"
     )
     assert all(status in (200, 429) for status in statuses), statuses
-    assert accepted >= per_hour
+    assert accepted == per_hour
     assert len(rows) == accepted
     assert {row.nba_game_id for row in rows} == accepted_games
     assert {row.picked_side for row in rows} == {"home"}
