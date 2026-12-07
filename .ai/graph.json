@@ -4248,6 +4248,7 @@
     {"source": "wiki/CodeContext/Modules/0x09-predictions.md", "target": "wiki/GeneralContext/Decisions/0038-picks-scoring-and-leaderboards.md", "kind": "wikilink"},
     {"source": "wiki/CodeContext/Modules/0x09-predictions.md", "target": "wiki/GeneralContext/Decisions/0040-predictions-track-answers.md", "kind": "wikilink"},
     {"source": "wiki/CodeContext/Modules/0x09-predictions.md", "target": "wiki/GeneralContext/Decisions/0049-predictions-ui-first.md", "kind": "wikilink"},
+    {"source": "wiki/CodeContext/Modules/0x09-predictions.md", "target": "wiki/GeneralContext/Decisions/0051-track50-completion-and-overnight-authority.md", "kind": "link"},
     {"source": "wiki/CodeContext/Modules/0x09a-predictions-picks-and-reads.md", "target": "wiki/CodeContext/Modules/0x09-predictions.md", "kind": "wikilink"},
     {"source": "wiki/CodeContext/Modules/0x09a-predictions-picks-and-reads.md", "target": "wiki/GeneralContext/Decisions/0039-our-prediction-disclosure-and-immutability.md", "kind": "wikilink"},
     {"source": "wiki/CodeContext/Modules/0x09a-predictions-schema.md", "target": "wiki/CodeContext/Modules/0x09-predictions.md", "kind": "wikilink"},
