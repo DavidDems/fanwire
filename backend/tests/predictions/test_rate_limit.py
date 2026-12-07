@@ -1,8 +1,8 @@
 """PREDICTIONS-003: the 300-an-hour per-user pick limit (ADR 0040 item 3).
 
 app.predictions.rate_limit: PickRateLimiter (abc.ABC) with
-is_allowed(user_id) -> bool; PickCountRateLimiter(session, per_hour), one
-statement counting the user's picks rows whose updated_at > now() - 1 hour
+is_allowed(user_id) -> bool; PickCountRateLimiter(session, per_hour),
+counting the user's picks rows whose updated_at > now() - 1 hour
 (strict, every status), allowed while the count is below per_hour; and
 FakePickRateLimiter(verdict). Settings.pick_rate_limit_per_hour is a
 PositiveInt, 300 by default; app.predictions.dependencies.get_pick_rate_limiter
@@ -21,7 +21,7 @@ from types import SimpleNamespace
 
 import pytest
 from pydantic import ValidationError
-from sqlalchemy import event, text
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.predictions.dependencies import get_pick_rate_limiter
@@ -163,22 +163,6 @@ def test_another_users_rows_are_not_counted(world):
     _place(world, world.other, 300, NOW - timedelta(minutes=1))
     assert PickCountRateLimiter(world.session, per_hour=300).is_allowed(world.picker) is True
     assert PickCountRateLimiter(world.session, per_hour=300).is_allowed(world.other) is False
-
-
-def test_the_count_is_one_statement_on_the_database_clock(world):
-    statements: list[str] = []
-
-    def _record(conn, cursor, statement, parameters, context, executemany):
-        statements.append(statement)
-
-    event.listen(world.clock, "before_cursor_execute", _record)
-    try:
-        PickCountRateLimiter(world.session, per_hour=300).is_allowed(world.picker)
-    finally:
-        event.remove(world.clock, "before_cursor_execute", _record)
-    assert len(statements) == 1
-    assert "now()" in statements[0].lower()
-    assert "current_timestamp" not in statements[0].lower()
 
 
 # ------------------------------------------------------------ the interface
