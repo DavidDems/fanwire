@@ -1,17 +1,15 @@
 {
   "schema": 1,
   "task_id": "TRACK50-008",
-  "objective": "Design recoverable settlement notification publication after durable settlement.",
+  "objective": "Record owner acceptance of best-effort settlement notification delivery and preserve landed recovery evidence.",
   "acceptance_criteria": [
-    "Start gate: this Director spec PR merges into outstanding-track-50 before any hand unit starts; incorporate the integration base. No overnight main merge.",
-    "Use synthetic accounts and disposable local services only; no AWS, Cognito, production, paid calls or secret values. Locally run only touched test files and applicable lint/type checks; CI supplies full-suite results.",
-    "Before implementation obtain owner scope release for predictions implementation and any separately scoped schema work; leave unstarted tonight for track 41.",
-    "Owner reviews the desired delivery guarantee and bounded replay design. Prove settlement remains idempotent while a failed post-commit notification can be retried without duplicate successful deliveries.",
-    "Acceptance covers per-user partial publication, bus construction failure, retries, recovery ownership, and the interaction with daily runs. No promise that daily settlement reruns recover an already committed notification by themselves. Redelivery returns no duplicate successful publication."
+    "Start gate: this Director amendment PR is reviewed, fully green and merged into outstanding-track-50-followup before affected hand work starts; the task branch incorporates that integration base. Owner-only main merges and production actions remain unchanged.",
+    "Use synthetic actors and disposable local services for tests. Run only touched test files and applicable lint/types locally; CI supplies full and combined container suites. No production workloads, Cognito, AWS writes, paid calls or secret values; read-only aggregate AWS metadata is Director evidence through existing fanwire-workload SSO only, skipped and recorded if unavailable.",
+    "ADR 0051 accepts occasional missing or duplicate settlement notifications. Document best-effort delivery as an accepted residual risk, revisited after a user report or abuse incident; do not implement an outbox, durable replay or deduplication.",
+    "Preserve the landed per-record recovery and duplicate-delivery regression evidence from TRACK50-003/004/006 and distinguish durable settlement from best-effort notification publication.",
+    "Record the accepted disposition and revisit trigger in the existing predictions module reference without claiming stronger delivery or lower cost. No application or migration changes are in scope."
   ],
   "allowed_paths": [
-    "backend/app/predictions/**",
-    "backend/tests/predictions/test_batch_handler.py",
     "wiki/CodeContext/Modules/0x09-predictions.md"
   ],
   "forbidden_paths": [
@@ -24,6 +22,8 @@
     "backend/pyproject.toml",
     "infra/package.json",
     "infra/package-lock.json",
+    "backend/app/**",
+    "backend/tests/**",
     "infra/lib/**"
   ],
   "required_context": [
@@ -36,7 +36,7 @@
   ],
   "workflow_policy": {
     "max_impl_attempts": 3,
-    "require_red_baseline": true,
+    "require_red_baseline": false,
     "allow_test_edits_during_impl": false,
     "run_context_maintainer": true
   }

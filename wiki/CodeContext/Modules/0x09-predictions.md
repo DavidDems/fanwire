@@ -81,6 +81,8 @@ In [[0x09a-predictions-picks-and-reads]].
 
 **The result.** `SettlementResult` (`picks_won`, `picks_lost`, `picks_voided` count picks that moved to that status, corrections included; `picks_corrected` counts won ↔ lost; `ledger_entries`; `predictions_final`; `predictions_void`; `users`). It holds one `UserSettlement` per user with a changed pick: `user_id`, `season` (the latest), `won`, `lost`, `voided`, `points` (the net of the rows written) and `voided_nba_game_ids` (ascending). `publish` sends one `PicksSettled` per user with exactly those keys on `PostEventBus`. A publish error is logged (event name and exception type) and counted, never raised; it returns the number published.
 
+Settlement notifications are best-effort under [ADR 0051](../../GeneralContext/Decisions/0051-track50-completion-and-overnight-authority.md). Occasional missing or duplicate delivery is accepted; revisit after a user report or abuse incident. Durable settlement does not prove notification delivery. Existing recovery and duplicate-delivery regressions remain; no outbox, replay or deduplication guarantee is implied.
+
 **The CLI.** `python scripts/predictions_run.py settle [--recheck-season YYYY-YY]` builds its session from `get_settings()`, then locks, runs, commits, releases the lock, and publishes through `app.dependencies.get_event_bus()`. It prints the result as one JSON object and exits 0. Locked: "already running" on stderr and exit 1. Any other failure: exit 1 with the message passed through `app.migrate.redact`. An unknown command exits 2.
 
 ## The batch

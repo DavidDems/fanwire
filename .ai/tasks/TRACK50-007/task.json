@@ -1,13 +1,14 @@
 {
   "schema": 1,
   "task_id": "TRACK50-007",
-  "objective": "Specify actionable alarms for sports-load and settlement notification publication failures.",
+  "objective": "Review publication-failure alarm coverage and document actionable gaps within zero additional AWS cost.",
   "acceptance_criteria": [
-    "Start gate: this Director spec PR merges into outstanding-track-50 before any hand unit starts; incorporate the integration base. No overnight main merge.",
-    "Use synthetic accounts and disposable local services only; no AWS, Cognito, production, paid calls or secret values. Locally run only touched test files and applicable lint/type checks; CI supplies full-suite results.",
-    "Before implementation obtain owner scope release for infra/lib; leave unstarted tonight because track 40 owns that tree.",
-    "Commit failing synth assertions for Fanwire/Predictions PicksSettledPublishFailed and Fanwire/SportsData SportsDataLoadedPublishFailed alarms, including dimensions, threshold, missing-data policy and actionable recovery owner.",
-    "Review observability privacy/cost and prove no deploy or production mutation is part of the unit."
+    "Start gate: this Director amendment PR is reviewed, fully green and merged into outstanding-track-50-followup before affected hand work starts; the task branch incorporates that integration base. Owner-only main merges and production actions remain unchanged.",
+    "Use synthetic actors and disposable local services for tests. Run only touched test files and applicable lint/types locally; CI supplies full and combined container suites. No production workloads, Cognito, AWS writes, paid calls or secret values; read-only aggregate AWS metadata is Director evidence through existing fanwire-workload SSO only, skipped and recorded if unavailable.",
+    "ADR 0051 releases prior infra/lib ownership exclusions subject to coordination; inspect existing alarms, metric emitters, dimensions and retry/recovery owners before proposing a configuration change.",
+    "Prove US$0 incremental ingestion, storage, delivery and alarm cost before any enabled change. Existing-service reuse or free-tier eligibility does not prove zero incremental cost; otherwise record the uncovered PicksSettledPublishFailed and SportsDataLoadedPublishFailed operations, owner steps and revisit trigger without provisioning.",
+    "If a zero-additional-cost configuration change is justified, commit failing synth tests alone before implementation; verify metric dimensions, threshold, missing-data policy and the affected consumer recovery owner. Metrics alone do not constitute alarms or durable replay.",
+    "Record evidence, uncertainty, privacy and rollback condition separately from deployed observations. No deploy, production toggle or durable notification replay is authorized by this unit."
   ],
   "allowed_paths": [
     "infra/lib/app-stack.ts",

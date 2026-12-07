@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "task_id": "TRACK50-013",
+  "objective": "Enforce the configured per-user prediction pick-row limit transactionally under concurrent API writes.",
+  "acceptance_criteria": [
+    "Start gate: this Director amendment PR is reviewed, fully green and merged into outstanding-track-50-followup before affected hand work starts; the task branch incorporates that integration base. Owner-only main merges and production actions remain unchanged.",
+    "Use synthetic actors and disposable local services for tests. Run only touched test files and applicable lint/types locally; CI supplies full and combined container suites. No production workloads, Cognito, AWS writes, paid calls or secret values; read-only aggregate AWS metadata is Director evidence through existing fanwire-workload SSO only, skipped and recorded if unavailable.",
+    "Test-first: a test-only agent in an explicit worktree writes real disposable PostgreSQL regression tests; the Director observes the intended failure and commits tests alone before a different implementation agent starts from that committed red SHA. Implementation cannot edit tests; no push, PR or workflow action is delegated.",
+    "Trace PUT /predictions/picks/{nba_game_id} through the real injected PickCountRateLimiter, write_pick and request commit. Under 20 simultaneous eligible distinct-game writes for one synthetic user with test-only pick_rate_limit_per_hour=5, exactly 5 responses are 200, the remainder 429, and stored accepted game identities exactly match successful responses. Verify a nearly saturated window also cannot overshoot the configured cap.",
+    "Keep Settings.pick_rate_limit_per_hour, the shipped default 300, strict updated_at > database now() - 1 hour row-count semantics, all-status counting and existing edit/delete behavior. This is a hard bound for the configured touched-pick-row rule, not a new durable write-log quota; retain the documented same-row churn limitation.",
+    "Prove independent users do not consume each other's quota or wait on a single global limiter lock. Exercise exact window expiry and a fresh eligible write after expiry, edits below/at saturation, normal delete/re-pick semantics, and existing 404/409/429 precedence through the real API caller.",
+    "Use transaction-scoped synchronization across database sessions so the quota decision and successful write form one transaction. Prove rollback releases serialization and persists no rejected/failed pick; a later valid request succeeds after a failed transaction. No permanent lock or quota consumption survives rollback.",
+    "On 429, compare persisted picks and prediction/ledger state with the pre-request state and prove no domain event or downstream paid work is emitted. Rejected requests must not alter a prior pick.",
+    "Preserve the landed TRACK50-001 historical overshoot evidence in the audit or disclose any updated characterization assertions in a separate test-only commit. If the test_rate_limit.py one-statement assertion changes for transactional synchronization, disclose that correction and behaviorally verify lock removal reopens the concurrent overshoot.",
+    "Update 0x09a-predictions-picks-and-reads.md to describe the enforced transactional bound, retained churn semantics and rollback behavior, without claiming post/report/upload limits are hard. Do not change dependencies, OpenAPI, forecasts, settlement or production grants.",
+    "The Director reviews the actual diff, reruns focused tests and each worktree's applicable test_agent/code_agent/context_maintainer guard, and records full and combined CI on reviewed SHAs. Rollback condition is broken normal writes, changed window/edit semantics or cross-user blocking; an owner-approved release may revert the content fix, explicitly restoring the approximate risk. Production release and post-release observation remain owner-owned."
+  ],
+  "allowed_paths": [
+    "backend/app/predictions/rate_limit.py",
+    "backend/app/predictions/dependencies.py",
+    "backend/app/predictions/routes.py",
+    "backend/app/predictions/service.py",
+    "backend/tests/predictions/test_rate_limit.py",
+    "backend/tests/predictions/test_picks.py",
+    "backend/tests/predictions/test_transactional_pick_limit.py",
+    "wiki/CodeContext/Modules/0x09a-predictions-picks-and-reads.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "AGENTS.md",
+    "infra/**",
+    "frontend/**",
+    "backend/alembic/**",
+    "backend/openapi.json",
+    "backend/pyproject.toml",
+    "backend/app/settings.py",
+    "backend/app/predictions/forecasting/**",
+    "backend/app/predictions/batch_handler.py",
+    "docker/**",
+    "docker-compose.yml"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x00-architecture.md",
+    "wiki/CodeContext/Modules/0x09-predictions.md",
+    "wiki/CodeContext/Modules/0x09a-predictions-picks-and-reads.md",
+    "wiki/CodeContext/Standards/security.md"
+  ],
+  "required_skills": [
+    "backend-testing",
+    "fastapi-module",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

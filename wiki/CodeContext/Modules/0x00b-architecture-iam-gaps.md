@@ -22,6 +22,14 @@ The IAM gate (`infra/test/iam-policy.test.ts`, runs in CI) walks every policy do
 
 Grants are never used. `grant*()` emits wildcard actions such as `kms:GenerateDataKey*`, so every role has hand-written statements. Constructs that would append grants to the CMK's policy (Secret, Queue, Bucket) receive an imported `Key.fromKeyArn` handle instead.
 
+## Interactive and dispatched authority
+
+The interactive Director is a trusted owner-authorized principal, not a dispatched worker. The [Track 50 authority review](../../GeneralContext/Architecture/production-security-cost-review.md) records unrestricted local shell/filesystem tools, connected-tool write capabilities and authenticated GitHub admin/push permissions. Existing SSO identity metadata identifies an AdministratorAccess role; Track 50 authorizes read-only AWS access despite that available capability. A provider credential variable was identified by name only; its value was not read. Delegated Director subagents share local tool and environment reach. Instructions limiting their work are not an independent technical sandbox.
+
+The effective main ruleset requires one code-owner approval, dismisses stale approvals, requires strict `gate` and `guard-gate`, and prohibits deletion/non-fast-forward updates. Its existence must be checked through the branch rules endpoint; classic protection's 404 does not mean main is unprotected. Repository permissions do not prove the owner lacks a bypass. The Director's authorization still excludes owner-only main merges and production actions.
+
+Dispatched workers instead run through `.ai/policy.json`'s role/task path intersection, trusted-main tools, separate model and landing jobs, and the independent PR guard. `.ai/docs/threat-model.md` owns that enforcement model. It must not be generalized to an interactive process or its subagents. Inert manual issue/log/repository scenarios checked the authorization distinction without executing their requested actions; they do not prove injection resistance. [ADR 0051](../../GeneralContext/Decisions/0051-track50-completion-and-overnight-authority.md) accepts the trusted Director model within owner-authorized tasks; review again when credentials or available tools change.
+
 ## Known gaps
 - CloudFront access logging and WAF logging are off, to save cost.
 - The HTTP API has stage throttling only. HTTP APIs have no usage plans, so per-user rate limiting is app-level.
