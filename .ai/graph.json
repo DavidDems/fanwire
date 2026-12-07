@@ -4492,6 +4492,7 @@
     {"source": "wiki/GeneralContext/Architecture/production-security-cost-review.md", "target": "perf/run.ps1", "kind": "mention"},
     {"source": "wiki/GeneralContext/Architecture/production-security-cost-review.md", "target": "wiki/CodeContext/Modules/0x00b-architecture-iam-gaps.md", "kind": "link"},
     {"source": "wiki/GeneralContext/Architecture/production-security-cost-review.md", "target": "wiki/CodeContext/Modules/0x09b-predictions-model.md", "kind": "link"},
+    {"source": "wiki/GeneralContext/Architecture/production-security-cost-review.md", "target": "wiki/CodeContext/Standards/build-deployment-packages.md", "kind": "link"},
     {"source": "wiki/GeneralContext/Architecture/production-security-cost-review.md", "target": "wiki/GeneralContext/Architecture/production-review-evidence.md", "kind": "link"},
     {"source": "wiki/GeneralContext/Architecture/production-security-cost-review.md", "target": "wiki/GeneralContext/Decisions/0051-track50-completion-and-overnight-authority.md", "kind": "link"},
     {"source": "wiki/GeneralContext/Architecture/production-security-cost-review.md", "target": "wiki/GeneralContext/Prompts/50-production-review.md", "kind": "link"},
