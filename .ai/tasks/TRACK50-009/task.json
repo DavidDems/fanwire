@@ -1,13 +1,14 @@
 {
   "schema": 1,
   "task_id": "TRACK50-009",
-  "objective": "Collect successful-action cost and latency attribution for feed, records and published photos.",
+  "objective": "Reconcile local cost and latency evidence with existing read-only telemetry and explicitly accepted attribution gaps.",
   "acceptance_criteria": [
-    "Start gate: this Director spec PR merges into outstanding-track-50 before any hand unit starts; incorporate the integration base. No overnight main merge.",
-    "Use synthetic accounts and disposable local services for workloads; no real AWS, Cognito, production or paid workload calls or secret values. Read-only aggregate AWS evidence may use the existing SSO profile; skip if expired. Locally run only touched tests and lint/types; CI supplies full suites.",
-    "Use the existing synthetic dataset and identical local workloads; record SQL counts/plans by page size, requests/bytes, cache warmth, downstream attempts and p95/p99 for successful feed/records views and published images.",
-    "Attribute failed/retried work to successful outcomes and keep fixed costs separate. Any AWS measurements are read-only under the existing SSO profile; if expired, skip and record unavailable.",
-    "Do not claim per-action production cost, savings or budgets without an approved denominator and billing aggregates. No paid load runs or production writes; preserve already measured baselines."
+    "Start gate: this Director amendment PR is reviewed, fully green and merged into outstanding-track-50-followup before affected hand work starts; the task branch incorporates that integration base. Owner-only main merges and production actions remain unchanged.",
+    "Use synthetic actors and disposable local services for tests. Run only touched test files and applicable lint/types locally; CI supplies full and combined container suites. No production workloads, Cognito, AWS writes, paid calls or secret values; read-only aggregate AWS metadata is Director evidence through existing fanwire-workload SSO only, skipped and recorded if unavailable.",
+    "ADR 0051 accepts local tests and existing read-only telemetry. Preserve prior feed, records and media measurements with their pinned revision, dataset, workload, cache warmth, attempts, sample size and p95/p99 or memory units; do not rerun broad load tests under the desktop RAM limit.",
+    "Record SQL counts/plans, request/byte attribution, CDN/photo delivery and failed/retried downstream work where existing evidence supplies them; label missing measurements and estimates explicitly. Keep fixed costs separate from variable outcomes.",
+    "Unknown production per-view costs are accepted until traffic grows or a performance complaint occurs. Do not create a denominator using production workloads, uploads or synthetic requests; do not claim measured production savings or budgets without approved aggregates.",
+    "Any focused deterministic evidence added uses disposable services and existing dependencies; preserve cache keys and viewer isolation. Source tests and local timing do not establish deployed behavior."
   ],
   "allowed_paths": [
     "perf/**",

@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "task_id": "TRACK50-012",
-  "objective": "Scope and verify the owner-approved remediation for a privately reported UI lifecycle finding.",
+  "objective": "Preserve the private remediation and verification workflow for the Low-priority finding targeted for December 17, 2026.",
   "acceptance_criteria": [
-    "Start gate: this Director scope merges into outstanding-track-50; owner security review of private advisory GHSA-3hc5-96j9-3jpg approves implementation and disclosure timing before the unit starts. Leave unstarted overnight.",
-    "Use the private reporting channel for the detailed contract, reproduction and review; public output shows only disposition and acceptance evidence approved for disclosure.",
-    "Commit the approved failing regression test alone before implementation; it exercises real UI, auth, query and generated-client code with synthetic actors and checks the approved session lifecycle invariant.",
-    "Preserve normal single-session behavior, error handling and cache isolation; the focused tests return no unexpected request or state transition.",
-    "No production calls, secret values, deployment or dependency changes. CI supplies full-suite evidence; the Director runs each applicable role guard."
+    "Start gate: this Director amendment PR is reviewed, fully green and merged into outstanding-track-50-followup before affected hand work starts; the task branch incorporates that integration base. Owner-only main merges and production actions remain unchanged.",
+    "ADR 0051 keeps TRACK50-012 Low priority with a December 17, 2026 remediation target. Detailed contract, reproduction, tests and review remain private through deployment and verification; publication is owner-only, and a CVE request does not authorize disclosure.",
+    "Use an authorized private fix/review channel for implementation. If unavailable, record a dated blocker and leave public implementation unstarted; do not place a sensitive regression, reproduction or code change in public PRs or CI logs.",
+    "Within the authorized private channel, commit the approved failing behavioral regression alone before implementation, use synthetic actors, preserve normal behavior and isolation, and record focused tests, applicable role guards and full CI evidence privately.",
+    "No production workload, secret values, deployment or dependency change is authorized. Existing public path scope does not authorize disclosure; coordinate frontend paths with open UI review work."
   ],
   "allowed_paths": [
     "frontend/src/auth/account.ts",
