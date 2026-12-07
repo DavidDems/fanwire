@@ -49,7 +49,7 @@ reviving one takes a new brief.
 
 | Item | Mode | Task | Next delivery |
 |---|---|---|---|
-| [Production security, cost and test effectiveness](../wiki/GeneralContext/Prompts/50-production-review.md) | director | TRACK50-007 through TRACK50-012 | Owner-reviewed alarms/publication/observability and private follow-up; photo/SQL/cache/downstream cost evidence and interactive authority review. Implementation units 001/003/004/005/006 land together; remaining owner decisions and track boundaries apply |
+| [Production security, cost and test effectiveness](../wiki/GeneralContext/Prompts/50-production-review.md) | director | TRACK50-007 through TRACK50-012; hard-limit unit to scope | #273 landed 001/003/004/005/006 (002: #249). [Owner decisions](../wiki/GeneralContext/Decisions/0051-track50-completion-and-overnight-authority.md): hard transactional prediction limit required; best-effort publication accepted; zero-cost diagnostics/alarms, local/telemetry evidence, trusted-authority review, advisory pilot dependency fixes and private follow-up remain |
 
 ## Workflow ideas, not yet designed
 
