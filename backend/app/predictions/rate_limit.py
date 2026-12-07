@@ -39,10 +39,14 @@ class FakePickRateLimiter(PickRateLimiter):
         return self._verdict
 
 
-# One statement over ix_picks_user_id_updated_at, against the database's
-# now() (the clock the pick write stamps updated_at with). Strict `>`: a row
-# exactly an hour old no longer counts. No status filter: only a pick write
-# sets updated_at, so a settlement never counts.
+_PICK_WRITE_LOCK = text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))")
+
+# Count after the lock statement finishes, so READ COMMITTED sees writes
+# committed while waiting. A lock and count in one statement can retain the
+# pre-wait snapshot. Use ix_picks_user_id_updated_at and the database's now()
+# (the clock the pick write stamps updated_at with). Strict `>`: a row exactly
+# an hour old no longer counts. No status filter: settlement leaves updated_at
+# unchanged, so it never counts as a new write.
 _RECENT_PICK_COUNT = text(
     "SELECT count(*) FROM picks WHERE user_id = :user_id AND updated_at > now() - interval '1 hour'"
 )
@@ -52,14 +56,18 @@ class PickCountRateLimiter(PickRateLimiter):
     """Sliding-window limit: allowed while the user has fewer than
     `per_hour` picks rows updated in the last hour.
 
-    Count-then-write is not atomic: writes racing at the limit can each see
-    the same count and all pass, overshooting by a few. Acceptable for an
-    abuse limit, like media's -- deliberately no lock."""
+    Serialize the quota decision and write for this user on the request's
+    transaction. Its commit or rollback releases the lock; different users
+    use namespaced keys hashed to 64 bits. A collision only makes unrelated
+    users wait. The caller must write and commit using this same session so
+    no other request can consume capacity in between.
+    """
 
     def __init__(self, session: Session, per_hour: int) -> None:
         self._session = session
         self._per_hour = per_hour
 
     def is_allowed(self, user_id: int) -> bool:
+        self._session.execute(_PICK_WRITE_LOCK, {"key": f"predictions.pick-write:{user_id}"})
         count = self._session.execute(_RECENT_PICK_COUNT, {"user_id": user_id}).scalar_one()
         return bool(count < self._per_hour)
