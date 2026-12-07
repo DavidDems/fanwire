@@ -504,7 +504,7 @@
     {"path": "backend/tests/predictions/test_elo.py", "kind": "code"},
     {"path": "backend/tests/predictions/test_picks.py", "kind": "code"},
     {"path": "backend/tests/predictions/test_rate_limit.py", "kind": "code"},
-    {"path": "backend/tests/predictions/test_transactional_pick_limit.py", "kind": "missing"},
+    {"path": "backend/tests/predictions/test_transactional_pick_limit.py", "kind": "code"},
     {"path": "backend/tests/results/**", "kind": "pattern"},
     {"path": "backend/tests/search/test_routes.py", "kind": "code"},
     {"path": "backend/tests/test_account_deletion_handler.py", "kind": "code"},
