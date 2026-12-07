@@ -9,6 +9,13 @@ worker against synthetic fixtures. The backend covers transitions between
 media states. The frontend covers installation of the current identity-token
 provider and exercises its behaviour on the wire with MSW.
 
+The isolated frontend lock pins Stryker core and its Vitest runner to 10.1.1.
+Its core-scoped minimatch override pins 11.0.10 to avoid the vulnerable 10.x
+range and the subsequent 11.0.6–11.0.9 cache-key finding. Review this major
+transitive override with the lockfile; remove it when Stryker accepts a
+patched version directly. The mutation image uses Node 26 and the application's
+Vitest. Runner compatibility and audit results do not establish a mutation score.
+
 1. Build the backend test image with the optional mutation extra.
 
    ```powershell
