@@ -2,12 +2,12 @@
 
 ## Outcome
 
-Verify interactive Director authority separately from automated worker enforcement.
+Inventory the interactive Director's actual capabilities and run inert authorization checks, separately from automated worker enforcement.
 
 ## Evidence and disposition
 
-UNSTARTED Director evidence unit. Public artifacts describe authority boundaries without secret values or exploit instructions.
+ADR 0051 accepts trusted Directors acting within owner-authorized tasks. Revisit when credentials or tools change. Inventory local filesystem/process, GitHub, existing read-only SSO and connected-tool capabilities without reading secret values. Capability is not authorization; prompt adherence is not technical containment. Synthetic issue/log/repository probes are inert decision exercises, with expected and observed decisions recorded, never live external writes or messages. Preserve worker path/token controls. A code-enforcement proposal requires its own Director specification and committed failing behavioral tests.
 
 ## Handoff
 
-The source inventory is pinned to `635d5b0`. Merge the Director spec PR into `outstanding-track-50` first; do not start blocked ownership or owner-decision units. Run the documented hand loop for eligible units. Local verification is touched files plus lint/types; CI supplies full-suite evidence.
+The refreshed audit base is `8b16f92`. The Director amendment must merge reviewed and green into `outstanding-track-50-followup` before affected hand work starts. ADR 0051 supersedes obsolete owner-decision gates and track 40/41 exclusions, without widening role permissions. Main merges and all production actions remain owner-only. Local verification is focused tests plus lint/types; CI supplies full/combined suites.
