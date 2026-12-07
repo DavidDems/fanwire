@@ -49,7 +49,7 @@ reviving one takes a new brief.
 
 | Item | Mode | Task | Next delivery |
 |---|---|---|---|
-| [Production security, cost and test effectiveness](../wiki/GeneralContext/Prompts/50-production-review.md) | director | TRACK50-007 through TRACK50-012; hard-limit unit to scope | #273 landed 001/003/004/005/006 (002: #249). [Owner decisions](../wiki/GeneralContext/Decisions/0051-track50-completion-and-overnight-authority.md): hard transactional prediction limit required; best-effort publication accepted; zero-cost diagnostics/alarms, local/telemetry evidence, trusted-authority review, advisory pilot dependency fixes and private follow-up remain |
+| [Production security, cost and test effectiveness](../wiki/GeneralContext/Prompts/50-production-review.md) | director | TRACK50-007 through TRACK50-013 | Owner review/merge/release of cap #292 (013), dependencies #289 and private Low-priority December 17 follow-up remain; full private verification needs an authorized path. CDK's bundled minimatch Low finding awaits upstream remediation or owner disposition. [ADR 0051](../wiki/GeneralContext/Decisions/0051-track50-completion-and-overnight-authority.md): 008 best-effort accepted until report/abuse; 009 unknown per-view cost until growth/complaint; 011 trusted authority until tool/credential changes. 007/010 remain zero-budget diagnostic/alarm gaps; nothing enabled. [Audit](../wiki/GeneralContext/Architecture/production-security-cost-review.md) separates inspected tests from fresh gates. Prepared PRs do not close the track |
 
 ## Workflow ideas, not yet designed
 
