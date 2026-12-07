@@ -4,5 +4,10 @@
   "dependencies": {
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/vitest-runner": "10.1.1"
+  },
+  "overrides": {
+    "@stryker-mutator/core": {
+      "minimatch": "11.0.10"
+    }
   }
 }
