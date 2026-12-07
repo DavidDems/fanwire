@@ -73,3 +73,12 @@ mutmut extra and the frontend's dedicated Stryker/Vitest runner lockfile.
 **CDK in TypeScript**, not Python. The frontend already requires a Node toolchain, so CDK-in-TS adds no new tooling, whereas CDK-in-Python would need its own dependency tree kept apart from `backend/`'s Lambda runtime deps (infra-only packages like `aws-cdk-lib` in the Lambda tree would bloat the image). One language for infra and frontend, one for the Lambda runtime.
 
 Runtime dependencies are `aws-cdk-lib` and `constructs`. Dev dependencies include the `aws-cdk` CLI, `jest`/`ts-jest` and `eslint`/`typescript-eslint`.
+
+The locked `aws-cdk-lib` 2.278.0 tarball bundles minimatch 11.0.9, affected by
+[GHSA-3924-r96c-gp9w](https://github.com/isaacs/minimatch/security/advisories/GHSA-3924-r96c-gp9w)
+(Low). The ordinary infra minimatch resolution is 11.0.10; npm overrides do
+not replace the embedded files. Changing their lock metadata alone would
+leave the vulnerable bytes installed. Remediation requires a patched upstream
+CDK bundle and renewed install/audit/synth evidence. CDK is deployment/synth
+tooling, outside the Lambda application image; existing audit gates and
+thresholds are unchanged.
