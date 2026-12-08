@@ -171,7 +171,9 @@ function describe(
     referenceId === null ? (
       "your post"
     ) : (
-      <Link to={`/posts/${referenceId}`}>your post</Link>
+      <Link to={`/posts/${referenceId}`} className={styles.sentenceLink}>
+        your post
+      </Link>
     );
 
   switch (type) {

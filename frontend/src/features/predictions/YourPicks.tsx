@@ -130,7 +130,10 @@ function Empty({ state }: { state: MyPicksState }) {
     <EmptyState>
       {state === "open" ? (
         <>
-          No open picks. Pick a game on the <Link to="/schedule">Schedule</Link>
+          No open picks. Pick a game on the{" "}
+          <Link to="/schedule" className={styles.sentenceLink}>
+            Schedule
+          </Link>
           .
         </>
       ) : (

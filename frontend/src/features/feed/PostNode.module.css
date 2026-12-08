@@ -62,6 +62,11 @@
   overflow-wrap: anywhere;
 }
 
+/* A game mention sits inside the post's sentence: it keeps its underline (FRONTEND-069). */
+.text a {
+  text-decoration-line: underline;
+}
+
 /*
  * The action row, under the content: like, reply and repost (each an icon and
  * its count, PostAction.module.css). Left-aligned and evenly spaced, one row

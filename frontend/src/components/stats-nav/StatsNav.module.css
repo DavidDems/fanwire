@@ -225,7 +225,7 @@
   border: 0;
   background: none;
   color: var(--color-link);
-  text-decoration: underline;
+  text-decoration: none;
 }
 
 /* Player results: one list card with dividers. */

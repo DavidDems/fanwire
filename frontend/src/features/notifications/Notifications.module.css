@@ -65,6 +65,16 @@
   font-weight: var(--font-weight-semibold);
 }
 
+/*
+ * The actor and "your post" sit inside the row's sentence, so they keep their
+ * underline (FRONTEND-069). The picks_settled link is the row's whole text: a
+ * standalone link, with none.
+ */
+.actor,
+.sentenceLink {
+  text-decoration-line: underline;
+}
+
 .when {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);

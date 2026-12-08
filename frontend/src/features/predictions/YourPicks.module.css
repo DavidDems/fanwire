@@ -116,6 +116,11 @@
   outline-offset: 2px;
 }
 
+/* "Schedule" inside the empty state's sentence keeps its underline (FRONTEND-069). */
+.sentenceLink {
+  text-decoration-line: underline;
+}
+
 .loadMore {
   width: 100%;
 }

@@ -3,6 +3,7 @@ import { useId } from "react";
 import { Link } from "react-router-dom";
 
 import type { components } from "../../api/schema";
+import { LinkChevron } from "../../components/ui/LinkChevron";
 import { predictionGameQuery } from "./api";
 import {
   favourite,
@@ -78,7 +79,8 @@ export function GameForecast({ nbaGameId, home, away }: GameForecastProps) {
         </p>
         <p className={styles.more}>
           <Link to="/predictions/model">
-            How accurate is this?<span aria-hidden="true"> →</span>
+            How accurate is this?
+            <LinkChevron />
           </Link>
         </p>
       </div>

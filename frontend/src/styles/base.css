@@ -90,14 +90,23 @@ p {
   overflow-wrap: break-word;
 }
 
-/* Links */
-a {
+/*
+ * Links (FRONTEND-069, ADR 0052 note A): no underline on any standalone link,
+ * at rest, on hover or on focus. Its cue is the link colour, a LinkChevron
+ * where it has one, and the global :focus-visible ring. A link inside a
+ * sentence keeps its underline through its own module class (post text,
+ * notification sentences, the predictions empty states); the thickness and
+ * offset here shape that underline. :where() keeps these at zero specificity,
+ * so every module class wins whatever the bundle order.
+ */
+:where(a) {
   color: var(--color-link);
+  text-decoration: none;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.15em;
 }
 
-a:hover {
+:where(a):hover {
   text-decoration-thickness: 2px;
 }
 

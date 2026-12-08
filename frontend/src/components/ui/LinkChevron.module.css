@@ -1,0 +1,10 @@
+/*
+ * lucide's chevron-down, turned a quarter counter-clockwise so it points
+ * forward (Dialog's Back icon turns it the other way). It never shrinks when
+ * the link wraps, and sits on the text's middle.
+ */
+.chevron {
+  flex: none;
+  transform: rotate(-90deg);
+  vertical-align: middle;
+}
