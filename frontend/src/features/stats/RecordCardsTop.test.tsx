@@ -38,6 +38,10 @@
  * - **Requests unchanged**: one holders read for the page of cards, and no
  *   record list read while on the cards.
  *
+ * FRONTEND-071 (UI review F8): Top records' cards show the holder only
+ * (`top-records-holder.test.tsx`), so the top three are pinned here on the
+ * Team and Player bars, where they stay.
+ *
  * jsdom computes no CSS, so weights, sizes and colours are resolved from the
  * stylesheets by `test/record-cards.ts` (`verification.md` §2a).
  */
@@ -184,7 +188,7 @@ function expectWeight(
 
 describe("a card's top three", () => {
   it("keeps its title and category, and lists the top three in order: Best regular season", async () => {
-    openRecords();
+    openRecords("/stats/records?group=team");
 
     const card = await landedCard("team-best-season");
     expect(
@@ -249,7 +253,7 @@ describe("a card's top three", () => {
   });
 
   it("a player's career record: the name and the value, no icon (no team)", async () => {
-    openRecords();
+    openRecords("/stats/records?group=player&q=career+points");
 
     const card = await landedCard("player-career-points");
     const entries = entriesOf(card);
@@ -299,7 +303,7 @@ describe("a card's top three", () => {
 
 describe("the holder in semibold", () => {
   it("Best regular season: the Warriors' name and 73–9 semibold, the 2nd and 3rd regular", async () => {
-    openRecords();
+    openRecords("/stats/records?group=team");
 
     const entries = entriesOf(await landedCard("team-best-season"));
     expectWeight(entries[0], "Warriors", "semibold");
@@ -311,7 +315,7 @@ describe("the holder in semibold", () => {
   });
 
   it("a tie of two at the top: both holders semibold, the third regular", async () => {
-    openRecords();
+    openRecords("/stats/records?group=team");
 
     const entries = entriesOf(await landedCard("team-championships"));
     expect(entries).toHaveLength(3);
@@ -379,9 +383,9 @@ describe("more holders than the card shows", () => {
   });
 
   it.each([
-    ["team-championships", "/stats/records"],
+    ["team-championships", "/stats/records?group=team"],
     ["player-assists-game", "/stats/records?group=player"],
-    ["team-best-season", "/stats/records"],
+    ["team-best-season", "/stats/records?group=team"],
   ])(
     "%s: every holder is shown, so no 'more' line and no 'and N others'",
     async (id, path) => {
@@ -397,7 +401,7 @@ describe("more holders than the card shows", () => {
 
 describe("fewer than three, none, and loading", () => {
   it("two entries show two: the most points in a game", async () => {
-    openRecords();
+    openRecords("/stats/records?group=team");
 
     const entries = entriesOf(await landedCard("team-most-points-game"));
     expect(entries).toHaveLength(2);
@@ -427,7 +431,7 @@ describe("fewer than three, none, and loading", () => {
   });
 
   it("holds three entries' place while the holders load", async () => {
-    openRecords("/stats/records", {
+    openRecords("/stats/records?group=team", {
       handlers: [
         http.get("*/events/records/holders", async () => {
           await delay("infinite");
