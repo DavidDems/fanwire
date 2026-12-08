@@ -272,8 +272,8 @@
  * whose ::after is stretched over the card, so the whole card is the hit area
  * and one tab stop; nothing in the card sits above it. Such a card shows the
  * hover and focus state; the link's own ring is base.css's :focus-visible.
- * A leader card (FRONTEND-043) is not stretched: its player links and its
- * View all button are each their own control, with their own rings.
+ * A leader card is stretched the same way (FRONTEND-072, UI review F11), its
+ * one control a View all button.
  */
 .cards {
   display: grid;
@@ -351,6 +351,18 @@
   position: absolute;
   inset: 0;
   border-radius: var(--radius-md);
+}
+
+/*
+ * A leader card's View all (FRONTEND-072): a button, text-coloured in every
+ * state, since dark --color-link must never sit on the card's hover fill.
+ */
+.cardButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  text-decoration: none;
 }
 
 /*
@@ -433,8 +445,15 @@
   white-space: nowrap;
 }
 
+/* The value keeps its width at the line's end (FRONTEND-072, UI review F11). */
 .entryValue {
   flex: none;
+  margin-inline-start: auto;
+}
+
+/* A leader card's leading value, and any tied with it: large (F11). */
+.leadValue {
+  font-size: var(--font-size-lg);
 }
 
 /* A Top records card's value: the holder's figure, large (F8). */
