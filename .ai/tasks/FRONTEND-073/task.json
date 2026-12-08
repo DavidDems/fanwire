@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "task_id": "FRONTEND-073",
+  "objective": "UI review F15, F16, F17 and F2 for Stats › Players results: the player page's points chart is one connected line through the last ten completed games; a season strip shows PTS, REB and AST against the previous season; career and season tables show PTS, REB and AST with GP muted, the rest behind \"More stats\"; the game log shows ten whole-row games with \"Show more games\" and \"More stats\", and its points table sits in a closed disclosure; each player search result is one whole-row link.",
+  "acceptance_criteria": [
+    "Start gate: FRONTEND-072 has merged into `outstanding-track-51`, and `agent/FRONTEND-073` is cut from `outstanding-track-51` after it. Mode `hand`.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because `PlayerPointsChart` (`features/players/PlayerPage.tsx:516-531`) draws each step as its own `<line x1=0 x2=1>` under `translate … rotate … scale(<length> 1)`, so its round caps (`Players.module.css:79-85`, `stroke-linecap: round`) stretch by the segment's length and run past the plot. `PlayerPage.tsx:193-273` shows 11 and 14 columns. `GameLog` (`:378-450`) lists every loaded game in 13 columns, with only the date linked (`:594`). The chart's points table (`:558-580`) is always open. And `PlayerResults.tsx:91-110` links only the name inside its `li`.",
+    "F15: the chart is one `<path>` (or `<polyline>`) through the plotted games' points, oldest to newest, with a marker at each point; no element in the chart has a `transform` that scales. A pure exported helper `chartPoints(games, frame)` in `features/players/chartPoints.ts` returns the plotted `{x, y}` in order. `features/players/player-chart.test.tsx` pins: ten completed games give ten points in date order; every point lies inside the plot's frame; the path's `d` (or `points`) lists exactly those ten coordinates in order; a DNP game is skipped; fewer than two games draw no line and keep today's note.",
+    "F16 strip: under the name and attributes, a section headed by the newest regular-season line's season (\"2026-27 season\") shows PTS, REB and AST as three large figures (`--font-size-xl`, semibold, `tabular-nums`), each labelled. Under each figure, a muted line gives the previous regular-season line's value: \"last season 13.8\" when that line is the season just before, else \"<its season> 13.8\". With no previous line there is no muted line; with no regular-season line there is no strip.",
+    "F16 tables: \"Career averages\" and \"Season by season\" show by default the row label (\"Regular season\" or \"Playoffs\"; the season, with \"Playoffs\" added for a playoff line), a muted second line with the games (\"70 games\", plus the teams on a season row), then PTS, REB and AST right-aligned. One `ExpandToggle` per section (\"More stats\" / \"Fewer stats\") shows today's full columns. The signed-in \"Post\" cell of a career row stays in both views. `features/players/player-tables.test.tsx` pins the strip's figures and muted lines, both default tables' headers, the toggles, and the full headers when expanded.",
+    "F17: the game log shows the 10 newest games in a table captioned \"Games played, newest first\" with these columns: the game (\"vs UTA · L 110–114\", with a muted second line holding the date and \"(playoffs)\" for a playoff game), PTS, REB, AST and the chevron. Each row is a `StatRow` (tall form) whose one control is the game link (`/games/<id>`, carrying `useInFlowLinkState()` as today), so the whole row opens the game. A did-not-play row shows its reason across the figure cells and still links.",
+    "F17 controls: \"Show more games\" (a `Button`) first shows every loaded row with no request. After that, while the API has another page, the same button loads the next 50, as \"Load more games\" does today. `ExpandToggle` \"More stats\" / \"Fewer stats\" shows today's 13 columns. The chart's \"Points for <name>, last <n> completed games\" table moves into a closed `<details>` whose summary reads \"Points in each game\". `features/players/player-game-log.test.tsx` pins the 10 rows, the row link and its name, the reveal-then-load order and its requests, the toggle, and the closed disclosure.",
+    "F2 for Stats › Players: `components/ui/StatRow` gains its list form (an `li` class with the same height, fill, focus, chevron and stretched-control rules as the table form, read by `components/ui/stat-row-css.test.ts`). `PlayerResults` uses it: each result `li` is 48 px or more, the name (`adapter.playerLink`) is its one control, stretched over the row, and the muted line (position · team · seasons) sits outside the link. The link's accessible name stays the player's name. In the compose picker the control is the picker's button, still one a row. `components/stats-nav/player-result-rows.test.tsx` pins one control per row, its name and `href`, and the muted line.",
+    "Existing tests that pin today's design change in the test commit: `features/players/PlayerPage.test.tsx` (the 11- and 14-column headers near `:237`, the game-log columns near `:373`, the chart table near `:369-391`, and \"Load more games\" at `:332-349`). These pass unchanged: `features/players/post-about.test.tsx`, `post-about-overlay.test.tsx`, `team-icons.test.tsx`, `postLinks.test.ts`, `features/stats/PlayersTab.test.tsx`, `features/compose/AttachmentPicker.test.tsx`, `features/stats/detail-modal.test.tsx` and `routes/detail-flow.test.tsx`.",
+    "Browser check by the Director at 1280 and 360, light and dark: on a player page, the chart is one line inside the plot. Above the fold at 1280 there are far fewer than 96 figures. `rowsUnderMin` 0 and `rowsWithSmallLinkOnly` 0 in the game log. No table scrolls sideways at 360 in its default view. On `/stats/players?q=curry`, each result is one hit area.",
+    "No new dependency: `frontend/package.json` is unchanged. Tokens only.",
+    "`frontend/src/test/bundle-budgets/FRONTEND-073.ts` declares each changed lazy output as measured (expected: `PlayerPage`, `css:PlayerPage.css`, `PlayerResults`, `css:StatsNav.css`).",
+    "`npm run typecheck`, `npm run lint` and the frontend suite pass in `frontend-test`, the suite run alone.",
+    "`wiki/CodeContext/Modules/0x08i-frontend-stats.md` records the chart fix, the strip, the tables' default and expanded columns, the game log and the result rows. `0x08a-frontend-shell.md` records `StatRow`'s list form."
+  ],
+  "allowed_paths": [
+    "frontend/src/features/players/PlayerPage.tsx",
+    "frontend/src/features/players/Players.module.css",
+    "frontend/src/features/players/chartPoints.ts",
+    "frontend/src/features/players/player-chart.test.tsx",
+    "frontend/src/features/players/player-tables.test.tsx",
+    "frontend/src/features/players/player-game-log.test.tsx",
+    "frontend/src/features/players/PlayerPage.test.tsx",
+    "frontend/src/components/stats-nav/PlayerResults.tsx",
+    "frontend/src/components/stats-nav/StatsNav.module.css",
+    "frontend/src/components/stats-nav/player-result-rows.test.tsx",
+    "frontend/src/components/ui/StatRow.tsx",
+    "frontend/src/components/ui/StatRow.module.css",
+    "frontend/src/components/ui/stat-row-css.test.ts",
+    "frontend/src/test/stats.ts",
+    "frontend/src/test/tables.ts",
+    "frontend/src/test/bundle-budgets/FRONTEND-073.ts",
+    "wiki/CodeContext/Modules/0x08i-frontend-stats.md",
+    "wiki/CodeContext/Modules/0x08a-frontend-shell.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "AGENTS.md",
+    "backend/**",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "frontend/src/api/schema.d.ts",
+    "frontend/src/styles/base.css",
+    "frontend/src/styles/tokens.css",
+    "frontend/src/components/ui/icons/**",
+    "frontend/src/features/players/api.ts"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x08i-frontend-stats.md",
+    "wiki/CodeContext/Modules/0x08a-frontend-shell.md",
+    "wiki/CodeContext/Modules/0x08g-frontend-thread.md",
+    "wiki/CodeContext/FrontendUI/components-map-pages.md",
+    "wiki/CodeContext/FrontendUI/components-shared.md",
+    "wiki/CodeContext/FrontendUI/tokens.md",
+    "wiki/CodeContext/FrontendUI/accessibility.md",
+    "wiki/CodeContext/FrontendUI/verification.md",
+    "wiki/CodeContext/FrontendUI/verification-browser.md"
+  ],
+  "required_skills": [
+    "frontend-unit",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

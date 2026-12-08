@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "task_id": "FRONTEND-077",
+  "objective": "UI review F22 on the model page: \"past results only\" is said once; each section leads with one plain figure (\"The favourite won 66 % of 27,061 past games.\"); the Brier line moves into a closed \"Details\" disclosure; the calibration tables drop \"Average forecast\" to three columns; and Since launch shows only its sentence until it has 100 games. Frontend only.",
+  "acceptance_criteria": [
+    "Start gate: FRONTEND-076 has merged into `outstanding-track-51`, and `agent/FRONTEND-077` is cut from `outstanding-track-51` after it. Mode `hand`.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because `features/predictions/ModelRecordPage.tsx:109-115` renders the hardcoded \"Our model rates teams from past results only (no player or injury data).\" and then the record's `description` (in production, \"Team ratings from past results only: no player or injury data.\"); each section opens with a long sentence and shows its Brier line as a paragraph (`:164`, `:200-202`); `Calibration` (`:212-247`) has four columns, including \"Average forecast\"; and the live table renders whenever `live.games` > 0 (`:203-206`).",
+    "Intro: the hardcoded sentence renders only when `description` is null or empty. Otherwise the intro is the h1, the name (if any) and the description. \"past results only\" appears exactly once on the page in both cases. The unverified-formula sentence is unchanged.",
+    "Tested on past seasons: the section's first paragraph is \"The favourite won <accuracy> of <games> past games.\" (`share()` and `count()`, as \"The favourite won 66 % of 27,061 past games.\"). Then comes \"Tested on <n> past seasons (<first> to <last>), each forecast made only from games before it.\" and \"This is a backtest, not a live record.\" Then a closed `<details>` whose `<summary>` reads \"Details\" and holds the Brier line (`brierLine`, unchanged). Then the calibration table.",
+    "Since launch: the first paragraph is \"The favourite won <won> of <games> games since launch\", followed by \" (<since>)\" when `since` is set and \" (<accuracy>)\" when set, then a full stop (`wonText`, `count`, `share`, `SINCE_FORMAT` as today). While `small_sample` is true, the section shows only that sentence and the existing note \"Fewer than 100 games so far: too few to judge the model by.\", with no Details and no table. When `small_sample` is false, it adds the \"Details\" disclosure (the live Brier line, when not null) and the calibration table. \"No live games yet. The live record starts at launch.\" is unchanged.",
+    "Calibration: both tables have three columns, \"Our prediction\" (the band as the row header, as today), \"Games\" and \"The team won\" (\"–\" for a bin of 0 games). The captions are unchanged. `mean_forecast` is no longer read.",
+    "`features/predictions/model-page-f22.test.tsx` pins: \"past results only\" once with and without a description; each section's first paragraph; Details closed by default and holding the Brier line; three headers; no live table and no Details while `small_sample` is true; and the table once it is false.",
+    "Existing tests that pin the old page change in the test commit: `features/predictions/ModelRecordPage.test.tsx` (the `INTRO` sentence's order and count, `:211-290`; the backtest and live sentence order, `:291-372`; and `HEADERS`, `:74`, used at `:320` and `:377`). These pass unchanged: `model-record-literals.test.ts` (no figure is typed in), `model-record-css.test.ts`, `predictions-isolation.test.ts`, `figures.test.ts`, and `ModelRecordPage.test.tsx`'s request, 404, loading, failure and Eastern-date cases.",
+    "Browser check by the Director at 1280 and 360, light: no table scrolls sideways at 360, and \"The team won\" is visible. Each section's first line is a plain figure. The repeat is gone.",
+    "No backend change: `backend/**` is untouched, and the model's stored `description` stays as it is.",
+    "No new dependency: `frontend/package.json` is unchanged. Tokens only.",
+    "`frontend/src/test/bundle-budgets/FRONTEND-077.ts` declares `ModelRecordPage` (and `css:ModelRecordPage.css` if it changes) as measured.",
+    "`npm run typecheck`, `npm run lint` and the frontend suite pass in `frontend-test`, the suite run alone.",
+    "`wiki/CodeContext/Modules/0x08l-frontend-predictions.md` (the model page's wording, `:244-256`) records the new page."
+  ],
+  "allowed_paths": [
+    "frontend/src/features/predictions/ModelRecordPage.tsx",
+    "frontend/src/features/predictions/ModelRecordPage.module.css",
+    "frontend/src/features/predictions/model-page-f22.test.tsx",
+    "frontend/src/features/predictions/ModelRecordPage.test.tsx",
+    "frontend/src/test/predictions.ts",
+    "frontend/src/test/bundle-budgets/FRONTEND-077.ts",
+    "wiki/CodeContext/Modules/0x08l-frontend-predictions.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "AGENTS.md",
+    "backend/**",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "frontend/src/api/schema.d.ts",
+    "frontend/src/styles/base.css",
+    "frontend/src/styles/tokens.css",
+    "frontend/src/features/predictions/model-record-literals.test.ts",
+    "frontend/src/features/predictions/model-record-css.test.ts"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x08l-frontend-predictions.md",
+    "wiki/CodeContext/Modules/0x09b-predictions-model.md",
+    "wiki/CodeContext/FrontendUI/components-map-pages.md",
+    "wiki/CodeContext/FrontendUI/accessibility.md",
+    "wiki/CodeContext/FrontendUI/verification.md",
+    "wiki/CodeContext/FrontendUI/verification-browser.md"
+  ],
+  "required_skills": [
+    "frontend-unit",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

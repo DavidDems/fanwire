@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "task_id": "FRONTEND-078",
+  "objective": "UI review F24 and F25 on the feed: a player-game preview shows PTS, REB and AST only, a game preview shows the final score line with no period table, and each preview box is one link that highlights on hover with no underlined headline; a post card shows a pointer and a light hover fill over its own surface.",
+  "acceptance_criteria": [
+    "Start gate: FRONTEND-077 has merged into `outstanding-track-51`, and `agent/FRONTEND-078` is cut from `outstanding-track-51` after it. Mode `hand`.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because `features/feed/previews/PlayerGamePreview.tsx:76-105` passes seven figures (MIN, PTS, REB, AST, FG, 3P, FT) to `Figures`; `PlayerCareerPreview.tsx:50-75` passes seven (MIN, PTS, REB, AST, FG%, 3P%, FT%); `GamePreview.tsx:11-13` and `:53-64` lazy-load `PeriodScores`, a 12 px period table; each preview's headline link is a link-coloured line inside the box (`Previews.module.css` `.headline`), not a box-wide hit area; and `features/feed/PostNode.module.css` `.post` (`:8-13`) has no `cursor` or `:hover` rule though `useOpenThreadOnClick` (`PostNode.tsx:112-137`) opens the thread on a surface click.",
+    "F24 figures: a player-game preview shows PTS, REB and AST (the `Figures` labels and full names as today), and a DNP keeps its reason line. A player-career preview shows PTS, REB and AST per game, and its kicker and meta line (seasons, games) are unchanged. Minutes and shooting are no longer on either preview.",
+    "F24 game: a game preview shows the kicker (a playoff label), the headline (both teams with their icons and scores) and the meta line (\"Final · <winner> won · <date>\"), and no period table. `PeriodScores.tsx` and its `.period*` rules in `Previews.module.css` are deleted, since `GamePreview` was their only caller. `lib/format.ts` `periodHeaders` stays (the game page's line score uses it).",
+    "F24 box link: each stats preview (`GamePreview`, `PlayerGamePreview`, `PlayerCareerPreview`; `PickPreview` too if it has a link) is `position: relative`. Its headline link is the box's one control, with an `::after` at `inset: 0`, so the whole box is the hit area and one tab stop. The headline text is `--color-text`, semibold, `text-decoration: none` in every state. On `:hover` and `:focus-within` the box's border is `--color-border-strong` and its fill `--color-surface`. The link targets and their link state are unchanged.",
+    "`features/feed/preview-figures.test.tsx` pins the three figures on both player previews, no period table, one link per preview with its unchanged `href`, and no `PeriodScores` module in the folder. `features/feed/preview-box-css.test.ts` reads the stretched-link, colour, hover and focus rules.",
+    "F25: `.post` has `cursor: pointer`, and `.post:hover` fills with `var(--color-surface-muted)`; the quoted original's surface (`QuotedOriginal`, `PostNode.tsx:368-372`, which opens its own thread) does the same. A text selection, a link, a button or the card's menu still keeps its own click (`open-thread.test.tsx` passes unchanged). The timestamp link stays the keyboard path, and no `tabindex` is added to the card.",
+    "No link-coloured text sits on the hover fill (`accessibility.md`: dark `--color-link` never on `--color-surface-muted`). Inside a hovered card, the post text's game-mention links (FRONTEND-069's `.text a`, underlined) and any other `--color-link` text in the card (\"Show thread\") take `--color-text` and keep their underline or weight. `features/feed/post-hover-css.test.ts` reads the cursor, the hover fill and these colour rules.",
+    "Existing tests that pin today's previews change in the test commit: `features/feed/previews.test.tsx` (the period table, `:136-190`; the shooting line, `:225-236`; and the career averages, `:271-330`). These pass unchanged: `previews-folder.test.ts` (it pins the three components, not `PeriodScores`), `feed-isolation.test.ts`, `features/games/games-isolation.test.ts`, `pick-preview.test.tsx`, `post-card.test.tsx`, `open-thread.test.tsx`, `feed-css.test.ts`, `feed-style.test.tsx`, `repost-card.test.tsx`, `reply-card.test.tsx`, `features/search/search-previews.test.tsx` and `styles/links.test.ts`.",
+    "Nothing under `features/feed/` imports `features/compose`, `features/games` or `features/players`.",
+    "Browser check by the Director at 1280 and 360, light and dark, on `/`: a player-game preview fits one line of figures at 360; no preview shows a period table; `underlinedStandaloneLinks` 0; hovering a post's surface shows the pointer and the fill; hovering a preview shows its own state, distinct from the card's.",
+    "No new dependency: `frontend/package.json` is unchanged. Tokens only.",
+    "`frontend/src/test/bundle-budgets/FRONTEND-078.ts` declares the entry's measured change (the previews are in the entry: expected to shrink or stay within 1000 bytes gzip growth), `removed: [\"PeriodScores\"]`, and any changed lazy output.",
+    "`npm run typecheck`, `npm run lint` and the frontend suite pass in `frontend-test`, the suite run alone.",
+    "`wiki/CodeContext/Modules/0x08f-frontend-feed.md` records the previews' figures, the box link and the card's hover."
+  ],
+  "allowed_paths": [
+    "frontend/src/features/feed/previews/GamePreview.tsx",
+    "frontend/src/features/feed/previews/PlayerGamePreview.tsx",
+    "frontend/src/features/feed/previews/PlayerCareerPreview.tsx",
+    "frontend/src/features/feed/previews/PeriodScores.tsx",
+    "frontend/src/features/feed/previews/PickPreview.tsx",
+    "frontend/src/features/feed/previews/Figures.tsx",
+    "frontend/src/features/feed/previews/format.ts",
+    "frontend/src/features/feed/previews/Previews.module.css",
+    "frontend/src/features/feed/PostNode.tsx",
+    "frontend/src/features/feed/PostNode.module.css",
+    "frontend/src/features/feed/preview-figures.test.tsx",
+    "frontend/src/features/feed/preview-box-css.test.ts",
+    "frontend/src/features/feed/post-hover-css.test.ts",
+    "frontend/src/features/feed/previews.test.tsx",
+    "frontend/src/test/previews.ts",
+    "frontend/src/test/bundle-budgets/FRONTEND-078.ts",
+    "wiki/CodeContext/Modules/0x08f-frontend-feed.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "AGENTS.md",
+    "backend/**",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "frontend/src/api/schema.d.ts",
+    "frontend/src/styles/base.css",
+    "frontend/src/styles/tokens.css",
+    "frontend/src/lib/format.ts",
+    "frontend/src/features/feed/previews-folder.test.ts",
+    "frontend/src/features/feed/feed-isolation.test.ts",
+    "frontend/src/features/feed/open-thread.test.tsx"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x08f-frontend-feed.md",
+    "wiki/CodeContext/Modules/0x08g-frontend-thread.md",
+    "wiki/CodeContext/FrontendUI/components-map-posts.md",
+    "wiki/CodeContext/FrontendUI/direction.md",
+    "wiki/CodeContext/FrontendUI/tokens.md",
+    "wiki/CodeContext/FrontendUI/accessibility.md",
+    "wiki/CodeContext/FrontendUI/verification.md",
+    "wiki/CodeContext/FrontendUI/verification-browser.md"
+  ],
+  "required_skills": [
+    "frontend-unit",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}
