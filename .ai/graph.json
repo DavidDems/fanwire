@@ -2453,6 +2453,7 @@
     {"source": ".ai/tasks/FRONTEND-069/task.json", "target": "frontend/src/features/players/PlayerPage.tsx", "kind": "cites-line", "detail": "95"},
     {"source": ".ai/tasks/FRONTEND-069/task.json", "target": "frontend/src/features/players/Players.module.css", "kind": "allowed_paths"},
     {"source": ".ai/tasks/FRONTEND-069/task.json", "target": "frontend/src/features/predictions/Forecast.module.css", "kind": "allowed_paths"},
+    {"source": ".ai/tasks/FRONTEND-069/task.json", "target": "frontend/src/features/predictions/GameForecast.test.tsx", "kind": "allowed_paths"},
     {"source": ".ai/tasks/FRONTEND-069/task.json", "target": "frontend/src/features/predictions/GameForecast.tsx", "kind": "allowed_paths"},
     {"source": ".ai/tasks/FRONTEND-069/task.json", "target": "frontend/src/features/predictions/GameForecast.tsx", "kind": "cites-line", "detail": "80"},
     {"source": ".ai/tasks/FRONTEND-069/task.json", "target": "frontend/src/features/predictions/GameForecast.tsx", "kind": "cites-line", "detail": "80-82"},
