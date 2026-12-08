@@ -1,0 +1,51 @@
+/*
+ * The shared stat row (FRONTEND-070, UI review F2), table form. The row
+ * header's one control, a link or a button, is stretched over the row by its
+ * ::after (the record cards' pattern), so the whole row is its hit area and
+ * one tab stop. The control is text-coloured in every state: dark
+ * --color-link must never sit on the hover fill. Its focus ring is base.css's
+ * global :focus-visible outline. Values come from tokens.css by name only.
+ */
+
+.row {
+  position: relative;
+}
+
+.row:hover,
+.row:focus-within {
+  background-color: var(--color-surface-muted);
+}
+
+/* A cell grows with its content, so this is the row's minimum: 48 px. */
+.row th,
+.row td {
+  height: 3rem;
+}
+
+/* A row whose header has a muted second line: 56 px. */
+.row.tall th,
+.row.tall td {
+  height: 3.5rem;
+}
+
+.row td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.row :is(a, button) {
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.row :is(a, button)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* The chevron's cell, last in the row. */
+.end {
+  width: 1rem;
+  color: var(--color-text-muted);
+}
