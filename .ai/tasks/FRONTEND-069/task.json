@@ -13,7 +13,8 @@
     "These standalone links lose the underline with no chevron, their cue being the link colour and the focus ring; the row and card shapes later units build (FRONTEND-070 to 079) replace it: the stats breadcrumb links, standings team names, leader card player names, box-score player names, game-log dates, record-level names, Stats › Players result names, the game page's `h1` team names, the feed's preview headlines, the auth pages' helper links, ranking usernames and the search page's usernames. `StatsNav.module.css` `.control` and `StatsPicker.module.css` `.level` set `text-decoration: none`; a static test reads both.",
     "No other unit's work is done here: rows, cards and previews keep their current structure (FRONTEND-070 to FRONTEND-078 rebuild them).",
     "Browser check by the Director at 1280 and 360, light and dark: `measure.js` `underlinedStandaloneLinks` reads 0 on `/stats/seasons`, `/stats/records`, `/stats/records?view=seasonal`, a record level, `/stats/players?q=curry`, a player page, a game page, `/schedule`, `/rankings`, `/predictions/model`, `/` and `/search?q=curry`; `inlineLinksWithoutUnderline` reads 0 on the same pages, except links the PR names as `measure.js` misreads (its heuristic calls a link \"inline\" when it is under 60 % of its block's text, which catches the game `h1` team names and the search rail's author and time links), each listed with why.",
-    "Existing tests pass unchanged: `styles/base.test.ts`, `styles/forced-colors.test.ts`, `styles/entry.test.ts`, `components/ui/icons/icons.test.tsx`, `features/predictions/GameForecast.test.tsx`, `features/games/game-forecast.test.tsx`, `features/feed/feed-css.test.ts`, `features/notifications` tests and `routes/sidebar-nav.test.tsx`.",
+    "Existing tests pass unchanged: `styles/base.test.ts`, `styles/forced-colors.test.ts`, `styles/entry.test.ts`, `components/ui/icons/icons.test.tsx`, `features/games/game-forecast.test.tsx`, `features/feed/feed-css.test.ts`, `features/notifications` tests and `routes/sidebar-nav.test.tsx`.",
+    "`features/predictions/GameForecast.test.tsx` changes in the test commit, in one test only (\"then the link How accurate is this? to /predictions/model, its arrow hidden\"): the hidden \"→\" assertion becomes exactly one `aria-hidden` svg (the chevron) after the link text and no \"→\" anywhere in the link; the accessible name stays \"How accurate is this?\". Every other test in the file is unchanged.",
     "No new dependency: `frontend/package.json` is unchanged.",
     "`frontend/src/test/bundle-budgets/FRONTEND-069.ts` declares the measured entry growth (at most 1000 bytes gzip, `LinkChevron` is reached from the entry through the feed's thread link and `PickControl`) and each changed lazy chunk and stylesheet (expected: `RecordsTab`, `StatsNavigator`, `PlayerPage`, `GamePage`, `css:StatsNav.css`, `css:StatsPicker.css`, the predictions chunks), as measured on the finished implementation.",
     "`npm run typecheck`, `npm run lint` and the frontend suite pass in `frontend-test`, the suite run alone.",
@@ -53,7 +54,8 @@
     "frontend/src/features/notifications/NotificationRow.tsx",
     "frontend/src/features/notifications/Notifications.module.css",
     "frontend/src/test/bundle-budgets/FRONTEND-069.ts",
-    "wiki/CodeContext/Modules/0x08a-frontend-shell.md"
+    "wiki/CodeContext/Modules/0x08a-frontend-shell.md",
+    "frontend/src/features/predictions/GameForecast.test.tsx"
   ],
   "forbidden_paths": [
     ".ai/**",
