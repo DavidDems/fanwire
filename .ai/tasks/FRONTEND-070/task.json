@@ -14,12 +14,13 @@
     "Team games (F6): the team level shows the five most recent played games (the first five games with a score that is not 0–0, in the API's newest-first order) as today's result cards. Each card's second line is the date as \"Tue 3 Dec\" (`date-fns` `EEE d MMM`), then the score. The game's label (`label`, `sub_label`) is added after the score only when the game has a label or a `game_type` other than \"regular\". \"Regular season\" no longer appears on a regular game's card.",
     "Under the cards, `ExpandToggle` reads \"Show all 24 games\" (N = every game the API sent, unplayed included) and shows the whole list in place, in the API's order. Expanded, it reads \"Show fewer games\". With five or fewer games there is no control. The compose picker, which draws the same `TeamLevel`, behaves the same, each card still one button. `features/stats/team-recent-games.test.tsx` pins the five, the dates, the label rule, the control's text and `aria-expanded`, the full list, and that each card stays one control.",
     "Existing tests that pin today's design change in the test commit, and nowhere else: `features/stats/SeasonsTab.test.tsx` (PCT \".780\" at `:283-299`; the null-champion region at `:223-229` and `:591-596`, and the failed-champion alert at `:233-240`), `features/stats/season-results.test.tsx:162-163` and `features/compose/picker-result-cards.test.tsx:94` (\"Regular season\" becomes the date), and `features/stats/stats-requests.test.tsx` `seasonLevelLoaded` (`:113-119`) if its season has no champion.",
-    "These pass unchanged: `components/stats-nav/StatsNavigator.test.tsx`, `team-results.test.tsx`, `team-icons.test.tsx`, `caller-level.test.tsx`, `features/stats/SeasonsNavigation.test.tsx`, `TeamSearch.test.tsx`, `unplayed-games.test.tsx`, `features/compose/AttachmentPicker.test.tsx`, `styles/links.test.ts` and `components/ui/ui-css.test.ts`.",
+    "These pass unchanged: `components/stats-nav/StatsNavigator.test.tsx`, `team-results.test.tsx`, `team-icons.test.tsx`, `caller-level.test.tsx`, `features/stats/SeasonsNavigation.test.tsx`, `unplayed-games.test.tsx`, `features/compose/AttachmentPicker.test.tsx`, `styles/links.test.ts` and `components/ui/ui-css.test.ts`.",
     "Browser check by the Director at 1280 and 360, light: on `/stats/seasons`, `measure.js` `rowsUnderMin` 0, `rowsWithSmallLinkOnly` 0 and `underlinedStandaloneLinks` 0, no sideways scroll at 360 in the default view, and GB visible at 360. On a team level at 360, `smallText` lists no chart label. On a season in progress, the first standings row is in the first screen at 360.",
     "No new dependency: `frontend/package.json` is unchanged. Tokens only, with no raw colour, `px` font size or one-off spacing.",
     "`frontend/src/test/bundle-budgets/FRONTEND-070.ts` declares each changed or added lazy output as measured on the finished implementation (expected: `SeasonsTab`, `StatsNavigator`, `StatsPicker`, `css:StatsNav.css` and the new shared row and toggle output). The entry does not grow by more than 100 bytes gzip.",
     "`npm run typecheck`, `npm run lint` and the frontend suite pass in `frontend-test`, the suite run alone.",
-    "`wiki/CodeContext/Modules/0x08i-frontend-stats.md` records the standings, the season-in-progress line, the chart and the recent games, and `0x08a-frontend-shell.md` records `StatRow` and `ExpandToggle` beside the shared primitives."
+    "`wiki/CodeContext/Modules/0x08i-frontend-stats.md` records the standings, the season-in-progress line, the chart and the recent games, and `0x08a-frontend-shell.md` records `StatRow` and `ExpandToggle` beside the shared primitives.",
+    "Three more existing tests change in the test commit, only where F4/F6 contradict them (found by the test author): `features/stats/season-results.test.tsx` \"shows no dates and no city names…\" and `features/compose/picker-result-cards.test.tsx` \"shows no date and no city name…\" keep their no-city-name assertions and now expect each recent-game row's date instead of forbidding dates; `features/stats/TeamSearch.test.tsx` (the default-season test expecting a \"Champion\" region) expects the \"Season in progress\" line instead when the season has no champion. Every other test in those files is unchanged, and `TeamSearch.test.tsx` leaves the must-pass-unchanged list."
   ],
   "allowed_paths": [
     "frontend/src/components/ui/StatRow.tsx",
@@ -44,7 +45,8 @@
     "frontend/src/test/tables.ts",
     "frontend/src/test/bundle-budgets/FRONTEND-070.ts",
     "wiki/CodeContext/Modules/0x08i-frontend-stats.md",
-    "wiki/CodeContext/Modules/0x08a-frontend-shell.md"
+    "wiki/CodeContext/Modules/0x08a-frontend-shell.md",
+    "frontend/src/features/stats/TeamSearch.test.tsx"
   ],
   "forbidden_paths": [
     ".ai/**",

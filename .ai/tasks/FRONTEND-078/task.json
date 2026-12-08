@@ -17,7 +17,8 @@
     "No new dependency: `frontend/package.json` is unchanged. Tokens only.",
     "`frontend/src/test/bundle-budgets/FRONTEND-078.ts` declares the entry's measured change (the previews are in the entry: expected to shrink or stay within 1000 bytes gzip growth), `removed: [\"PeriodScores\"]`, and any changed lazy output.",
     "`npm run typecheck`, `npm run lint` and the frontend suite pass in `frontend-test`, the suite run alone.",
-    "`wiki/CodeContext/Modules/0x08f-frontend-feed.md` records the previews' figures, the box link and the card's hover."
+    "`wiki/CodeContext/Modules/0x08f-frontend-feed.md` records the previews' figures, the box link and the card's hover.",
+    "ADR 0052 note A on the feed: `PostNode.module.css` `.timeLink:hover` and `.showThread:hover`, and `PostAction.module.css` `.countLink:hover`, no longer set an underline (each keeps any other hover cue it has, such as colour); `post-hover-css.test.ts` pins it. Found by FRONTEND-069's implementer."
   ],
   "allowed_paths": [
     "frontend/src/features/feed/previews/GamePreview.tsx",
@@ -30,6 +31,7 @@
     "frontend/src/features/feed/previews/Previews.module.css",
     "frontend/src/features/feed/PostNode.tsx",
     "frontend/src/features/feed/PostNode.module.css",
+    "frontend/src/features/feed/PostAction.module.css",
     "frontend/src/features/feed/preview-figures.test.tsx",
     "frontend/src/features/feed/preview-box-css.test.ts",
     "frontend/src/features/feed/post-hover-css.test.ts",
