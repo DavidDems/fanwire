@@ -8,7 +8,7 @@ to make the stats without links still look the same as the ones with links
 just for the sake of uniformity". So build the row so that a later unit can
 put a non-link row in the same look without another component. Mode `hand`.
 Load `ui-dev` (`.claude/skills/ui-dev/SKILL.md`, and
-`references/stats-patterns.md` §2, §3 and §5) with `frontend-unit`.
+`.claude/skills/ui-dev/references/stats-patterns.md` sections 2, 3 and 5) with `frontend-unit`.
 
 ## Why
 
@@ -23,7 +23,7 @@ Load `ui-dev` (`.claude/skills/ui-dev/SKILL.md`, and
 
 - **The row is a table row.** Standings, a record level (071), the leader
   dialog (072), the game log (073) and the box score (074) are comparisons
-  that keep `<table>`, `caption` and `th scope` (stats-patterns §5).
+  that keep `<table>`, `caption` and `th scope` (`.claude/skills/ui-dev/references/stats-patterns.md` §5).
   - Their row link is the stretched pattern `StatsNav.module.css` already uses
     for record cards (`.cardStretched`): the row header's control gets an
     `::after` over the `tr`.
@@ -91,7 +91,7 @@ design are listed in the spec. Change only those lines, in the test commit.
 - **Dark `--color-link` must never sit on `--color-surface-muted`**
   (`accessibility.md`). The row's control is `--color-text` in every state.
 - **A positioned `tr`** is the least reliable part of the stretched pattern.
-  Check Safari and Firefox at review (stats-patterns §3).
+  Check Safari and Firefox at review (`.claude/skills/ui-dev/references/stats-patterns.md` §3).
 - **The picker.** `StatsPicker` mounts the same `StatsNavigator` without
   `levelHref`, so `LevelLink` is a button there. The `::after` selector must
   cover `button` too, and `AttachmentPicker.test.tsx` must pass unchanged.

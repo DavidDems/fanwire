@@ -33,7 +33,7 @@ and touches `base.css` alone (ui-dev: "the global `a` rule changes once").
   no help or hint line that holds a link today.
 - **The chevron reuses an icon.** `icons/index.tsx` pins its count ("twenty
   Lucide icons in all", `icons.test.tsx`). `Dialog` already turns
-  `ChevronDownIcon` to make a Back arrow (`Dialog.module.css:91`).
+  `ChevronDownIcon` to make a Back arrow (`frontend/src/components/ui/Dialog.module.css:91`).
   `LinkChevron` turns it the other way: no new icon, no new dependency, and
   `FRONTEND-070`'s stat row reuses it.
 

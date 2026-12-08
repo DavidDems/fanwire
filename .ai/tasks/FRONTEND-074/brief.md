@@ -4,8 +4,8 @@ Prose for the Manager. Nothing parses this file; the contract is `task.json`.
 
 From `TODO/03-ui-review.md`, both approved ("I will validate this choice
 further once I see an implementation"). Mode `hand`. Load `ui-dev`
-(`.claude/skills/ui-dev/SKILL.md`, stats-patterns §3 "One control a row" and
-§5) with `frontend-unit`.
+(`.claude/skills/ui-dev/SKILL.md`, `.claude/skills/ui-dev/references/stats-patterns.md` §3 "One control a row" and
+section 5) with `frontend-unit`.
 
 ## Why
 
@@ -16,10 +16,10 @@ further once I see an implementation"). Mode `hand`. Load `ui-dev`
 
 ## Design, settled from the code
 
-- **The box score stays a table** (stats-patterns §5) and uses FRONTEND-070's
+- **The box score stays a table** (`.claude/skills/ui-dev/references/stats-patterns.md` §5) and uses FRONTEND-070's
   table-row `StatRow`. The row header's player link is stretched over the
   row.
-- **"Post" is the one sanctioned second control** (stats-patterns §3 names
+- **"Post" is the one sanctioned second control** (`.claude/skills/ui-dev/references/stats-patterns.md` §3 names
   the box score's "Post" as the example). It sits above the stretched area
   with its own target. Signed-in states were NOT DONE in the review, so the
   browser pass checks it.
