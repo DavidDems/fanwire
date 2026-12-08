@@ -363,8 +363,10 @@ describe("the team view (criteria 5, 6)", () => {
     ).toBeVisible();
     // FRONTEND-019 changed this line, which expected the Leaders region: the
     // leaders moved to Records > Seasonal, and the league view is now the
-    // champion and the standings.
-    expect(screen.getByRole("region", { name: "Champion" })).toBeVisible();
+    // champion and the standings. FRONTEND-070 (F4) changed it again: the
+    // default season has no champion, so the league view shows the "Season in
+    // progress" line, not a Champion region.
+    expect(await screen.findByText("Season in progress")).toBeVisible();
   });
 
   it("its tables have captions, scoped headers and their own scroll regions", async () => {
