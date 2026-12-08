@@ -16,6 +16,7 @@
     "Existing tests that pin today's design change in the test commit, and nowhere else: `features/stats/RecordsTabLayout.test.tsx:68-128` (the shared-row layout F10 reverses), `features/stats/RecordLevel.test.tsx` \"the list\" (`:464-679`, the six columns and the two links per row), and the parts of `RecordCardsTop.test.tsx` and `RecordsHome.test.tsx` that pin three entries on Top records' cards. Those move to a group tab, where three stay.",
     "These pass unchanged: `RecordsSeasonal.test.tsx`, `records-requests.test.tsx`, `SeasonalCards.test.tsx`, `links.test.tsx`, `components/stats-nav/recordLabels.test.ts`, `records-grid.test.ts`, `stats-nav-lazy.test.ts` and the FRONTEND-070 tests.",
     "Three existing tests change in the test commit, only where F9 contradicts them (found by the test author): `features/stats/detail-modal.test.tsx` \"a player's name opens the player in the modal over the record level\" opens the player from a player season or career record's row, since a game record's player is plain text (its \"a team link stays in-page navigation\" test is unchanged: the muted second line stays outside the link's accessible name); `features/stats/RecordValues.test.tsx` finds each row's value by the unit's column header instead of the last cell, since `StatRow` ends each row with the chevron cell (whose header cell is an empty `td`, not a `th`); `components/stats-nav/team-icons.test.tsx` expects the holder cell to start with the team name (the muted line follows) and no \"Opp\" column. Every other test in those files is unchanged.",
+    "Two more existing tests change in the test commit, only where F8/F10 contradict them (found by the implementer): `features/stats/RecordsTab.test.tsx` \"a tie of two shows both holders and names no others\" checks the tie on the Team tab (`?group=team`), since Top now shows one holder and \"1 more\"; `features/stats/StatsPage.test.tsx` expects the Records tablists in F10's order, the view bar before the group bar (its comment follows). Every other test in those files is unchanged.",
     "Browser check by the Director at 1280 and 360, light: on `/stats/records`, the page height at 360 falls well under today's 4,989 px. On a record level, `rowsUnderMin` 0, `rowsWithSmallLinkOnly` 0 and no sideways scroll at 360. On every Records view, the view bar is at the same place.",
     "No new dependency: `frontend/package.json` is unchanged. Tokens only.",
     "`frontend/src/test/bundle-budgets/FRONTEND-071.ts` declares each changed lazy output as measured (expected: `RecordsTab`, `StatsNavigator`, `css:StatsNav.css`). The entry is unchanged within tolerance.",
@@ -50,7 +51,9 @@
     "wiki/CodeContext/Modules/0x02d-events-records.md",
     "frontend/src/features/stats/detail-modal.test.tsx",
     "frontend/src/features/stats/RecordValues.test.tsx",
-    "frontend/src/components/stats-nav/team-icons.test.tsx"
+    "frontend/src/components/stats-nav/team-icons.test.tsx",
+    "frontend/src/features/stats/RecordsTab.test.tsx",
+    "frontend/src/features/stats/StatsPage.test.tsx"
   ],
   "forbidden_paths": [
     ".ai/**",
