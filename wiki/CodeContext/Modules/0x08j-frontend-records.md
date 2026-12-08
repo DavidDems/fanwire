@@ -117,24 +117,29 @@ Brief 20, stage 3, on `EVENTS-010`'s records API ([[0x02d-events-records]] "Reco
     supplies the group (`FRONTEND-021`, R30). Unknown prefixes retain the
     "Records" fallback. The heading is the record's title from the cached
     summary, else the list.
-  - **Seasonal leader cards** (`FRONTEND-043`, `features/stats/Leaders.tsx`):
-    the season's eleven `EVENTS-017` boards, in its order, as cards in the
-    Historical grid. Both use `StatCard` and `CardEntry`
-    (`components/stats-nav/StatCard.tsx`); only a record card is
-    `stretched` (`.cardStretched`, the `::after` hit area), so a leader
-    card's player links and View all stay their own controls. One muted
-    line above the cards gives the response's rule ("Qualifying: …", or
-    "Season in progress: …"). A card lists the top three: line 1 the
-    player's `DetailLink` (the detail modal) and the value (one decimal, or
-    `72.5%`); line 2 muted, "DAL · 70 games", plus made-attempted on a
-    percentage board. The leader and anyone tied with them are semibold. A
+  - **Seasonal leader cards** (`FRONTEND-043`, `FRONTEND-072`,
+    `features/stats/Leaders.tsx`): `EVENTS-017`'s boards as cards in the
+    Historical grid, `StatCard` `stretched` like a record card, whose one
+    control is View all ("View all <title> leaders", a text-coloured button
+    ending in `LinkChevron`), so the whole card opens the board. Six show by
+    default (UI review F12: points, rebounds, assists, steals, blocks,
+    three-point %); `ExpandToggle` "More leaders (<n>)", n the other boards
+    in the answer, adds the rest in place in `EVENTS-017`'s order and reads
+    "Fewer leaders". One muted line above gives the rule ("Qualifying: …",
+    or "Season in progress: …"). A card lists the top three as plain text:
+    line 1 the name, the value at the line's end (`CardEntry`, shared with
+    record cards), the leader's and any tied value large and semibold; line
+    2 muted, "DAL · 70 games", plus made–attempted on a percentage board. A
     board with no qualifier reads "No player qualifies yet." and has no View
-    all. View all ("View all <title> leaders") opens a local `Dialog`, not a
-    route, titled "<title> leaders, <season>": the board's rule and a
-    `ScrollTable` of the top ten (#, player, team, GP, made and attempted
-    on a percentage board, value), tied values sharing a rank. One read per
-    season, `leaderBoardsQuery(season)` (`limit=10`, season staleTime),
-    feeds the cards and every dialog.
+    all. View all opens a local `Dialog` titled "<title> leaders, <season>":
+    the board's rule and a `ScrollTable` of the top ten in three columns (#,
+    Player, the abbreviation), tied values sharing a rank. Each row is a
+    tall `StatRow` whose one control is the player's `DetailLink`, with the
+    card's muted line under the name; following it closes the dialog first,
+    so the detail modal is the only dialog open, and closing that returns
+    to the page. One read per season, `leaderBoardsQuery(season)`
+    (`limit=10`, season staleTime), feeds the cards, the toggle and every
+    dialog.
 - **The adapter's optional `teamLink(teamId, season, children)`**: without it
   a team is plain text. `ROUTE_LINKS` gives it through `teamHref`.
 - **`SeasonSelect`** (`components/stats-nav/`) is the season picker and its
