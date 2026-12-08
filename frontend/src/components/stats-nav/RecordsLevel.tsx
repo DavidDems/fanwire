@@ -15,6 +15,7 @@ import { CourtScoreboard } from "../visuals/CourtScoreboard";
 import { Button } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { InlineAlert } from "../ui/InlineAlert";
+import { LinkChevron } from "../ui/LinkChevron";
 import { SearchInput } from "../ui/SearchInput";
 import { SegmentedTabs } from "../ui/SegmentedTabs";
 import { Skeleton } from "../ui/Skeleton";
@@ -294,6 +295,7 @@ function RecordCard({
           label={`View all: ${record.title}`}
         >
           View all
+          <LinkChevron />
         </LevelLink>
       }
     >

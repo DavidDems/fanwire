@@ -4,6 +4,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import { SquarePenIcon } from "../../components/ui/icons";
 import { InlineAlert } from "../../components/ui/InlineAlert";
+import { LinkChevron } from "../../components/ui/LinkChevron";
 import { SegmentedTabs } from "../../components/ui/SegmentedTabs";
 import { StatusLine } from "../../components/ui/StatusLine";
 import { TeamIcon } from "../../components/ui/TeamIcon";
@@ -80,7 +81,10 @@ function GameNotFound() {
         We could not find that game. The link may be mistyped or out of date.
       </p>
       <p>
-        <Link to="/">Back to the feed</Link>
+        <Link to="/">
+          Back to the feed
+          <LinkChevron />
+        </Link>
       </p>
     </section>
   );

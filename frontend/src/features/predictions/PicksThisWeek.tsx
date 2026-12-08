@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { useAccount } from "../../auth/account";
 import { Button } from "../../components/ui/Button";
 import { InlineAlert } from "../../components/ui/InlineAlert";
+import { LinkChevron } from "../../components/ui/LinkChevron";
 import { Skeleton } from "../../components/ui/Skeleton";
 import {
   leaderboardQuery,
@@ -101,8 +102,14 @@ export function PicksThisWeek() {
       <h2 id={headingId}>Your picks this week</h2>
       {body}
       <p className={styles.links}>
-        <Link to="/rankings">Rankings</Link>
-        <Link to={`/profile/${account.profile.id}#picks`}>All your picks</Link>
+        <Link to="/rankings">
+          Rankings
+          <LinkChevron />
+        </Link>
+        <Link to={`/profile/${account.profile.id}#picks`}>
+          All your picks
+          <LinkChevron />
+        </Link>
       </p>
     </section>
   );
