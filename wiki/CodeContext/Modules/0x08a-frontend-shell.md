@@ -124,6 +124,23 @@ that here as usual.
   Names in tables, breadcrumbs, headings, usernames and auth helper links get
   no chevron: their cue is the link colour until the row and card units
   (FRONTEND-070 to 079) give them a shape.
+- **`components/ui/StatRow`** (`FRONTEND-070`, UI review F2) is the shared
+  stat row, table form: a `tr` with `StatRow.module.css`'s `.row`
+  (`position: relative`; `th` and `td` `height: 3rem`, `3.5rem` with
+  `.tall` for a muted second line; figure cells right-aligned in
+  `tabular-nums`). The row header's one control, an `a` or a `button`, is
+  `--color-text` with no underline in every state, and its `::after`
+  (`position: absolute; inset: 0`) makes the whole row its hit area and one
+  tab stop; `:hover` and `:focus-within` fill the row with
+  `--color-surface-muted`; focus is base.css's ring. A last cell holds
+  `LinkChevron`; the header row ends in an empty cell to match. A row with
+  no control can take `.row` for the same look. Used by the standings.
+- **`components/ui/ExpandToggle`** (`FRONTEND-070`) is the one expand
+  control: a controlled `Button` `ghost` `sm` (`expanded`, `onToggle`,
+  `controls`, `collapsedLabel`, `expandedLabel`) with `aria-expanded` and
+  `aria-controls`, labelled for its state. A press flips the caller's state
+  only: focus stays, nothing scrolls or animates. "More stats" on the
+  standings, "Show all N games" on a team level.
 
 ### Team icons (`FRONTEND-031`)
 
