@@ -7,7 +7,7 @@ type: reference
 **Agent-facing.** Part of [[0x09-predictions]] (the package, the switch, routes, schemas, settlement and the batch). Current-state only.
 
 
-**Concurrent pick characterization.** `tests/predictions/test_picks.py` releases 20 same-user writes to distinct eligible games in disposable PostgreSQL. At a test-only hourly threshold of 5, one sample accepted 15 picks with matching stored games and no events; the next eligible write received 429 without effects. The count-then-write limiter is approximate: this observed overshoot neither estimates the shipped default's exposure nor establishes a maximum. Configured defaults remain unchanged.
+**Concurrent pick bound.** `tests/predictions/test_transactional_pick_limit.py` exercises the real API and limiter in disposable PostgreSQL: 20 same-user requests at a test-only threshold of five must accept exactly five rows, or one new row with four already recent. Accepted identities must match stored rows; rejection preserves picks, predictions, ledger and emitted events. Other users progress independently, and rollback releases serialization. Earlier overshoot measurements remain in the [production audit](../../GeneralContext/Architecture/production-security-cost-review.md); they describe the former implementation. This bound does not apply to posts, reports or uploads.
 
 ## Picks (`PREDICTIONS-003`)
 
@@ -19,7 +19,7 @@ type: reference
 
 **`DELETE /picks/{nba_game_id}`**: 404 unknown; 409 final; otherwise one `DELETE … WHERE status = 'open' AND now() < :lock_at` hard-deletes the open pick, 204. Deleting nothing is 204 before the lock and 409 `pick_locked` at or after it (one more `SELECT now() >= :lock_at`; the race between the two only flips a no-op's answer). Not rate-limited.
 
-**The limiter** (`rate_limit.py`, ADR 0040 item 3): `PickRateLimiter` (ABC), `PickCountRateLimiter(session, per_hour)` and `FakePickRateLimiter`, wired by `dependencies.get_pick_rate_limiter` from `Settings.pick_rate_limit_per_hour` (`PICK_RATE_LIMIT_PER_HOUR`, default 300). One statement counts the caller's picks with `updated_at > now() - interval '1 hour'`, any status, over `ix_picks_user_id_updated_at`. **Accepted gap:** it counts pick rows touched in the hour, not writes, so churn on one game is left to WAF and the stage throttle; it stops the bot that picks hundreds of games.
+**The limiter** (`rate_limit.py`, ADR 0040 item 3 and [ADR 0051](../../GeneralContext/Decisions/0051-track50-completion-and-overnight-authority.md)): `PickRateLimiter` (ABC), `PickCountRateLimiter(session, per_hour)` and `FakePickRateLimiter`, wired by `dependencies.get_pick_rate_limiter` from `Settings.pick_rate_limit_per_hour` (`PICK_RATE_LIMIT_PER_HOUR`, default 300). A namespaced per-user transaction advisory lock precedes the count on the request session. A separate statement then counts `updated_at > now() - interval '1 hour'`, any status, over `ix_picks_user_id_updated_at`; READ COMMITTED sees transactions committed while waiting. The route writes and commits on that same session; commit, rollback or close releases the lock. Hash collisions conservatively make unrelated users wait. **Accepted gap:** this counts pick rows touched in the hour, not every write. Same-row churn and delete/re-pick semantics remain; WAF and the stage throttle still cover churn. No write-log quota or new schema is introduced.
 
 ## Reads and boards (`PREDICTIONS-005`)
 
