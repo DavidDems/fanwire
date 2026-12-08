@@ -18,8 +18,9 @@
  * - Pressing it flips the state only: focus stays on it, nothing scrolls, and
  *   pressing again returns the default view.
  *
- * Classes are read through `Button.module.css`'s own export (`verification.md`
- * §2c): the mapping to ghost and sm is the requirement.
+ * Classes are read through `Button.module.css`'s own export
+ * (`wiki/CodeContext/FrontendUI/verification.md`, section 2c): the mapping
+ * to ghost and sm is the requirement.
  */
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
