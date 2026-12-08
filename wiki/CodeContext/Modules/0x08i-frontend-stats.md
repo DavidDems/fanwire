@@ -37,9 +37,17 @@ stats reads are `src/api/stats.ts` (below, "The stats navigator").
   `GET /events/seasons` **without being written to the URL** until the user
   picks one, so `/stats/seasons` stays the address of "the current season".
 - **The season view** (rebuilt by `FRONTEND-018`, below): the champion and
-  series result, or that there is no champion yet; one standings table per
-  conference, sorted across divisions by the API's rule (win fraction, wins,
-  name) with the API's `tie_break` note. The leaders are in Records > Seasonal
+  series result in a "Champion" section, or, when the API's `champion` is
+  null, one muted `<p>` "Season in progress" with no heading or empty-state
+  art (`FRONTEND-070`, UI review F4); one standings table per conference,
+  sorted across divisions by the API's rule (win fraction, wins, name) with
+  the API's `tie_break` note. By default a table shows Team (icon and name),
+  W–L as one figure ("64–18") and GB ("–" for the leader); one `ExpandToggle`
+  "More stats" / "Fewer stats" above the tables shows the full columns
+  (Team, W, L, PCT, GB, Home, Away, Division) in every table, local state
+  that survives All / East / West and asks nothing. Each row is a `StatRow`:
+  the team's `LevelLink` is the row's one control, stretched over it, with
+  the chevron last (`FRONTEND-070`, F2 and F3). The leaders are in Records > Seasonal
   (`FRONTEND-019`, [[0x08j-frontend-records]]).
 - **The team search is a client-side combobox** (`TeamSearch`) over
   `GET /events/teams`, matching name or abbreviation case-insensitively: ARIA
@@ -68,13 +76,24 @@ stats reads are `src/api/stats.ts` (below, "The stats navigator").
   `InlineAlert`.
 - **The team level** (`FRONTEND-037`) charts the cumulative record over played games in date order: per
   game, a wins bar above a baseline and a losses bar below it, "Wins" and
-  "Losses" labelled, month-only axis labels, and no overall record. Its text
+  "Losses" labelled, month-only axis labels, and no overall record. Since
+  `FRONTEND-070` (F5) the labels never scale: neither `svg` has a `viewBox`,
+  the plot is `12.5rem` tall at every width with bars and month labels placed
+  across in percent of its width, "Wins" and "Losses" sit in a fixed `4rem` column beside it, and
+  a month is named only 15 % or more of the plot's width after the last
+  name. Its text
   equivalent is the "Record after each game" table (game, month, W/L,
   record) in a `<details>`. The games follow as result cards in API order
   (newest first): one link each to `/games/<id>?season=<level season>`, the
   selected team first ("Celtics vs Knicks" / "at"), short names, a W/L chip
-  (solid W, outlined L, the word in hidden text), score and type or label, no
-  date. One column, two from 36em of container width, row-major. An unplayed
+  (solid W, outlined L, the word in hidden text), then the date
+  (`EEE d MMM`, "Tue 3 Dec"), the score, and the label, or the type when it
+  is not "regular" ("Regular season" is never shown). Since `FRONTEND-070`
+  (F6) the list holds the five most recent played games (the first five
+  not 0–0) when there are more than five games, with an `ExpandToggle`
+  "Show all N games" / "Show fewer games" under it (N counts every game)
+  that shows the whole list in place; five or fewer games are all shown,
+  with no control. One column, two from 36em of container width, row-major. An unplayed
   0-0 game has no chip, reads "Not played yet" and counts in no total. While a
   new team-season read is pending, the previous result stays visible with an
   updating status.
@@ -164,8 +183,10 @@ picker (`FRONTEND-021`).
 - **Lazy.** Nothing in `stats-nav/` or `api/stats.ts` is reachable from the
   entry (`stats-nav-lazy.test.ts`). Since two tabs import it, Rollup puts
   the navigator in a shared `StatsNavigator` chunk (`FRONTEND-019`).
-- **No layout shift on load.** The champion's place is two lines tall in
-  every state, and the All standings' place is held at the two tables'
+- **No layout shift on load.** The champion's place holds one line while it
+  loads ("Loading the champion…", no heading); a finished season's
+  "Champion" section then grows by its heading once, and a season in
+  progress, the default view, never moves. The All standings' place is held at the two tables'
   height by a static `Skeleton` while they load.
 - **The leaders are not on Seasons**: they are Records > Seasonal
   (`FRONTEND-019`, [[0x08j-frontend-records]]).

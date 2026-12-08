@@ -6,8 +6,8 @@
  *   each item exactly one control: here a button (the picker has no
  *   addresses), whose accessible name is the matchup with the selected team
  *   first in short names ("Raptors vs Suns"), "Won" or "Lost", the score
- *   ("117–109") and the game type ("Regular season");
- * - no date and no city name in the list (the date was the old control);
+ *   ("117–109") and its date as `EEE d MMM` ("Mon 15 Jan", FRONTEND-070);
+ * - each card shows its date (FRONTEND-070, F6), and no city name;
  * - a click anywhere on the card opens the game's level, where the "Final
  *   score" radio and the player-line radios select exactly as before.
  */
@@ -90,28 +90,32 @@ describe("the picker's game choices are result cards", () => {
     expect(completed).toHaveAccessibleName(
       expect.stringContaining(`117${EN_DASH}109`),
     );
+    // FRONTEND-070 (F6) changed this line: a regular game's card shows its
+    // date ("EEE d MMM") where "Regular season" stood.
     expect(completed).toHaveAccessibleName(
-      expect.stringContaining("Regular season"),
+      expect.stringContaining("Mon 15 Jan"),
     );
     expect(within(items[0]).getByRole("button")).toHaveAccessibleName(
       expect.stringContaining(`0${EN_DASH}0`),
     );
   });
 
-  it("shows no date and no city name in the cards", async () => {
+  // FRONTEND-070 (F6) changed this test: each card now shows its date.
+  it("shows each game's date and no city name in the cards", async () => {
     const { user } = renderComposer();
     const { items } = await openRaptors(user);
 
-    for (const item of items) {
+    // Newest first: 502 on Thursday 18 January, then 501 on Monday 15.
+    const dates = ["Thu 18 Jan", "Mon 15 Jan"];
+    items.forEach((item, index) => {
       const button = within(item).getByRole("button");
-      for (const forbidden of [
-        /\b1[58] Jan|\bJan(uary)? 1[58]\b/,
-        /\bToronto\b|\bPhoenix\b/,
-      ]) {
-        expect(item.textContent ?? "").not.toMatch(forbidden);
-        expect(button).not.toHaveAccessibleName(forbidden);
-      }
-    }
+      expect(button).toHaveAccessibleName(
+        expect.stringContaining(dates[index]),
+      );
+      const forbidden = /\bToronto\b|\bPhoenix\b/;
+      expect(item.textContent ?? "").not.toMatch(forbidden);
+      expect(button).not.toHaveAccessibleName(forbidden);
+    });
     // The fixture's games, for the reader: 501 on 15 Jan, 502 on 18 Jan.
     expect([COMPLETED_GAME.id, UNPLAYED_GAME.id]).toEqual([501, 502]);
   });
