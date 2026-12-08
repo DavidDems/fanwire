@@ -79,7 +79,7 @@ picks: NOT DONE (signed in).
   `inlineLinksWithoutUnderline` stays 0.
 - **Size:** M · touches `styles/base.css` (one unit), then each surface's
   module CSS where a link stands alone
-- **Your call:**
+- **Your call:** Agreed, no underline on any standalone link, some links get an icon to make the link evident, the rest should be an intuitive click on the general component, keep underlined links located inside sentences.
 
 ### F2 · P1 · Stats rows are short, and only the name inside them is clickable · shared table rows
 - **Seen:** 1280 and 360. Rows are 41 px in standings and 30 px in box
@@ -108,7 +108,7 @@ picks: NOT DONE (signed in).
 - **Size:** M · touches a new row component beside `components/ui/ScrollTable`,
   then `SeasonLevel`, `BoxScore`, `PlayerPage`, `RecordLevel`, `Leaders`,
   `PlayersTab`
-- **Your call:**
+- **Your call:** Agreed with the new design for these types of links. I will have to see for myself how this ends up looking and might give more adjustement and might ask you to make the stats without links still look the same as the ones with links just for the sake of uniformaty, but go ahead with this plan for now and I will flag it later if I want another change.
 
 ## Stats › Seasons
 
@@ -128,7 +128,7 @@ picks: NOT DONE (signed in).
   sideways at 360 by default.
 - **Other option:** Keep PCT instead of GB ("18–5 · .783").
 - **Size:** M · touches `SeasonLevel`, `ScrollTable`
-- **Your call:**
+- **Your call:** Agreed, I will validate this choice further once I see an implementation.
 
 ### F4 · P2 · "No champion yet" pushes the standings below the fold · `SeasonLevel` champion line
 - **Seen:** 1280 and 360. During a season in progress the Champion section
@@ -141,7 +141,7 @@ picks: NOT DONE (signed in).
   one muted line under the season heading, "Season in progress". The
   champion block stays as it is for finished seasons.
 - **Size:** S · touches `SeasonLevel`
-- **Your call:**
+- **Your call:** Agreed, I will validate this choice further once I see an implementation.
 
 ### F5 · P2 · The team's record chart shrinks its labels to about 8 px at 360 · `TeamLevel` chart
 - **Seen:** 360. "Wins", "Losses" and the month labels are set at 14 px but
@@ -152,7 +152,7 @@ picks: NOT DONE (signed in).
   keeps its height at 360 and draws fewer bars per label instead of scaling
   the text. `measure.js` `smallText` lists no chart label at 360.
 - **Size:** S · touches `TeamLevel`
-- **Your call:**
+- **Your call:** Agreed, I will validate this choice further once I see an implementation.
 
 ### F6 · P2 · A team's games are 24 undated cards with no "more" · `TeamLevel` result cards
 - **Seen:** 1280 and 360. All 24 games of the season as cards, newest first,
@@ -166,7 +166,7 @@ picks: NOT DONE (signed in).
   for a non-regular game (Cup, playoffs). Under them, "Show all 24 games"
   shows the rest in place.
 - **Size:** S · touches `TeamLevel`
-- **Your call:**
+- **Your call:** Agreed, I will validate this choice further once I see an implementation.
 
 ## Stats › Records
 
@@ -182,7 +182,7 @@ picks: NOT DONE (signed in).
   titles, player". The muted kind line stays.
 - **Size:** S · touches the record titles (backend `EVENTS-` record
   definitions or `RecordsLevel`, whichever owns them)
-- **Your call:**
+- **Your call:** Agreed, I will validate this choice further once I see an implementation.
 
 ### F8 · P2 · Top records show 48 entries at once · `RecordsLevel` (Top records)
 - **Seen:** 1280 and 360. 16 cards × 3 holders, 130 figures in one panel. At
@@ -198,7 +198,7 @@ picks: NOT DONE (signed in).
 - **Other option:** Keep three entries, but show 6 cards and a "Show all 16
   records" control under them.
 - **Size:** S · touches `RecordsLevel`, `StatCard`
-- **Your call:**
+- **Your call:** Agreed, I will validate this choice further once I see an implementation.
 
 ### F9 · P2 · A record level lists 100 rows of 30 px · `RecordLevel`
 - **Seen:** 1280. "Most points in a game, top 100": 100 rows, 30 px each, with
@@ -212,7 +212,7 @@ picks: NOT DONE (signed in).
   game (for a game record) or the player (season and career records). Under
   them, "Show all 100".
 - **Size:** M · touches `RecordLevel`
-- **Your call:**
+- **Your call:** Agreed, I will validate this choice further once I see an implementation.
 
 ### F10 · P3 · Two pill bars on one row both look selected · `RecordsTab` view bar and group bar
 - **Seen:** 1280. "Top records / Team / Player" and "Historical / Seasonal"
@@ -226,7 +226,7 @@ picks: NOT DONE (signed in).
   view (the first row under the Stats tabs, above search or the season
   select), and the group bar sits on its own row under it.
 - **Size:** S · touches `RecordsTab`
-- **Your call:**
+- **Your call:** Agreed, I will validate this choice further once I see an implementation.
 
 ## Stats › Records › Seasonal leaders
 
@@ -247,7 +247,7 @@ picks: NOT DONE (signed in).
   right-aligned (the leader's value larger and semibold), then the team and
   games on the muted line. Player links move into the dialog (F13).
 - **Size:** M · touches `Leaders`, `StatCard`
-- **Your call:**
+- **Your call:** Agreed, I will validate this choice further once I see an implementation.
 
 ### F12 · P2 · Eleven leader boards at once · `Leaders`
 - **Seen:** 1280 and 360. 11 boards, including field goals made, field goals
@@ -260,7 +260,7 @@ picks: NOT DONE (signed in).
   rest in place.
 - **Other option:** Four by default (Points, Rebounds, Assists, Three-point %).
 - **Size:** S · touches `Leaders`
-- **Your call:**
+- **Your call:** Agreed, I will validate this choice further once I see an implementation.
 
 ### F13 · P2 · The leader dialog cuts off the value at 360, and its rows don't lead anywhere · `Leaders` dialog
 - **Seen:** 1280 and 360. Top 10 in a 5-column table (#, Player, Team, GP,
@@ -276,7 +276,7 @@ picks: NOT DONE (signed in).
   links to the player page. Percentage boards keep made–attempted on the
   muted line.
 - **Size:** S · touches `Leaders`
-- **Your call:**
+- **Your call:** Agreed, I will validate this choice further once I see an implementation.
 
 ### F14 · P2 · The qualifying line can't be read · `Leaders` rule line
 - **Seen:** 1280 and 360. "Season in progress: On pace for 65 games: 19, with
@@ -286,7 +286,7 @@ picks: NOT DONE (signed in).
 - **Proposal:** "Season in progress: a player needs 19 games so far to
   qualify (the full-season rule is 65)." The finished-season wording stays.
 - **Size:** S · touches `Leaders`
-- **Your call:**
+- **Your call:** Agreed, I will validate this choice further once I see an implementation.
 
 ## A player page
 
@@ -302,7 +302,7 @@ picks: NOT DONE (signed in).
   with the points marked, as on the team level's chart. A unit test checks
   that the path's points match the ten games in order.
 - **Size:** S · touches `PlayerPage` (`PlayerPointsChart`)
-- **Your call:**
+- **Your call:** Agreed, I will validate this choice further once I see an implementation.
 
 ### F16 · P1 · Career and season tables show 11 to 12 figures a row · `PlayerPage` career and seasons
 - **Seen:** 1280 and 360. Career averages: 11 figures a row (GP, GS, MIN,
@@ -318,7 +318,7 @@ picks: NOT DONE (signed in).
   show Season or Games, then PTS, REB and AST by default, with GP on a muted
   second line. A "More stats" toggle shows the full tables as today.
 - **Size:** M · touches `PlayerPage`, `Players.module.css`
-- **Your call:**
+- **Your call:** Agreed, I will validate this choice further once I see an implementation.
 
 ### F17 · P2 · The game log lists 50 games of 13 columns, and the chart's table repeats the chart · `PlayerPage` game log
 - **Seen:** 1280 and 360. "Games played, newest first": 50 rows of 30 px, 13
@@ -336,7 +336,7 @@ picks: NOT DONE (signed in).
   full columns. The chart's points table goes inside a closed "Points in each
   game" disclosure, as the team level does with "Record after each game".
 - **Size:** M · touches `PlayerPage`
-- **Your call:**
+- **Your call:** Agreed, I will validate this choice further once I see an implementation.
 
 ## A game
 
@@ -357,7 +357,7 @@ picks: NOT DONE (signed in).
   MIN. The scroll hint goes; the toggle replaces it. The `?line=` highlight
   stays.
 - **Size:** M · touches `BoxScore`, `ScrollTable`
-- **Your call:**
+- **Your call:** Agreed, I will validate this choice further once I see an implementation.
 
 ### F19 · P3 · The forecast says its figure twice · `GameForecast`
 - **Seen:** 1280 and 360. "We gave Portland Trail Blazers 88 %", then the
@@ -367,7 +367,7 @@ picks: NOT DONE (signed in).
 - **Proposal:** Keep the sentence and the bar, and drop the "Our prediction"
   label (the sentence already says it).
 - **Size:** S · touches `GameForecast`
-- **Your call:**
+- **Your call:** Agreed, I will validate this choice further once I see an implementation.
 
 ## Schedule
 
@@ -381,7 +381,7 @@ picks: NOT DONE (signed in).
   Under 10 picks, the count alone: "2 fans picked BOS", or "1 fan picked
   BOS".
 - **Size:** S · touches `CommunityLine`
-- **Your call:**
+- **Your call:** Agreed, I will validate this choice further once I see an implementation.
 
 ## Rankings
 
@@ -396,7 +396,7 @@ picks: NOT DONE (signed in).
   when nobody qualifies, with the model's line under it as one muted sentence
   ("Our prediction, if it picked every game: 10 points, 1–0").
 - **Size:** S · touches `RankingsPage`
-- **Your call:**
+- **Your call:** Agreed, I will validate this choice further once I see an implementation.
 
 ## The model page
 
@@ -418,7 +418,7 @@ picks: NOT DONE (signed in).
   sentence until it has 100 games, then the table.
 - **Size:** M · touches `ModelRecordPage`, and the backend's model
   description text, which supplies the repeated sentence
-- **Your call:**
+- **Your call:** Agreed, I will validate this choice further once I see an implementation.
 
 ## Home and feed
 
@@ -435,7 +435,7 @@ picks: NOT DONE (signed in).
   (`measure.js` `speed.largestPaintMs`). This needs backend work, and the cost
   of keeping something warm goes through the `aws-cost-latency-review` skill.
 - **Size:** M · touches the feed endpoint's cold path (backend), to be found
-- **Your call:**
+- **Your call:** Agreed, I will validate this choice further once I see an implementation.
 
 ### F24 · P2 · Stats previews in posts show seven figures and a period table · feed `previews/`
 - **Seen:** 1280 and 360. A player-game preview shows MIN, PTS, REB, AST, FG,
@@ -451,7 +451,7 @@ picks: NOT DONE (signed in).
   hover as one link.
 - **Size:** S · touches `GamePreview`, `PlayerGamePreview`,
   `PlayerCareerPreview`
-- **Your call:**
+- **Your call:** Agreed, I will validate this choice further once I see an implementation.
 
 ### F25 · P3 · A post card opens its thread but doesn't look clickable · `PostNode`
 - **Seen:** 1280. A click on a post card's surface opens the thread, but
@@ -461,7 +461,7 @@ picks: NOT DONE (signed in).
 - **Proposal:** Over the card's own surface, a pointer and a light hover fill
   (`--color-surface-muted`). The timestamp link stays the keyboard path.
 - **Size:** S · touches `PostNode`
-- **Your call:**
+- **Your call:** Agreed, I will validate this choice further once I see an implementation.
 
 ## Search
 
@@ -476,7 +476,7 @@ picks: NOT DONE (signed in).
   matching 'curry'" opens Stats › Players with the query filled in.
 - **Size:** M · touches `SearchPage`, using the players search the Stats tab
   already calls
-- **Your call:**
+- **Your call:** Agreed, I will validate this choice further once I see an implementation.
 
 ## Cross-cutting
 
