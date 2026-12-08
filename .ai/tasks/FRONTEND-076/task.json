@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "task_id": "FRONTEND-076",
+  "objective": "UI review F21 on Rankings: a Points board with no qualified entries shows the same empty state as Beat the model, with our prediction's line under it as one muted sentence, \"Our prediction, if it picked every game: 10 points, 1–0.\", instead of a table whose only row is the model.",
+  "acceptance_criteria": [
+    "Start gate: FRONTEND-075 has merged into `outstanding-track-51`, and `agent/FRONTEND-076` is cut from `outstanding-track-51` after it. Mode `hand`.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because `BoardRead` (`features/predictions/RankingsPage.tsx:238-261`) draws a `BoardTable` whenever the model's ghost row is placed (`model !== null`, `ghostPlace` at `:289-299` places it after zero entries on the last page), and shows the empty state only when `entries.length === 0 && model === null`. So a Points board nobody qualifies for is a table whose one row is \"Our prediction if it picked every game\".",
+    "On the Points board, when the read's entries are empty (every page loaded, `next_before_rank` null), the board shows the scope's empty state (\"No one has qualified for this board yet.\" on Global, \"No settled picks from you or the people you follow yet.\" on Following). Under it is one `<p>` in `--color-text-muted`: \"Our prediction, if it picked every game: <points> points, <won>–<lost>.\" (\"1 point\" at one point, the W–L with an en dash), built from `model_row`. No ghost row is drawn. With `model_row` null there is no sentence.",
+    "When the viewer has a `me` row and no entries, the table still shows the pinned viewer row as today, with no ghost row, followed by the empty state and the sentence. When entries exist, the ghost row is placed among them exactly as today (`ghostPlace`). Beat the model is unchanged.",
+    "The sentence comes from a pure exported function `modelLineText(row)` in `features/predictions/RankingsPage.tsx` or a sibling module. `features/predictions/rankings-empty.test.tsx` pins both scopes' empty state with the sentence, its plural and singular, no table and no \"Our prediction\" row when there are no entries and no viewer, the viewer-only table, and that a board with entries is unchanged.",
+    "These pass unchanged: `features/predictions/RankingsPage.test.tsx` (its ghost-row tests all have entries; its empty-board tests have `model_row` null), `rankings-css.test.ts`, `rank.test.ts`, `picks-record.test.tsx` and `predictions-isolation.test.ts`. If any `RankingsPage.test.tsx` case renders an empty Points board with a model row, the test commit changes only that case and the PR names it.",
+    "Browser check by the Director at 1280 and 360 on `/rankings` (Points, Global, while nobody has 15 settled picks): no table, the empty state, and the model's sentence. Beat the model reads as before.",
+    "No new dependency: `frontend/package.json` is unchanged. Tokens only.",
+    "`frontend/src/test/bundle-budgets/FRONTEND-076.ts` declares `RankingsPage` (and `css:RankingsPage.css` if it changes) as measured.",
+    "`npm run typecheck`, `npm run lint` and the frontend suite pass in `frontend-test`, the suite run alone.",
+    "`wiki/CodeContext/Modules/0x08l-frontend-predictions.md` records the empty Points board."
+  ],
+  "allowed_paths": [
+    "frontend/src/features/predictions/RankingsPage.tsx",
+    "frontend/src/features/predictions/RankingsPage.module.css",
+    "frontend/src/features/predictions/modelLine.ts",
+    "frontend/src/features/predictions/rankings-empty.test.tsx",
+    "frontend/src/features/predictions/RankingsPage.test.tsx",
+    "frontend/src/test/rankings.ts",
+    "frontend/src/test/bundle-budgets/FRONTEND-076.ts",
+    "wiki/CodeContext/Modules/0x08l-frontend-predictions.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "AGENTS.md",
+    "backend/**",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "frontend/src/api/schema.d.ts",
+    "frontend/src/styles/base.css",
+    "frontend/src/styles/tokens.css"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x08l-frontend-predictions.md",
+    "wiki/CodeContext/Modules/0x09a-predictions-picks-and-reads.md",
+    "wiki/CodeContext/FrontendUI/components-map-pages.md",
+    "wiki/CodeContext/FrontendUI/verification.md",
+    "wiki/CodeContext/FrontendUI/verification-browser.md"
+  ],
+  "required_skills": [
+    "frontend-unit",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

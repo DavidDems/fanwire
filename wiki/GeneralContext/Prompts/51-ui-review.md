@@ -33,26 +33,24 @@ restricted-tree edit.
 Don't read `.claude/skills/ui-dev/` in phase A: proposals describe the
 outcome, and the build belongs to phase B.
 
-## Where things stand (2026-12-04)
+## Where things stand (2026-12-07)
 
 Verify each; don't trust them.
 
-- The skills and ADR 0050 landed in the PR from `director/ui-evaluator-skills`.
-  Check that `.claude/skills/ui-evaluator/references/sweep.cjs` is on
-  `origin/main` (`git ls-tree origin/main .claude/skills/ui-evaluator/references/`).
-  If it isn't merged yet, base your branch on `origin/director/ui-evaluator-skills`.
-- A trial guest sweep of the live site on 2026-12-04 (the Director's, to prove
-  the tools, not a review) printed, among others:
-  - standings at 41 px rows, 6 figures a row, 30 underlined team links;
-  - a game page with up to 17 figures a row in the box score;
-  - a player page with 50 underlined standalone links;
-  - seasonal leaders with 44 entries that are short or only partly clickable;
-  - the first cold load of `/` took 6.8 s to largest paint, and 1.0 s on the
-    next load.
-  These are leads, not findings. Your sweep and your eyes decide.
-- Predictions are live, so the Schedule's pick controls, Rankings and the
-  model page hold real data.
-- Nothing else open touches `frontend/` styling (`gh pr list`).
+- **Phase A is done.** The findings PR (#286) held `TODO/03-ui-review.md`:
+  26 findings, 7 P1, 16 P2, 3 P3, signed-in states NOT DONE. The human
+  approved every finding as proposed, to be validated on screen.
+  [ADR 0052](../Decisions/0052-ui-review-verdicts.md) records the verdicts,
+  the human's two notes (F1 icons, F2 uniformity), the unit order and the
+  delivery: one PR per UI section, landed and tested in order.
+- **Phase B is under way.** The same PR adds the unit specs `FRONTEND-069`
+  to `FRONTEND-079` and deletes the review file. Units are built on
+  `outstanding-track-51`, cut from the findings branch. Check
+  `git log origin/outstanding-track-51` and `gh pr list` for what has
+  merged. F23 (cold start) is specified after its diagnosis (ADR 0052 item 4).
+- The guest sweep's screenshots are in the main checkout's gitignored
+  `.playwright-mcp/ui-review/`. A unit's before and after measurements use
+  the same `sweep.cjs` and `measure.js`.
 
 ## Deliverables
 
