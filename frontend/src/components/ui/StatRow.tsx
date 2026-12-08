@@ -14,28 +14,33 @@ import styles from "./StatRow.module.css";
  * The look lives on `StatRow.module.css`'s `.row` class, so a row without a
  * control can take the same look later. `tall` is for a row whose header has
  * a muted second line. `headerClassName` is the caller's (its table's
- * left-aligned name column).
+ * left-aligned name column). `lead` are cells before the row header (a
+ * record list's rank, FRONTEND-071). `linked={false}` is a row that leads
+ * nowhere: its last cell stays, empty, with no chevron.
  */
 export function StatRow({
   header,
   headerClassName,
   tall = false,
+  lead,
+  linked = true,
   children,
 }: {
   header: ReactNode;
   headerClassName?: string;
   tall?: boolean;
+  lead?: ReactNode;
+  linked?: boolean;
   children: ReactNode;
 }) {
   return (
     <tr className={tall ? `${styles.row} ${styles.tall}` : styles.row}>
+      {lead}
       <th scope="row" className={headerClassName}>
         {header}
       </th>
       {children}
-      <td className={styles.end}>
-        <LinkChevron />
-      </td>
+      <td className={styles.end}>{linked ? <LinkChevron /> : null}</td>
     </tr>
   );
 }

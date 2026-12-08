@@ -1,4 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useId, useState } from "react";
+import type { ReactNode } from "react";
 
 import {
   RECORDS_KEY,
@@ -9,8 +11,10 @@ import {
 } from "../../api/records";
 import { formatGameDate } from "../../lib/format";
 import { EmptyState } from "../ui/EmptyState";
+import { ExpandToggle } from "../ui/ExpandToggle";
 import { InlineAlert } from "../ui/InlineAlert";
 import { Skeleton } from "../ui/Skeleton";
+import { StatRow } from "../ui/StatRow";
 import { StatusLine } from "../ui/StatusLine";
 import { TeamIcon } from "../ui/TeamIcon";
 import { playerName } from "./recordLabels";
@@ -41,9 +45,10 @@ export function RecordTitle({ id }: { id: string }) {
 }
 
 /**
- * The record level: the record's rule, its data window and its whole ranked
- * list (up to its top 100) in one table, with the API's ranks as given. A
- * column the record has no value for is left out.
+ * The record level: the record's rule, its data window and its ranked list
+ * in one three-column table (rank, holder, value), with the API's ranks as
+ * given: the first 10 entries, and "Show all N" for the rest of what the
+ * API sent (up to its top 100), with no new read (FRONTEND-071, F9).
  */
 export function RecordLevel({
   level,
@@ -73,6 +78,9 @@ export function RecordLevel({
   return <RecordList data={list.data} adapter={adapter} />;
 }
 
+/** How many entries a record's level shows before "Show all" (UI review F9). */
+const SHOWN = 10;
+
 function RecordList({
   data,
   adapter,
@@ -82,10 +90,12 @@ function RecordList({
 }) {
   const { entries, group, unit, value_kind } = data;
   const isPlayer = group === "player";
-  const hasGame = entries.some((entry) => entry.game !== null);
-  const hasSeason = !hasGame && entries.some((entry) => entry.season !== null);
-  // A team record's team is its row header; a player's is a column of its own.
-  const hasTeam = isPlayer && entries.some((entry) => entry.team !== null);
+  const hasSeason =
+    !entries.some((entry) => entry.game !== null) &&
+    entries.some((entry) => entry.season !== null);
+  const tableId = useId();
+  const [expanded, setExpanded] = useState(false);
+  const shown = expanded ? entries : entries.slice(0, SHOWN);
 
   return (
     <>
@@ -96,82 +106,48 @@ function RecordList({
       {entries.length === 0 ? (
         <EmptyState>Nothing qualifies for this record yet.</EmptyState>
       ) : (
-        <ScrollTable
-          scrollClassName={styles.scroll}
-          tableClassName={styles.table}
-          caption={`${data.title}, top ${data.total}`}
-        >
-          <thead>
-            <tr>
-              <ColumnHeader label="#" title="Rank" />
-              <ColumnHeader
-                label={isPlayer ? "Player" : "Team"}
-                className={styles.name}
-              />
-              {hasTeam ? (
-                <ColumnHeader label="Team" className={styles.name} />
-              ) : null}
-              {hasSeason ? (
-                <ColumnHeader label="Season" className={styles.name} />
-              ) : null}
-              {hasGame ? (
-                <ColumnHeader label="Date" className={styles.name} />
-              ) : null}
-              {hasGame ? (
+        <div id={tableId}>
+          <ScrollTable
+            scrollClassName={styles.scroll}
+            tableClassName={`${styles.table} ${styles.recordTable}`}
+            caption={`${data.title}, top ${data.total}`}
+          >
+            <thead>
+              <tr>
+                <ColumnHeader label="#" title="Rank" />
                 <ColumnHeader
-                  label="Opp"
-                  title="Opponent"
+                  label={isPlayer ? "Player" : "Team"}
                   className={styles.name}
                 />
-              ) : null}
-              <ColumnHeader
-                label={unit.charAt(0).toUpperCase() + unit.slice(1)}
-              />
-            </tr>
-          </thead>
-          <tbody>
-            {entries.map((entry, index) => (
-              <tr key={index}>
-                <td>{entry.rank}</td>
-                <th
-                  scope="row"
-                  className={
-                    entry.rank === 1
-                      ? `${styles.name} ${styles.lead}`
-                      : styles.name
-                  }
-                >
-                  <Holder entry={entry} isPlayer={isPlayer} adapter={adapter} />
-                </th>
-                {hasTeam ? (
-                  <td className={styles.name}>{entry.team?.name ?? "–"}</td>
-                ) : null}
-                {hasSeason ? (
-                  <td className={styles.name}>{entry.season ?? "–"}</td>
-                ) : null}
-                {hasGame ? (
-                  <td className={styles.name}>
-                    {entry.game === null
-                      ? "–"
-                      : adapter.gameLink(
-                          entry.game.id,
-                          formatGameDate(entry.game.date),
-                        )}
-                  </td>
-                ) : null}
-                {hasGame ? (
-                  <td className={styles.name}>
-                    {entry.game?.opponent_abbreviation ?? "–"}
-                  </td>
-                ) : null}
-                <td className={styles.figure}>
-                  <RecordValue entry={entry} kind={value_kind} />
-                </td>
+                <ColumnHeader
+                  label={unit.charAt(0).toUpperCase() + unit.slice(1)}
+                />
+                <td />
               </tr>
-            ))}
-          </tbody>
-        </ScrollTable>
+            </thead>
+            <tbody>
+              {shown.map((entry, index) => (
+                <RecordRow
+                  key={index}
+                  entry={entry}
+                  isPlayer={isPlayer}
+                  kind={value_kind}
+                  adapter={adapter}
+                />
+              ))}
+            </tbody>
+          </ScrollTable>
+        </div>
       )}
+      {entries.length > SHOWN ? (
+        <ExpandToggle
+          expanded={expanded}
+          onToggle={() => setExpanded(!expanded)}
+          controls={tableId}
+          collapsedLabel={`Show all ${entries.length}`}
+          expandedLabel="Show fewer"
+        />
+      ) : null}
       {/* A season record ranks the exact fraction, shown to three places. */}
       {value_kind === "win_loss" && hasSeason ? (
         <p className={styles.muted}>
@@ -183,30 +159,89 @@ function RecordList({
   );
 }
 
-/** The row's holder: a player linked to their page, or a team to Seasons. */
-function Holder({
+/**
+ * The muted second line of an entry's holder cell: what the entry has,
+ * joined with " · ": a player's team abbreviation (a team record's holder is
+ * the team), then "against <opponent>" and the date for a game, or the
+ * season. Null when there is none (a career or title record).
+ */
+function secondLine(entry: RecordEntryOut, isPlayer: boolean): string | null {
+  const parts: string[] = [];
+  if (isPlayer && entry.team !== null) parts.push(entry.team.abbreviation);
+  if (entry.game !== null)
+    parts.push(
+      `against ${entry.game.opponent_abbreviation}`,
+      formatGameDate(entry.game.date),
+    );
+  else if (entry.season !== null) parts.push(entry.season);
+  return parts.length === 0 ? null : parts.join(" · ");
+}
+
+/**
+ * One entry (FRONTEND-071, UI review F9): FRONTEND-070's `StatRow`, its rank,
+ * the holder (the name, then a muted second line) and the value. The row is
+ * one link, its target by the record's kind: a game record's game, else a
+ * player's page, else the team's Seasons level (for the entry's season, or
+ * none). A team row without `teamLink` leads nowhere: no link, no chevron.
+ */
+function RecordRow({
   entry,
   isPlayer,
+  kind,
   adapter,
 }: {
   entry: RecordEntryOut;
   isPlayer: boolean;
+  kind: RecordListOut["value_kind"];
   adapter: StatsNavAdapter;
 }) {
-  if (isPlayer)
-    return entry.player === null ? (
-      <>–</>
-    ) : (
-      <>{adapter.playerLink(entry.player.id, playerName(entry.player))}</>
-    );
-  const { team } = entry;
-  if (team === null) return <>–</>;
-  return (
-    <span className={styles.team}>
-      <TeamIcon abbreviation={team.abbreviation} size="sm" />
-      {adapter.teamLink === undefined
+  const { game, player, team } = entry;
+  const name =
+    isPlayer && player !== null
+      ? playerName(player)
+      : !isPlayer && team !== null
         ? team.name
-        : adapter.teamLink(team.id, entry.season, team.name)}
-    </span>
+        : "–";
+  const link: ReactNode | null =
+    game !== null
+      ? adapter.gameLink(game.id, name)
+      : isPlayer && player !== null
+        ? adapter.playerLink(player.id, name)
+        : !isPlayer && team !== null && adapter.teamLink !== undefined
+          ? adapter.teamLink(team.id, entry.season, name)
+          : null;
+  const line = secondLine(entry, isPlayer);
+
+  return (
+    <StatRow
+      lead={<td>{entry.rank}</td>}
+      headerClassName={
+        entry.rank === 1 ? `${styles.name} ${styles.lead}` : styles.name
+      }
+      tall={line !== null}
+      linked={link !== null}
+      header={
+        <>
+          <span className={styles.team}>
+            {!isPlayer && team !== null ? (
+              <TeamIcon abbreviation={team.abbreviation} size="sm" />
+            ) : null}
+            {link ?? name}
+          </span>
+          {line === null ? null : (
+            <>
+              {" "}
+              <span className={`${styles.muted} ${styles.rowLine}`}>
+                {line}
+              </span>
+            </>
+          )}
+        </>
+      }
+    >
+      <td className={styles.figure}>
+        <RecordValue entry={entry} kind={kind} />
+      </td>
+    </StatRow>
   );
 }
