@@ -53,7 +53,6 @@
     "frontend/src/features/feed/PostNode.module.css",
     "frontend/src/features/notifications/NotificationRow.tsx",
     "frontend/src/features/notifications/Notifications.module.css",
-    "frontend/src/test/bundle-budgets/FRONTEND-069.ts",
     "wiki/CodeContext/Modules/0x08a-frontend-shell.md",
     "frontend/src/features/predictions/GameForecast.test.tsx"
   ],
