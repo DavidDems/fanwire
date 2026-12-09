@@ -1331,8 +1331,8 @@ def _games_rule(session: Session, season: str) -> GamesRule:
     else:
         minimum = _on_pace(GAMES_RULE_MINIMUM, team_games, complete)
         rule = (
-            f"On pace for {GAMES_RULE_MINIMUM} games: {minimum}, "
-            f"with {team_games} team games played"
+            f"a player needs {minimum} games so far to qualify "
+            f"(the full-season rule is {GAMES_RULE_MINIMUM})"
         )
     return GamesRule(complete=complete, team_games=team_games, minimum=minimum, rule=rule)
 

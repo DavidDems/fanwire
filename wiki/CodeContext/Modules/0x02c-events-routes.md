@@ -58,7 +58,7 @@ type: reference
       - From 2023-24 while in progress (`EVENTS-017`), the games on pace for 65: ceil(65 × T / 82), at most 65 (52 team games: 42).
       - Before 2023-24, 70 % of T, rounded up and computed in integers, complete or not. This is the proxy the human accepted for the NBA's old minimums per stat, which aren't reproduced.
       - The playoffs have no minimum (0).
-    - `rule` names the rule applied: "65 games (NBA rule from 2023-24)", "On pace for 65 games: 42, with 52 team games played", "70% of 82 team games, rounded up: 58" or "No minimum in the playoffs".
+    - `rule` names the rule applied: "65 games (NBA rule from 2023-24)", "a player needs 42 games so far to qualify (the full-season rule is 65)" (`FRONTEND-072`, UI review F14; 65 is `GAMES_RULE_MINIMUM`), "70% of 82 team games, rounded up: 58" or "No minimum in the playoffs".
     - 4 queries for the regular season (the season check, the Finals, the most team games, one `GROUP BY`); 2 for the playoffs.
   - `GET /events/seasons/{season}/leader-boards` (`EVENTS-017`): every regular-season board in one read, for Records > Seasonal. `limit` 1–10, default 10.
     - The response is `{season, complete, rule, minimum_games, boards: [{stat, rule, minimum_made, leaders: [{player_id, first_name, last_name, teams, games_played, value, made, attempted}]}]}`.

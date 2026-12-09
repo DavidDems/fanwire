@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useId, useState, type MouseEvent } from "react";
 
 import {
   leaderBoardsQuery,
@@ -11,9 +11,11 @@ import { ColumnHeader, ScrollTable } from "../../components/ui/ScrollTable";
 import { CardEntry, StatCard } from "../../components/stats-nav/StatCard";
 import nav from "../../components/stats-nav/StatsNav.module.css";
 import { Dialog } from "../../components/ui/Dialog";
+import { ExpandToggle } from "../../components/ui/ExpandToggle";
 import { InlineAlert } from "../../components/ui/InlineAlert";
 import { LinkChevron } from "../../components/ui/LinkChevron";
 import { Skeleton } from "../../components/ui/Skeleton";
+import { StatRow } from "../../components/ui/StatRow";
 import { StatusLine } from "../../components/ui/StatusLine";
 import { CourtScoreboard } from "../../components/visuals/CourtScoreboard";
 import { formatAverage } from "../../lib/format";
@@ -39,17 +41,21 @@ function board(
   return { stat, title, abbreviation, percentage };
 }
 
-/** EVENTS-017's board order, which the cards keep. */
-const BOARDS: readonly Board[] = [
+/** The boards shown by default, in UI review F12's order (FRONTEND-072). */
+const DEFAULT_BOARDS: readonly Board[] = [
   board("points", "Points per game", "PPG"),
-  board("assists", "Assists per game", "APG"),
   board("rebounds", "Rebounds per game", "RPG"),
-  board("blocks", "Blocks per game", "BPG"),
+  board("assists", "Assists per game", "APG"),
   board("steals", "Steals per game", "SPG"),
+  board("blocks", "Blocks per game", "BPG"),
+  board("three_point_pct", "Three-point %", "3P%", true),
+];
+
+/** The rest, behind "More leaders", in EVENTS-017's board order. */
+const MORE_BOARDS: readonly Board[] = [
   board("field_goals_made", "Field goals made per game", "FGM"),
   board("threes", "Threes made per game", "3PM"),
   board("field_goal_pct", "Field goal %", "FG%", true),
-  board("three_point_pct", "Three-point %", "3P%", true),
   board("field_goals_attempted", "Field goals attempted per game", "FGA"),
   board("three_pointers_attempted", "Threes attempted per game", "3PA"),
 ];
@@ -70,25 +76,48 @@ function valueOf(leader: BoardLeaderOut, percentage: boolean): string {
     : formatAverage(leader.value);
 }
 
-function gamesOf(leader: BoardLeaderOut): string {
-  return `${leader.games_played} ${leader.games_played === 1 ? "game" : "games"}`;
+/**
+ * A leader's muted line: the teams, the games and, on a percentage board
+ * with both counts, made–attempted ("WAS, DAL · 74 games · 343–473").
+ */
+function detailOf(leader: BoardLeaderOut, percentage: boolean): string {
+  const games = `${leader.games_played} ${leader.games_played === 1 ? "game" : "games"}`;
+  return [
+    leader.teams.join(", "),
+    games,
+    ...(percentage && leader.made !== null && leader.attempted !== null
+      ? [`${leader.made}–${leader.attempted}`]
+      : []),
+  ].join(" · ");
+}
+
+/** The boards of `metas` the answer holds, in `metas`' order. */
+function present(metas: readonly Board[], boards: LeaderBoardOut[]) {
+  return metas.flatMap((meta) => {
+    const data = boards.find((b) => b.stat === meta.stat);
+    return data === undefined ? [] : [{ meta, data }];
+  });
 }
 
 /**
- * Records > Seasonal's leaders (FRONTEND-043): the season's eleven leader
- * boards as cards in the Historical cards' style (the shared `StatCard` and
- * `CardEntry`), in EVENTS-017's board order, under one muted line naming the
- * qualifier. A card shows its top three, each player's name opening the
- * player in the detail modal (FRONTEND-041); its View all opens the board's
- * top ten in a dialog, local state over the page rather than a route.
+ * Records > Seasonal's leaders (FRONTEND-043, FRONTEND-072): the season's
+ * leader boards as stretched cards in the Historical cards' style (the shared
+ * `StatCard` and `CardEntry`), under one muted line naming the qualifier.
+ * Six boards show by default (UI review F12); "More leaders (n)" adds the
+ * rest in place. A card shows its top three as plain text; the card is its
+ * View all, which opens the board's top ten in a dialog, local state over the
+ * page rather than a route. Each dialog row opens the player in the detail
+ * modal (FRONTEND-041), closing the dialog first.
  *
  * **One read per season**: `GET .../leader-boards?limit=10`, cached for the
  * season reads' five minutes; the cards and every dialog are drawn from it,
- * so opening a dialog asks nothing.
+ * so neither More leaders nor a dialog asks anything.
  */
 export function Leaders({ season }: { season: string }) {
   const answer = useQuery(leaderBoardsQuery(season));
   const [viewing, setViewing] = useState<BoardStat | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const cardsId = useId();
 
   if (answer.isPending)
     return (
@@ -111,18 +140,17 @@ export function Leaders({ season }: { season: string }) {
     );
 
   const { boards, complete, rule } = answer.data;
-  const shown = BOARDS.flatMap((meta) => {
-    const data = boards.find((b) => b.stat === meta.stat);
-    return data === undefined ? [] : [{ meta, data }];
-  });
-  const open = shown.find(({ meta }) => meta.stat === viewing);
+  const first = present(DEFAULT_BOARDS, boards);
+  const more = present(MORE_BOARDS, boards);
+  const shown = expanded ? [...first, ...more] : first;
+  const open = [...first, ...more].find(({ meta }) => meta.stat === viewing);
 
   return (
     <div className={styles.section}>
       <p className={styles.muted}>
         {complete ? `Qualifying: ${rule}` : `Season in progress: ${rule}`}
       </p>
-      <ul className={nav.cards} aria-label="Leader boards">
+      <ul id={cardsId} className={nav.cards} aria-label="Leader boards">
         {shown.map(({ meta, data }) => (
           <LeaderCard
             key={meta.stat}
@@ -132,6 +160,17 @@ export function Leaders({ season }: { season: string }) {
           />
         ))}
       </ul>
+      {more.length === 0 ? null : (
+        <div>
+          <ExpandToggle
+            expanded={expanded}
+            onToggle={() => setExpanded(!expanded)}
+            controls={cardsId}
+            collapsedLabel={`More leaders (${more.length})`}
+            expandedLabel="Fewer leaders"
+          />
+        </div>
+      )}
       <Dialog
         open={open !== undefined}
         onClose={() => setViewing(null)}
@@ -140,7 +179,11 @@ export function Leaders({ season }: { season: string }) {
         }
       >
         {open === undefined ? null : (
-          <LeaderTable meta={open.meta} data={open.data} />
+          <LeaderTable
+            meta={open.meta}
+            data={open.data}
+            onFollow={() => setViewing(null)}
+          />
         )}
       </Dialog>
     </div>
@@ -148,10 +191,11 @@ export function Leaders({ season }: { season: string }) {
 }
 
 /**
- * A board's card: its title and View all, then its top three. The leader,
- * and anyone tied with them, is semibold. The card is not stretched: each
- * player's name and View all are controls of their own. A board no player
- * qualifies for yet says so and has nothing to view.
+ * A board's card (UI review F11): the record card's stretched `StatCard`,
+ * whose one control is its View all button, so the whole card opens the
+ * board's dialog. Its top three are plain text, each value at the line's
+ * end; the leader's value, and any tied with it, large and semibold. A board
+ * no player qualifies for yet says so and has nothing to view.
  */
 function LeaderCard({
   meta,
@@ -167,12 +211,13 @@ function LeaderCard({
 
   return (
     <StatCard
+      stretched
       title={meta.title}
       action={
         leaders.length === 0 ? null : (
           <button
             type="button"
-            className={nav.control}
+            className={nav.cardButton}
             aria-label={`View all ${meta.title} leaders`}
             onClick={onViewAll}
           >
@@ -197,21 +242,15 @@ function LeaderCard({
                 <CardEntry
                   key={leader.player_id}
                   lead={lead}
-                  name={
-                    <DetailLink to={playerHref(leader.player_id)}>
-                      {nameOf(leader)}
-                    </DetailLink>
+                  name={nameOf(leader)}
+                  value={
+                    lead ? (
+                      <strong className={nav.leadValue}>{value}</strong>
+                    ) : (
+                      value
+                    )
                   }
-                  value={lead ? <strong>{value}</strong> : value}
-                  detail={[
-                    leader.teams.join(", "),
-                    gamesOf(leader),
-                    ...(meta.percentage &&
-                    leader.made !== null &&
-                    leader.attempted !== null
-                      ? [`${leader.made}-${leader.attempted}`]
-                      : []),
-                  ].join(" · ")}
+                  detail={detailOf(leader, meta.percentage)}
                 />
               );
             })}
@@ -222,59 +261,77 @@ function LeaderCard({
   );
 }
 
-/** A board's top ten, in the View all dialog, under the board's own rule. */
-function LeaderTable({ meta, data }: { meta: Board; data: LeaderBoardOut }) {
+/**
+ * A board's top ten, in the View all dialog, under the board's own rule
+ * (UI review F13): three columns, rank, player and value, each row a tall
+ * `StatRow` whose one control is the player's `DetailLink`. Following it
+ * calls `onFollow` (the dialog closes) once the link has navigated in the
+ * app, so the detail modal is the only dialog open; a modified click, which
+ * the link leaves to the browser, keeps the dialog.
+ */
+function LeaderTable({
+  meta,
+  data,
+  onFollow,
+}: {
+  meta: Board;
+  data: LeaderBoardOut;
+  onFollow: () => void;
+}) {
   const top = data.leaders[0]?.value;
+  // The router's Link prevents the default of a click it navigates on.
+  const followed = (event: MouseEvent) => {
+    if (event.defaultPrevented) onFollow();
+  };
   return (
     <div className={styles.section}>
       <p className={styles.muted}>Qualifying: {data.rule}</p>
       <ScrollTable
         scrollClassName={nav.scroll}
-        tableClassName={nav.table}
+        tableClassName={`${nav.table} ${nav.recordTable}`}
         caption={`${meta.title}, top ${data.leaders.length}`}
       >
         <thead>
           <tr>
             <ColumnHeader label="#" title="Rank" />
             <ColumnHeader label="Player" className={nav.name} />
-            <ColumnHeader label="Team" className={nav.name} />
-            <ColumnHeader label="GP" title="Games played" />
-            {meta.percentage ? (
-              <>
-                <ColumnHeader label="Made" />
-                <ColumnHeader label="Att" title="Attempted" />
-              </>
-            ) : null}
             <ColumnHeader label={meta.abbreviation} title={meta.title} />
+            {/* The chevron's column: a header, so every row's cells line up
+                with the headers, and empty, as the chevron names nothing. */}
+            <th scope="col" />
           </tr>
         </thead>
         <tbody>
           {data.leaders.map((leader) => (
-            <tr key={leader.player_id}>
-              {/* Tied values share a rank (1, 1, 3): the first index holding it. */}
-              <td>
-                {data.leaders.findIndex(
-                  (other) => other.value === leader.value,
-                ) + 1}
-              </td>
-              <th
-                scope="row"
-                className={
-                  leader.value === top ? `${nav.name} ${nav.lead}` : nav.name
-                }
-              >
-                {nameOf(leader)}
-              </th>
-              <td className={nav.name}>{leader.teams.join(", ")}</td>
-              <td>{leader.games_played}</td>
-              {meta.percentage ? (
+            <StatRow
+              key={leader.player_id}
+              tall
+              // Tied values share a rank (1, 1, 3): the first index holding it.
+              lead={
+                <td>
+                  {data.leaders.findIndex(
+                    (other) => other.value === leader.value,
+                  ) + 1}
+                </td>
+              }
+              headerClassName={
+                leader.value === top ? `${nav.name} ${nav.lead}` : nav.name
+              }
+              header={
                 <>
-                  <td>{leader.made ?? "–"}</td>
-                  <td>{leader.attempted ?? "–"}</td>
+                  <span onClick={followed}>
+                    <DetailLink to={playerHref(leader.player_id)}>
+                      {nameOf(leader)}
+                    </DetailLink>
+                  </span>{" "}
+                  <span className={`${nav.muted} ${nav.rowLine}`}>
+                    {detailOf(leader, meta.percentage)}
+                  </span>
                 </>
-              ) : null}
+              }
+            >
               <td className={nav.figure}>{valueOf(leader, meta.percentage)}</td>
-            </tr>
+            </StatRow>
           ))}
         </tbody>
       </ScrollTable>

@@ -433,7 +433,7 @@ def test_the_rule_changes_in_2023_24(client, session_factory, season, minimum):
 
 def test_from_2023_24_an_in_progress_season_needs_its_on_pace_games(client, session_factory):
     """EVENTS-017. AAA and OPP play 66 regular games and nobody has won the
-    Finals: ceil(65 * 66 / 82) = 53, named with the 66 team games. `short`
+    Finals: ceil(65 * 66 / 82) = 53, named with the full-season 65. `short`
     (64 games, 30 points) and `qualified` (65, 10) are in; `few` (52) is
     out."""
     with session_factory() as session:
@@ -458,7 +458,9 @@ def test_from_2023_24_an_in_progress_season_needs_its_on_pace_games(client, sess
     body = _leaders(client, "2024-25")
 
     assert body["minimum_games"] == 53
-    assert "53" in body["rule"] and "66" in body["rule"], body["rule"]
+    # FRONTEND-072 (UI review F14) changed this assertion, which pinned the
+    # 66 team games in the rule: it names the minimum and 65 only.
+    assert "53" in body["rule"] and "65" in body["rule"], body["rule"]
     assert _ids(body) == expected
 
 

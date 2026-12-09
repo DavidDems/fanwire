@@ -416,8 +416,13 @@ describe("a record level's links", () => {
 // FRONTEND-043 changed this test, which waited on the "Leaders" region's
 // three tables and opened the points leader from the first: the leaders are
 // cards now, and the points leader opens from the points card's top three.
+//
+// FRONTEND-072 changed it again (UI review F11, F13): the cards hold no
+// links, so the points leader opens from the points board's dialog, whose
+// row link closes that dialog first. The opener is then inside a closed
+// dialog, so the focus assertion on it was removed.
 describe("Records > Seasonal's leaders", () => {
-  it("a leader opens in the modal over the cards; Close returns to them, focus on the link", async () => {
+  it("a leader opens in the modal over the cards from the board's dialog; Close returns to them", async () => {
     const user = userEvent.setup();
     const app = openRecords("/stats/records?view=seasonal&season=2023-24", {
       handlers: detailHandlers(),
@@ -426,16 +431,33 @@ describe("Records > Seasonal's leaders", () => {
     await waitFor(() => {
       leaders = document.querySelector<HTMLElement>(`main .${nav.cards}`);
       expect(leaders, "the season's leader cards").not.toBeNull();
-      linkIn(leaders as HTMLElement, `/players/${LUKA.player_id}`);
+      within(leaders as HTMLElement).getByRole("button", {
+        name: "View all Points per game leaders",
+      });
     });
     const cards = leaders as unknown as HTMLElement;
-    const opener = linkIn(cards, `/players/${LUKA.player_id}`);
     const address = addressOf(app.router);
+    await user.click(
+      within(cards).getByRole("button", {
+        name: "View all Points per game leaders",
+      }),
+    );
+    const board = await dialogOpens("the points board");
+    const opener = [
+      ...board.querySelectorAll<HTMLAnchorElement>("a[href]"),
+    ].find(
+      (link) => link.getAttribute("href") === `/players/${LUKA.player_id}`,
+    );
+    expect(opener, "the points board's row link to the leader").toBeDefined();
 
-    await user.click(opener);
+    await user.click(opener as HTMLAnchorElement);
 
     await at(app.router, `/players/${LUKA.player_id}`);
+    await waitFor(() =>
+      expect(document.querySelectorAll("dialog[open]")).toHaveLength(1),
+    );
     const dialog = await dialogOpens("the leader");
+    expect(dialog).not.toBe(board);
     await playerIn(dialog, `${LUKA.first_name} ${LUKA.last_name}`);
     expectUnderneath(cards);
 
@@ -444,7 +466,6 @@ describe("Records > Seasonal's leaders", () => {
     await dialogCloses();
     await at(app.router, address);
     expect(document.querySelector(`main .${nav.cards}`)).toBe(cards);
-    await waitFor(() => expect(opener).toHaveFocus());
   });
 });
 
