@@ -28,6 +28,11 @@ built; they override parts of its spec. Mode `hand`. Load `ui-dev`
   and after every replayed game, per model. A season's Elo is the latest
   `rating_after` in that season, so a past season shows where the team
   finished, and the season in progress shows today's rating.
+- **Where the frontend read lives.** `components/` may import nothing under
+  `features/`, and `features/stats/` may import no other feature. So the
+  read is `api/ratings.ts`, a shared read like `api/stats.ts`. It can't
+  consult predictions' availability read, so with predictions off it makes
+  one request that answers 404, and the column stays absent.
 - **Why a predictions route, not a standings field.** The events module may
   not read predictions' tables (`wiki/CodeContext/Modules/0x00-architecture.md`
   Connection rule), so the standings response can't carry Elo. The page reads
@@ -62,15 +67,15 @@ built; they override parts of its spec. Mode `hand`. Load `ui-dev`
 - **The ratings read must not delay the standings.** Render the table as soon
   as the standings arrive, and fill the Elo cells when the ratings do. Don't
   gate the table on both reads.
-- **The availability read.** `available.ts` is in the entry chunk. Import it
-  from `ratings.ts`, not the other way round, so the entry doesn't grow.
+- **Lazy.** `api/ratings.ts` must stay out of the entry chunk, like
+  `api/stats.ts`. `stats-nav-lazy.test.ts` names it.
 - **Two requests per season, not per conference.** All / East / West switch
   views of one read. Assert the count.
 
 ## Tests
 
 New files: `backend/tests/predictions/test_reads_ratings.py`,
-`features/predictions/ratings.test.ts`,
+`api/ratings.test.ts`,
 `features/stats/seasons-feedback.test.tsx` and
 `features/stats/seasons-feedback-css.test.ts`. The existing tests to change
 are listed in the spec. The test author lists every other break first.
