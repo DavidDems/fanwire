@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "task_id": "FRONTEND-079",
+  "objective": "UI review F26 on Search: `/search?q=` gains a \"Players\" section above Accounts, from the players search the Stats tab already calls, showing the first three matching players as whole-row links to their pages and a link \"All players matching ‘curry’\" that opens Stats › Players with the query filled in.",
+  "acceptance_criteria": [
+    "Start gate: FRONTEND-078 has merged into `outstanding-track-51`, and `agent/FRONTEND-079` is cut from `outstanding-track-51` after it. This is the track's last unit; mode `hand`.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because `features/search/SearchPage.tsx:26-42` renders only `AccountResults` and `PostResults` (its doc comment: \"Accounts and posts only\"), and `ResultSection`'s `title` is typed `\"Accounts\" | \"Posts\"` (`ResultSection.tsx`), so `/search?q=curry` shows \"No accounts match\" and \"No posts match\" while `GET /events/players?q=curry` finds Stephen Curry.",
+    "For a non-empty `q`, `/search` shows, in order: the bar, a section named \"Players\" (`h2`), \"Accounts\", then \"Posts\". The Players section reads the first page of `GET /events/players?q=<q>` through `useInfiniteQuery` with `playerSearchKey(q)` and `fetchPlayersPage` from `api/stats.ts`, the same key and function `PlayerResults` uses, so the Stats tab and Search share one cache entry. It shows the first three players.",
+    "Each player is a row in FRONTEND-073's `StatRow` list form, drawn by the same row component `PlayerResults` uses (exported from `components/stats-nav/PlayerResults.tsx`), so both look the same. The row's one control is a router `Link` to `/players/<id>` named by the player's full name, stretched over the row, with the muted line (position · team · seasons) outside the link.",
+    "Under the rows, when at least one player matches, a link reads \"All players matching ‘<q>’\" (typographic quotes, as the app's other quoted queries) and goes to `/stats/players?q=<q>` (the query URL-encoded). It ends with FRONTEND-069's `LinkChevron`. `PlayersTab` already reads `?q=` into its box and searches it (`features/stats/PlayersTab.tsx:23-36`), so `features/stats` needs no change; a test proves the box holds the query and the results show on arrival.",
+    "Pending, failed and empty states come from `ResultSection` with `title` \"Players\": \"Searching players…\", the alert \"We could not search players just now. Please try again.\", and \"No players match ‘<q>’.\" With an empty `q`, there is no Players section and no request, as for the other two.",
+    "`features/search/search-players.test.tsx` pins the section order, three rows from a five-player answer, each row's link name and `href`, the \"All players matching\" link and its `href`, landing on Stats › Players with the box filled and the results shown, one `GET /events/players` per query shared with a later visit to Stats › Players, and the empty and failed states.",
+    "`frontend/src/test/server.ts` gains a default handler answering `GET */events/players` with `[]`, beside the predictions default, so every existing test that renders `/search` meets no unhandled request. Tests that assert on player searches keep installing their own stub (`playersStub`, `test/stats.ts:723`), which wins.",
+    "These pass unchanged: `features/search/SearchPage.test.tsx`, `search-isolation.test.ts` (Search imports only `api/` and `components/`, no other feature), `search-scope.test.ts`, `search-menu.test.tsx`, `search-previews.test.tsx`, `search-reveal.test.tsx`, `search-thread.test.tsx`, `SearchBar.test.tsx`, `search-css.test.ts`, `features/stats/PlayersTab.test.tsx`, `components/stats-nav/player-result-rows.test.tsx`, `features/compose/AttachmentPicker.test.tsx` and `test/server.test.ts`.",
+    "Browser check by the Director at 1280 and 360: `/search?q=curry` shows Stephen Curry in Players above Accounts, each row is one hit area, and \"All players matching ‘curry’\" lands on Stats › Players with the results.",
+    "No new dependency: `frontend/package.json` is unchanged. Tokens only.",
+    "`frontend/src/test/bundle-budgets/FRONTEND-079.ts` declares each changed or added lazy output as measured (expected: the `/search` page's chunk, `PlayerResults` if it becomes shared, and `css:` outputs that move).",
+    "`npm run typecheck`, `npm run lint` and the frontend suite pass in `frontend-test`, the suite run alone.",
+    "`wiki/CodeContext/Modules/0x08h-frontend-search-games.md` (\"Search\") records the Players section and its link. `0x08i-frontend-stats.md` records that Search links to Stats › Players by `?q=`."
+  ],
+  "allowed_paths": [
+    "frontend/src/features/search/SearchPage.tsx",
+    "frontend/src/features/search/ResultSection.tsx",
+    "frontend/src/features/search/Search.module.css",
+    "frontend/src/features/search/search-players.test.tsx",
+    "frontend/src/components/stats-nav/PlayerResults.tsx",
+    "frontend/src/components/stats-nav/StatsNav.module.css",
+    "frontend/src/test/server.ts",
+    "frontend/src/test/search.ts",
+    "frontend/src/test/stats.ts",
+    "frontend/src/test/bundle-budgets/FRONTEND-079.ts",
+    "wiki/CodeContext/Modules/0x08h-frontend-search-games.md",
+    "wiki/CodeContext/Modules/0x08i-frontend-stats.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "AGENTS.md",
+    "backend/**",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "frontend/src/api/schema.d.ts",
+    "frontend/src/api/stats.ts",
+    "frontend/src/styles/base.css",
+    "frontend/src/styles/tokens.css",
+    "frontend/src/features/stats/**",
+    "frontend/src/features/search/search-isolation.test.ts",
+    "frontend/src/features/search/search-scope.test.ts"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x08h-frontend-search-games.md",
+    "wiki/CodeContext/Modules/0x08i-frontend-stats.md",
+    "wiki/CodeContext/Modules/0x07-search.md",
+    "wiki/CodeContext/FrontendUI/layout.md",
+    "wiki/CodeContext/FrontendUI/components-map-pages.md",
+    "wiki/CodeContext/FrontendUI/components-shared.md",
+    "wiki/CodeContext/FrontendUI/accessibility.md",
+    "wiki/CodeContext/FrontendUI/verification.md",
+    "wiki/CodeContext/FrontendUI/verification-browser.md"
+  ],
+  "required_skills": [
+    "frontend-unit",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}
