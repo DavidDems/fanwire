@@ -13,7 +13,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import Literal, Protocol
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
 from sqlalchemy.orm import Session
 
 from app.dependencies import get_session, get_settings
@@ -23,6 +23,7 @@ from app.predictions.boards import Board, Period, Scope
 from app.predictions.dependencies import get_pick_rate_limiter, require_predictions_enabled
 from app.predictions.model_record import model_record
 from app.predictions.rate_limit import PickRateLimiter
+from app.predictions.ratings import season_ratings
 from app.predictions.schemas import (
     MyPicksOut,
     PickIn,
@@ -32,6 +33,7 @@ from app.predictions.schemas import (
     PredictionGameOut,
     PredictionGamesOut,
     PredictionModelOut,
+    SeasonRatingsOut,
 )
 from app.predictions.service import (
     GameToRead,
@@ -279,3 +281,13 @@ def get_model(session: Session = Depends(get_session)) -> PredictionModelOut:
     # read; the all-null body when none is featured. A comment, not a
     # docstring: FastAPI would publish a docstring in openapi.json.
     return model_record(session)
+
+
+@router.get("/seasons/{season}/ratings", response_model=SeasonRatingsOut)
+def get_season_ratings(
+    season: str = Path(pattern=_SEASON_PATTERN),
+    session: Session = Depends(get_session),
+) -> SeasonRatingsOut:
+    # The featured model's latest rating per team in the season (Elo, shown
+    # on Stats); no teams when none is featured or the season has no rows.
+    return season_ratings(session, season)

@@ -5550,6 +5550,39 @@
         "title": "SeasonLineOut",
         "type": "object"
       },
+      "SeasonRatingsOut": {
+        "properties": {
+          "model_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Key"
+          },
+          "season": {
+            "title": "Season",
+            "type": "string"
+          },
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/TeamRatingOut"
+            },
+            "title": "Teams",
+            "type": "array"
+          }
+        },
+        "required": [
+          "model_key",
+          "season",
+          "teams"
+        ],
+        "title": "SeasonRatingsOut",
+        "type": "object"
+      },
       "ShootingOut": {
         "description": "Counting stats and shooting percentages, shared by a player's line\nand a team's totals. Percentages are a fraction from 0 to 1, three\nplaces, computed from made and attempted; null when none was attempted.",
         "properties": {
@@ -6063,6 +6096,24 @@
           "logo_url"
         ],
         "title": "TeamOut",
+        "type": "object"
+      },
+      "TeamRatingOut": {
+        "properties": {
+          "rating": {
+            "title": "Rating",
+            "type": "integer"
+          },
+          "team_id": {
+            "title": "Team Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "team_id",
+          "rating"
+        ],
+        "title": "TeamRatingOut",
         "type": "object"
       },
       "TeamRefOut": {
@@ -8766,6 +8817,49 @@
           }
         },
         "summary": "Put Pick",
+        "tags": [
+          "predictions"
+        ]
+      }
+    },
+    "/predictions/seasons/{season}/ratings": {
+      "get": {
+        "operationId": "get_season_ratings_predictions_seasons__season__ratings_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "season",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{4}-\\d{2}$",
+              "title": "Season",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeasonRatingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Season Ratings",
         "tags": [
           "predictions"
         ]

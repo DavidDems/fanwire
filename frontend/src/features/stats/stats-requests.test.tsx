@@ -7,21 +7,30 @@
  *
  * The counts, exactly:
  *
- * - a cold `/stats/seasons` makes **4**: seasons, teams, champion and
- *   standings. FRONTEND-019 changed it from **7**: the three leader boards
+ * - a cold `/stats/seasons` makes **5**: seasons, teams, champion,
+ *   standings and the season's Elo ratings (FRONTEND-080 added the last; it
+ *   made **4**). FRONTEND-019 changed it from **7**: the three leader boards
  *   moved to Records > Seasonal (its counts are `records-requests.test.tsx`'s).
  *   Before FRONTEND-018 it made **8**, with the season's games page
  *   (`GET /events/games`), which that unit dropped;
  * - switching to East, West and back to All makes 0;
  * - opening a team makes 1 (its season), and Back to the season makes 0;
- * - a cold `/stats/seasons?team=<id>` makes 3 (seasons, teams, its season),
- *   and Back from it makes **2** (champion, standings; FRONTEND-019 changed
+ * - a cold `/stats/seasons?team=<id>` makes **4** (seasons, teams, its
+ *   season, its season's ratings; FRONTEND-080 changed it from 3), and Back from it makes **2** (champion, standings; FRONTEND-019 changed
  *   it from 5, the three boards having left);
  * - `/stats/players` makes 0 until a query is typed, and one debounced query
  *   makes 1.
  *
  * FRONTEND-065: none of these counts includes the shell's one
  * `GET /predictions/model` per app load (`isShellAvailabilityRead`).
+ *
+ * FRONTEND-080: the season's one `GET /predictions/seasons/{season}/ratings`
+ * (`api/ratings.ts`) is sent whether or not predictions are on: it does not
+ * wait on the availability read. Off (the server's default 404, as in the
+ * first block) it answers 404, and that answer is kept like a reading, so it
+ * is not sent again for the team level, on a conference switch or on Back.
+ * On (the second block) the counts are the same, and the ratings read never
+ * sends a second `GET /predictions/model`.
  */
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -29,10 +38,12 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { teamsAre } from "../../test/auth";
 import { renderAppAt } from "../../test/app-route";
+import { predictionsOn } from "../../test/predictions";
 import { server } from "../../test/server";
 import {
   CELTICS,
   championStub,
+  ratingsStub,
   leadersStub,
   playersStub,
   seasonGamesStub,
@@ -94,8 +105,11 @@ async function quietAfter(mark: number): Promise<string[]> {
   return sent.slice(mark);
 }
 
-function open(path: string) {
+function open(path: string, predictions: "on" | "off" = "off") {
   return renderAppAt(path, "anonymous", [
+    ...(predictions === "on"
+      ? [predictionsOn().handler, ratingsStub().handler]
+      : []),
     teamsAre(statsTeams()),
     seasonsStub().handler,
     championStub({ "2023-24": testChampion("2023-24") }).handler,
@@ -134,14 +148,21 @@ function backButton(): HTMLElement {
   return screen.getByRole("button", { name: /^back\b/i });
 }
 
+const RATINGS = /^GET \/api\/predictions\/seasons\/[^/?]+\/ratings$/;
+const MODEL = "GET /api/predictions/model";
+
 describe("requests per screen (Baseline c)", () => {
   // FRONTEND-019 changed this count from 7: the leaders left Seasons.
-  it("a cold /stats/seasons as a guest makes 4 (before: 7, with the three leader boards)", async () => {
+  // FRONTEND-080 changed it from 4: the season's ratings read (a 404 here).
+  it("a cold /stats/seasons as a guest makes 5 (before: 4, without the ratings read)", async () => {
     open("/stats/seasons");
     await seasonLevelLoaded();
 
     const requests = await quietAfter(0);
-    expect(requests, requests.join("\n")).toHaveLength(4);
+    expect(requests, requests.join("\n")).toHaveLength(5);
+    expect(requests.filter((r) => RATINGS.test(r))).toEqual([
+      "GET /api/predictions/seasons/2024-25/ratings",
+    ]);
     expect(requests.filter((r) => r.includes("/events/games"))).toEqual([]);
     expect(requests.filter((r) => r.includes("/leaders"))).toEqual([]);
     expect(requests.filter((r) => r.includes("/events/records"))).toEqual([]);
@@ -189,13 +210,15 @@ describe("requests per screen (Baseline c)", () => {
   });
 
   // FRONTEND-019 changed the Back count from 5: the three boards left.
-  it("a cold /stats/seasons?team=<id> makes 3, and Back from it makes 2", async () => {
+  // FRONTEND-080 changed the cold count from 3: its season's ratings read.
+  it("a cold /stats/seasons?team=<id> makes 4, and Back from it makes 2", async () => {
     open(`/stats/seasons?team=${CELTICS.id}`);
     const user = userEvent.setup();
     await screen.findByRole("heading", { name: new RegExp(CELTICS.name) });
 
     let requests = await quietAfter(0);
-    expect(requests, requests.join("\n")).toHaveLength(3);
+    expect(requests, requests.join("\n")).toHaveLength(4);
+    expect(requests.filter((r) => RATINGS.test(r))).toHaveLength(1);
     expect(
       requests.filter((r) => /\/events\/teams\/\d+\/seasons\//.test(r)),
     ).toHaveLength(1);
@@ -227,5 +250,71 @@ describe("requests per screen (Baseline c)", () => {
     requests = await quietAfter(0);
     expect(requests, requests.join("\n")).toHaveLength(1);
     expect(requests[0]).toMatch(/\/events\/players\?.*q=jam/);
+  });
+});
+
+describe("the same counts with predictions on (FRONTEND-080)", () => {
+  it("a cold /stats/seasons makes 5: the four, and one ratings read for the season shown", async () => {
+    open("/stats/seasons", "on");
+    await seasonLevelLoaded();
+
+    const requests = await quietAfter(0);
+    expect(requests, requests.join("\n")).toHaveLength(5);
+    expect(requests.filter((r) => RATINGS.test(r))).toEqual([
+      "GET /api/predictions/seasons/2024-25/ratings",
+    ]);
+    expect(requests.filter((r) => r === MODEL)).toEqual([]);
+  });
+
+  it("East, West and back to All make 0; opening a team makes 1 (its season); Back makes 0", async () => {
+    open("/stats/seasons", "on");
+    const user = userEvent.setup();
+    await seasonLevelLoaded();
+    let mark = (await quietAfter(0)).length;
+
+    await user.click(conferenceTab("East"));
+    await user.click(conferenceTab("West"));
+    await user.click(conferenceTab("All"));
+    await seasonLevelLoaded();
+    let requests = await quietAfter(mark);
+    expect(requests, requests.join("\n")).toEqual([]);
+    mark = sent.length;
+
+    const standings = screen.getByRole("region", { name: "Standings" });
+    await user.click(
+      within(standings).getByRole("link", { name: new RegExp(CELTICS.name) }),
+    );
+    await screen.findByRole("heading", { name: new RegExp(CELTICS.name) });
+    requests = await quietAfter(mark);
+    expect(requests, requests.join("\n")).toHaveLength(1);
+    expect(requests[0]).toMatch(
+      new RegExp(`/events/teams/${CELTICS.id}/seasons/`),
+    );
+    mark = sent.length;
+
+    await user.click(backButton());
+    await seasonLevelLoaded();
+    requests = await quietAfter(mark);
+    expect(requests, requests.join("\n")).toEqual([]);
+  });
+
+  it("a cold /stats/seasons?team=<id> makes 4 (with its season's ratings), and Back from it makes 2", async () => {
+    open(`/stats/seasons?team=${CELTICS.id}`, "on");
+    const user = userEvent.setup();
+    await screen.findByRole("heading", { name: new RegExp(CELTICS.name) });
+
+    let requests = await quietAfter(0);
+    expect(requests, requests.join("\n")).toHaveLength(4);
+    expect(requests.filter((r) => RATINGS.test(r))).toHaveLength(1);
+    const mark = sent.length;
+
+    await user.click(backButton());
+    await seasonLevelLoaded();
+
+    requests = await quietAfter(mark);
+    expect(requests, requests.join("\n")).toHaveLength(2);
+    expect(requests.filter((r) => /\/champion/.test(r))).toHaveLength(1);
+    expect(requests.filter((r) => /\/standings/.test(r))).toHaveLength(1);
+    expect(requests.filter((r) => RATINGS.test(r))).toEqual([]);
   });
 });

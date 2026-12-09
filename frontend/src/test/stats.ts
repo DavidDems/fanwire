@@ -2,6 +2,8 @@ import { HttpResponse, http, type RequestHandler } from "msw";
 
 import type { components } from "../api/schema";
 
+import type { GetResponseBody } from "./server";
+
 /**
  * The stats unit's network kit (`FRONTEND-009`): fixtures and msw handler
  * factories for the seasons API (`EVENTS-007`), the players API (`EVENTS-006`)
@@ -898,4 +900,57 @@ export function statsDefaults(): RequestHandler[] {
     playerDetailStub().handler,
     playerGamesStub().handler,
   ];
+}
+
+// ------------------------------------------------------- ratings (FRONTEND-080)
+
+/**
+ * `GET /predictions/seasons/{season}/ratings`'s body: the featured model's
+ * latest Elo per team in the season, rounded (`PREDICTIONS` reads, FRONTEND-080).
+ */
+export type SeasonRatingsOut =
+  GetResponseBody<"/predictions/seasons/{season}/ratings">;
+
+/** The model key the ratings fixtures carry (`test/predictions.ts`'s `MODEL_KEY`). */
+export const RATINGS_MODEL_KEY = "elo-mov-v1";
+
+/**
+ * Each team's Elo in the fixture seasons, by team id. Toronto has none: a
+ * team with no rating in the season, whose Elo cell reads "–".
+ */
+export const TEST_RATINGS: Record<number, number> = {
+  [CELTICS.id]: 1712,
+  [NETS.id]: 1438,
+  [NUGGETS.id]: 1655,
+  [MAVERICKS.id]: 1590,
+  [SUNS.id]: 1547,
+};
+
+/** The ratings body for `season`, from `ratings` (by team id). */
+export function testRatings(
+  season = "2023-24",
+  ratings: Record<number, number> = TEST_RATINGS,
+): SeasonRatingsOut {
+  return {
+    model_key: RATINGS_MODEL_KEY,
+    season,
+    teams: Object.entries(ratings).map(([teamId, rating]) => ({
+      team_id: Number(teamId),
+      rating,
+    })),
+  };
+}
+
+/**
+ * `GET /predictions/seasons/{season}/ratings` → `testRatings` for any season.
+ * Only answered when a test installs it: every other test meets the server's
+ * default predictions 404 (`./server`).
+ */
+export function ratingsStub(
+  answer: (season: string) => SeasonRatingsOut | null = (season) =>
+    testRatings(season),
+): Stub {
+  return stub("*/predictions/seasons/:season/ratings", ({ path }) =>
+    answer(path.season),
+  );
 }
