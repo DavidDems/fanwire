@@ -389,8 +389,10 @@ describe("the cards", () => {
     expect(text).toContain(formatGameDate(NUGGETS_GAME.date));
   });
 
+  // FRONTEND-071 (F8): Top records shows the holder alone and "1 more", so
+  // the tie of two is checked on the Team tab, which keeps three entries.
   it("a tie of two shows both holders and names no others", async () => {
-    openRecords();
+    openRecords("/stats/records?group=team");
 
     const card = await findCard(
       "team",

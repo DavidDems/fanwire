@@ -922,7 +922,7 @@ _TEAM_FRANCHISE = _in(
     "team-franchise",
     _r(
         "team-championships",
-        "Most championships",
+        "Most titles, franchise",
         "titles",
         f"NBA titles won. {_FINALS}.",
         _team_championships,
@@ -1197,7 +1197,7 @@ _TEAM_GAME = _in(
     "team-game",
     _r(
         "team-most-points-game",
-        "Most points in a game",
+        "Most points by a team in a game",
         "points",
         f"Points scored by one team in one game. {_SINGLE_GAME}.",
         _team_most_points_game,
@@ -1328,7 +1328,7 @@ _PLAYER_GAME = _in(
     "player-game",
     _r(
         "player-points-game",
-        "Most points in a game",
+        "Most points by a player in a game",
         "points",
         f"Points by one player in one game. {_SINGLE_GAME}.",
         _player_game(_P.points),
@@ -1961,7 +1961,7 @@ _PLAYER_PLAYOFFS = _in(
     "player-playoffs",
     _r(
         "player-championships",
-        "Most championships",
+        "Most titles, player",
         "titles",
         "Titles won: seasons with a played line (minutes on the court) for the champion"
         f" in that season's NBA Finals. {_FINALS}.",

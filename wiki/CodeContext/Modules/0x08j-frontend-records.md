@@ -29,18 +29,22 @@ Brief 20, stage 3, on `EVENTS-010`'s records API ([[0x02d-events-records]] "Reco
   and its in-page Back is the history's Back, to that tab and query; a cold
   `?record=` falls back to its group's tab with no query. The breadcrumb's
   first item stays the record's group tab.
-- **Where the view bar sits** (by hand, 2026-11-04): inside the panel it
-  switches. `SegmentedTabs` hands it to function children, and it goes to
-  the end of the Top records / Team / Player bar's row (`end`), of the
-  season picker's row on Seasonal (`SegmentedRow`), or into a row of its own
-  above the navigator on a record's level. The row wraps on a phone, the
-  view bar on its own line at the end. `RecordsTabLayout.test.tsx` pins it.
+- **Where the view bar sits** (`FRONTEND-071`, UI review F10): inside the
+  panel it switches, as the first row of that panel, alone, in the same
+  place on every Records view. `SegmentedTabs` hands it to function
+  children, and `RecordsTab` renders it before the navigator (Historical, a
+  record's level) or the season picker's row (Seasonal). On Historical the
+  order is view bar, the navigator's heading, the group bar on its own row,
+  then (in the group bar's panel) the search box and the cards; a record's
+  level has no group bar. `records-bars.test.tsx` and
+  `RecordsTabLayout.test.tsx` pin it.
 - **Two navigator levels**, `{ kind: "records", group, q }` (`group` a
   `RecordsBar`, `"top"` or a group) and
   `{ kind: "record", id }` (`types.ts`), so the breadcrumb, Back and the
   focus rule are the navigator's. Every use of a level narrows by `kind`.
-  - `RecordsLevel` (the records home, `FRONTEND-030`): a "Search records"
-    box, a "Record group" bar (Top records / Team / Player), the data window
+  - `RecordsLevel` (the records home, `FRONTEND-030`): a "Record group"
+    bar (Top records / Team / Player), then in its panel a "Search records"
+    box, the data window
     ("Since 2003-04, through 2026-27") and the cards, in a list named by the
     bar. Top records with no query is the catalog's records with a
     `featured_rank`, in that order; Team and Player are the group's whole
@@ -53,7 +57,12 @@ Brief 20, stage 3, on `EVENTS-010`'s records API ([[0x02d-events-records]] "Reco
     the box has rested 300 ms, so a page already read asks nothing. The box
     keeps its own text (a keystroke never waits on the router). A card shows
     its title and category line ("Team franchise", "Player playoffs") from
-    the catalog at once; below them, the holder's `top` (`FRONTEND-042`,
+    the catalog at once. On Top records (`FRONTEND-071`, F8) the card shows
+    the holder only: the value at `--font-size-lg`, semibold
+    (`.holderValue`), then one muted line, the name and the season or game
+    date joined with " · ", and a muted "N more" (`tied_count` − 1) when
+    others share it; `.cardsOne` sets the held room (`--entries`) to that
+    one entry, with one loading bar. On Team and Player, below them, the holder's `top` (`FRONTEND-042`,
     `EVENTS-016`, from the same read) in the API's order as a list, each
     entry two lines. Line 1: the team icon (a team record's team; a player's
     single-game record, the team they played for; none for a player's season
@@ -78,10 +87,18 @@ Brief 20, stage 3, on `EVENTS-010`'s records API ([[0x02d-events-records]] "Reco
     holder is plain text. A card with no qualifying holder keeps "Nothing
     qualifies yet." and adds the shared decorative court / scoreboard art.
     While the catalog loads, skeleton cards hold the place.
-  - `RecordLevel`: the rule, "Since <season>" and the whole list (up to 100)
-    in one `ScrollTable`, with the API's ranks as given; a column the record
-    has no value for is left out. A rank-1 row's name is semibold
-    (`.lead`), as a holder is on its card (`FRONTEND-042`). A season record notes that it ranks the
+  - `RecordLevel` (`FRONTEND-071`, F9): the rule, "Since <season>" and a
+    three-column `ScrollTable` (#, Player or Team, the unit), with the API's
+    ranks as given: the first 10 entries, then `ExpandToggle` "Show all N"
+    (N = the entries sent, up to 100; "Show fewer" expanded; no new read;
+    none at 10 or fewer). Each row is a `StatRow` (rank as its `lead` cell)
+    whose one link sits in the holder cell: a game record's game, else the
+    player, else the team's Seasons level (`teamLink`, for the season or
+    none); without `teamLink` no link and no chevron. The holder cell's muted
+    second line (`.rowLine`) joins a player's team abbreviation, "against
+    <opp>" and the date, or the season, with " · "; with one the row is
+    `tall` (56 px), else 48 px. The value is semibold (`.figure`). A rank-1
+    row's name is semibold (`.lead`), as a holder is on its card (`FRONTEND-042`). A season record notes that it ranks the
     exact percentage, so equal three-place figures can rank apart. An unknown
     id is "Record not found" in place, with Back.
   - **A value by its `value_kind`** (`EVENTS-011`): `RecordValue` (`components/stats-nav/`) draws a card's and

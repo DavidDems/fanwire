@@ -1,6 +1,5 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
-import type { ReactNode } from "react";
 
 import {
   recordHoldersQuery,
@@ -50,9 +49,10 @@ type HolderState =
   | { status: "done"; holder: RecordHolderOut | null };
 
 /**
- * The records level (FRONTEND-019, FRONTEND-030): a search box over the whole
- * library, a Top records / Team / Player bar, the data window, and the bar's
- * record cards.
+ * The records level (FRONTEND-019, FRONTEND-030): a Top records / Team /
+ * Player bar on a row of its own, then, in its panel, a search box over the
+ * whole library, the data window, and the bar's record cards (FRONTEND-071,
+ * UI review F10).
  *
  * **What is shown.** With no query, Top records is the catalog's featured
  * records in `featured_rank` order, and Team or Player that group's whole
@@ -77,16 +77,16 @@ export function RecordsLevel({
   adapter,
   onLevel,
   onRecord,
-  barEnd,
 }: {
   level: RecordsLevelData;
   adapter: StatsNavAdapter;
   onLevel: (bar: RecordsBar, q: string) => void;
   onRecord: (id: string) => void;
-  /** Set at the end of the group bar's row (the records tab's view bar). */
-  barEnd?: ReactNode;
 }) {
   const bar = level.group ?? "top";
+  // Top records' cards show the holder alone, so they hold one entry's room.
+  const cardsClass =
+    bar === "top" ? `${styles.cards} ${styles.cardsOne}` : styles.cards;
   const searchId = useId();
   const list = useRef<HTMLUListElement>(null);
   const focusCard = useRef<number | null>(null);
@@ -148,24 +148,23 @@ export function RecordsLevel({
 
   return (
     <div className={styles.section}>
-      <SearchInput
-        id={searchId}
-        label="Search records"
-        value={text}
-        autoComplete="off"
-        onChange={(event) => {
-          setText(event.target.value);
-          onLevel(bar, event.target.value);
-        }}
-      />
       <SegmentedTabs
         label="Record group"
         tabs={BARS}
         value={bar}
         onChange={(id) => onLevel(id as RecordsBar, text)}
-        end={barEnd}
       >
         <div className={styles.section}>
+          <SearchInput
+            id={searchId}
+            label="Search records"
+            value={text}
+            autoComplete="off"
+            onChange={(event) => {
+              setText(event.target.value);
+              onLevel(bar, event.target.value);
+            }}
+          />
           <p aria-live="polite" className="visually-hidden">
             {count === null
               ? ""
@@ -174,7 +173,7 @@ export function RecordsLevel({
           {catalog.isPending ? (
             <>
               <StatusLine>Loading the records…</StatusLine>
-              <div aria-hidden="true" className={styles.cards}>
+              <div aria-hidden="true" className={cardsClass}>
                 {[0, 1, 2, 3].map((index) => (
                   <div
                     key={index}
@@ -221,7 +220,7 @@ export function RecordsLevel({
               ) : (
                 <ul
                   ref={list}
-                  className={styles.cards}
+                  className={cardsClass}
                   aria-label={groupTitle(bar)}
                 >
                   {shown.map((record, index) => (
@@ -229,6 +228,7 @@ export function RecordsLevel({
                       key={record.id}
                       record={record}
                       holder={holderOf(index, record.id)}
+                      holderOnly={bar === "top"}
                       adapter={adapter}
                       onOpen={() => onRecord(record.id)}
                     />
@@ -269,17 +269,20 @@ export function RecordsLevel({
 
 /**
  * A record's card: its title, View all (the card's one control, stretched
- * over it), its category, and its top entries as plain text in an area that
- * keeps its room while they load.
+ * over it), its category, and its entries as plain text in an area that
+ * keeps its room while they load: the holder alone on Top records
+ * (`holderOnly`, FRONTEND-071), the top three on a group's bar.
  */
 function RecordCard({
   record,
   holder: state,
+  holderOnly,
   adapter,
   onOpen,
 }: {
   record: RecordCatalogItemOut;
   holder: HolderState;
+  holderOnly: boolean;
   adapter: StatsNavAdapter;
   onOpen: () => void;
 }) {
@@ -305,16 +308,92 @@ function RecordCard({
       <div className={styles.holder}>
         {state.status === "pending" ? (
           // One bar per entry the card will show (Skeleton is aria-hidden).
-          <>
+          holderOnly ? (
             <Skeleton variant="line" />
-            <Skeleton variant="line" />
-            <Skeleton variant="line" />
-          </>
-        ) : state.status === "failed" ? null : (
+          ) : (
+            <>
+              <Skeleton variant="line" />
+              <Skeleton variant="line" />
+              <Skeleton variant="line" />
+            </>
+          )
+        ) : state.status === "failed" ? null : holderOnly ? (
+          <HolderEntry record={record} holder={state.holder} />
+        ) : (
           <TopEntries record={record} holder={state.holder} />
         )}
       </div>
     </StatCard>
+  );
+}
+
+/** No holder yet: the empty scoreboard and its line. */
+function NothingQualifies() {
+  return (
+    <div className={styles.recordEmpty}>
+      <CourtScoreboard />
+      <p className={styles.muted}>Nothing qualifies yet.</p>
+    </div>
+  );
+}
+
+/** An entry's name: a player's full name, a team's short name. */
+function entryName({ player, team }: RecordEntryOut): string {
+  return player !== null
+    ? playerName(player)
+    : team !== null
+      ? teamShortName(team.name)
+      : "–";
+}
+
+/** An entry's when: the game's date, else the season (null for a career). */
+function entryWhen({ game, season }: RecordEntryOut): string | null {
+  return game !== null ? formatGameDate(game.date) : season;
+}
+
+/**
+ * A Top records card's holder (FRONTEND-071, UI review F8): the value, large
+ * and semibold, then one muted line with the holder's name and the season or
+ * the game's date; when others share the record, a muted "N more" line
+ * (`tied_count` less the holder).
+ */
+function HolderEntry({
+  record,
+  holder,
+}: {
+  record: RecordCatalogItemOut;
+  holder: RecordHolderOut | null;
+}) {
+  if (holder === null) return <NothingQualifies />;
+  const [entry] = holder.top;
+  if (entry === undefined) return <NothingQualifies />;
+
+  const unitless =
+    record.value_kind === "win_loss" || record.value_kind === "shot_pct";
+  const when = entryWhen(entry);
+  const more = holder.tied_count - 1;
+
+  return (
+    <>
+      <p className={styles.holderValue}>
+        <RecordValue
+          entry={entry}
+          kind={record.value_kind}
+          unit={unitless ? undefined : record.unit}
+          strong
+        />
+      </p>
+      <p className={styles.muted}>
+        {when === null ? entryName(entry) : `${entryName(entry)} · ${when}`}
+      </p>
+      {/* Keeps the date and the count apart in the card's text. */}
+      {more > 0 ? (
+        <>
+          {" "}
+          <p className={styles.muted}>{more} more</p>
+        </>
+      ) : null}
+    </>
   );
 }
 
@@ -331,13 +410,7 @@ function TopEntries({
   record: RecordCatalogItemOut;
   holder: RecordHolderOut | null;
 }) {
-  if (holder === null)
-    return (
-      <div className={styles.recordEmpty}>
-        <CourtScoreboard />
-        <p className={styles.muted}>Nothing qualifies yet.</p>
-      </div>
-    );
+  if (holder === null) return <NothingQualifies />;
 
   const unitless =
     record.value_kind === "win_loss" || record.value_kind === "shot_pct";
@@ -381,15 +454,8 @@ function TopEntry({
   lead: boolean;
 }) {
   const { player, team, game } = entry;
-  const name =
-    player !== null
-      ? playerName(player)
-      : team !== null
-        ? teamShortName(team.name)
-        : "–";
   const icon =
     team !== null && (player === null || game !== null) ? team : null;
-  const when = game !== null ? formatGameDate(game.date) : entry.season;
 
   return (
     <CardEntry
@@ -399,11 +465,11 @@ function TopEntry({
           <TeamIcon abbreviation={icon.abbreviation} size="sm" />
         )
       }
-      name={name}
+      name={entryName(entry)}
       value={
         <RecordValue entry={entry} kind={kind} unit={unit} strong={lead} />
       }
-      detail={when}
+      detail={entryWhen(entry)}
     />
   );
 }

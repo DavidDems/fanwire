@@ -3,8 +3,8 @@
  * stats navigator's levels: standings rows (SeasonLevel), the team level
  * (TeamLevel), and team records on cards (RecordsLevel) and lists
  * (RecordLevel). The icon never replaces the text: the name is still shown.
- * A dense cell that shows only an opponent's abbreviation (a record list's
- * Opp column) stays text, with no icon.
+ * An opponent's abbreviation (in a record list's muted second line, since
+ * FRONTEND-071 dropped the Opp column) stays text, with no icon.
  *
  * `TeamIcon` is replaced here by a stand-in that renders no text, so these
  * tests see where an icon is placed and with what, and nothing of how it
@@ -180,7 +180,11 @@ describe("team records on lists (RecordLevel)", () => {
     expect(rows.length).toBe(4);
     for (const row of rows) {
       const header = row.querySelector("th");
-      const name = (header?.textContent ?? "").trim();
+      // FRONTEND-071: the holder cell starts with the team's name; its muted
+      // second line (the season) follows.
+      const text = (header?.textContent ?? "").trim();
+      const name =
+        Object.keys(ABBREVIATION).find((team) => text.startsWith(team)) ?? "";
       const abbreviation = ABBREVIATION[name];
       expect(
         abbreviation,
@@ -197,15 +201,27 @@ describe("team records on lists (RecordLevel)", () => {
   it("keeps the opponent's abbreviation as text, with no icon", async () => {
     openRecords("/stats/records?record=team-most-points-game");
     const table = tableHolding(await screen.findByText("Denver Nuggets"));
-    const opp = columnHeaders(table).findIndex((label) => /^opp/i.test(label));
-    expect(opp, "the list has an Opp column").toBeGreaterThan(-1);
+    // FRONTEND-071: no Opp column; the opponent is in the muted second line.
+    expect(
+      columnHeaders(table).some((label) => /^opp/i.test(label)),
+      "the list has no Opp column",
+    ).toBe(false);
 
-    const cells = bodyRows(table).map((row) => row.cells[opp]);
-    expect(cells.map((cell) => (cell.textContent ?? "").trim())).toEqual([
-      "PHX",
-      "DEN",
-    ]);
-    for (const cell of cells) expect(iconsIn(cell)).toEqual([]);
+    const rows = bodyRows(table);
+    for (const [row, opponent] of [
+      [rows[0], "PHX"],
+      [rows[1], "DEN"],
+    ] as const) {
+      const lines = [...row.querySelectorAll("*")].filter((element) =>
+        (element.textContent ?? "").includes(`against ${opponent}`),
+      );
+      const line = lines.find(
+        (element) =>
+          !lines.some((other) => other !== element && element.contains(other)),
+      );
+      expect(line, `no "against ${opponent}" in the row`).toBeDefined();
+      expect(iconsIn(line as Element)).toEqual([]);
+    }
     // The holders still have theirs.
     expect(iconsIn(table)).toEqual(expect.arrayContaining(["DEN", "PHX"]));
   });

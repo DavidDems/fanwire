@@ -1,5 +1,4 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ReactNode } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import {
@@ -24,7 +23,7 @@ import {
 } from "../../components/stats-nav/RecordLevel";
 import { RecordsLevel } from "../../components/stats-nav/RecordsLevel";
 import type { RecordsBar } from "../../components/stats-nav/types";
-import { SegmentedRow, SegmentedTabs } from "../../components/ui/SegmentedTabs";
+import { SegmentedTabs } from "../../components/ui/SegmentedTabs";
 import { Leaders } from "./Leaders";
 import { ROUTE_LINKS } from "./links";
 import styles from "./Stats.module.css";
@@ -57,11 +56,11 @@ function href(stack: StatsLevel[]): string {
 
 /**
  * `/stats/records`: a Historical / Seasonal bar switching the records
- * navigator or the season's leaders. The bar sits inside what it switches
- * (2026-11-04): at the end of the Top records / Team / Player bar's row, of
- * the season picker's row, or, on a record's level, in a row of its own
- * above the navigator. The records home shows no one-item breadcrumb, as it
- * only repeated the heading.
+ * navigator or the season's leaders. The bar is the first row of what it
+ * switches, alone, in the same place on every Records view (FRONTEND-071,
+ * UI review F10): above the navigator on Historical and a record's level,
+ * above the season picker on Seasonal. The records home shows no one-item
+ * breadcrumb, as it only repeated the heading.
  *
  * **The URL is the state, and this is the navigator's route adapter.**
  * `?view=seasonal` is Seasonal (Historical is the default and is not
@@ -99,9 +98,9 @@ export function RecordsTab() {
       >
         {(viewBar) => (
           <div className={styles.tab}>
+            {viewBar}
             {seasonal ? (
               <Seasonal
-                viewBar={viewBar}
                 picked={params.get("season")}
                 onPick={(season) =>
                   setParams((current) => {
@@ -113,7 +112,6 @@ export function RecordsTab() {
               />
             ) : (
               <Historical
-                viewBar={viewBar}
                 recordId={params.get("record") || null}
                 group={bar(params.get("group"))}
                 q={params.get("q") ?? ""}
@@ -148,14 +146,11 @@ function bar(group: string | null): RecordsBar {
 }
 
 function Historical({
-  viewBar,
   recordId,
   group,
   q,
   go,
 }: {
-  /** The Historical / Seasonal bar, placed here (see `RecordsTab`). */
-  viewBar: ReactNode;
   recordId: string | null;
   group: RecordsBar;
   q: string;
@@ -202,54 +197,45 @@ function Historical({
   };
 
   return (
-    <>
-      {/* A record's level has no group bar: the view bar keeps its own row
-          above the navigator. */}
-      {recordId === null ? null : <SegmentedRow end={viewBar} />}
-      <StatsNavigator
-        stack={stack}
-        rootCrumb={false}
-        adapter={adapter}
-        levelViews={{
-          name: (level) =>
-            level.kind === "records" ? (
-              groupTitle(level.group)
-            ) : level.kind === "record" ? (
-              <RecordTitle id={level.id} />
-            ) : null,
-          view: (level, { open, replace }) =>
-            level.kind === "records" ? (
-              <RecordsLevel
-                level={level}
-                adapter={adapter}
-                barEnd={viewBar}
-                onLevel={(group, q) => replace({ kind: "records", group, q })}
-                onRecord={(id) => open({ kind: "record", id })}
-              />
-            ) : level.kind === "record" ? (
-              <RecordLevel level={level} adapter={adapter} />
-            ) : null,
-        }}
-        open={(level) =>
-          go([...stack, level], false, {
-            recordsFrom: search(stack).toString(),
-          })
-        }
-        replace={(level) => go([...stack.slice(0, -1), level], true)}
-        pop={(toDepth) => go(stack.slice(0, toDepth), false)}
-        back={opened ? () => void navigate(-1) : undefined}
-      />
-    </>
+    <StatsNavigator
+      stack={stack}
+      rootCrumb={false}
+      adapter={adapter}
+      levelViews={{
+        name: (level) =>
+          level.kind === "records" ? (
+            groupTitle(level.group)
+          ) : level.kind === "record" ? (
+            <RecordTitle id={level.id} />
+          ) : null,
+        view: (level, { open, replace }) =>
+          level.kind === "records" ? (
+            <RecordsLevel
+              level={level}
+              adapter={adapter}
+              onLevel={(group, q) => replace({ kind: "records", group, q })}
+              onRecord={(id) => open({ kind: "record", id })}
+            />
+          ) : level.kind === "record" ? (
+            <RecordLevel level={level} adapter={adapter} />
+          ) : null,
+      }}
+      open={(level) =>
+        go([...stack, level], false, {
+          recordsFrom: search(stack).toString(),
+        })
+      }
+      replace={(level) => go([...stack.slice(0, -1), level], true)}
+      pop={(toDepth) => go(stack.slice(0, toDepth), false)}
+      back={opened ? () => void navigate(-1) : undefined}
+    />
   );
 }
 
 function Seasonal({
-  viewBar,
   picked,
   onPick,
 }: {
-  /** The Historical / Seasonal bar, at the end of the picker's row. */
-  viewBar: ReactNode;
   picked: string | null;
   onPick: (season: string) => void;
 }) {
@@ -258,18 +244,13 @@ function Seasonal({
 
   return (
     <>
-      <SegmentedRow
-        start={
-          <div className={styles.controls}>
-            <SeasonSelect
-              season={season}
-              options={seasons.data ?? []}
-              onPick={onPick}
-            />
-          </div>
-        }
-        end={viewBar}
-      />
+      <div className={styles.controls}>
+        <SeasonSelect
+          season={season}
+          options={seasons.data ?? []}
+          onPick={onPick}
+        />
+      </div>
       {season === null ? (
         <NoSeason seasons={seasons} />
       ) : (
