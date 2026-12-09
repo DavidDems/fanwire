@@ -301,7 +301,7 @@ describe("the standings (criterion 4)", () => {
     );
     if (boston === undefined) throw new Error("no Boston row");
 
-    const text = (boston.textContent ?? "").replace(/\s+/g, " ");
+    const text = rowText(boston);
     expect(text).toContain(`64${String.fromCodePoint(0x2013)}18`);
     expect(text).toMatch(figure(".780"));
   });

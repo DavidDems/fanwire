@@ -4,12 +4,16 @@
  * styles (`verification.md`). `seasons-feedback.test.tsx` pins which cells
  * carry which class; this file pins what the classes do.
  *
- * - `.narrowOnly` (the W–L cells) is `display: none` inside exactly
- *   `@media (min-width: 40rem)`: a desktop never reads W–L.
- * - `.wideOnly` (the W, L and PCT cells) is `display: none` inside exactly
- *   `@media (max-width: 39.99rem)`: a phone never reads them.
- * - Nothing else in the file names either class: no rule outside those two
- *   media blocks shows or hides them, so at every width exactly one of the
+ * Mobile first, as the file's other rules are (`records-grid.test.ts`
+ * forbids a `max-width` query here):
+ *
+ * - `.wideOnly` (the W, L and PCT cells) is `display: none` at the top level,
+ *   and `display: table-cell` inside exactly `@media (min-width: 40rem)`: a
+ *   phone never reads them.
+ * - `.narrowOnly` (the W–L cells) has no top-level rule, and is
+ *   `display: none` inside exactly `@media (min-width: 40rem)`: a desktop
+ *   never reads W–L.
+ * - No other rule names either class, so at every width exactly one of the
  *   two sets is shown. 40rem is the breakpoint the file already uses.
  *
  * A hidden cell is `display: none`, so a screen reader hears only the shown
@@ -28,7 +32,6 @@ import { declared, lastCompoundClasses } from "../../test/module-css";
 
 const FILE = "components/stats-nav/StatsNav.module.css";
 const WIDE_UP = /^@media\s*\(\s*min-width\s*:\s*40rem\s*\)$/i;
-const NARROW_ONLY_MEDIA = /^@media\s*\(\s*max-width\s*:\s*39\.99rem\s*\)$/i;
 
 interface Placed {
   block: CssBlock;
@@ -72,28 +75,27 @@ describe("StatsNav.module.css splits the standings at 40rem", () => {
     }
   });
 
-  it("hides .wideOnly below 40rem, and nowhere else", () => {
+  it("hides .wideOnly by default and shows it as a cell from 40rem up, and nowhere else", () => {
     const rules = rulesFor("wideOnly");
+    const top = rules.filter(({ within }) => within.length === 0);
+    const wide = rules.filter(({ within }) => within.length > 0);
 
-    expect(rules.length, ".wideOnly has a rule").toBeGreaterThan(0);
-    for (const { block, within } of rules) {
+    expect(top, "one top-level .wideOnly rule").toHaveLength(1);
+    expect(declared(top[0].block, "display")).toBe("none");
+    expect(wide.length, ".wideOnly has a 40rem rule").toBeGreaterThan(0);
+    for (const { block, within } of wide) {
       expect(within, `${block.prelude} sits in one media block`).toHaveLength(
         1,
       );
-      expect(within[0]).toMatch(NARROW_ONLY_MEDIA);
-      expect(declared(block, "display")).toBe("none");
+      expect(within[0]).toMatch(WIDE_UP);
+      expect(declared(block, "display")).toBe("table-cell");
     }
   });
 
-  it("leaves the shown set to the table's own rules: neither class sets display outside its media rule", () => {
-    const topLevel = styleRules(parseCss(readSrcFile(FILE))).filter(
-      ({ block, within }) =>
-        within.length === 0 &&
-        selectors(block).some((selector) =>
-          /\.(wideOnly|narrowOnly)\b/.test(selector),
-        ),
-    );
+  it("uses no max-width query for the split", () => {
+    const placed = [...rulesFor("wideOnly"), ...rulesFor("narrowOnly")];
 
-    expect(topLevel.map(({ block }) => block.prelude)).toEqual([]);
+    for (const { within } of placed)
+      for (const prelude of within) expect(prelude).not.toMatch(/max-width/i);
   });
 });
