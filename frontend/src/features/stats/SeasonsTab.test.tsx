@@ -288,7 +288,9 @@ describe("the standings (criterion 4)", () => {
 
   // FRONTEND-070 (F3) changed this test: the default view shows W–L as one
   // figure and drops the win percentage (it is behind "More stats").
-  it("shows each team's wins and losses as one W–L figure, without the win percentage", async () => {
+  // FRONTEND-080 changed it again: no toggle; the row holds the W–L figure
+  // (a phone's) and the win percentage (a desktop's), the width picks one.
+  it("shows each team's wins and losses as one W–L figure, and its win percentage", async () => {
     openSeasons();
 
     const standings = await region("Standings");
@@ -299,9 +301,9 @@ describe("the standings (criterion 4)", () => {
     );
     if (boston === undefined) throw new Error("no Boston row");
 
-    const text = (boston.textContent ?? "").replace(/\s+/g, " ");
+    const text = rowText(boston);
     expect(text).toContain(`64${String.fromCodePoint(0x2013)}18`);
-    expect(text).not.toMatch(figure(".780"));
+    expect(text).toMatch(figure(".780"));
   });
 
   it("links every team to the Seasons tab filtered to it", async () => {
@@ -351,42 +353,31 @@ describe("the standings (criterion 4)", () => {
   // month names only, and an equivalent table, captioned "Record after each
   // game", inside a <details> whose <summary> says the same. The same cases
   // are pinned against it.
+  //
+  // FRONTEND-080 removed that table (the human, item 4): the cases that read
+  // it read the chart's bars instead, and one pins the table gone.
 
   function main(): HTMLElement {
     return screen.getByRole("main");
   }
 
-  /** Open the record table's <details> (if it is closed) and return it. */
-  async function recordTable(
-    user: ReturnType<typeof userEvent.setup>,
-  ): Promise<HTMLTableElement> {
-    const summary = await within(main()).findByText("Record after each game", {
-      selector: "summary",
-    });
-    const details = summary.closest("details");
-    expect(details, "the summary opens a <details>").not.toBeNull();
-    if (!(details as HTMLDetailsElement).open) await user.click(summary);
-    const table = tableCaptioned(main(), /record after each game/i);
-    expect(table.closest("details")).toBe(details);
-    return table;
-  }
-
-  /** Each row's record, as "wins-losses". */
-  function recordsOf(table: HTMLTableElement): string[] {
-    return bodyRows(table).map((row) => {
-      const found = rowText(row).match(/\b(\d+)\s*[-–]\s*(\d+)\b/);
-      return found === null ? "" : `${found[1]}-${found[2]}`;
-    });
-  }
-
-  /** Each row's result, "W" or "L" (a letter or the word). */
-  function resultsOf(table: HTMLTableElement): string[] {
-    return bodyRows(table).map((row) => {
-      const text = rowText(row);
-      const won = /\b(W|Won)\b/.test(text);
-      const lost = /\b(L|Lost)\b/.test(text);
-      return won && !lost ? "W" : lost && !won ? "L" : "?";
-    });
+  /**
+   * The chart's record after each game, oldest first, as "wins-losses": each
+   * game's win and loss bar heights in counts (the first game's bar is one
+   * count, so the shortest drawn bar is the unit).
+   */
+  async function chartRecords(): Promise<string[]> {
+    const chart = await screen.findByRole("img", { name: /wins and losses/i });
+    const bars = [...chart.querySelectorAll("g")].map((group) =>
+      [...group.querySelectorAll("rect")].map((rect) =>
+        Number(rect.getAttribute("height")),
+      ),
+    );
+    const unit = Math.min(...bars.flat().filter((height) => height > 0));
+    return bars.map(
+      ([wins, losses]) =>
+        `${Math.round(wins / unit)}-${Math.round(losses / unit)}`,
+    );
   }
 
   it("charts the team's cumulative record, month names only, without the overall record", async () => {
@@ -408,17 +399,17 @@ describe("the standings (criterion 4)", () => {
     expect(stubs.teamSeason.requests).toHaveLength(1);
   });
 
-  it("gives the chart's values as a table: the record after each game, oldest first", async () => {
+  // FRONTEND-080 changed this test: it read the "Record after each game"
+  // table, which is gone; the chart's bars carry the same record.
+  it("charts the record after each game, oldest first, with no 'Record after each game' table", async () => {
     openSeasons(`/stats/seasons?season=2023-24&team=${CELTICS.id}`);
-    const user = userEvent.setup();
     await screen.findByRole("img", { name: /wins and losses/i });
 
-    const table = await recordTable(user);
-    expect(bodyRows(table)).toHaveLength(3);
     // Oldest first: won in January, lost in March, won in June.
-    expect(recordsOf(table)).toEqual(["1-0", "1-1", "2-1"]);
-    expect(resultsOf(table)).toEqual(["W", "L", "W"]);
-    expect(tableProblems(table.closest("details") as HTMLElement)).toEqual([]);
+    expect(await chartRecords()).toEqual(["1-0", "1-1", "2-1"]);
+    expect(screen.queryByText(/record after each game/i)).toBeNull();
+    expect(tablesCaptioned(main(), /record after each game/i)).toEqual([]);
+    expect(main().querySelector("details")).toBeNull();
   });
 
   it("updates the chart from the selected team-season response without duplicate reads", async () => {
@@ -462,10 +453,12 @@ describe("the standings (criterion 4)", () => {
     await waitFor(() =>
       expect(main().textContent).not.toMatch(/updating the team season/i),
     );
-    expect(recordsOf(await recordTable(user))).toEqual(["1-0", "2-0", "3-0"]);
+    // FRONTEND-080 changed this line: it read the removed record table.
+    expect(await chartRecords()).toEqual(["1-0", "2-0", "3-0"]);
   });
 
-  it("charts a one-game season as one value, with a one-row table", async () => {
+  // FRONTEND-080 changed this test: it read a one-row record table, now gone.
+  it("charts a one-game season as one value", async () => {
     const one = testTeamSeason(CELTICS, "2023-24").games.slice(0, 1);
     const { stubs } = openSeasons(
       `/stats/seasons?season=2023-24&team=${CELTICS.id}`,
@@ -478,15 +471,11 @@ describe("the standings (criterion 4)", () => {
         },
       },
     );
-    const user = userEvent.setup();
 
     expect(
       await screen.findByRole("img", { name: /wins and losses/i }),
     ).toBeVisible();
-    const table = await recordTable(user);
-    expect(bodyRows(table)).toHaveLength(1);
-    expect(recordsOf(table)).toEqual(["1-0"]);
-    expect(resultsOf(table)).toEqual(["W"]);
+    expect(await chartRecords()).toEqual(["1-0"]);
     expect(stubs.teamSeason.requests).toHaveLength(1);
   });
 

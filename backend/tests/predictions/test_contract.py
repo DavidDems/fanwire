@@ -4,7 +4,8 @@ The contract is fixed before any behaviour exists (ADR 0037): the frontend
 generates its types from this schema, so every path, operation, parameter,
 component name and field is pinned here. The routes stay in the schema
 whatever PREDICTIONS_ENABLED says; the switch only changes what they answer
-(tests/predictions/test_switch.py).
+(tests/predictions/test_switch.py). FRONTEND-080 added the ninth operation,
+GET /predictions/seasons/{season}/ratings (SeasonRatingsOut, TeamRatingOut).
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ _OPERATIONS = {
     ("get", "/predictions/users/{user_id}/record"),
     ("get", "/predictions/leaderboards"),
     ("get", "/predictions/model"),
+    ("get", "/predictions/seasons/{season}/ratings"),
 }
 
 _NEW_SCHEMAS = (
@@ -49,6 +51,8 @@ _NEW_SCHEMAS = (
     "BacktestOut",
     "LiveRecordOut",
     "PredictionModelOut",
+    "SeasonRatingsOut",
+    "TeamRatingOut",
 )
 
 _SEASON_PATTERN = r"^\d{4}-\d{2}$"
@@ -165,7 +169,7 @@ def _response_ref(schema, method, path, status) -> set[str]:
 # --------------------------------------------------------------- paths and tags
 
 
-def test_openapi_lists_exactly_the_eight_predictions_operations(schema):
+def test_openapi_lists_exactly_the_nine_predictions_operations(schema):
     found = {
         (method, path)
         for path, item in schema["paths"].items()
@@ -215,6 +219,14 @@ def test_games_query_parameters(schema, components):
     team_id = _param(schema, "get", path, "team_id")
     assert team_id.get("required", False) is False
     assert _types(team_id["schema"], components) == {"integer"}
+
+
+def test_ratings_season_is_a_path_parameter_with_the_season_pattern(schema, components):
+    season = _param(schema, "get", "/predictions/seasons/{season}/ratings", "season")
+    assert season["in"] == "path"
+    assert season["required"] is True
+    assert _types(season["schema"], components) == {"string"}
+    assert {v.get("pattern") for v in _non_null(season["schema"], components)} == {_SEASON_PATTERN}
 
 
 def test_my_picks_query_parameters(schema, components):
@@ -282,6 +294,7 @@ def test_leaderboards_query_parameters(schema, components):
         ("get", "/predictions/users/{user_id}/record", "PickRecordOut", {"200", "404"}),
         ("get", "/predictions/leaderboards", "PredictionBoardOut", {"200", "401", "422"}),
         ("get", "/predictions/model", "PredictionModelOut", {"200"}),
+        ("get", "/predictions/seasons/{season}/ratings", "SeasonRatingsOut", {"200", "422"}),
     ],
 )
 def test_response_model_and_declared_status_codes(schema, method, path, model, statuses):
@@ -656,3 +669,22 @@ def test_prediction_model_out(components):
     assert _nullable(p["backtest"], components)
     assert _refs(p["live"]) == {"LiveRecordOut"}
     assert _nullable(p["live"], components)
+
+
+def test_season_ratings_out(components):
+    _assert_fields(components, "SeasonRatingsOut", {"model_key", "season", "teams"})
+    p = _props(components, "SeasonRatingsOut")
+    assert _types(p["model_key"], components) == {"string"}
+    assert _nullable(p["model_key"], components)
+    assert _types(p["season"], components) == {"string"}
+    assert not _nullable(p["season"], components)
+    assert _array_item_refs(p["teams"], components) == {"TeamRatingOut"}
+    assert not _nullable(p["teams"], components)
+
+
+def test_team_rating_out(components):
+    _assert_fields(components, "TeamRatingOut", {"team_id", "rating"})
+    p = _props(components, "TeamRatingOut")
+    for name in ("team_id", "rating"):
+        assert _types(p[name], components) == {"integer"}, name
+        assert not _nullable(p[name], components), name

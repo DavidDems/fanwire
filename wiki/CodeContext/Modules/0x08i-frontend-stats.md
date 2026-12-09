@@ -41,11 +41,13 @@ stats reads are `src/api/stats.ts` (below, "The stats navigator").
   null, one muted `<p>` "Season in progress" with no heading or empty-state
   art (`FRONTEND-070`, UI review F4); one standings table per conference,
   sorted across divisions by the API's rule (win fraction, wins, name) with
-  the API's `tie_break` note. By default a table shows Team (icon and name),
-  W–L as one figure ("64–18") and GB ("–" for the leader); one `ExpandToggle`
-  "More stats" / "Fewer stats" above the tables shows the full columns
-  (Team, W, L, PCT, GB, Home, Away, Division) in every table, local state
-  that survives All / East / West and asks nothing. Each row is a `StatRow`:
+  the API's `tie_break` note. Since `FRONTEND-080` there is no toggle and no
+  GB, Home, Away or Division: a table reads Team, W, L, PCT, Elo from 40rem
+  and Team, W–L ("64–18"), Elo below it. Both cell sets are in the markup;
+  `StatsNav.module.css`'s `.wideOnly` / `.narrowOnly` hide one with
+  `display: none`. Elo is the team's rating from `api/ratings.ts`, or "–";
+  with predictions off or a failed read the column is absent, and the table
+  never waits for it. Each row is a `StatRow`:
   the team's `LevelLink` is the row's one control, stretched over it, with
   the chevron last (`FRONTEND-070`, F2 and F3). The leaders are in Records > Seasonal
   (`FRONTEND-019`, [[0x08j-frontend-records]]).
@@ -55,7 +57,7 @@ stats reads are `src/api/stats.ts` (below, "The stats navigator").
   ArrowDown/ArrowUp, Enter, Escape and click (options take `mousedown`
   with `preventDefault`, so the input keeps focus). Choosing a team sets
   `?team=`, which opens the navigator's team level (record, home and away,
-  every game with W/L as a letter in an `abbr`); clearing the box returns
+  Elo, the chart and the games); clearing the box returns
   to the season level. Every team in a table links to
   `/stats/seasons?team=<id>`, every game to `/games/<id>`.
 - **The player search hits the API**, debounced 250 ms, trimmed, and sends
@@ -81,9 +83,11 @@ stats reads are `src/api/stats.ts` (below, "The stats navigator").
   the plot is `12.5rem` tall at every width with bars and month labels placed
   across in percent of its width, "Wins" and "Losses" sit in a fixed `4rem` column beside it, and
   a month is named only 15 % or more of the plot's width after the last
-  name. Its text
-  equivalent is the "Record after each game" table (game, month, W/L,
-  record) in a `<details>`. The games follow as result cards in API order
+  name. Its accessible name gives the team and season; `FRONTEND-080`
+  removed the "Record after each game" table, as the cards list every
+  result. The record list ends with an Elo pair (absent as the standings'
+  column is). The games follow under an `h3` "Games" that labels their list
+  (none when there are no games), as result cards in API order
   (newest first): one link each to `/games/<id>?season=<level season>`, the
   selected team first ("Celtics vs Knicks" / "at"), short names, a W/L chip
   (solid W, outlined L, the word in hidden text), then the date
@@ -178,9 +182,10 @@ picker (`FRONTEND-021`).
   factories (`championQuery`, `standingsQuery`, `leaderBoardsQuery`,
   `teamSeasonQuery`) with `staleTime` `SEASON_STALE_TIME` (5 minutes).
   - Requests per screen, pinned in `stats-requests.test.tsx`: a cold
-    `/stats/seasons` makes 4; switching
-    tabs makes 0; opening a team makes 1; Back makes 0.
-- **Lazy.** Nothing in `stats-nav/` or `api/stats.ts` is reachable from the
+    `/stats/seasons` makes 5 (with the season's ratings read, sent even
+    with predictions off, a 404); switching tabs makes 0; opening a team
+    makes 1; Back makes 0.
+- **Lazy.** Nothing in `stats-nav/`, `api/stats.ts` or `api/ratings.ts` is reachable from the
   entry (`stats-nav-lazy.test.ts`). Since two tabs import it, Rollup puts
   the navigator in a shared `StatsNavigator` chunk (`FRONTEND-019`).
 - **No layout shift on load.** The champion's place holds one line while it

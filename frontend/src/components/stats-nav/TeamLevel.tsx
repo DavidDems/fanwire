@@ -6,6 +6,7 @@ import {
 import { format, parseISO } from "date-fns";
 import { useId, useState } from "react";
 
+import { useTeamRatings } from "../../api/ratings";
 import {
   TEAMS_KEY,
   teamSeasonQuery,
@@ -23,7 +24,6 @@ import { VisuallyHidden } from "../ui/VisuallyHidden";
 import { teamShortName } from "../../lib/format";
 import { formatGameType, formatRecord } from "./labels";
 import { LevelLink } from "./LevelLink";
-import { ColumnHeader, ScrollTable } from "../ui/ScrollTable";
 import styles from "./StatsNav.module.css";
 import type { StatsLevel, StatsNavAdapter } from "./types";
 
@@ -73,10 +73,11 @@ export function TeamNameIcon({
 }
 
 /**
- * The team season level: the team's record and home and away splits, the
- * cumulative record chart, then its five most recent played games as result
- * cards from its own side, newest first (the API's order), and "Show all N
- * games" for the whole list in place. Each card is one control: the game's
+ * The team season level: the team's record, home and away splits and Elo
+ * (when the ratings read answers), the cumulative record chart, then under a
+ * "Games" heading its five most recent played games as result cards from its
+ * own side, newest first (the API's order), and "Show all N games" for the
+ * whole list in place. Each card is one control: the game's
  * link, carrying the level's season, or in select mode the game's level.
  */
 export function TeamLevel({
@@ -131,7 +132,9 @@ function TeamSeason({
   onGame?: (gameId: number) => void;
 }) {
   const { team, record, season, games } = data;
-  const listId = useId();
+  const ratings = useTeamRatings(season);
+  const id = useId();
+  const listId = `${id}l`;
   // "Show all": local, so it asks nothing.
   const [all, setAll] = useState(false);
   // The five most recent played games (the API's order is newest first, and
@@ -157,6 +160,12 @@ function TeamSeason({
           <dt>Away</dt>
           <dd>{formatRecord(record.away_wins, record.away_losses)}</dd>
         </div>
+        {ratings === undefined ? null : (
+          <div>
+            <dt>Elo</dt>
+            <dd>{ratings.get(team.id) ?? "–"}</dd>
+          </div>
+        )}
       </dl>
 
       {games.length === 0 ? (
@@ -172,27 +181,30 @@ function TeamSeason({
               season={season}
             />
           ) : null}
-          <div id={listId} className={styles.resultsWrap}>
-            <ul className={styles.results}>
-              {shown.map((game) => {
-                const card = <ResultCard game={game} teamName={team.name} />;
-                return (
-                  <li key={game.game_id}>
-                    {onGame ? (
-                      <LevelLink
-                        level={{ kind: "game", gameId: game.game_id }}
-                        adapter={adapter}
-                        onGo={() => onGame(game.game_id)}
-                      >
-                        {card}
-                      </LevelLink>
-                    ) : (
-                      adapter.gameLink(game.game_id, card, season)
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+          <div className={styles.section}>
+            <h3 id={`${id}h`}>Games</h3>
+            <div id={listId} className={styles.resultsWrap}>
+              <ul className={styles.results} aria-labelledby={`${id}h`}>
+                {shown.map((game) => {
+                  const card = <ResultCard game={game} teamName={team.name} />;
+                  return (
+                    <li key={game.game_id}>
+                      {onGame ? (
+                        <LevelLink
+                          level={{ kind: "game", gameId: game.game_id }}
+                          adapter={adapter}
+                          onGo={() => onGame(game.game_id)}
+                        >
+                          {card}
+                        </LevelLink>
+                      ) : (
+                        adapter.gameLink(game.game_id, card, season)
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           </div>
           {games.length > RECENT ? (
             <div>
@@ -294,8 +306,8 @@ const MONTH_GAP = 15;
  * on one scale (0 to the larger final count). Position, not colour, carries
  * the meaning, and the axis says which side is which. Its `games` are the
  * played ones only. The x-axis names a month at its first game, when that is
- * at least `MONTH_GAP` from the last name. Its values are the table in the
- * <details> below.
+ * at least `MONTH_GAP` from the last name. Its accessible name says what it
+ * shows; the game cards below list every result.
  *
  * Nothing scales (UI review F5): neither svg has a viewBox, so a label is its
  * CSS size; the plot's height is fixed in rem, its bars and month labels are
@@ -408,37 +420,6 @@ function RecordChart({
           ))}
         </svg>
       </div>
-      <details className={styles.chartTable}>
-        <summary>Record after each game</summary>
-        <ScrollTable
-          scrollClassName={styles.scroll}
-          tableClassName={styles.table}
-          caption={`Record after each game, ${teamName}, ${season}`}
-        >
-          <thead>
-            <tr>
-              <ColumnHeader label="Game" />
-              <ColumnHeader label="Month" className={styles.name} />
-              <ColumnHeader label="Result" className={styles.name} />
-              <ColumnHeader label="Record" />
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, index) => (
-              <tr key={row.game.game_id}>
-                <th scope="row">{index + 1}</th>
-                <td className={styles.name}>{row.month}</td>
-                <td className={styles.name}>
-                  <abbr title={row.game.won ? "Won" : "Lost"}>
-                    {row.game.won ? "W" : "L"}
-                  </abbr>
-                </td>
-                <td>{formatRecord(row.wins, row.losses)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </ScrollTable>
-      </details>
     </div>
   );
 }

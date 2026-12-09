@@ -857,6 +857,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/predictions/seasons/{season}/ratings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Season Ratings */
+        get: operations["get_season_ratings_predictions_seasons__season__ratings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/predictions/users/{user_id}/record": {
         parameters: {
             query?: never;
@@ -2852,6 +2869,15 @@ export interface components {
             /** Turnovers Per Game */
             turnovers_per_game: number | null;
         };
+        /** SeasonRatingsOut */
+        SeasonRatingsOut: {
+            /** Model Key */
+            model_key: string | null;
+            /** Season */
+            season: string;
+            /** Teams */
+            teams: components["schemas"]["TeamRatingOut"][];
+        };
         /**
          * ShootingOut
          * @description Counting stats and shooting percentages, shared by a player's line
@@ -3031,6 +3057,13 @@ export interface components {
             name: string;
             /** Nba Team Id */
             nba_team_id: number;
+        };
+        /** TeamRatingOut */
+        TeamRatingOut: {
+            /** Rating */
+            rating: number;
+            /** Team Id */
+            team_id: number;
         };
         /**
          * TeamRefOut
@@ -4623,6 +4656,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_season_ratings_predictions_seasons__season__ratings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                season: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeasonRatingsOut"];
+                };
             };
             /** @description Validation Error */
             422: {
