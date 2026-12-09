@@ -374,15 +374,19 @@ describe("a record level's links", () => {
     expect(main().querySelector("table")).toBe(table);
   });
 
-  it("a player's name opens the player in the modal over the record level", async () => {
-    const { user, app, heading, table } = await onRecord("player-points-game");
-    const opener = linkIn(table, `/players/${ADEBAYO.id}`);
+  // FRONTEND-071 (F9): a game record's player is plain text, its row opens
+  // the game; a career (or season) record's row opens the player.
+  it("a player's row on a career record opens the player in the modal over the record level", async () => {
+    const { user, app, heading, table } = await onRecord(
+      "player-career-points",
+    );
+    const opener = linkIn(table, `/players/${LEBRON.id}`);
 
     await user.click(opener);
 
-    await at(app.router, `/players/${ADEBAYO.id}`);
+    await at(app.router, `/players/${LEBRON.id}`);
     const dialog = await dialogOpens("the player");
-    await playerIn(dialog, `${ADEBAYO.first_name} ${ADEBAYO.last_name}`);
+    await playerIn(dialog, `${LEBRON.first_name} ${LEBRON.last_name}`);
     expectUnderneath(heading);
   });
 

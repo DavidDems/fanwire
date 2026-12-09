@@ -379,6 +379,17 @@
 }
 
 /*
+ * Top records' cards (FRONTEND-071, UI review F8) show the holder alone: the
+ * value on a large line, then the name and season on a small muted line.
+ */
+.cardsOne {
+  --entries: calc(
+    var(--font-size-lg) * var(--line-height-body) + var(--space-2) +
+      var(--font-size-sm) * var(--line-height-body)
+  );
+}
+
+/*
  * The cards' place while the summary loads: placeholder cards as tall as a
  * card (padding, the title, the category line, the entries' room and the
  * gaps), so the cards that land in it move nothing below.
@@ -434,6 +445,25 @@
 
 .entryValue {
   flex: none;
+}
+
+/* A Top records card's value: the holder's figure, large (F8). */
+.holderValue {
+  font-size: var(--font-size-lg);
+}
+
+/*
+ * A record's list (FRONTEND-071, UI review F9): stat rows of rank, holder and
+ * value. The holder's name is body size; its cell wraps rather than scroll
+ * sideways on a phone, and its muted second line sits under the name.
+ */
+.recordTable tbody th {
+  font-size: var(--font-size-md);
+  white-space: normal;
+}
+
+.rowLine {
+  display: block;
 }
 
 /* A record's list's place while it loads: a long table's worth of room. */

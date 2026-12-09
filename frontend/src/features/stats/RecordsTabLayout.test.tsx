@@ -6,12 +6,14 @@
  *   level's name is shown once, as its `h2`: the navigator's one-item
  *   breadcrumb ("Stats path"), which repeated it as plain text, is gone. A
  *   record's own level keeps its breadcrumb (`RecordLevel.test.tsx`).
- * - **One row of bars.** The Historical / Seasonal bar shares a row with
- *   the Top records / Team / Player bar: the group bar at the row's start,
- *   the view bar after it, at the row's end. The view bar still switches its
- *   panel, which now holds it. On Seasonal it shares the season picker's
- *   row, after the picker; on a record's level, which has no group bar, it
- *   stays above the navigator.
+ * - **The view bar's own row** (FRONTEND-071, UI review F10, which reverses
+ *   the shared row of 2026-11-04): the Historical / Seasonal bar comes first,
+ *   alone on its row, on every Records view. On Historical the Top records /
+ *   Team / Player bar has a row of its own under the heading; on Seasonal
+ *   the season picker's row follows the view bar; on a record's level, which
+ *   has no group bar, it stays above the navigator. The view bar still
+ *   switches a panel holding the records. The full order is
+ *   `records-bars.test.tsx`'s.
  */
 import { screen, within } from "@testing-library/react";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -65,54 +67,57 @@ describe("one title on the records home", () => {
   }
 });
 
-describe("the view bar shares the group bar's row", () => {
-  it("puts the group bar first and the view bar after it, in one row", async () => {
-    openRecords();
-    await screen.findByRole("heading", { level: 2, name: "Top records" });
-
-    const group = groupBar();
-    const view = viewBar();
-    expect(follows(group, view)).toBe(true);
-    const row = commonParent(group, view);
-    // The row holds the two bars, not the cards: the group's panel is
-    // outside it.
-    expect(row.contains(panelOf(group))).toBe(false);
-    expect(row.contains(group)).toBe(true);
-  });
-
-  it("keeps the view bar switching a panel that holds it and the records", async () => {
-    openRecords();
-    await screen.findByRole("heading", { level: 2, name: "Top records" });
-
-    const panel = panelOf(viewBar());
-    expect(panel.contains(viewBar())).toBe(true);
-    expect(panel.contains(groupBar())).toBe(true);
-    expect(panel.contains(screen.getByRole("heading", { level: 2 }))).toBe(
-      true,
-    );
-  });
-
-  it("has no view bar above the records home's heading any more", async () => {
+describe("the view bar has a row of its own, first (FRONTEND-071, F10)", () => {
+  it("puts the view bar first and the group bar on its own row under the heading", async () => {
     openRecords();
     const heading = await screen.findByRole("heading", {
       level: 2,
       name: "Top records",
     });
 
-    expect(follows(heading, viewBar())).toBe(true);
+    const group = groupBar();
+    const view = viewBar();
+    expect(follows(view, heading)).toBe(true);
+    expect(follows(heading, group)).toBe(true);
+    // No shared row: what holds both bars holds the heading between them.
+    expect(commonParent(group, view).contains(heading)).toBe(true);
   });
 
-  it("on Seasonal, shares the season picker's row, after it", async () => {
+  it("keeps the view bar switching a panel that holds the group bar and the records", async () => {
+    openRecords();
+    await screen.findByRole("heading", { level: 2, name: "Top records" });
+
+    const panel = panelOf(viewBar());
+    expect(panel.contains(groupBar())).toBe(true);
+    expect(panel.contains(screen.getByRole("heading", { level: 2 }))).toBe(
+      true,
+    );
+  });
+
+  it("has the view bar above the records home's heading again", async () => {
+    openRecords();
+    const heading = await screen.findByRole("heading", {
+      level: 2,
+      name: "Top records",
+    });
+
+    expect(follows(viewBar(), heading)).toBe(true);
+  });
+
+  it("on Seasonal, puts the view bar above the season picker, not in its row", async () => {
     openRecords("/stats/records?view=seasonal");
     const select = await screen.findByRole("combobox", { name: "Season" });
 
     const view = viewBar();
-    expect(follows(select, view)).toBe(true);
-    const row = commonParent(select, view);
+    expect(follows(view, select)).toBe(true);
+    const leaders = await screen.findByRole("heading", {
+      level: 2,
+      name: /leaders$/,
+    });
     expect(
-      row.querySelector("h2"),
-      "the row is the controls, not the leaders",
-    ).toBeNull();
+      commonParent(select, view).contains(leaders),
+      "the view bar shares no row with the picker",
+    ).toBe(true);
   });
 
   it("on a record's level, stays above the navigator, with no group bar", async () => {

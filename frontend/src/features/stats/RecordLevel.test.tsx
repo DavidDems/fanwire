@@ -26,16 +26,18 @@
  *   cached summary when a card opened it (so it is never empty while the list
  *   loads), and from the list on a cold load.
  * - **The level** shows the record's rule, "Since <since_season>", and its
- *   whole list (`total` entries, up to 100) in one table that keeps the table
+ *   top 10 (FRONTEND-071, UI review F9: "Show all N" adds the rest, pinned
+ *   in `record-level-rows.test.tsx`) in one table that keeps the table
  *   contract (`test/tables.ts`), with a row header in every row:
  *   - the rank first, as the API gives it;
- *   - a player linked to `/players/<id>`; a team linked to the Seasons tab
- *     filtered to it, for that season when the entry has one (`teamHref`);
- *   - a player's team, for a single-game record;
- *   - the season, or the game: its date linked to `/games/<id>`, and the
- *     opponent;
+ *   - the holder, its row one link: a game record's to `/games/<id>`, a
+ *     player's to `/players/<id>`, a team's to the Seasons tab filtered to
+ *     it, for that season when the entry has one (`teamHref`);
+ *   - the team, the opponent and the date or the season in the holder's
+ *     second line, not in columns of their own;
  *   - the value (a win percentage as `.890`);
- *   - and no column the record has no value for: no column of blanks.
+ *   - and no column the record has no value for: no column of blanks (the
+ *     shared row's chevron column, which has no header text, aside).
  *   A season record's list says in one line under the table that its ranks
  *   come from the exact fraction (equal three-place figures can rank apart).
  * - **The Team / Player bar** belongs to the records level and is not shown
@@ -138,6 +140,11 @@ function textNodes(root: HTMLElement): Node[] {
   for (let node = walker.nextNode(); node; node = walker.nextNode())
     found.push(node);
   return found;
+}
+
+/** The column headers that carry text (the chevron column has none). */
+function namedHeaders(table: HTMLTableElement): string[] {
+  return columnHeaders(table).filter((label) => label !== "");
 }
 
 /** The text of each body row's cell at `column`. */
@@ -489,37 +496,28 @@ describe("the list", () => {
     expect(text).toContain(`Since ${SINCE_SEASON}`);
   });
 
-  it("shows the whole list, total rows, in one table with the table contract", async () => {
+  it("shows the top 10 of the list in one table with the table contract", async () => {
     openRecords("/stats/records?record=player-points-game");
 
     const table = await recordLevelShown("player-points-game");
-    await waitFor(() =>
-      expect(bodyRows(table)).toHaveLength(
-        testRecordList("player-points-game").total,
-      ),
-    );
-    expect(bodyRows(table)).toHaveLength(100);
+    expect(testRecordList("player-points-game").total).toBe(100);
+    await waitFor(() => expect(bodyRows(table)).toHaveLength(10));
     expect(tableProblems(screen.getByRole("main"))).toEqual([]);
     for (const row of bodyRows(table))
       expect(row.querySelector('th[scope="row"]')).not.toBeNull();
     expect(screen.getByRole("main").textContent).not.toMatch(MISSING);
   });
 
-  it("links a player to /players/<id> and a game's date to /games/<id>, with the opponent and his team", async () => {
+  it("a player's game row is one link, to /games/<id>, naming the player, with the opponent and his team", async () => {
     openRecords("/stats/records?record=player-points-game");
 
     const table = await recordLevelShown("player-points-game");
     const [first] = bodyRows(table);
-    expect(
-      within(first).getByRole("link", {
-        name: new RegExp(playerName(ADEBAYO)),
-      }),
-    ).toHaveAttribute("href", `/players/${ADEBAYO.id}`);
-    expect(
-      within(first).getByRole("link", {
-        name: formatGameDate(ADEBAYO_GAME.date),
-      }),
-    ).toHaveAttribute("href", `/games/${ADEBAYO_GAME.id}`);
+    const links = within(first).getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAttribute("href", `/games/${ADEBAYO_GAME.id}`);
+    expect(links[0]).toHaveAccessibleName(new RegExp(playerName(ADEBAYO)));
+    expect(rowText(first)).toContain(formatGameDate(ADEBAYO_GAME.date));
     const text = rowText(first);
     expect(text).toContain("WAS");
     expect(text.includes("Miami Heat") || /\bMIA\b/.test(text)).toBe(true);
@@ -575,16 +573,15 @@ describe("the list", () => {
     );
   });
 
-  it("a team's single-game list links its game's date and names the opponent", async () => {
+  it("a team's single-game row is one link, to its game, with the date and the opponent", async () => {
     openRecords("/stats/records?record=team-most-points-game");
 
     const table = await recordLevelShown("team-most-points-game");
     const [first] = bodyRows(table);
-    expect(
-      within(first).getByRole("link", {
-        name: formatGameDate(NUGGETS_GAME.date),
-      }),
-    ).toHaveAttribute("href", `/games/${NUGGETS_GAME.id}`);
+    const links = within(first).getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAttribute("href", `/games/${NUGGETS_GAME.id}`);
+    expect(rowText(first)).toContain(formatGameDate(NUGGETS_GAME.date));
     expect(rowText(first)).toContain("PHX");
     expect(rowText(first)).toContain(NUGGETS.name);
     expect(rowText(first)).toMatch(/(?<![\d.])168(?!\d)/);
@@ -602,15 +599,18 @@ describe("the list", () => {
     openRecords(`/stats/records?record=${id}`);
 
     const table = await recordLevelShown(id);
-    const width = columnHeaders(table).length;
-    expect(width).toBeGreaterThan(1);
-    for (let column = 0; column < width; column += 1) {
+    const headers = columnHeaders(table);
+    const width = table.tHead?.rows[0].cells.length ?? 0;
+    expect(namedHeaders(table).length).toBeGreaterThan(1);
+    headers.forEach((header, column) => {
+      // The shared row's chevron column has no header text.
+      if (header === "") return;
       const cells = columnCells(table, column);
       expect(
         cells.some((cell) => !BLANK.test(cell)),
-        `column ${column + 1} (${columnHeaders(table)[column]}) of ${id} is blank`,
+        `column ${column + 1} (${header}) of ${id} is blank`,
       ).toBe(true);
-    }
+    });
     for (const row of bodyRows(table)) expect(row.cells).toHaveLength(width);
   });
 
@@ -620,7 +620,7 @@ describe("the list", () => {
       openRecords(`/stats/records?record=${id}`);
 
       const table = await recordLevelShown(id);
-      expect(columnHeaders(table)).toHaveLength(3);
+      expect(namedHeaders(table)).toHaveLength(3);
       expect(table.querySelectorAll('a[href^="/games/"]')).toHaveLength(0);
       expect(table.querySelectorAll('a[href^="/stats/seasons"]')).toHaveLength(
         0,
@@ -632,7 +632,7 @@ describe("the list", () => {
     openRecords("/stats/records?record=team-championships");
 
     const table = await recordLevelShown("team-championships");
-    expect(columnHeaders(table)).toHaveLength(3);
+    expect(namedHeaders(table)).toHaveLength(3);
   });
 
   it("shows the API's ranks as given, ties included, rank first", async () => {

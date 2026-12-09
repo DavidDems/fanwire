@@ -186,8 +186,17 @@ function expectMuted(element: Element | null, what: string): void {
 
 // ------------------------------------------------------------- readers
 
+/**
+ * Each row's value: the cell under the unit's column header, the last header
+ * with a scope (FRONTEND-071: the shared row's chevron cell, last, is headed
+ * by an empty `td`).
+ */
 function valueCells(table: HTMLTableElement): HTMLTableCellElement[] {
-  return bodyRows(table).map((row) => row.cells[row.cells.length - 1]);
+  const head = Array.from(table.tHead?.rows[0]?.cells ?? []);
+  const headers = head.filter((cell) => cell.matches('th[scope="col"]'));
+  const index = head.indexOf(headers[headers.length - 1]);
+  expect(index, "a unit column header").toBeGreaterThanOrEqual(0);
+  return bodyRows(table).map((row) => row.cells[index]);
 }
 
 async function listShown(id: string): Promise<HTMLTableElement> {
