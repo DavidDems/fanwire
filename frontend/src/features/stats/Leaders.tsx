@@ -12,6 +12,7 @@ import { CardEntry, StatCard } from "../../components/stats-nav/StatCard";
 import nav from "../../components/stats-nav/StatsNav.module.css";
 import { Dialog } from "../../components/ui/Dialog";
 import { InlineAlert } from "../../components/ui/InlineAlert";
+import { LinkChevron } from "../../components/ui/LinkChevron";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { StatusLine } from "../../components/ui/StatusLine";
 import { CourtScoreboard } from "../../components/visuals/CourtScoreboard";
@@ -176,6 +177,7 @@ function LeaderCard({
             onClick={onViewAll}
           >
             View all
+            <LinkChevron />
           </button>
         )
       }

@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { Button } from "../../components/ui/Button";
+import { LinkChevron } from "../../components/ui/LinkChevron";
 import { ResultSection } from "./ResultSection";
 import { BOX_ID, SearchBar } from "./SearchBar";
 import { AccountResults } from "./SearchPage";
@@ -63,6 +64,7 @@ export function SearchRail({ postLinkState }: SearchRailProps) {
       aria-label={`Show all ${noun}`}
     >
       Show all
+      <LinkChevron />
     </Link>
   );
 

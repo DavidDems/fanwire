@@ -6,6 +6,7 @@ import type { components } from "../../api/schema";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { InlineAlert } from "../../components/ui/InlineAlert";
+import { LinkChevron } from "../../components/ui/LinkChevron";
 import { RATE_LIMITED_MESSAGE } from "../../lib/messages";
 import {
   LOCKED_TEXT,
@@ -173,6 +174,7 @@ export function SignInToPick() {
   return (
     <Link to="/sign-in" state={{ from: location }} className={styles.signIn}>
       Sign in to pick
+      <LinkChevron />
     </Link>
   );
 }

@@ -92,6 +92,39 @@ that here as usual.
   the effects read is kept current by an effect (`useCardReady`). No
   `eslint-disable` for a react-hooks rule.
 
+### Links without underlines (`FRONTEND-069`, UI review F1)
+
+- **No standalone link is underlined**, at rest, on hover or on focus
+  ([ADR 0052](../../GeneralContext/Decisions/0052-ui-review-verdicts.md)
+  note A). `base.css`'s link rules are `:where(a)` (`--color-link`,
+  `text-decoration: none`, the 1 px thickness and offset a prose underline
+  draws with) and `:where(a):hover` (2 px thickness, no line of its own):
+  zero specificity, so every module class wins whatever the bundle order.
+  A standalone link's cue is its colour, a chevron where it has one, and the
+  global `:focus-visible` ring, which no link rule removes
+  (`styles/links.test.ts`).
+- **Links inside sentences keep the underline** through their own module
+  class (`text-decoration-line: underline`, so on hover and focus too):
+  `PostNode.module.css` `.text a` (a post's game mentions),
+  `Notifications.module.css` `.actor` and `.sentenceLink` (the actor and
+  "your post" in the follow, like, reply and repost sentences; not the
+  `picks_settled` link, the row's whole text), `PicksThisWeek.module.css`
+  `.count a` ("Pick a game") and `YourPicks.module.css` `.sentenceLink`
+  ("Schedule" in the empty state). A new link inside running text needs such
+  a class.
+- **`components/ui/LinkChevron`** ends a standalone text action: lucide's
+  `ChevronDownIcon` at 16 px, `aria-hidden`, turned `rotate(-90deg)` with
+  `flex: none`, in `currentColor` (no new icon). It sits after the text, so
+  the accessible name is unchanged. On: a record card's and a leader card's
+  View all, How accurate is this? (its text arrow gone), Sign in to pick,
+  Sign in to reply, the rail card's Rankings and All your picks, the search
+  rail's Show all, and the game and player not-found pages' way back.
+- **The level controls that read as links** (`StatsNav.module.css`
+  `.control`, `StatsPicker.module.css` `.level`) set `text-decoration: none`.
+  Names in tables, breadcrumbs, headings, usernames and auth helper links get
+  no chevron: their cue is the link colour until the row and card units
+  (FRONTEND-070 to 079) give them a shape.
+
 ### Team icons (`FRONTEND-031`)
 
 - **`components/ui/TeamIcon`** takes `abbreviation` (the stored one, BOS),

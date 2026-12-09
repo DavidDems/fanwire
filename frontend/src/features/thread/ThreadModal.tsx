@@ -11,6 +11,7 @@ import { useAuth } from "../../auth/AuthContext";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { InlineAlert } from "../../components/ui/InlineAlert";
+import { LinkChevron } from "../../components/ui/LinkChevron";
 import { StatusLine } from "../../components/ui/StatusLine";
 import { InlineComposer } from "../compose/InlineComposer";
 import {
@@ -166,6 +167,7 @@ function Thread({ postId, replying }: ThreadProps) {
           {/* `from` is what SignInPage reads to come back to this thread. */}
           <Link to="/sign-in" state={{ from: location }}>
             Sign in to reply
+            <LinkChevron />
           </Link>
         </p>
       ) : null}

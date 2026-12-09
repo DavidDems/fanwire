@@ -27,6 +27,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* "Pick a game" sits inside the count's sentence: it keeps its underline (FRONTEND-069). */
+.count a {
+  text-decoration-line: underline;
+}
+
 .standing {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
@@ -47,7 +52,7 @@
   gap: var(--space-3);
 }
 
-/* Rankings and All your picks: text links, at least 24 px tall (A6). */
+/* Rankings and All your picks: text links with a LinkChevron, at least 24 px tall (A6). */
 .links {
   display: flex;
   flex-wrap: wrap;

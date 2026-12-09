@@ -7,6 +7,7 @@ import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { SquarePenIcon } from "../../components/ui/icons";
 import { InlineAlert } from "../../components/ui/InlineAlert";
+import { LinkChevron } from "../../components/ui/LinkChevron";
 import { StatusLine } from "../../components/ui/StatusLine";
 import { TeamIcon } from "../../components/ui/TeamIcon";
 import {
@@ -92,7 +93,10 @@ function PlayerNotFound() {
         We could not find that player. The link may be mistyped or out of date.
       </p>
       <p>
-        <Link to="/stats/players">Search for a player</Link>
+        <Link to="/stats/players">
+          Search for a player
+          <LinkChevron />
+        </Link>
       </p>
     </section>
   );

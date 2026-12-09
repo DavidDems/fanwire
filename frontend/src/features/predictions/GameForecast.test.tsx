@@ -175,7 +175,7 @@ describe("a settled game with a forecast", () => {
     expect(follows(bar, home)).toBe(true);
   });
 
-  it("then the link How accurate is this? to /predictions/model, its arrow hidden", async () => {
+  it("then the link How accurate is this? to /predictions/model, ending with its hidden chevron", async () => {
     await show();
 
     const group = await screen.findByRole("group", { name: FULL_NAME });
@@ -184,11 +184,15 @@ describe("a settled game with a forecast", () => {
     expect(link).toHaveAttribute("href", "/predictions/model");
     expect(follows(line, link)).toBe(true);
     expect(screen.getAllByRole("link")).toEqual([link]);
-    const arrows = [...link.querySelectorAll('[aria-hidden="true"]')].filter(
-      (element) => textOf(element).includes("→"),
+    const chevrons = link.querySelectorAll('svg[aria-hidden="true"]');
+    expect(chevrons).toHaveLength(1);
+    const text = [...link.childNodes].find((node) =>
+      (node.textContent ?? "").includes("How accurate is this?"),
     );
-    expect(arrows).toHaveLength(1);
-    expect(textOf(link).replace(/→/g, "").trim()).toBe("How accurate is this?");
+    expect(text, "the link's text").toBeDefined();
+    expect(follows(text as Node, chevrons[0])).toBe(true);
+    expect(link.textContent ?? "").not.toMatch(/→/);
+    expect(textOf(link)).toBe("How accurate is this?");
   });
 
   it("reads the sentence once: the visible abbreviations are hidden from it", async () => {
