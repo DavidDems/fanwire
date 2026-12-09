@@ -23,28 +23,31 @@ section 5) with `frontend-unit`.
   the box score's "Post" as the example). It sits above the stretched area
   with its own target. Signed-in states were NOT DONE in the review, so the
   browser pass checks it.
-- **One toggle for both teams.** The two box scores sit under the game page's
-  team tabs (`game-tabs.test.tsx`). A fan who opens the full view on one team
-  expects it on the other, so the state lives in `GamePage` and is passed
-  down.
-- **The full view reorders only PTS.** The finding says "PTS moved to right
-  after MIN". Every other column keeps today's order, and the Totals row
-  follows the same order.
-- **The scroll hint goes in both views,** as the finding says: "the toggle
-  replaces it". The full view still scrolls inside its focusable region with
-  the existing arrow-key handler (`scrollWithKeyboard`).
+- **The human's columns (2026-12-09, item 6) replace the toggle.** The
+  human tested the earlier sections and wrote: "the order should be; MIN,
+  PTS, FG, 3PT (3PM-3PA), FT, REB, AST, TO, STL, BLK, PF, +/-", plus a row at
+  the bottom with the team's three shooting percentages. Asked how a phone
+  should show 12 figures, they chose the Seasons rule: columns by width, no
+  toggle. A phone gets Player, MIN, PTS, REB, AST and +/-.
+- **Both widths are one table.** The hidden cells are `display: none`, so a
+  screen reader hears only the shown columns. jsdom has no layout, so the CSS
+  test reads the media rule from the file.
+- **No query cost.** Every figure, `plus_minus` included, is already in
+  `GET /events/games/{id}`. The change is rendering only.
+- **The scroll hint goes.** The wide table fits at 1280. The region keeps its
+  keyboard scroll for widths between 40rem and the table's width.
 - **F19 removes one element.** The group is named by the hidden sentence
   (`predictionSentence`), which already starts "Our prediction:". Removing the
   visible label changes no accessible name.
 
 ## Defaults chosen by the Director
 
-- The muted line is position · minutes ("F · 27:04"), and minutes alone for a
-  bench player, who has no starting position.
-- The expanded label is "Short box score". The finding names only "Full box
-  score", and the label must say what pressing does (ui-dev: "the control's
-  label says what it does").
-- The toggle sits above the team tabs' panel, once.
+- The muted line is the starting position only ("F"), because minutes are a
+  column now. A bench player has no second line, and every row is the tall
+  form so rows stay one height.
+- The bottom row's header reads "Percentages". It is wide-only, because its
+  three columns are.
+- +/- reads "+7", "-3" or "0". The Totals row leaves +/- empty.
 
 ## Tests
 

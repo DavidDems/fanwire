@@ -12,12 +12,13 @@
     "Each F13 row is a `StatRow` (tall form, 56 px) whose one control is a `DetailLink` to `/players/<id>`, so the whole row opens the player. Following it closes the leader dialog first, so the detail modal is the only dialog open. Closing the detail modal returns to the Seasonal page. `features/stats/leader-dialog-rows.test.tsx` pins the three headers, the muted line, one link per row and its `href`, that the leader dialog is closed after the click, and that no column but these three exists.",
     "F14 (backend): `service.py`'s in-progress games rule reads \"a player needs <minimum> games so far to qualify (the full-season rule is 65)\", with 65 from `GAMES_RULE_MINIMUM`. The complete-season and pre-2023-24 wordings are unchanged. The frontend still renders \"Season in progress: \" before it, so the page reads \"Season in progress: a player needs 19 games so far to qualify (the full-season rule is 65).\" A new `backend/tests/events/test_games_rule_wording.py` pins the sentence for an in-progress season.",
     "Backend tests that pin the old sentence change in the test commit: `backend/tests/events/test_leader_boards.py:295` (which asserts the team-games count is named) and `backend/tests/events/test_leaders.py:461` (`\"66\" in body[\"rule\"]`). They now assert the minimum and 65 only. Every other leaders and leader-boards test passes unchanged.",
-    "Existing frontend tests that pin today's cards and dialog change in the test commit: `features/stats/SeasonalCards.test.tsx` (player links on cards, the five-column dialog) and `RecordsSeasonal.test.tsx` where it pins the rule text. `test/leader-boards.ts:83` takes the new in-progress sentence. These pass unchanged: `RecordsTab.test.tsx`, `records-requests.test.tsx`, `detail-modal.test.tsx`, `api/stats.test.ts` and the FRONTEND-070 and FRONTEND-071 tests.",
+    "Existing frontend tests that pin today's cards and dialog change in the test commit: `features/stats/SeasonalCards.test.tsx` (player links on cards, the five-column dialog) and `RecordsSeasonal.test.tsx` where it pins the rule text. `test/leader-boards.ts:83` takes the new in-progress sentence. These pass unchanged: `RecordsTab.test.tsx`, `api/stats.test.ts` and the FRONTEND-070 and FRONTEND-071 tests.",
     "Browser check by the Director at 1280 and 360, light: on `/stats/records?view=seasonal`, `entriesShortOrPartlyClickable` 0, `underlinedStandaloneLinks` 0 and six cards by default. In the dialog at 360, the value column shows without sideways scroll, and `rowsUnderMin` is 0.",
     "No new dependency: `frontend/package.json` is unchanged. Tokens only.",
-    "`frontend/src/test/bundle-budgets/FRONTEND-072.ts` declares each changed lazy output as measured (expected: `RecordsTab`, `css:Stats.css`, `css:StatsNav.css`).",
+    "No bundle-budget file: every output this unit changes stays inside a ceiling another unit's file already declares (`RecordsTab` 6,253 → 6,322 B and `css:StatsNav.css` 1,934 → 1,954 B under FRONTEND-071's), or inside the tolerance; `bundle-budget.test.ts` passes. (Amended after implementation: the measured growth needed no file.)",
     "`npm run typecheck`, `npm run lint` and the frontend suite pass in `frontend-test`, the suite run alone. The backend suite passes in `backend-test`.",
-    "`wiki/CodeContext/Modules/0x08j-frontend-records.md` records the leader cards, the default boards and the dialog's rows. `0x02c-events-routes.md` (`:61`, the `rule` examples) records the new in-progress sentence."
+    "`wiki/CodeContext/Modules/0x08j-frontend-records.md` records the leader cards, the default boards and the dialog's rows. `0x02c-events-routes.md` (`:61`, the `rule` examples) records the new in-progress sentence.",
+    "Two more existing tests change in the test commit, only where F11/F12 contradict them (found by the test author): `features/stats/detail-modal.test.tsx` \"a leader opens in the modal over the cards\" opens the player from a leader dialog's row, since cards hold no links; `features/stats/records-requests.test.tsx` waits for the six default cards instead of eleven. Every other test in those files is unchanged. Also changed, as the test author found: `RecordsSeasonal.test.tsx`'s wait expects six cards."
   ],
   "allowed_paths": [
     "backend/app/events/service.py",
@@ -36,9 +37,10 @@
     "frontend/src/features/stats/SeasonalCards.test.tsx",
     "frontend/src/features/stats/RecordsSeasonal.test.tsx",
     "frontend/src/test/leader-boards.ts",
-    "frontend/src/test/bundle-budgets/FRONTEND-072.ts",
     "wiki/CodeContext/Modules/0x08j-frontend-records.md",
-    "wiki/CodeContext/Modules/0x02c-events-routes.md"
+    "wiki/CodeContext/Modules/0x02c-events-routes.md",
+    "frontend/src/features/stats/detail-modal.test.tsx",
+    "frontend/src/features/stats/records-requests.test.tsx"
   ],
   "forbidden_paths": [
     ".ai/**",

@@ -53,8 +53,10 @@ Verify each; don't trust them.
   stats" toggle, columns by width, Elo, no "Record after each game", a
   "Games" heading) are `FRONTEND-080`, cut from `agent/FRONTEND-070` and
   landed right after it. Item 6 (the box score's columns) amends
-  `FRONTEND-074`, and item 7 (the player page) rewrites `FRONTEND-073`;
-  both specs say so.
+  `FRONTEND-074`. Item 7 (the player page) rewrites `FRONTEND-073` and
+  adds `FRONTEND-081` (the "See all" stats page). The specs record the
+  human's answers: columns by width with no toggle, ranks among qualified
+  players, and playoffs on the "See all" page only.
 - The guest sweep's screenshots are in the main checkout's gitignored
   `.playwright-mcp/ui-review/`. A unit's before and after measurements use
   the same `sweep.cjs` and `measure.js`.
