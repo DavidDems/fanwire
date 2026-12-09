@@ -236,7 +236,7 @@ describe("the gate: the navigation change waits for predictions (0048 item 3)", 
     },
   );
 
-  it("asks GET /predictions/model once per app load, and nothing else of predictions, across routes", async () => {
+  it("asks GET /predictions/model once per app load, and of predictions only Stats' ratings besides, across routes", async () => {
     const recorder = recordRequests();
     try {
       const stub = predictionsOn();
@@ -253,8 +253,17 @@ describe("the gate: the navigation change waits for predictions (0048 item 3)", 
 
       expect(stub.requests.map((request) => request.method)).toEqual(["GET"]);
       expect(stub.requests[0].path).toMatch(/\/predictions\/model$/);
+      // FRONTEND-080: the season level reads its season's Elo ratings
+      // (`api/ratings.ts`), once; nothing else of predictions besides.
+      const predictionsPaths = recorder
+        .paths()
+        .filter((path) => /\/predictions\//.test(path));
+      const ratings = predictionsPaths.filter((path) =>
+        /\/predictions\/seasons\/[^/]+\/ratings$/.test(path),
+      );
+      expect(ratings).toHaveLength(1);
       expect(
-        recorder.paths().filter((path) => /\/predictions\//.test(path)),
+        predictionsPaths.filter((path) => !ratings.includes(path)),
       ).toEqual([stub.requests[0].path]);
     } finally {
       recorder.stop();

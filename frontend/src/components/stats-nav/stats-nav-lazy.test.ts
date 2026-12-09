@@ -2,8 +2,9 @@
  * FRONTEND-018, Baseline (b), and the router-agnostic criterion, pinned
  * structurally from disk.
  *
- * - **Lazy.** Nothing under `components/stats-nav/`, and not `api/stats.ts`
- *   or `api/records.ts` (FRONTEND-019), is reachable from the entry
+ * - **Lazy.** Nothing under `components/stats-nav/`, and not `api/stats.ts`,
+ *   `api/records.ts` (FRONTEND-019) or `api/ratings.ts` (FRONTEND-080), is
+ *   reachable from the entry
  *   (`src/main.tsx`) by static imports alone, so
  *   the navigator and the stats reads load with the lazy Stats page and never
  *   in the main chunk. The walk is a copy of `routes/lazy-routes.test.ts`'s
@@ -168,6 +169,16 @@ describe("the navigator and the stats reads stay out of the main chunk", () => {
     expect(
       reachable.has("api/records.ts"),
       `api/records.ts is statically reachable from src/${ENTRY}, so it is in the main chunk`,
+    ).toBe(false);
+  });
+
+  // FRONTEND-080: the Elo ratings read loads with the navigator, as the stats
+  // reads do.
+  it("does not reach api/ratings.ts from the entry without an import()", () => {
+    expect(existsSync(join(SRC_DIR, "api", "ratings.ts"))).toBe(true);
+    expect(
+      reachable.has("api/ratings.ts"),
+      `api/ratings.ts is statically reachable from src/${ENTRY}, so it is in the main chunk`,
     ).toBe(false);
   });
 
