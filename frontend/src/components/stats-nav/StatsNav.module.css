@@ -91,15 +91,6 @@
   fill: var(--color-text-muted);
 }
 
-.chartTable > summary {
-  display: flex;
-  align-items: center;
-  min-height: var(--target-min);
-  color: var(--color-link);
-  font-weight: var(--font-weight-semibold);
-  cursor: pointer;
-}
-
 /*
  * The champion's place, two lines tall in every state, so the line that
  * replaces the loading one (two lines at 360 wide) moves nothing below it.
@@ -208,6 +199,25 @@
 
 .table tbody th.name {
   font-weight: var(--font-weight-regular);
+}
+
+/*
+ * The standings' two cell sets (FRONTEND-080): W, L and PCT on a wide
+ * screen, W–L on a narrow one, at the 40rem breakpoint the cards use. A
+ * hidden cell is display: none, so a screen reader hears only the shown set.
+ */
+.wideOnly {
+  display: none;
+}
+
+@media (min-width: 40rem) {
+  .wideOnly {
+    display: table-cell;
+  }
+
+  .narrowOnly {
+    display: none;
+  }
 }
 
 /* A rank-1 row's name: it holds the record, as on its card (FRONTEND-042). */
