@@ -10,16 +10,18 @@
  *   the user picks one, `/stats/seasons` stays the address of "the current
  *   season". A picked season is `?season=`, and a page opened at
  *   `?season=` shows that season (a reload or a shared link).
- * - **The league view** is two sections, each a region named by its
- *   heading: "Champion" and "Standings". (FRONTEND-018 dropped the fourth,
+ * - **The league view** is the champion, then the Standings section, a
+ *   region named by its heading. (FRONTEND-018 dropped the fourth,
  *   "Games": the human, 2026-10-24. FRONTEND-019 moved the third, "Leaders",
  *   to Records > Seasonal, and its tests with it, to
  *   `RecordsSeasonal.test.tsx`; here one test pins it gone. The conference
  *   tabs, the team level and the request counts are
  *   `SeasonsNavigation.test.tsx` and `stats-requests.test.tsx`.)
- *   - Champion: the champion's and the runner-up's names and the series
- *     result from `GET /events/seasons/{season}/champion`, or a line saying
- *     the season has no champion (matching /no champion/i) when they are null.
+ *   - Champion: for a finished season, a "Champion" section (a region named
+ *     by its heading) with the champion's and the runner-up's names and the
+ *     series result from `GET /events/seasons/{season}/champion`; when they
+ *     are null, one muted "Season in progress" line and no Champion region;
+ *     when the read fails, the alert alone (FRONTEND-070, F4).
  *   - Standings: one table per conference from
  *     `GET /events/seasons/{season}/standings`, captioned with the conference
  *     name, its teams in the conference's order (win percentage, then wins,
@@ -220,23 +222,27 @@ describe("the champion (criterion 4)", () => {
     expect(champion.textContent).toContain("4-1");
   });
 
-  it("says the season has no champion yet when the API's are null", async () => {
+  // FRONTEND-070 (F4) changed this test: a season whose champion is null is
+  // in progress, shown as one muted line, with no "Champion" region.
+  it("says the season is in progress when the API's are null, with no Champion region", async () => {
     openSeasons();
 
-    const champion = await region("Champion");
-    expect(await within(champion).findByText(/no champion/i)).toBeVisible();
-    expect(champion.textContent).not.toMatch(/null|undefined/);
+    expect(await screen.findByText("Season in progress")).toBeVisible();
+    expect(screen.queryByRole("region", { name: "Champion" })).toBeNull();
+    expect(screen.getByRole("main").textContent).not.toMatch(/null|undefined/);
   });
 
-  it("shows an alert in its own section when the request fails, and the rest still renders", async () => {
+  // FRONTEND-070 (F4) changed this test: the alert stands alone in the
+  // champion's place, with no "Champion" section around it.
+  it("shows an alert in the champion's place when the request fails, and the rest still renders", async () => {
     openSeasons("/stats/seasons", {
       tweak: (stubs) => stubs.champion.fail(),
     });
 
-    expect(
-      await within(await region("Champion")).findByRole("alert"),
-    ).toBeVisible();
     const standings = await region("Standings");
+    const alert = await within(screen.getByRole("main")).findByRole("alert");
+    expect(alert).toBeVisible();
+    expect(standings.contains(alert)).toBe(false);
     expect(await within(standings).findAllByRole("table")).toHaveLength(2);
   });
 });
@@ -280,7 +286,9 @@ describe("the standings (criterion 4)", () => {
     },
   );
 
-  it("shows each team's wins, losses and win percentage", async () => {
+  // FRONTEND-070 (F3) changed this test: the default view shows W–L as one
+  // figure and drops the win percentage (it is behind "More stats").
+  it("shows each team's wins and losses as one W–L figure, without the win percentage", async () => {
     openSeasons();
 
     const standings = await region("Standings");
@@ -291,11 +299,9 @@ describe("the standings (criterion 4)", () => {
     );
     if (boston === undefined) throw new Error("no Boston row");
 
-    const text = rowText(boston);
-    expect(text).toMatch(figure(64));
-    expect(text).toMatch(figure(18));
-    expect(text).toMatch(figure(".780"));
-    expect(text).not.toMatch(/0\.780/);
+    const text = (boston.textContent ?? "").replace(/\s+/g, " ");
+    expect(text).toContain(`64${String.fromCodePoint(0x2013)}18`);
+    expect(text).not.toMatch(figure(".780"));
   });
 
   it("links every team to the Seasons tab filtered to it", async () => {
@@ -592,7 +598,9 @@ describe("the league view's tables (criterion 13)", () => {
     openSeasons();
 
     await within(await region("Standings")).findAllByRole("table");
-    await within(await region("Champion")).findByText(/no champion/i);
+    // FRONTEND-070 (F4) changed this wait: the champion's null is now the
+    // "Season in progress" line, not a "Champion" region.
+    await screen.findByText("Season in progress");
     expect(screen.getByRole("main").textContent).not.toMatch(
       /\bnull\b|\bundefined\b|\bNaN\b/,
     );

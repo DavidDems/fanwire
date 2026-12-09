@@ -15,9 +15,11 @@
  * - The link's accessible name holds the matchup with the selected team first
  *   ("Celtics vs Mavericks" at home, "Celtics at Suns" away, short names), the
  *   word "Won" or "Lost", the score as the team's then the opponent's joined by
- *   an en dash ("106–88"), and the game's label and sub-label, else its type in
- *   words ("Regular season"). The card shows a standalone "W" or "L".
- * - No date and no city name anywhere in the list.
+ *   an en dash ("106–88"), and its date as `EEE d MMM` ("Wed 20 Mar"); the
+ *   game's label and sub-label follow only for a labelled or non-regular game
+ *   (FRONTEND-070, F6). The card shows a standalone "W" or "L".
+ * - Each card shows its date (FRONTEND-070, F6); no city name anywhere in the
+ *   list.
  */
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
@@ -88,9 +90,8 @@ function interactive(item: HTMLElement): HTMLElement[] {
   ];
 }
 
-/** Every date spelling the fixture's three games could be shown in. */
-const FIXTURE_DATES =
-  /\b17 Jun|\bJun(e)? 17\b|\b20 Mar|\bMar(ch)? 20\b|\b15 Jan|\bJan(uary)? 15\b|\b2024-0[136]-\d\d\b|\b0?[136]\/\d\d\b/;
+/** The fixture's three games' dates, newest first, as the cards show them. */
+const FIXTURE_DATES = ["Mon 17 Jun", "Wed 20 Mar", "Mon 15 Jan"];
 
 const CITIES = /\bBoston\b|\bDallas\b|\bPhoenix\b|\bToronto\b/;
 
@@ -159,8 +160,10 @@ describe("the team's games are a list of result cards, newest first", () => {
   it.each([
     // [game id, matchup, result, score, game type or label]
     [9101, "Celtics vs Mavericks", "Won", `106${EN_DASH}88`, "NBA Finals"],
-    [9102, "Celtics at Suns", "Lost", `111${EN_DASH}117`, "Regular season"],
-    [9103, "Celtics vs Raptors", "Won", `126${EN_DASH}104`, "Regular season"],
+    // FRONTEND-070 (F6) changed these two rows: a regular game's card shows
+    // its date ("EEE d MMM") where "Regular season" stood.
+    [9102, "Celtics at Suns", "Lost", `111${EN_DASH}117`, "Wed 20 Mar"],
+    [9103, "Celtics vs Raptors", "Won", `126${EN_DASH}104`, "Mon 15 Jan"],
   ] as const)(
     "game %i: names the matchup (selected team first), the result, the score and the game",
     async (gameId, matchup, result, score, kind) => {
@@ -196,18 +199,20 @@ describe("the team's games are a list of result cards, newest first", () => {
     });
   });
 
-  it("shows no dates and no city names in the list, in text or names", async () => {
+  // FRONTEND-070 (F6) changed this test: each card now shows its date.
+  it("shows each game's date and no city names in the list, in text or names", async () => {
     openTeam(`/stats/seasons?season=2023-24&team=${CELTICS.id}`);
     const list = await resultList();
 
     const text = rowText(list);
-    expect(text).not.toMatch(FIXTURE_DATES);
     expect(text).not.toMatch(CITIES);
     expect(text).not.toMatch(/\bnull\b|\bundefined\b|\bNaN\b/);
-    for (const row of items(list)) {
+    items(list).forEach((row, index) => {
       const link = interactive(row)[0];
-      expect(link).not.toHaveAccessibleName(FIXTURE_DATES);
+      expect(link).toHaveAccessibleName(
+        expect.stringContaining(FIXTURE_DATES[index]),
+      );
       expect(link).not.toHaveAccessibleName(CITIES);
-    }
+    });
   });
 });

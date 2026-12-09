@@ -313,6 +313,138 @@ export function testTeamSeason(
   };
 }
 
+/** An opponent for `t`'s `index`-th game: the other five teams in turn. */
+function opponentFor(t: TeamOut, index: number): TeamRefOut {
+  const others = statsTeams().filter((other) => other.id !== t.id);
+  return ref(others[index % others.length]);
+}
+
+/** A local, naive date-time `days` days before `from` (a `YYYY-MM-DD`). */
+function daysBefore(from: string, days: number): string {
+  const [year, month, day] = from.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day) - days * 86_400_000);
+  return `${date.toISOString().slice(0, 10)}T19:30:00`;
+}
+
+/** A played regular-season game: won when `index` is even, 110–100 or 100–110. */
+function playedGame(
+  t: TeamOut,
+  index: number,
+  game_id: number,
+  date: string,
+): TeamSeasonGameOut {
+  const won = index % 2 === 0;
+  return {
+    game_id,
+    date,
+    game_type: "regular",
+    label: null,
+    sub_label: null,
+    opponent: opponentFor(t, index),
+    is_home: index % 2 === 1,
+    team_score: won ? 110 : 100,
+    opponent_score: won ? 100 : 110,
+    won,
+  };
+}
+
+/**
+ * FRONTEND-070 (F6): a season in progress, 24 games, newest first as the API
+ * sends them (ids 9300 + index):
+ *
+ * - 0 and 1 are scheduled (0–0, `won: false`), on 9 and 6 December 2024;
+ * - 2 is an Emirates NBA Cup group game, Tuesday 3 December, lost 98–107: a
+ *   regular game **with** a label ("Emirates NBA Cup", "East Group B");
+ * - 3 is Sunday 1 December, regular, no label;
+ * - 4 is Friday 29 November, `game_type` "playoffs" with **no** label (it is
+ *   there for the label rule: a type other than regular is named);
+ * - 5 and 6 are 27 and 25 November, regular, no label;
+ * - 7 to 23 are regular, every other day back from 23 November.
+ *
+ * So the five most recent played games are 2 to 6, and "Show all" lists 24.
+ */
+export function inProgressTeamSeason(
+  t: TeamOut = CELTICS,
+  season = "2024-25",
+): TeamSeasonOut {
+  const unplayed = (index: number, date: string): TeamSeasonGameOut => ({
+    ...playedGame(t, index, 9300 + index, date),
+    team_score: 0,
+    opponent_score: 0,
+    won: false,
+  });
+  const games: TeamSeasonGameOut[] = [
+    unplayed(0, "2024-12-09T19:30:00"),
+    unplayed(1, "2024-12-06T19:30:00"),
+    {
+      ...playedGame(t, 2, 9302, "2024-12-03T19:30:00"),
+      label: "Emirates NBA Cup",
+      sub_label: "East Group B",
+      team_score: 98,
+      opponent_score: 107,
+      won: false,
+    },
+    playedGame(t, 3, 9303, "2024-12-01T19:30:00"),
+    {
+      ...playedGame(t, 4, 9304, "2024-11-29T19:30:00"),
+      game_type: "playoffs",
+    },
+    playedGame(t, 5, 9305, "2024-11-27T19:30:00"),
+    playedGame(t, 6, 9306, "2024-11-25T19:30:00"),
+    ...Array.from({ length: 17 }, (_, offset) =>
+      playedGame(
+        t,
+        7 + offset,
+        9307 + offset,
+        daysBefore("2024-11-23", offset * 2),
+      ),
+    ),
+  ];
+  return {
+    season,
+    team: t,
+    record: {
+      wins: 11,
+      losses: 11,
+      home_wins: 6,
+      home_losses: 5,
+      away_wins: 5,
+      away_losses: 6,
+    },
+    games,
+  };
+}
+
+/**
+ * FRONTEND-070 (F5): a full 82-game regular season, newest first (ids
+ * 9400 + index), one game every other day back from 3 April 2024 to
+ * 24 October 2023. Its seven months (October to April) start unevenly: October
+ * holds only four games, so November's first game is under 5 % of the way
+ * along, and a chart that names every month's first game would crowd them.
+ */
+export function fullTeamSeason(
+  t: TeamOut = CELTICS,
+  season = "2023-24",
+): TeamSeasonOut {
+  const games = Array.from({ length: 82 }, (_, index) =>
+    playedGame(t, index, 9400 + index, daysBefore("2024-04-03", index * 2)),
+  );
+  const wins = games.filter((game) => game.won).length;
+  return {
+    season,
+    team: t,
+    record: {
+      wins,
+      losses: games.length - wins,
+      home_wins: 21,
+      home_losses: 20,
+      away_wins: wins - 21,
+      away_losses: games.length - wins - 20,
+    },
+    games,
+  };
+}
+
 // -------------------------------------------------------------- players
 
 export function testPlayerListItem(

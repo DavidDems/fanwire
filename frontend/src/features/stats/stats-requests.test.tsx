@@ -110,12 +110,14 @@ function open(path: string) {
 // FRONTEND-019 changed this wait: it waited on the Leaders region too, which
 // Seasons no longer renders. The season level is loaded once its standings
 // tables are on screen and the champion has stopped loading.
+// FRONTEND-070 (F4) changed it again: every season here (2024-25) has no
+// champion, which is now the "Season in progress" line, not a region.
 async function seasonLevelLoaded(): Promise<void> {
   const standings = await screen.findByRole("region", { name: "Standings" });
   await within(standings).findAllByRole("table");
-  const champion = await screen.findByRole("region", { name: "Champion" });
+  await screen.findByText("Season in progress");
   await waitFor(() =>
-    expect(within(champion).queryByRole("status")).toBeNull(),
+    expect(screen.queryByText(/loading the champion/i)).toBeNull(),
   );
 }
 

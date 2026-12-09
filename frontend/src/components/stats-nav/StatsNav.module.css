@@ -53,12 +53,24 @@
   min-width: 0;
 }
 
+/*
+ * UI review F5 (FRONTEND-070): the labels never scale. Neither svg has a
+ * viewBox, so a label is drawn at its CSS size; "Wins" and "Losses" sit in a
+ * fixed 4rem column beside the plot, whose height is fixed in rem at every
+ * width. The end padding is room for a last month's name near the edge.
+ */
+.chartPlot {
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr);
+  padding-inline-end: var(--space-5);
+}
+
+.chartAxes,
 .chartSvg {
   display: block;
   width: 100%;
-  height: auto;
+  height: 12.5rem;
   overflow: visible;
-  font-size: var(--font-size-sm);
 }
 
 .chartZero {

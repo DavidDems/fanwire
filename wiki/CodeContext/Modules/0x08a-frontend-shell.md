@@ -124,6 +124,14 @@ that here as usual.
   Names in tables, breadcrumbs, headings, usernames and auth helper links get
   no chevron: their cue is the link colour until the row and card units
   (FRONTEND-070 to 079) give them a shape.
+- **`components/ui/StatRow`** (`FRONTEND-070`, F2): the shared table row.
+  `.row`'s one header control (`a` or `button`, `--color-text`, never
+  underlined) stretches over the row with `::after`, so the row is one hit
+  area and tab stop; hover and focus fill it `--color-surface-muted`; a last
+  cell holds `LinkChevron`. Rules: `StatRow.module.css`.
+- **`components/ui/ExpandToggle`** (`FRONTEND-070`): the one expand control, a
+  controlled ghost `sm` `Button` with `aria-expanded` and `aria-controls`
+  ("More stats", "Show all N games").
 
 ### Team icons (`FRONTEND-031`)
 

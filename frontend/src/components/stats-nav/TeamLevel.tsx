@@ -4,6 +4,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
+import { useId, useState } from "react";
 
 import {
   TEAMS_KEY,
@@ -13,6 +14,7 @@ import {
   type TeamSeasonOut,
 } from "../../api/stats";
 import { EmptyState } from "../ui/EmptyState";
+import { ExpandToggle } from "../ui/ExpandToggle";
 import { InlineAlert } from "../ui/InlineAlert";
 import { Skeleton } from "../ui/Skeleton";
 import { StatusLine } from "../ui/StatusLine";
@@ -72,9 +74,10 @@ export function TeamNameIcon({
 
 /**
  * The team season level: the team's record and home and away splits, the
- * cumulative record chart, then its games as result cards from its own side,
- * newest first (the API's order). Each card is one control: the game's link,
- * carrying the level's season, or in select mode the game's level.
+ * cumulative record chart, then its five most recent played games as result
+ * cards from its own side, newest first (the API's order), and "Show all N
+ * games" for the whole list in place. Each card is one control: the game's
+ * link, carrying the level's season, or in select mode the game's level.
  */
 export function TeamLevel({
   level,
@@ -128,6 +131,16 @@ function TeamSeason({
   onGame?: (gameId: number) => void;
 }) {
   const { team, record, season, games } = data;
+  const listId = useId();
+  // "Show all": local, so it asks nothing.
+  const [all, setAll] = useState(false);
+  // The five most recent played games (the API's order is newest first, and
+  // an in-progress season's newest are scheduled 0-0 games), unless there
+  // are no more games than that: then every game, as there is no "more".
+  const shown =
+    all || games.length <= RECENT
+      ? games
+      : games.filter(isPlayed).slice(0, RECENT);
 
   return (
     <>
@@ -159,9 +172,9 @@ function TeamSeason({
               season={season}
             />
           ) : null}
-          <div className={styles.resultsWrap}>
+          <div id={listId} className={styles.resultsWrap}>
             <ul className={styles.results}>
-              {games.map((game) => {
+              {shown.map((game) => {
                 const card = <ResultCard game={game} teamName={team.name} />;
                 return (
                   <li key={game.game_id}>
@@ -181,11 +194,25 @@ function TeamSeason({
               })}
             </ul>
           </div>
+          {games.length > RECENT ? (
+            <div>
+              <ExpandToggle
+                expanded={all}
+                onToggle={() => setAll((current) => !current)}
+                controls={listId}
+                collapsedLabel={`Show all ${games.length} games`}
+                expandedLabel="Show fewer games"
+              />
+            </div>
+          ) : null}
         </>
       )}
     </>
   );
 }
+
+/** How many games a team level lists before "Show all". */
+const RECENT = 5;
 
 /**
  * Whether a game has been played: 0-0 is a scheduled game (the API sends it
@@ -198,8 +225,9 @@ function isPlayed(game: TeamSeasonGameOut): boolean {
 /**
  * A game's result card, its control's content: the matchup in short names
  * with the selected team first, a W or L chip (its word in hidden text, so
- * the result is never the chip's look alone), then the score from the
- * selected team's side and the game's label, else its type.
+ * the result is never the chip's look alone), then the game's date
+ * ("Tue 3 Dec"), the score from the selected team's side, and its label,
+ * else its type when it is not a regular-season game.
  */
 function ResultCard({
   game,
@@ -208,9 +236,11 @@ function ResultCard({
   game: TeamSeasonGameOut;
   teamName: string;
 }) {
-  const label = [game.label, game.sub_label]
-    .filter((part): part is string => part !== null && part !== "")
-    .join(", ");
+  const label =
+    [game.label, game.sub_label]
+      .filter((part): part is string => part !== null && part !== "")
+      .join(", ") ||
+    (game.game_type === "regular" ? "" : formatGameType(game.game_type));
 
   return (
     <>
@@ -232,25 +262,45 @@ function ResultCard({
         <VisuallyHidden>, Not played yet, </VisuallyHidden>
       )}
       <span className={styles.resultLine}>
+        <span>{format(parseISO(game.date), "EEE d MMM")}</span>{" "}
         <span className={styles.resultScore}>
           {game.team_score}–{game.opponent_score}
-        </span>{" "}
-        <span>{label || formatGameType(game.game_type)}</span>
+        </span>
+        {label === "" ? null : (
+          <>
+            {" "}
+            <span>{label}</span>
+          </>
+        )}
       </span>
     </>
   );
 }
 
-/** The chart's frame, in viewBox units: the plot, its baseline, a bar's cap. */
-const CHART = { left: 64, right: 592, top: 8, base: 92, bottom: 176 };
+/**
+ * The chart's frame, top to bottom, in CSS pixels of its 12.5rem (200 px)
+ * height: the plot's top, its baseline, its bottom and the month labels'
+ * baseline. The chart has no viewBox, so its labels are drawn at their CSS
+ * size at every width; across, everything is in percent of the plot's width.
+ */
+const CHART = { top: 8, base: 92, bottom: 176, months: 196 };
+
+/** The least room between two month labels, in percent of the plot's width. */
+const MONTH_GAP = 15;
 
 /**
  * The team's record after each game, oldest first: a wins bar rising above
  * the baseline and a losses bar falling below it, each as tall as its count
  * on one scale (0 to the larger final count). Position, not colour, carries
  * the meaning, and the axis says which side is which. Its `games` are the
- * played ones only. The x-axis names each
- * month at its first game. Its values are the table in the <details> below.
+ * played ones only. The x-axis names a month at its first game, when that is
+ * at least `MONTH_GAP` from the last name. Its values are the table in the
+ * <details> below.
+ *
+ * Nothing scales (UI review F5): neither svg has a viewBox, so a label is its
+ * CSS size; the plot's height is fixed in rem, its bars and month labels are
+ * placed across in percent of its width, and "Wins" and "Losses" sit in a
+ * fixed column beside it.
  */
 function RecordChart({
   games,
@@ -261,7 +311,7 @@ function RecordChart({
   teamName: string;
   season: string;
 }) {
-  const { left, right, top, base, bottom } = CHART;
+  const { top, base, bottom } = CHART;
   const ordered = [...games].sort(
     (a, b) => a.date.localeCompare(b.date) || a.game_id - b.game_id,
   );
@@ -285,70 +335,79 @@ function RecordChart({
   const wins = rows[rows.length - 1]?.wins ?? 0;
   const losses = rows[rows.length - 1]?.losses ?? 0;
   const scale = Math.max(wins, losses, 1);
-  const slot = (right - left) / rows.length;
-  const width = Math.min(24, Math.max(1, slot * 0.7));
+  const slot = 100 / rows.length;
+  const width = Math.min(4.5, slot * 0.7);
   const height = (count: number) => (count / scale) * (base - top);
+  const pct = (value: number) => `${Math.round(value * 1000) / 1000}%`;
 
   // A month's name at its first game, unless it would crowd the last one.
   const months: { key: number; x: number; month: string }[] = [];
   rows.forEach((row, index) => {
-    const x = left + slot * index;
+    const x = slot * index;
     const last = months[months.length - 1];
     if (
       rows[index - 1]?.game.date.slice(0, 7) !== row.game.date.slice(0, 7) &&
-      (last === undefined || x - last.x >= 36)
+      (last === undefined || x - last.x >= MONTH_GAP)
     )
       months.push({ key: row.game.game_id, x, month: row.month });
   });
 
   return (
     <div className={styles.chart}>
-      <svg
-        className={styles.chartSvg}
-        viewBox="0 0 600 200"
-        role="img"
-        aria-label={`Wins and losses after each game, ${teamName}, ${season}`}
-      >
-        <text className={styles.chartAxis} x={0} y={top + 12}>
-          Wins
-        </text>
-        <text className={styles.chartAxis} x={0} y={bottom}>
-          Losses
-        </text>
-        {rows.map((row, index) => {
-          const x = left + slot * index + (slot - width) / 2;
-          return (
-            <g key={row.game.game_id}>
-              <rect
-                className={styles.chartWin}
-                x={x}
-                y={base - height(row.wins)}
-                width={width}
-                height={height(row.wins)}
-              />
-              <rect
-                className={styles.chartLoss}
-                x={x}
-                y={base}
-                width={width}
-                height={height(row.losses)}
-              />
-            </g>
-          );
-        })}
-        <line
-          className={styles.chartZero}
-          x1={left}
-          x2={right}
-          y1={base}
-          y2={base}
-        />
-        {months.map(({ key, x, month }) => (
-          <text key={key} className={styles.chartAxis} x={x} y={196}>
-            {month}
+      <div className={styles.chartPlot}>
+        <svg className={styles.chartAxes} aria-hidden="true">
+          <text className={styles.chartAxis} x={0} y={top + 12}>
+            Wins
           </text>
-        ))}
-      </svg>
+          <text className={styles.chartAxis} x={0} y={bottom}>
+            Losses
+          </text>
+        </svg>
+        <svg
+          className={styles.chartSvg}
+          role="img"
+          aria-label={`Wins and losses after each game, ${teamName}, ${season}`}
+        >
+          {rows.map((row, index) => {
+            const x = pct(slot * index + (slot - width) / 2);
+            return (
+              <g key={row.game.game_id}>
+                <rect
+                  className={styles.chartWin}
+                  x={x}
+                  y={base - height(row.wins)}
+                  width={pct(width)}
+                  height={height(row.wins)}
+                />
+                <rect
+                  className={styles.chartLoss}
+                  x={x}
+                  y={base}
+                  width={pct(width)}
+                  height={height(row.losses)}
+                />
+              </g>
+            );
+          })}
+          <line
+            className={styles.chartZero}
+            x1="0%"
+            x2="100%"
+            y1={base}
+            y2={base}
+          />
+          {months.map(({ key, x, month }) => (
+            <text
+              key={key}
+              className={styles.chartAxis}
+              x={pct(x)}
+              y={CHART.months}
+            >
+              {month}
+            </text>
+          ))}
+        </svg>
+      </div>
       <details className={styles.chartTable}>
         <summary>Record after each game</summary>
         <ScrollTable
