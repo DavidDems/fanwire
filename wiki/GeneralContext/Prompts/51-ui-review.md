@@ -48,6 +48,13 @@ Verify each; don't trust them.
   `outstanding-track-51`, cut from the findings branch. Check
   `git log origin/outstanding-track-51` and `gh pr list` for what has
   merged. F23 (cold start) is specified after its diagnosis (ADR 0052 item 4).
+- **On-screen corrections (2026-12-09).** After testing sections 1 to 4 the
+  human wrote seven corrections. Items 1 to 5 (Seasons: no GB, no "More
+  stats" toggle, columns by width, Elo, no "Record after each game", a
+  "Games" heading) are `FRONTEND-080`, cut from `agent/FRONTEND-070` and
+  landed right after it. Item 6 (the box score's columns) amends
+  `FRONTEND-074`, and item 7 (the player page) rewrites `FRONTEND-073`;
+  both specs say so.
 - The guest sweep's screenshots are in the main checkout's gitignored
   `.playwright-mcp/ui-review/`. A unit's before and after measurements use
   the same `sweep.cjs` and `measure.js`.
