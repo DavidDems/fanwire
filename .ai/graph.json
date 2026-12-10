@@ -2908,6 +2908,7 @@
     {"source": ".ai/tasks/FRONTEND-081/task.json", "target": "frontend/src/features/players/PlayerStatsPage.module.css", "kind": "allowed_paths"},
     {"source": ".ai/tasks/FRONTEND-081/task.json", "target": "frontend/src/features/players/PlayerStatsPage.tsx", "kind": "allowed_paths"},
     {"source": ".ai/tasks/FRONTEND-081/task.json", "target": "frontend/src/features/players/Players.module.css", "kind": "allowed_paths"},
+    {"source": ".ai/tasks/FRONTEND-081/task.json", "target": "frontend/src/features/players/api.ts", "kind": "allowed_paths"},
     {"source": ".ai/tasks/FRONTEND-081/task.json", "target": "frontend/src/features/players/player-page-order.test.tsx", "kind": "allowed_paths"},
     {"source": ".ai/tasks/FRONTEND-081/task.json", "target": "frontend/src/features/players/player-stats-page.test.tsx", "kind": "allowed_paths"},
     {"source": ".ai/tasks/FRONTEND-081/task.json", "target": "frontend/src/routes/lazy-routes.test.ts", "kind": "allowed_paths"},
