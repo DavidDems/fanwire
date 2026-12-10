@@ -48,6 +48,11 @@ const PlayerPage = lazy(() =>
     default: m.PlayerPage,
   })),
 );
+const PlayerStatsPage = lazy(() =>
+  import("../features/players/PlayerStatsPage").then((m) => ({
+    default: m.PlayerStatsPage,
+  })),
+);
 const StatsPage = lazy(() =>
   import("../features/stats/StatsPage").then((m) => ({ default: m.StatsPage })),
 );
@@ -183,6 +188,9 @@ const pages: RouteObject[] = [
     ],
   },
   { path: "players/:playerId", element: <PlayerPage /> },
+  // FRONTEND-081's page, the player page's "See all". Public, and a page
+  // only: no modal-flow variant, so its link leaves any dialog.
+  { path: "players/:playerId/stats", element: <PlayerStatsPage /> },
   // FRONTEND-044's page. Public: the schedule is a read path ([[0x02b-events-loading]]
   // "The schedule"). The centre day is its `?date=`, so Back, a reload and a
   // shared link keep the place.

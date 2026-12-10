@@ -12,6 +12,7 @@ import { StatusLine } from "../../components/ui/StatusLine";
 import { TeamIcon } from "../../components/ui/TeamIcon";
 import { VisuallyHidden } from "../../components/ui/VisuallyHidden";
 import { pickStateText } from "../../lib/pickState";
+import { easternToday, seasonKey } from "../../lib/season";
 import { useComposeLinkState } from "../../routes/modal-flow";
 import {
   myPicksQuery,
@@ -20,7 +21,6 @@ import {
   type MyPicksState,
 } from "./api";
 import { usePredictionsAvailable } from "./available";
-import { easternToday, seasonKey } from "./periods";
 import { sharePickHref } from "./postLinks";
 import styles from "./YourPicks.module.css";
 

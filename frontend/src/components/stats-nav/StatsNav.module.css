@@ -257,17 +257,8 @@
   list-style: none;
 }
 
-.list > li {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  overflow-wrap: anywhere;
-}
-
-/* A divider between rows, with the same room above and below it. */
+/* A divider between rows: each row is a StatListRow, its own room inside. */
 .list > li + li {
-  margin-top: var(--space-3);
-  padding-top: var(--space-3);
   border-top: 1px solid var(--color-border);
 }
 

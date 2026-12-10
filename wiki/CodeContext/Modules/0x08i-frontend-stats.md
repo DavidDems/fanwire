@@ -10,7 +10,8 @@ type: reference
 
 `src/features/stats/` at `/stats/seasons`, `/stats/records` and
 `/stats/players`, and
-`src/features/players/` at `/players/:playerId`. **Public**: sports data is a
+`src/features/players/` at `/players/:playerId` and
+`/players/:playerId/stats`. **Public**: sports data is a
 read path ([[0x02c-events-routes]] "Players", "Seasons"). Every type is an alias of
 the generated schema. The players feature has its own `api.ts`; the
 stats reads are `src/api/stats.ts` (below, "The stats navigator").
@@ -63,19 +64,64 @@ stats reads are `src/api/stats.ts` (below, "The stats navigator").
 - **The player search hits the API**, debounced 250 ms, trimmed, and sends
   nothing for an empty box; the trimmed text goes into `?q=` with `replace`.
   An empty result names the search.
-- **Paging without `next_offset`.** `GET /events/games`, `/events/players`
-  and the game log answer bare lists, so each fetcher sends its page size
-  (50, 20, 50) and a page that comes back full is the only sign another may
+- **Paging without `next_offset`.** `GET /events/games` and
+  `/events/players` answer bare lists, so each fetcher sends its page size
+  (50, 20) and a page that comes back full is the only sign another may
   follow: Load more shows only then.
-- **The player page**: the name as the h1; the attributes as a `dl`, null
-  ones left out, height from inches as `6'9"` (`formatHeight`), averages to
-  one place (`formatAverage`, null is an en dash); the career table (Regular
-  season, Playoffs), the season-by-season table and the game log, with
-  did-not-play rows giving the reason or "Did not play". Since
-  `FRONTEND-023`, the game log also charts points for the ten most recent
-  completed games, with a captioned Points table as its text equivalent. A
-  404 or a non-numeric id is "Player not found"; any other failure is
-  `InlineAlert`.
+- **The player page** (`FRONTEND-073`, the human's item 7), in this order
+  and nothing else: the name as the h1 and the attributes as a `dl` (null
+  ones left out, height as `6'9"`); the season card; the next-game card; the
+  Stats table; the recent games. The season card, the next-game card and
+  the recent games show only for an active player, whose newest
+  regular-season line is `seasonKey(easternToday())` (`lib/season.ts`).
+  - **Season card**, "<season> Regular Season Stats": PTS, REB, AST and FG%
+    from the player read's line, each large with a muted ordinal under it
+    from `GET .../seasons/{season}/ranks`; no ordinal while it loads, on a
+    failure or for a null rank.
+  - **Next-game card**, "Next Game": the first `scheduled` game of
+    `GET /events/seasons/{season}/schedule?team_id=&date_from=<today>` for
+    the team of the games read's newest row: label, away team, the date
+    and time in the viewer's zone ("Time TBD"), home team. Absent with no
+    game or on a failure.
+  - **Stats table**: the heading row ends with "See all", a standalone
+    link with the chevron to `/players/<id>/stats` (an ordinary link in the
+    modal flow too). STATS, GP, MIN, FG%, 3P%, FT%, REB, AST, BLK, STL, PF,
+    TO, PTS; rows "Regular Season" (active only) and "Career", per game,
+    percentages to one place. Below 40rem only STATS, GP, REB, AST and PTS
+    show (`.wide` cells are `display: none`). No regular games: "No
+    regular-season games". Signed in, the Career row holds the one Post cell
+    (scope `regular`).
+  - **Recent games**: the six newest played games of the games read's first
+    page (50, did-not-plays skipped) as team-level result cards, one column
+    then two from 40rem: "vs"/"@" and the opponent, the date, a W/L chip, no
+    score, "33 PTS · 10 REB · 3 AST"; each card one link to the game with
+    `useInFlowLinkState()`.
+  - Four reads, no waterfall beyond the schedule's need for the team: player
+    and games together, ranks on the season, schedule on the games' team.
+    The career and seasons tables, the game log, its chart and Load more
+    are gone; playoffs live on FRONTEND-081's "See all". A 404 or a
+    non-numeric id is "Player not found"; any other failure is
+    `InlineAlert`.
+- **The player's stats page** (`FRONTEND-081`, the human's item 7, "See
+  all"), lazy `PlayerStatsPage` at `/players/:playerId/stats`: the player
+  read only, through `api.ts`'s `playerQuery` (the player page's key and a
+  30 s `staleTime` on the option, so See all asks nothing again).
+  `PlayerShared.tsx` holds what the two pages share (the id parse,
+  `PlayerGate`'s not-found, error and loading states, `fullName`,
+  `formatPercent`), so neither chunk pulls in the other. A link back to the
+  player (chevron), the h1 "<name>: Stats", then h2 sections "Regular Season
+  Averages" and "Regular Season Totals", and "Playoff Averages" and "Playoff
+  Totals" only when a playoff line exists (else no playoff word at all).
+  Each table, captioned as its h2, is a `ScrollTable` with every column at
+  every width; season lines oldest first, SEASON the row header, TEAM each
+  team's `TeamIcon` and abbreviation in the order played, and a bold Career
+  row (`career_regular` / `career_playoffs`, TEAM empty) in the `tfoot`.
+  Averages: SEASON, TEAM, GP, GS, MIN, FG, FG%, 3PT, 3P%, FT, FT%, OR, DR,
+  REB, AST, BLK, STL, PF, TO, PTS; made–attempted per game from totals over
+  games ("8.5–19.8"), the API's per-game figure where it sends one, else the
+  total over games, to one place. Totals: the same without GP, GS and MIN,
+  whole numbers ("397–835"). Percentages to one place, null "–". Styles:
+  `PlayerStatsPage.module.css`.
 - **The team level** (`FRONTEND-037`) charts the cumulative record over played games in date order: per
   game, a wins bar above a baseline and a losses bar below it, "Wins" and
   "Losses" labelled, month-only axis labels, and no overall record. Since
@@ -109,7 +155,8 @@ stats reads are `src/api/stats.ts` (below, "The stats navigator").
   markup and roles only and imports no stylesheet: each caller passes its own
   classes. The stats navigator, the compose picker and the leaders pass the
   navigator's `StatsNav.module.css` (`scroll`, `table`, `name`); the player
-  page passes `Players.module.css` (`scroll`, `table`, `caption`, `name`).
+  page passes `Players.module.css` (`scroll`, `table`, `caption`, `name`),
+  its stats page `PlayerStatsPage.module.css`.
   `features/stats/Stats.module.css` holds no table rules since `FRONTEND-019`
   (R24).
 - **Teams are read in one place**, `src/api/stats.ts` (`fetchTeams`,
@@ -123,8 +170,8 @@ stats reads are `src/api/stats.ts` (below, "The stats navigator").
   A guest's page and tables are exactly what they were.
 - **Offered only where `POST /posts` would accept it**, by FRONTEND-013's
   picker rules: the game page's result link for a completed game (not 0–0),
-  one per played box-score row (`seconds_played` not null), one per career row
-  whose scope has games.
+  one per played box-score row (`seconds_played` not null), and the player
+  page's Career row when it has regular-season games.
 - **Links, to FRONTEND-013's address** ([[0x08c-frontend-compose#sports-data-attachments-frontend-013]]), built in one helper
   per feature, `features/games/postLinks.ts` and
   `features/players/postLinks.ts`. Not a shared one in `features/stats/`: the
@@ -132,12 +179,12 @@ stats reads are `src/api/stats.ts` (below, "The stats navigator").
   in its folder that names `/compose`, which `postLinks.test.ts` pins. The
   links carry no flow state, so from the modal they simply leave it.
 - **Placement.** The result link sits under the score heading. In the box
-  score and the career table it is a trailing column, only for a signed-in
+  score and the Stats table it is a trailing column, only for a signed-in
   viewer (a visually hidden "Post" header), so the row header keeps its one
   link and the stat columns stay put; the column scrolls with the table at
   360 px. The visible text is "Post" with `SquarePenIcon`; the accessible
   name says what about ("Post about Scottie Barnes’s game", "… LeBron James’s
-  playoffs"). The space after "Post" is visible text, outside
+  regular-season career"). The space after "Post" is visible text, outside
   `VisuallyHidden`, whose text starts at "about" (`FRONTEND-045`): jsdom 31
   drops a hidden span's leading space and names the link "Postabout …", and
   `expectSpaceOutsideHiddenText` in `src/test/post-about.ts` pins it.
@@ -161,7 +208,10 @@ picker (`FRONTEND-021`).
   champion and the standings under a `SegmentedTabs` "Conference" bar (All,
   East, West), filtered on the client from the one standings read.
   `TeamLevel` shows the record, the splits and the games. `PlayerResults` is
-  the Players search's result list.
+  the Players search's result list: each result one `StatListRow`
+  (`FRONTEND-073`, F2) whose control is the adapter's `playerLink` (the
+  name), stretched over the row, with "position · team · seasons" muted
+  outside it.
 - **Router-agnostic, by test.** No file in `stats-nav/` imports
   `react-router-dom` or anything under `features/`.
   - The caller owns the stack, through `open`, `replace` (the conference

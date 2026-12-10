@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 
 import { EmptyState } from "../../components/ui/EmptyState";
 import { SquarePenIcon } from "../../components/ui/icons";
+import { StatRow } from "../../components/ui/StatRow";
 import { TeamIcon } from "../../components/ui/TeamIcon";
 import { VisuallyHidden } from "../../components/ui/VisuallyHidden";
 import {
@@ -16,36 +17,118 @@ import type {
   TeamBoxScoreOut,
   TeamRefOut,
 } from "./api";
-import {
-  formatMadeAttempted,
-  formatMinutes,
-  formatPercentage,
-  formatPlusMinus,
-} from "../../lib/format";
+import { formatMinutes, formatPlusMinus } from "../../lib/format";
 import styles from "./Games.module.css";
 import { postAboutLineHref } from "./postLinks";
 
-/** The eighteen columns, with the full name of each abbreviation. */
-const COLUMNS: ReadonlyArray<readonly [string, string | null]> = [
-  ["Player", null],
-  ["MIN", "Minutes"],
-  ["FG", "Field goals made-attempted"],
-  ["3P", "Three-pointers made-attempted"],
-  ["FT", "Free throws made-attempted"],
-  ["FG%", "Field goal percentage"],
-  ["3P%", "Three-point percentage"],
-  ["FT%", "Free throw percentage"],
-  ["OREB", "Offensive rebounds"],
-  ["DREB", "Defensive rebounds"],
-  ["REB", "Rebounds"],
-  ["AST", "Assists"],
-  ["STL", "Steals"],
-  ["BLK", "Blocks"],
-  ["TO", "Turnovers"],
-  ["PF", "Personal fouls"],
-  ["+/-", "Plus-minus"],
-  ["PTS", "Points"],
+/** The figures a player's line and the team's totals share. */
+type Figures = TeamBoxScoreOut["totals"];
+
+const EN_DASH = "\u2013";
+
+/** Made and attempted with an en dash, as a box score reads: `8–13`. */
+function madeAttempted(made: number, attempted: number): string {
+  return `${made}${EN_DASH}${attempted}`;
+}
+
+/** The API's fraction (0 to 1) as a percent to one place, `47.5`, or `–`. */
+function percent(value: number | null): string {
+  return value === null ? EN_DASH : (value * 100).toFixed(1);
+}
+
+interface Column {
+  label: string;
+  /** The abbreviation's full name. */
+  title: string;
+  /** Shown from 40rem up only (`Games.module.css` `.wideOnly`). */
+  wide: boolean;
+  figure: (line: Figures) => string | number;
+  /** The team's percentage for the Percentages row, if the column has one. */
+  share?: (totals: Figures) => number | null;
+}
+
+/**
+ * The figure columns between Player and +/-, in the human's order (UI review
+ * F18, item 6). A phone reads MIN, PTS, REB and AST; the rest are wide-only.
+ */
+const COLUMNS: readonly Column[] = [
+  {
+    label: "MIN",
+    title: "Minutes",
+    wide: false,
+    figure: (line) => formatMinutes(line.seconds_played),
+  },
+  {
+    label: "PTS",
+    title: "Points",
+    wide: false,
+    figure: (line) => line.points,
+  },
+  {
+    label: "FG",
+    title: "Field goals made–attempted",
+    wide: true,
+    figure: (line) =>
+      madeAttempted(line.field_goals_made, line.field_goals_attempted),
+    share: (totals) => totals.field_goal_pct,
+  },
+  {
+    label: "3PT",
+    title: "Three-pointers made–attempted",
+    wide: true,
+    figure: (line) =>
+      madeAttempted(line.three_pointers_made, line.three_pointers_attempted),
+    share: (totals) => totals.three_point_pct,
+  },
+  {
+    label: "FT",
+    title: "Free throws made–attempted",
+    wide: true,
+    figure: (line) =>
+      madeAttempted(line.free_throws_made, line.free_throws_attempted),
+    share: (totals) => totals.free_throw_pct,
+  },
+  {
+    label: "REB",
+    title: "Rebounds",
+    wide: false,
+    figure: (line) => line.rebounds,
+  },
+  {
+    label: "AST",
+    title: "Assists",
+    wide: false,
+    figure: (line) => line.assists,
+  },
+  {
+    label: "TO",
+    title: "Turnovers",
+    wide: true,
+    figure: (line) => line.turnovers,
+  },
+  {
+    label: "STL",
+    title: "Steals",
+    wide: true,
+    figure: (line) => line.steals,
+  },
+  {
+    label: "BLK",
+    title: "Blocks",
+    wide: true,
+    figure: (line) => line.blocks,
+  },
+  {
+    label: "PF",
+    title: "Personal fouls",
+    wide: true,
+    figure: (line) => line.personal_fouls,
+  },
 ];
+
+function cellClass(column: Column): string | undefined {
+  return column.wide ? styles.wideOnly : undefined;
+}
 
 function fullName(player: BoxScorePlayerOut | DidNotPlayOut): string {
   return [player.first_name, player.last_name]
@@ -67,16 +150,22 @@ export interface BoxScoreProps {
 
 /**
  * One team's box score: its table in a focusable scroll container (so a
- * keyboard user can scroll it sideways on a phone), then who did not play.
- * Starters come first and the bench after, each in the order the API sent.
+ * keyboard user can scroll it sideways between 40rem and the table's width),
+ * then who did not play. Starters come first and the bench after, each in the
+ * order the API sent.
+ *
+ * **Columns by width, no toggle** (UI review F18, item 6, the Seasons rule):
+ * FG, 3PT, FT, TO, STL, BLK and PF are `.wideOnly`, hidden below 40rem, so a
+ * phone reads Player, MIN, PTS, REB, AST and +/-. The foot holds the Totals
+ * row, then a wide-only Percentages row (the team's FG%, 3P% and FT%).
+ *
+ * **Every player row is one link to the player** (the shared `StatRow`); with
+ * a signed-in viewer, a "Post" cell is the row's one sanctioned second
+ * control, above the stretched link.
  *
  * **`?line=<line_id>`** (`FRONTEND-014`, a player-game link's destination)
  * marks that row as the current one, and scrolls it into view: on the page and
  * in the modal alike. An id no row has marks nothing.
- *
- * The post links sit in a trailing column of their own, not in the name cell,
- * so the row header keeps its one link and the eighteen stat columns stay
- * where they are; a guest's table has no such column at all.
  */
 export function BoxScore({ team, boxScore, gameId, canPost }: BoxScoreProps) {
   const { players, did_not_play: didNotPlay, totals } = boxScore;
@@ -85,6 +174,13 @@ export function BoxScore({ team, boxScore, gameId, canPost }: BoxScoreProps) {
   const headingId = `box-score-${team.id}`;
   const starters = players.filter((player) => player.starter);
   const bench = players.filter((player) => !player.starter);
+  // The cells after +/-: Post (signed in), then the chevron's.
+  const trailing = (
+    <>
+      {canPost ? <td /> : null}
+      <td />
+    </>
+  );
 
   return (
     <section className={styles.team} aria-labelledby={headingId}>
@@ -95,106 +191,81 @@ export function BoxScore({ team, boxScore, gameId, canPost }: BoxScoreProps) {
       {players.length === 0 ? (
         <EmptyState>No box score is available for {team.name}.</EmptyState>
       ) : (
-        <>
-          <p className={styles.scrollHint} id={`${headingId}-scroll-hint`}>
-            Scroll horizontally to see all columns
-          </p>
-          <div
-            className={styles.scroll}
-            role="region"
-            aria-label={`${team.name} box score`}
-            aria-describedby={`${headingId}-scroll-hint`}
-            tabIndex={0}
-            onKeyDown={scrollWithKeyboard}
-          >
-            <table className={styles.table}>
-              <caption className={styles.caption}>
-                {team.name} box score
-              </caption>
-              <thead>
-                <tr>
-                  {COLUMNS.map(([label, title]) => (
-                    <th
-                      key={label}
-                      scope="col"
-                      className={label === "Player" ? styles.name : undefined}
-                    >
-                      {title === null ? (
-                        label
-                      ) : (
-                        <abbr title={title}>{label}</abbr>
-                      )}
-                    </th>
-                  ))}
-                  {canPost ? (
-                    <th scope="col" className={styles.postCell}>
-                      <VisuallyHidden>Post</VisuallyHidden>
-                    </th>
-                  ) : null}
-                </tr>
-              </thead>
-              <tbody>
-                {starters.map((player) => (
-                  <PlayerRow
-                    key={player.player_id}
-                    player={player}
-                    current={player.line_id === line}
-                    postHref={rowPostHref(player, gameId, canPost)}
-                  />
-                ))}
-                {bench.map((player, index) => (
-                  <PlayerRow
-                    key={player.player_id}
-                    player={player}
-                    firstOfBench={index === 0 && starters.length > 0}
-                    current={player.line_id === line}
-                    postHref={rowPostHref(player, gameId, canPost)}
-                  />
-                ))}
-              </tbody>
-              <tfoot>
-                <tr className={styles.totals}>
-                  <th scope="row" className={styles.name}>
-                    Totals
+        <div
+          className={styles.scroll}
+          role="region"
+          aria-label={`${team.name} box score`}
+          tabIndex={0}
+          onKeyDown={scrollWithKeyboard}
+        >
+          <table className={styles.table}>
+            <caption className={styles.caption}>{team.name} box score</caption>
+            <thead>
+              <tr>
+                <th scope="col" className={styles.name}>
+                  Player
+                </th>
+                {COLUMNS.map((column) => (
+                  <th
+                    key={column.label}
+                    scope="col"
+                    className={cellClass(column)}
+                  >
+                    <abbr title={column.title}>{column.label}</abbr>
                   </th>
-                  <td>{formatMinutes(totals.seconds_played)}</td>
-                  <td>
-                    {formatMadeAttempted(
-                      totals.field_goals_made,
-                      totals.field_goals_attempted,
-                    )}
+                ))}
+                <th scope="col">
+                  <abbr title="Plus-minus">+/-</abbr>
+                </th>
+                {canPost ? (
+                  <th scope="col" className={styles.postCell}>
+                    <VisuallyHidden>Post</VisuallyHidden>
+                  </th>
+                ) : null}
+                <td />
+              </tr>
+            </thead>
+            <tbody>
+              {[...starters, ...bench].map((player, index) => (
+                <PlayerRow
+                  key={player.player_id}
+                  player={player}
+                  firstOfBench={index === starters.length && index > 0}
+                  current={player.line_id === line}
+                  postHref={rowPostHref(player, gameId, canPost)}
+                />
+              ))}
+            </tbody>
+            <tfoot>
+              <tr className={styles.totals}>
+                <th scope="row" className={styles.name}>
+                  Totals
+                </th>
+                {COLUMNS.map((column) => (
+                  <td key={column.label} className={cellClass(column)}>
+                    {column.figure(totals)}
                   </td>
-                  <td>
-                    {formatMadeAttempted(
-                      totals.three_pointers_made,
-                      totals.three_pointers_attempted,
-                    )}
+                ))}
+                <td />
+                {trailing}
+              </tr>
+              <tr className={styles.wideOnlyRow}>
+                <th scope="row" className={styles.name}>
+                  Percentages
+                </th>
+                {COLUMNS.map((column) => (
+                  <td key={column.label}>
+                    {column.share === undefined
+                      ? null
+                      : percent(column.share(totals))}
                   </td>
-                  <td>
-                    {formatMadeAttempted(
-                      totals.free_throws_made,
-                      totals.free_throws_attempted,
-                    )}
-                  </td>
-                  <td>{formatPercentage(totals.field_goal_pct)}</td>
-                  <td>{formatPercentage(totals.three_point_pct)}</td>
-                  <td>{formatPercentage(totals.free_throw_pct)}</td>
-                  <td>{totals.offensive_rebounds}</td>
-                  <td>{totals.defensive_rebounds}</td>
-                  <td>{totals.rebounds}</td>
-                  <td>{totals.assists}</td>
-                  <td>{totals.steals}</td>
-                  <td>{totals.blocks}</td>
-                  <td>{totals.turnovers}</td>
-                  <td>{totals.personal_fouls}</td>
-                  <td />
-                  <td>{totals.points}</td>
-                  {canPost ? <td /> : null}
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-        </>
+                ))}
+                <td />
+                {trailing}
+              </tr>
+            </tfoot>
+          </table>
+        </div>
       )}
 
       {didNotPlay.length === 0 ? null : (
@@ -296,14 +367,14 @@ function revealRow(row: HTMLElement) {
 
 function PlayerRow({
   player,
-  firstOfBench = false,
-  current = false,
+  firstOfBench,
+  current,
   postHref,
 }: {
   player: BoxScorePlayerOut;
-  firstOfBench?: boolean;
+  firstOfBench: boolean;
   /** The row `?line=` names: marked, and scrolled into view once. */
-  current?: boolean;
+  current: boolean;
   postHref: string | null | undefined;
 }) {
   const ref = useRef<HTMLTableRowElement>(null);
@@ -325,51 +396,34 @@ function PlayerRow({
     .join(" ");
 
   return (
-    <tr
+    <StatRow
       ref={ref}
       className={className === "" ? undefined : className}
       aria-current={current ? "true" : undefined}
+      tall
+      headerClassName={styles.name}
+      header={
+        <>
+          <Link to={`/players/${player.player_id}`} state={state}>
+            {fullName(player)}
+          </Link>
+          {!player.starter || player.starting_position === null ? null : (
+            <>
+              {" "}
+              <span className={styles.position}>
+                {player.starting_position}
+              </span>
+            </>
+          )}
+        </>
+      }
     >
-      <th scope="row" className={styles.name}>
-        <Link to={`/players/${player.player_id}`} state={state}>
-          {fullName(player)}
-        </Link>
-        {player.starting_position === null ? null : (
-          <span className={styles.position}> {player.starting_position}</span>
-        )}
-      </th>
-      <td>{formatMinutes(player.seconds_played)}</td>
-      <td>
-        {formatMadeAttempted(
-          player.field_goals_made,
-          player.field_goals_attempted,
-        )}
-      </td>
-      <td>
-        {formatMadeAttempted(
-          player.three_pointers_made,
-          player.three_pointers_attempted,
-        )}
-      </td>
-      <td>
-        {formatMadeAttempted(
-          player.free_throws_made,
-          player.free_throws_attempted,
-        )}
-      </td>
-      <td>{formatPercentage(player.field_goal_pct)}</td>
-      <td>{formatPercentage(player.three_point_pct)}</td>
-      <td>{formatPercentage(player.free_throw_pct)}</td>
-      <td>{player.offensive_rebounds}</td>
-      <td>{player.defensive_rebounds}</td>
-      <td>{player.rebounds}</td>
-      <td>{player.assists}</td>
-      <td>{player.steals}</td>
-      <td>{player.blocks}</td>
-      <td>{player.turnovers}</td>
-      <td>{player.personal_fouls}</td>
+      {COLUMNS.map((column) => (
+        <td key={column.label} className={cellClass(column)}>
+          {column.figure(player)}
+        </td>
+      ))}
       <td>{formatPlusMinus(player.plus_minus)}</td>
-      <td>{player.points}</td>
       {postHref === undefined ? null : (
         <td className={styles.postCell}>
           {postHref === null ? null : (
@@ -387,6 +441,6 @@ function PlayerRow({
           )}
         </td>
       )}
-    </tr>
+    </StatRow>
   );
 }

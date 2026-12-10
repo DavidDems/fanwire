@@ -67,7 +67,13 @@ function team(
 export const RAPTORS = team(1, "Toronto Raptors", "TOR", "Eastern", "Atlantic");
 export const SUNS = team(2, "Phoenix Suns", "PHX", "Western", "Pacific");
 export const CELTICS = team(3, "Boston Celtics", "BOS", "Eastern", "Atlantic");
-export const MAVERICKS = team(4, "Dallas Mavericks", "DAL", "Western", "Southwest");
+export const MAVERICKS = team(
+  4,
+  "Dallas Mavericks",
+  "DAL",
+  "Western",
+  "Southwest",
+);
 export const NUGGETS = team(5, "Denver Nuggets", "DEN", "Western", "Northwest");
 export const NETS = team(6, "Brooklyn Nets", "BKN", "Eastern", "Atlantic");
 
@@ -194,7 +200,10 @@ function leader(
 }
 
 /** The three boards the Seasons tab shows, each with a distinct leader. */
-export const TEST_LEADERS: Record<"points" | "rebounds" | "assists", LeaderOut[]> = {
+export const TEST_LEADERS: Record<
+  "points" | "rebounds" | "assists",
+  LeaderOut[]
+> = {
   points: [
     leader(1629029, "Luka", "Doncic", ["DAL"], 70, 33.9),
     leader(203507, "Giannis", "Antetokounmpo", ["MIL"], 73, 30.4),
@@ -466,7 +475,9 @@ export function testPlayerListItem(
 }
 
 /** Every counting stat zero and every average and percentage null. */
-export function testStatLine(overrides: Partial<StatLineOut> = {}): StatLineOut {
+export function testStatLine(
+  overrides: Partial<StatLineOut> = {},
+): StatLineOut {
   return {
     games_played: 0,
     games_started: 0,
@@ -641,7 +652,10 @@ export function sparsePlayerDetail(): PlayerDetailOut {
 }
 
 /** One row of a game log: the `index`-th newest game, ids 8000 + index. */
-export function playerGame(index: number, overrides: Partial<PlayerGameOut> = {}): PlayerGameOut {
+export function playerGame(
+  index: number,
+  overrides: Partial<PlayerGameOut> = {},
+): PlayerGameOut {
   const date = new Date(Date.UTC(2025, 3, 13) - index * 2 * 86_400_000);
   return {
     game_id: 8000 + index,
@@ -825,7 +839,9 @@ export function leadersStub(rules: Record<string, string> = {}): Stub {
  * `GET /events/games` → that season's games, sliced by `offset` and `limit`
  * (default 50). A request with no `season` gets `[]`.
  */
-export function seasonGamesStub(bySeason: Record<string, GameOut[]> = {}): Stub {
+export function seasonGamesStub(
+  bySeason: Record<string, GameOut[]> = {},
+): Stub {
   return stub("*/events/games", ({ query }) => {
     const season = query.get("season");
     return season === null ? [] : page(bySeason[season] ?? [], query, 50);
@@ -864,8 +880,9 @@ export function playerDetailStub(
   players: PlayerDetailOut[] = [testPlayerDetail()],
 ): Stub {
   const byId = new Map(players.map((p) => [p.id, p]));
-  return stub("*/events/players/:player_id", ({ path }) =>
-    byId.get(Number(path.player_id)) ?? null,
+  return stub(
+    "*/events/players/:player_id",
+    ({ path }) => byId.get(Number(path.player_id)) ?? null,
   );
 }
 
@@ -880,6 +897,160 @@ export function playerGamesStub(
     const log = byPlayer[Number(path.player_id)];
     return log === undefined ? null : page(log, query, 50);
   });
+}
+
+// ------------------------------------- the player page's season (FRONTEND-073)
+
+/**
+ * `GET /events/players/{player_id}/seasons/{season}/ranks`'s body: the
+ * player's regular-season PTS, REB and AST per game and FG% (a 0-1 fraction),
+ * each with its competition rank among the season's qualified players, or a
+ * null rank when the player does not qualify ([[0x02c-events-routes]]).
+ */
+export type PlayerSeasonRanksOut =
+  components["schemas"]["PlayerSeasonRanksOut"];
+export type StatRankOut = components["schemas"]["StatRankOut"];
+
+/** Wednesday 9 December 2026, the player page tests' Eastern day. */
+export const PLAYER_TODAY = "2026-12-09";
+/** Noon Eastern on `PLAYER_TODAY` (EST, UTC-5). */
+export const PLAYER_NOON = "2026-12-09T17:00:00Z";
+/** `seasonKey(PLAYER_TODAY)`: the season an active player's newest line is. */
+export const CURRENT_SEASON = "2026-27";
+/** The Lakers as a games row's `team` (`playerGame`'s). */
+export const PLAYER_TEAM: TeamRefOut = {
+  id: 14,
+  name: "Los Angeles Lakers",
+  abbreviation: "LAL",
+};
+
+/** LeBron's career regular line with every column the Stats table shows. */
+export function fullCareerRegular(): StatLineOut {
+  return testStatLine({
+    games_played: 1492,
+    games_started: 1491,
+    personal_fouls: 2686, // 1.8 a game
+    points_per_game: 27.1,
+    rebounds_per_game: 7.5,
+    assists_per_game: 7.4,
+    steals_per_game: 1.5,
+    blocks_per_game: 0.7,
+    turnovers_per_game: 3.5,
+    minutes_per_game: 37.9,
+    field_goal_pct: 0.506,
+    three_point_pct: 0.348,
+    free_throw_pct: 0.736,
+  });
+}
+
+/** The active player's 2026-27 regular line: 20 games. */
+export function currentRegularLine(
+  overrides: Partial<SeasonLineOut> = {},
+): SeasonLineOut {
+  return testSeasonLine({
+    season: CURRENT_SEASON,
+    game_type: "regular",
+    teams: ["LAL"],
+    games_played: 20,
+    games_started: 20,
+    personal_fouls: 34, // 1.7 a game
+    minutes_per_game: 34.6,
+    points_per_game: 24.4,
+    rebounds_per_game: 8.1,
+    assists_per_game: 9.2,
+    steals_per_game: 1.1,
+    blocks_per_game: 0.6,
+    turnovers_per_game: 3.4,
+    field_goal_pct: 0.536,
+    three_point_pct: 0.391,
+    free_throw_pct: 0.836,
+    ...overrides,
+  });
+}
+
+/**
+ * LeBron, active: his newest regular line is `CURRENT_SEASON`'s (listed
+ * last, so a page that takes the first line as the newest is wrong), after
+ * the 2023-24 and 2003-04 lines of `testPlayerDetail`.
+ */
+export function activePlayerDetail(
+  overrides: Partial<PlayerDetailOut> = {},
+): PlayerDetailOut {
+  const base = testPlayerDetail();
+  return testPlayerDetail({
+    last_season: CURRENT_SEASON,
+    career_regular: fullCareerRegular(),
+    seasons: [...base.seasons, currentRegularLine()],
+    ...overrides,
+  });
+}
+
+/**
+ * The active player's first page, newest first: eight 2026-27 games two days
+ * apart from Tue 8 Dec, the third (index 2, Fri 4 Dec) a did-not-play. The
+ * six newest played are indices 0, 1, 3, 4, 5 and 6; index 7 (Tue 24 Nov)
+ * is the seventh. Index 0 is a home win with 33 PTS, 10 REB and 3 AST; index
+ * 1 an away loss.
+ */
+export function activePlayerGames(): PlayerGameOut[] {
+  return Array.from({ length: 8 }, (_, index) => {
+    const date = new Date(Date.UTC(2026, 11, 8) - index * 2 * 86_400_000);
+    const common = {
+      game_id: 8100 + index,
+      date: `${date.toISOString().slice(0, 10)}T19:30:00`,
+      season: CURRENT_SEASON,
+      team: PLAYER_TEAM,
+    };
+    if (index === 2) return { ...dnpGame(index, "Rest"), ...common };
+    if (index === 0)
+      return playerGame(index, {
+        ...common,
+        is_home: true,
+        team_score: 118,
+        opponent_score: 104,
+        points: 33,
+        rebounds: 10,
+        assists: 3,
+      });
+    if (index === 1)
+      return playerGame(index, {
+        ...common,
+        is_home: false,
+        team_score: 99,
+        opponent_score: 107,
+      });
+    return playerGame(index, common);
+  });
+}
+
+/** The season card's ranks: PTS 6th, REB 22nd, AST 13th, FG% unranked. */
+export function testPlayerRanks(
+  overrides: Partial<PlayerSeasonRanksOut> = {},
+): PlayerSeasonRanksOut {
+  return {
+    season: CURRENT_SEASON,
+    points: { value: 24.4, rank: 6 },
+    rebounds: { value: 8.1, rank: 22 },
+    assists: { value: 9.2, rank: 13 },
+    field_goal_pct: { value: 0.536, rank: null },
+    ...overrides,
+  };
+}
+
+/**
+ * `GET /events/players/{player_id}/seasons/{season}/ranks` → `answer`, or a
+ * 404 for `null`. The default answers 404 for everyone, so a page that asks
+ * no test about ranks meets no unhandled request.
+ */
+export function playerRanksStub(
+  answer: (
+    playerId: number,
+    season: string,
+  ) => PlayerSeasonRanksOut | null = () => null,
+): Stub {
+  return stub("*/events/players/:player_id/seasons/:season/ranks", ({ path }) =>
+    answer(Number(path.player_id), path.season),
+  );
 }
 
 /**
@@ -899,6 +1070,7 @@ export function statsDefaults(): RequestHandler[] {
     playersStub().handler,
     playerDetailStub().handler,
     playerGamesStub().handler,
+    playerRanksStub().handler,
   ];
 }
 
@@ -953,4 +1125,257 @@ export function ratingsStub(
   return stub("*/predictions/seasons/:season/ratings", ({ path }) =>
     answer(path.season),
   );
+}
+
+// ------------------------------------ the player's stats page (FRONTEND-081)
+
+/**
+ * A line's counting totals. `statLineFromTotals` derives everything else from
+ * them as the API does: points (`2 × FGM + 3PM + FTM`), rebounds (`OR + DR`),
+ * each per-game figure rounded to one place, and each percentage a 0-1
+ * fraction to three places (null with no attempt). So a page that reads the
+ * API's averages and one that divides the totals by `games_played` show the
+ * same figures.
+ */
+export interface LineTotals {
+  games_played: number;
+  games_started: number;
+  seconds_played: number;
+  field_goals_made: number;
+  field_goals_attempted: number;
+  three_pointers_made: number;
+  three_pointers_attempted: number;
+  free_throws_made: number;
+  free_throws_attempted: number;
+  offensive_rebounds: number;
+  defensive_rebounds: number;
+  assists: number;
+  steals: number;
+  blocks: number;
+  turnovers: number;
+  personal_fouls: number;
+}
+
+function perGame(total: number, games: number): number | null {
+  return games === 0 ? null : Number((total / games).toFixed(1));
+}
+
+function fraction(made: number, attempted: number): number | null {
+  return attempted === 0 ? null : Number((made / attempted).toFixed(3));
+}
+
+export function statLineFromTotals(totals: LineTotals): StatLineOut {
+  const games = totals.games_played;
+  const points =
+    2 * totals.field_goals_made +
+    totals.three_pointers_made +
+    totals.free_throws_made;
+  const rebounds = totals.offensive_rebounds + totals.defensive_rebounds;
+  return testStatLine({
+    ...totals,
+    points,
+    rebounds,
+    field_goal_pct: fraction(
+      totals.field_goals_made,
+      totals.field_goals_attempted,
+    ),
+    three_point_pct: fraction(
+      totals.three_pointers_made,
+      totals.three_pointers_attempted,
+    ),
+    free_throw_pct: fraction(
+      totals.free_throws_made,
+      totals.free_throws_attempted,
+    ),
+    points_per_game: perGame(points, games),
+    rebounds_per_game: perGame(rebounds, games),
+    assists_per_game: perGame(totals.assists, games),
+    steals_per_game: perGame(totals.steals, games),
+    blocks_per_game: perGame(totals.blocks, games),
+    turnovers_per_game: perGame(totals.turnovers, games),
+    three_pointers_made_per_game: perGame(totals.three_pointers_made, games),
+    minutes_per_game: perGame(totals.seconds_played / 60, games),
+  });
+}
+
+/** The sum of `lines`, field by field. */
+function sumTotals(lines: LineTotals[]): LineTotals {
+  const keys = Object.keys(lines[0]) as (keyof LineTotals)[];
+  return Object.fromEntries(
+    keys.map((key) => [key, lines.reduce((sum, line) => sum + line[key], 0)]),
+  ) as unknown as LineTotals;
+}
+
+/**
+ * 2023-24 regular, LAL, 71 games: FG 604–1406 (8.5–19.8 a game, 43.0), 3PT
+ * 152–371 (2.1–5.2, 41.0), FT 307–410 (4.3–5.8, 74.9), MIN 35.3, OR 0.9,
+ * DR 6.4, REB 7.3, AST 8.3, BLK 0.5, STL 1.3, PF 1.1, TO 3.2, PTS 23.5.
+ */
+export const STATS_PAGE_2023_24: LineTotals = {
+  games_played: 71,
+  games_started: 71,
+  seconds_played: 150_378,
+  field_goals_made: 604,
+  field_goals_attempted: 1406,
+  three_pointers_made: 152,
+  three_pointers_attempted: 371,
+  free_throws_made: 307,
+  free_throws_attempted: 410,
+  offensive_rebounds: 61,
+  defensive_rebounds: 457,
+  assists: 589,
+  steals: 89,
+  blocks: 37,
+  turnovers: 230,
+  personal_fouls: 78,
+};
+
+/**
+ * 2004-05 regular, CLE, 47 games, no three attempted (a null 3P%): totals
+ * FG 397–835 (47.5), 3PT 0–0, FT 150–200 (75.0), OR 47, DR 235, REB 282,
+ * AST 282, BLK 33, STL 94, PF 94, TO 141, PTS 944; a game FG 8.4–17.8,
+ * 3PT 0.0–0.0, FT 3.2–4.3, MIN 40.0, PTS 20.1.
+ */
+export const STATS_PAGE_2004_05: LineTotals = {
+  games_played: 47,
+  games_started: 47,
+  seconds_played: 112_800,
+  field_goals_made: 397,
+  field_goals_attempted: 835,
+  three_pointers_made: 0,
+  three_pointers_attempted: 0,
+  free_throws_made: 150,
+  free_throws_attempted: 200,
+  offensive_rebounds: 47,
+  defensive_rebounds: 235,
+  assists: 282,
+  steals: 94,
+  blocks: 33,
+  turnovers: 141,
+  personal_fouls: 94,
+};
+
+/** 2003-04 regular, 79 games for MIA then CLE (in the order played). */
+export const STATS_PAGE_2003_04: LineTotals = {
+  games_played: 79,
+  games_started: 79,
+  seconds_played: 187_230,
+  field_goals_made: 622,
+  field_goals_attempted: 1492,
+  three_pointers_made: 63,
+  three_pointers_attempted: 217,
+  free_throws_made: 347,
+  free_throws_attempted: 460,
+  offensive_rebounds: 99,
+  defensive_rebounds: 333,
+  assists: 465,
+  steals: 130,
+  blocks: 58,
+  turnovers: 273,
+  personal_fouls: 149,
+};
+
+/** 2023-24 playoffs, LAL, 5 games: totals FG 47–83, PTS 129. */
+export const STATS_PAGE_2023_24_PLAYOFFS: LineTotals = {
+  games_played: 5,
+  games_started: 5,
+  seconds_played: 12_240,
+  field_goals_made: 47,
+  field_goals_attempted: 83,
+  three_pointers_made: 10,
+  three_pointers_attempted: 26,
+  free_throws_made: 25,
+  free_throws_attempted: 34,
+  offensive_rebounds: 3,
+  defensive_rebounds: 30,
+  assists: 44,
+  steals: 6,
+  blocks: 5,
+  turnovers: 17,
+  personal_fouls: 9,
+};
+
+/** 2005-06 playoffs, CLE, 13 games: a game FG 10.2–21.5, PTS 31.5. */
+export const STATS_PAGE_2005_06_PLAYOFFS: LineTotals = {
+  games_played: 13,
+  games_started: 13,
+  seconds_played: 36_270,
+  field_goals_made: 133,
+  field_goals_attempted: 279,
+  three_pointers_made: 26,
+  three_pointers_attempted: 78,
+  free_throws_made: 118,
+  free_throws_attempted: 159,
+  offensive_rebounds: 18,
+  defensive_rebounds: 99,
+  assists: 76,
+  steals: 18,
+  blocks: 9,
+  turnovers: 43,
+  personal_fouls: 39,
+};
+
+/**
+ * LeBron for the stats page: three regular lines and two playoff lines, sent
+ * as the API sends them, newest season first (a season's regular line before
+ * its playoff line), with careers that are the sums of their lines. Career
+ * regular: 197 games, a game FG 8.2–18.9 (43.5), 3PT 1.1–3.0 (36.6), FT
+ * 4.1–5.4 (75.1), MIN 38.1, PTS 21.6; totals 3PT 215–588, OR 207, BLK 128,
+ * STL 313, PF 321, TO 644. Career playoffs: 18 games, a game FG 10.0–20.1;
+ * totals FG 180–362, PTS 539.
+ */
+export function statsPagePlayerDetail(
+  overrides: Partial<PlayerDetailOut> = {},
+): PlayerDetailOut {
+  return testPlayerDetail({
+    career_regular: statLineFromTotals(
+      sumTotals([STATS_PAGE_2023_24, STATS_PAGE_2004_05, STATS_PAGE_2003_04]),
+    ),
+    career_playoffs: statLineFromTotals(
+      sumTotals([STATS_PAGE_2023_24_PLAYOFFS, STATS_PAGE_2005_06_PLAYOFFS]),
+    ),
+    seasons: [
+      {
+        ...statLineFromTotals(STATS_PAGE_2023_24),
+        season: "2023-24",
+        game_type: "regular",
+        teams: ["LAL"],
+      },
+      {
+        ...statLineFromTotals(STATS_PAGE_2023_24_PLAYOFFS),
+        season: "2023-24",
+        game_type: "playoffs",
+        teams: ["LAL"],
+      },
+      {
+        ...statLineFromTotals(STATS_PAGE_2005_06_PLAYOFFS),
+        season: "2005-06",
+        game_type: "playoffs",
+        teams: ["CLE"],
+      },
+      {
+        ...statLineFromTotals(STATS_PAGE_2004_05),
+        season: "2004-05",
+        game_type: "regular",
+        teams: ["CLE"],
+      },
+      {
+        ...statLineFromTotals(STATS_PAGE_2003_04),
+        season: "2003-04",
+        game_type: "regular",
+        teams: ["MIA", "CLE"],
+      },
+    ],
+    ...overrides,
+  });
+}
+
+/** `statsPagePlayerDetail` with no playoff line and a zero playoff career. */
+export function noPlayoffsPlayerDetail(): PlayerDetailOut {
+  const base = statsPagePlayerDetail();
+  return {
+    ...base,
+    career_playoffs: testStatLine(),
+    seasons: base.seasons.filter((line) => line.game_type === "regular"),
+  };
 }

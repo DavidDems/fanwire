@@ -10,6 +10,7 @@ import { ColumnHeader, ScrollTable } from "../../components/ui/ScrollTable";
 import { SegmentedTabs } from "../../components/ui/SegmentedTabs";
 import { StatusLine } from "../../components/ui/StatusLine";
 import { VisuallyHidden } from "../../components/ui/VisuallyHidden";
+import { easternToday } from "../../lib/season";
 import { NotFoundView } from "../../routes/views";
 import {
   leaderboardQuery,
@@ -21,7 +22,6 @@ import {
 } from "./api";
 import { wholePercent } from "./figures";
 import {
-  easternToday,
   monthLabel,
   periodOptions,
   seasonLabel,
