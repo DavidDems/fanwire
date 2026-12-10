@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 import { LinkChevron } from "./LinkChevron";
 import styles from "./StatRow.module.css";
@@ -16,7 +16,9 @@ import styles from "./StatRow.module.css";
  * a muted second line. `headerClassName` is the caller's (its table's
  * left-aligned name column). `lead` are cells before the row header (a
  * record list's rank, FRONTEND-071). `linked={false}` is a row that leads
- * nowhere: its last cell stays, empty, with no chevron.
+ * nowhere: its last cell stays, empty, with no chevron. `className`,
+ * `aria-current` and `ref` go on the `tr` (the box score's bench divider and
+ * its `?line=` row, FRONTEND-074).
  */
 export function StatRow({
   header,
@@ -24,6 +26,9 @@ export function StatRow({
   tall = false,
   lead,
   linked = true,
+  className,
+  "aria-current": ariaCurrent,
+  ref,
   children,
 }: {
   header: ReactNode;
@@ -31,10 +36,16 @@ export function StatRow({
   tall?: boolean;
   lead?: ReactNode;
   linked?: boolean;
+  className?: string;
+  "aria-current"?: "true";
+  ref?: Ref<HTMLTableRowElement>;
   children: ReactNode;
 }) {
+  const classes = [styles.row, tall ? styles.tall : "", className ?? ""]
+    .filter((name) => name !== "")
+    .join(" ");
   return (
-    <tr className={tall ? `${styles.row} ${styles.tall}` : styles.row}>
+    <tr ref={ref} className={classes} aria-current={ariaCurrent}>
       {lead}
       <th scope="row" className={headerClassName}>
         {header}

@@ -165,7 +165,8 @@ path ([[0x02-events]]). One read, `GET /events/games/{id}`, through
 - **Every figure goes through `src/lib/format.ts`** (shared with stats,
   players and the navigator): `27:04` minutes from
   `seconds_played`, `.462` percentages (null is an en dash), `+12`/`−3`/`0`
-  plus-minus, `8-13` made-attempted, and the line-score headers Q1–Q4, OT,
+  plus-minus, `8-13` made-attempted (the box score's own `8–13`, en dash,
+  is local to `BoxScore.tsx`), and the line-score headers Q1–Q4, OT,
   2OT, `3OT+` (the seventh stored figure is "third overtime and later",
   [[0x02a-events-schema]] Game, never split or padded).
 - **Dates as stored.** The timestamp is naive US-Eastern; `parseISO` on the
@@ -180,10 +181,9 @@ path ([[0x02-events]]). One read, `GET /events/games/{id}`, through
   selected team's box score only. Only selection lights a tab; there is no
   winner colour, and no spelled-out final-score sentence.
 - **Real tables.** `<caption>`, `th scope="col"` headers, the player in a
-  `th scope="row"`, starters then bench in API order, the API's `totals` as
-  the last row. Each table sits in a labelled `role="region"` with
-  `tabIndex=0` and `overflow-x: auto`, so a keyboard user can scroll it and
-  the page itself never scrolls sideways. The line score is absent when either
+  `th scope="row"`, starters then bench in API order. Each table sits in a
+  labelled `role="region"` with `tabIndex=0` and `overflow-x: auto`, so a
+  keyboard user can scroll it and the page itself never scrolls sideways. The line score is absent when either
   side's is null; an empty box score is an `EmptyState` in place of the table.
   Players who did not play are listed after their team's table, with the
   reason or "Did not play".
@@ -192,5 +192,15 @@ path ([[0x02-events]]). One read, `GET /events/games/{id}`, through
   `mentioned_game_ids`; it builds React nodes, so post text is never parsed as
   HTML. `\d+` is greedy: `#GameId5012` is 5012, never 501.
 - **Box-score names link to `/players/<id>`** (`FRONTEND-009`), inside the
-  row's `th scope="row"`; the position stays outside the link, and the
-  totals row has none.
+  row's `th scope="row"`; a starter's position is a muted second line outside
+  the link, and the totals row has none.
+- **Box-score columns by width** (`FRONTEND-074`, UI review F18). Player, MIN,
+  PTS, FG, 3PT, FT, REB, AST, TO, STL, BLK, PF, +/- (made–attempted with an
+  en dash, +/- signed), then the chevron cell and, signed in, "Post". FG, 3PT,
+  FT, TO, STL, BLK and PF are `.wideOnly`, `display: none` below `40rem`, so a
+  phone reads Player, MIN, PTS, REB, AST, +/-; no toggle, no scroll hint.
+  Every player row is a tall `StatRow` whose one control is the player link;
+  "Post" sits above the stretched link (`position: relative; z-index: 1`,
+  `--target-min` tall, text colour). `tfoot` is Totals (+/- empty), then a
+  wide-only "Percentages" row: the totals' FG%, 3P%, FT% to one place, `–`
+  for null.

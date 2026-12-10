@@ -34,8 +34,9 @@ export interface GameForecastProps {
  * predictions, and a failure never shows an alert.
  *
  * The group is named by a hidden sentence that is also its readable content
- * (full names, the word percent); the visible label and the abbreviated line
- * are `aria-hidden`, so a screen reader meets the sentence once.
+ * (full names, the word percent); the abbreviated line is `aria-hidden`, so
+ * a screen reader meets the sentence once. No visible "Our prediction" label
+ * (FRONTEND-074, UI review F19): the sentence and the bar carry the figure.
  */
 export function GameForecast({ nbaGameId, home, away }: GameForecastProps) {
   const sentenceId = useId();
@@ -58,9 +59,6 @@ export function GameForecast({ nbaGameId, home, away }: GameForecastProps) {
         <span id={sentenceId} className="visually-hidden">
           {predictionSentence(split, home, away)}
         </span>
-        <p aria-hidden="true" className={styles.label}>
-          Our prediction
-        </p>
         <p aria-hidden="true" className={styles.split}>
           {away.abbreviation}{" "}
           <span className={styles.figure}>{percentText(split.away)}</span>{" "}

@@ -12,10 +12,11 @@
  * - For a game whose state is `settled` with an `our_prediction`, in DOM
  *   order: a paragraph "We gave Phoenix Suns 64 %" (the favourite's full
  *   name and share); then a group named "Our prediction: Phoenix Suns 64
- *   percent, Toronto Raptors 36 percent" holding the visible label "Our
- *   prediction" and the line "PHX 64 % … 36 % TOR" (away on the left, home on
- *   the right, the bar between); then the link "How accurate is this?" to
- *   `/predictions/model`, its arrow `aria-hidden`.
+ *   percent, Toronto Raptors 36 percent" holding the line "PHX 64 % … 36 %
+ *   TOR" (away on the left, home on the right, the bar between); then the
+ *   link "How accurate is this?" to `/predictions/model`, its arrow
+ *   `aria-hidden`. FRONTEND-074 (F19) removed the visible label "Our
+ *   prediction" that stood above the line (`forecast-label.test.tsx`).
  * - The figures are text with a no-break space before the sign, each in an
  *   element with `Forecast.module.css`'s `figure` class.
  * - The bar: one element inside an `aria-hidden` subtree, `bar` class, no
@@ -41,6 +42,7 @@ import {
   GAME_PAGE_GAME_ID,
   PREDICTION_GAME_PAGE,
   elementWithText,
+  elementsWithText,
   heldPredictions,
   predictionGameStub,
   predictionsSettled,
@@ -144,15 +146,17 @@ describe("a settled game with a forecast", () => {
     expect(follows(paragraph, group)).toBe(true);
   });
 
-  it("the group holds the visible label, then the line PHX 64 % … 36 % TOR", async () => {
+  // FRONTEND-074 (F19) changed this: the group held the visible label "Our
+  // prediction" above the line; the label is gone.
+  it("the group holds the line PHX 64 % … 36 % TOR, with no visible label", async () => {
     await show();
 
     const group = await screen.findByRole("group", { name: FULL_NAME });
-    const label = elementWithText(group, "Our prediction");
     const line = elementWithText(group, LINE);
-    expect(isVisible(label)).toBe(true);
     expect(isVisible(line)).toBe(true);
-    expect(follows(label, line)).toBe(true);
+    expect(elementsWithText(group, "Our prediction").filter(isVisible)).toEqual(
+      [],
+    );
     expect(line.textContent).toContain("64 %");
     expect(line.textContent).toContain("36 %");
   });
@@ -200,9 +204,7 @@ describe("a settled game with a forecast", () => {
 
     const group = await screen.findByRole("group", { name: FULL_NAME });
     const line = elementWithText(group, LINE);
-    const label = elementWithText(group, "Our prediction");
     expect(line.closest('[aria-hidden="true"]')).not.toBeNull();
-    expect(label.closest('[aria-hidden="true"]')).not.toBeNull();
   });
 });
 

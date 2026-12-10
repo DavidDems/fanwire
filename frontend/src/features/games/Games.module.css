@@ -1,8 +1,10 @@
 /*
  * The game page (/games/:gameId): the heading block, the line score, then each
- * team's box score. Mobile-first and one column: the tables are wider than a
- * phone, so each scrolls sideways inside its own focusable container and the
- * page itself never does. Values come from tokens.css by name only.
+ * team's box score. Mobile-first and one column: a box score shows its narrow
+ * columns below 40rem and every column from 40rem up (.wideOnly), and any
+ * table still wider than its space scrolls sideways inside its own focusable
+ * container, so the page itself never does. Values come from tokens.css by
+ * name only.
  */
 
 .page {
@@ -61,12 +63,6 @@
 
 .team h2 {
   margin: 0;
-}
-
-.scrollHint {
-  margin: 0;
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
 }
 
 /*
@@ -131,8 +127,34 @@
   font-weight: var(--font-weight-regular);
 }
 
+/* A starter's position, the row header's muted second line. */
 .position {
+  display: block;
+  font-weight: var(--font-weight-regular);
   color: var(--color-text-muted);
+}
+
+/*
+ * Columns by width (UI review F18, item 6, the Seasons rule): FG, 3PT, FT,
+ * TO, STL, BLK and PF, and the Percentages row, show from 40rem up only, so a
+ * phone reads Player, MIN, PTS, REB, AST and +/- with no toggle.
+ */
+.wideOnly {
+  display: none;
+}
+
+.wideOnlyRow {
+  display: none;
+}
+
+@media (min-width: 40rem) {
+  .wideOnly {
+    display: table-cell;
+  }
+
+  .wideOnlyRow {
+    display: table-row;
+  }
 }
 
 /* A heavier rule where the starters end and the bench begins. */
@@ -180,9 +202,7 @@
 /**
  * "Post about this" (FRONTEND-017, signed in only): one link by the score
  * header, and a compact pen-and-"Post" link in the box score's trailing
- * column, its full name for assistive technology in hidden text. Inline and
- * no taller than a line of the table's text, so a played row is the same
- * height as a did-not-play one.
+ * column, its full name for assistive technology in hidden text.
  */
 .postGame {
   margin: 0;
@@ -199,6 +219,7 @@
   text-align: left;
 }
 
+.postGameLink,
 .postLink {
   display: inline-flex;
   align-items: center;
@@ -206,10 +227,25 @@
   vertical-align: middle;
   line-height: var(--line-height-tight);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-link);
   border-radius: var(--radius-sm);
 }
 
+.postGameLink {
+  color: var(--color-link);
+}
+
+/*
+ * A box-score row's Post, the row's one sanctioned second control (UI review
+ * F18): above the row's stretched player link, with its own target. It takes
+ * StatRow's text colour, as --color-link fails on the row's hover fill.
+ */
+.postLink {
+  position: relative;
+  z-index: 1;
+  min-height: var(--target-min);
+}
+
+.postGameLink:focus-visible,
 .postLink:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
