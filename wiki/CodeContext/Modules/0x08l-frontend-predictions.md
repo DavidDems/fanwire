@@ -80,6 +80,13 @@ off, and a failed forecast must not break the schedule. Two exceptions:
   `InlineAlert` with Retry on a failure (`FRONTEND-063`);
 - the pick control shows its own write failures inline (`FRONTEND-064`).
 
+**Stats' Elo** (`FRONTEND-080`) reads `GET /predictions/seasons/{season}/ratings`
+through `api/ratings.ts` (`useTeamRatings`, key `["predictions", "ratings",
+season]`), not this feature: `components/stats-nav/` may import nothing under
+`features/`. It follows the switch (404 → `null` → no Elo column) but does
+not wait on the availability read, so with predictions off a season level
+sends one request that answers 404.
+
 ## Writes and their refusals
 
 `savePick(nbaGameId, side)` (`PUT /predictions/picks/{id}`, body `{side}`)

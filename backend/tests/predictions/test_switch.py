@@ -43,6 +43,7 @@ _ROUTES = [
     ("GET", "/predictions/users/1/record", None),
     ("GET", "/predictions/leaderboards?period=season&key=2026-27", None),
     ("GET", "/predictions/model", None),
+    ("GET", "/predictions/seasons/2023-24/ratings", None),
 ]
 
 _NOT_FOUND = {"detail": "Not Found"}
@@ -164,7 +165,8 @@ def test_no_route_repeats_the_check():
     from app.predictions.routes import router
 
     routes = [route for route in router.routes if hasattr(route, "dependant")]
-    assert len(routes) == 8
+    # FRONTEND-080 added the ninth, GET /predictions/seasons/{season}/ratings.
+    assert len(routes) == 9
     for route in routes:
         calls = _dependency_calls(route.dependant)
         assert calls.count(require_predictions_enabled) == 1, route.path
@@ -210,6 +212,7 @@ def test_flag_off_answers_not_found_to_a_bad_side(disabled, overrides, session_c
 def test_flag_off_route_is_still_in_the_schema(disabled):
     paths = disabled().get("/openapi.json").json()["paths"]
     assert "/predictions/model" in paths
+    assert "/predictions/seasons/{season}/ratings" in paths
 
 
 # ----------------------------------------------------------------- flag on
@@ -248,6 +251,7 @@ def test_flag_on_put_pick_with_a_bad_side_is_422(enabled, overrides):
         "/predictions/leaderboards?period=week&key=2026-27",
         "/predictions/me/picks?before_id=0",
         "/predictions/me/picks?state=won",
+        "/predictions/seasons/2023/ratings",
     ],
 )
 def test_flag_on_bad_query_is_422(enabled, overrides, url):
