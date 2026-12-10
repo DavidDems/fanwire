@@ -16,7 +16,8 @@
  * - **Open**: "Locks 7:30 PM ET" (`lock_at` in America/New_York, U+202F
  *   replaced by a space), and a `Button` ghost sm "Remove pick" when picked.
  * - **Locked**: both radios `disabled`, a `Badge` neutral "Locked"; the
- *   community line "64 % of fans picked PHX" or "Fans split 50–50".
+ *   community line "64 % of 31 fans picked PHX", "4 fans split 2–2" or,
+ *   under 10 picks, the count alone, "1 fan picked PHX" (FRONTEND-075).
  * - **Final card** (text inside its one link): "You picked NYK" with a
  *   `Badge` neutral "Locked" (pick still open), outline "Won +14" or neutral
  *   "Lost"; the community line.
@@ -92,6 +93,9 @@ const BOS_NAME = "BOS +10: pick Boston Celtics, 10 points if correct";
 
 const STARTED = "This game has started";
 const NOT_SAVED = "Your pick could not be saved. Try again.";
+
+/** Any community line, old words or new: "of fans", "fan picked", "fans split". */
+const COMMUNITY_LINE = /of fans|\bfans? picked\b|\bfans split\b/i;
 
 /**
  * Main's `/schedule` at 1248 px on 7 November, recorded in
@@ -389,7 +393,7 @@ describe("an open game's card, signed in", () => {
     );
     await control();
 
-    expect(textOf(today().evening)).not.toMatch(/of fans|Fans split/);
+    expect(textOf(today().evening)).not.toMatch(COMMUNITY_LINE);
   });
 
   it("shows no Remove pick without a pick", async () => {
@@ -863,15 +867,15 @@ describe("a locked game's card, signed in", () => {
 /* ------------------------------------------------------ the community line */
 
 describe("the community split", () => {
-  it("locked: names the side with the larger share, 64 % of fans picked PHX", async () => {
+  it("locked: names the count and the side with the larger share, 64 % of 31 fans picked PHX", async () => {
     await open(nov7With(PREDICTION_LOCKED_WITH_COMMUNITY));
     const card = today().timeTbd;
     await within(card).findByRole("radiogroup", { name: "Pick the winner" });
 
-    expect(elementWithText(card, "64 % of fans picked PHX")).toBeDefined();
+    expect(elementWithText(card, "64 % of 31 fans picked PHX")).toBeDefined();
   });
 
-  it("locked: the away side when its share is larger, 65 % of fans picked NYK", async () => {
+  it("locked: the away side when its share is larger, 65 % of 31 fans picked NYK", async () => {
     await open(
       nov7With({
         ...PREDICTION_LOCKED_WITH_COMMUNITY,
@@ -881,10 +885,10 @@ describe("the community split", () => {
     const card = today().timeTbd;
     await within(card).findByRole("radiogroup", { name: "Pick the winner" });
 
-    expect(elementWithText(card, "65 % of fans picked NYK")).toBeDefined();
+    expect(elementWithText(card, "65 % of 31 fans picked NYK")).toBeDefined();
   });
 
-  it("locked: Fans split 50–50 on an exact tie", async () => {
+  it("locked: an exact tie under 10 picks, 4 fans split 2–2", async () => {
     await open(
       nov7With({
         ...PREDICTION_LOCKED_WITH_COMMUNITY,
@@ -894,8 +898,17 @@ describe("the community split", () => {
     const card = today().timeTbd;
     await within(card).findByRole("radiogroup", { name: "Pick the winner" });
 
-    expect(elementWithText(card, "Fans split 50–50")).toBeDefined();
-    expect(textOf(card)).not.toMatch(/of fans picked/);
+    expect(elementWithText(card, "4 fans split 2–2")).toBeDefined();
+    expect(textOf(card)).not.toMatch(/fans? picked/);
+  });
+
+  it("locked: under 10 picks, the count alone, singular for one: 1 fan picked PHX", async () => {
+    await open(nov7With(PREDICTION_LOCKED_WITH_PICK));
+    const card = today().timeTbd;
+    await within(card).findByRole("radiogroup", { name: "Pick the winner" });
+
+    expect(elementWithText(card, "1 fan picked PHX")).toBeDefined();
+    expect(textOf(card)).not.toMatch(/fans picked/);
   });
 
   it("locked: absent when community is null", async () => {
@@ -903,7 +916,7 @@ describe("the community split", () => {
     const card = today().timeTbd;
     await within(card).findByRole("radiogroup", { name: "Pick the winner" });
 
-    expect(textOf(card)).not.toMatch(/of fans|Fans split/);
+    expect(textOf(card)).not.toMatch(COMMUNITY_LINE);
   });
 
   it("locked: absent when community.picks is 0", async () => {
@@ -916,15 +929,15 @@ describe("the community split", () => {
     const card = today().timeTbd;
     await within(card).findByRole("radiogroup", { name: "Pick the winner" });
 
-    expect(textOf(card)).not.toMatch(/of fans|Fans split/);
+    expect(textOf(card)).not.toMatch(COMMUNITY_LINE);
   });
 
-  it("settled: inside the final card's link, 58 % of fans picked NYK", async () => {
+  it("settled: inside the final card's link, 58 % of 12 fans picked NYK", async () => {
     await open(nov7With(PREDICTION_SETTLED_WON));
     const [link] = within(today().final).getAllByRole("link");
     await waitFor(() => expect(textOf(link)).toMatch(/You picked/));
 
-    expect(elementWithText(link, "58 % of fans picked NYK")).toBeDefined();
+    expect(elementWithText(link, "58 % of 12 fans picked NYK")).toBeDefined();
   });
 
   it("void: absent", async () => {
@@ -939,7 +952,7 @@ describe("the community split", () => {
       expect(textOf(today().evening)).toMatch(/Postponed, not counted/),
     );
 
-    expect(textOf(today().evening)).not.toMatch(/of fans|Fans split/);
+    expect(textOf(today().evening)).not.toMatch(COMMUNITY_LINE);
   });
 });
 

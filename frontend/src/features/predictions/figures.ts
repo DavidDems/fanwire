@@ -8,6 +8,7 @@ import type { components } from "../../api/schema";
  */
 
 type TeamRefOut = components["schemas"]["TeamRefOut"];
+type CommunitySplitOut = components["schemas"]["CommunitySplitOut"];
 
 /** The two sides' shares, whole percents summing to 100. */
 export interface Split {
@@ -80,4 +81,34 @@ export function predictionSentence(
 export function communitySplit(homeShare: number): Split {
   const home = wholePercent(homeShare);
   return { home, away: 100 - home };
+}
+
+/** Below this many picks, the community line gives counts, never a percent. */
+const COMMUNITY_PERCENT_MIN_PICKS = 10;
+
+/**
+ * The community line's words (FRONTEND-075), or `null` with no community or
+ * no picks. From 10 picks: "64 % of 52 fans picked BOS", or "52 fans split
+ * 50–50". Under 10, the larger side's count alone, rounded (the API rounds
+ * its shares): "2 fans picked BOS", "1 fan picked BOS", or "2 fans split 1–1".
+ */
+export function communityText(
+  community: CommunitySplitOut | null,
+  home: TeamRefOut,
+  away: TeamRefOut,
+): string | null {
+  if (community === null || community.picks === 0) return null;
+  const { picks } = community;
+  const split = communitySplit(community.home_share);
+  const side = favourite(split);
+  const team = (side === "home" ? home : away).abbreviation;
+  if (picks >= COMMUNITY_PERCENT_MIN_PICKS)
+    return split.home === split.away
+      ? `${picks} fans split 50–50`
+      : `${percentText(split[side])} of ${picks} fans picked ${team}`;
+  const count = (share: number) => Math.round(picks * share);
+  if (split.home === split.away)
+    return `${picks} fans split ${count(community.home_share)}–${count(community.away_share)}`;
+  const fans = count(community[side === "home" ? "home_share" : "away_share"]);
+  return `${fans} ${fans === 1 ? "fan" : "fans"} picked ${team}`;
 }
