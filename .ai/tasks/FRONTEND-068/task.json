@@ -60,7 +60,6 @@
     "frontend/src/test/previews.ts",
     "frontend/src/test/my-picks.ts",
     "frontend/src/test/predictions.ts",
-    "frontend/src/test/bundle-budgets/FRONTEND-068.ts",
     "wiki/CodeContext/Modules/0x08l-frontend-predictions.md",
     "wiki/CodeContext/Modules/0x08e-frontend-notifications.md",
     "wiki/CodeContext/Modules/0x08c-frontend-compose.md",

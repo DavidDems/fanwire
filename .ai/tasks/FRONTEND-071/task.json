@@ -46,7 +46,6 @@
     "frontend/src/test/records.ts",
     "frontend/src/test/records-screen.ts",
     "frontend/src/test/record-cards.ts",
-    "frontend/src/test/bundle-budgets/FRONTEND-071.ts",
     "wiki/CodeContext/Modules/0x08j-frontend-records.md",
     "wiki/CodeContext/Modules/0x02d-events-records.md",
     "frontend/src/features/stats/detail-modal.test.tsx",

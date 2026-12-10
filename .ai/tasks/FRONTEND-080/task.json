@@ -36,7 +36,6 @@
     "frontend/src/features/stats/unplayed-games.test.tsx",
     "frontend/src/features/stats/stats-requests.test.tsx",
     "frontend/src/test/stats.ts",
-    "frontend/src/test/bundle-budgets/FRONTEND-070.ts",
     "wiki/CodeContext/Modules/0x08i-frontend-stats.md",
     "wiki/CodeContext/Modules/0x08l-frontend-predictions.md",
     "wiki/CodeContext/Modules/0x09a-predictions-picks-and-reads.md",

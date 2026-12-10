@@ -94,7 +94,7 @@ export interface UnitBudget {
 
 /**
  * The base, measured by this test's own build on the integration tip aee41a0
- * (`outstanding-track-42`), folding in FRONTEND-067, merged; FRONTEND-069 is folded in on `outstanding-track-51` (its lazy outputs measured at that tip, the entry by its measured growth, +50 gzip, +176 raw, +46 CSS). It is measured
+ * (`outstanding-track-42`), folding in FRONTEND-067, merged; FRONTEND-069 is folded in on `outstanding-track-51`; FRONTEND-068, FRONTEND-070 (with FRONTEND-080) and FRONTEND-071 are folded in at main c8e833a (their outputs and the entry measured there) (its lazy outputs measured at that tip, the entry by its measured growth, +50 gzip, +176 raw, +46 CSS). It is measured
  * on Windows; CI's Linux build differs by a few bytes per chunk, inside the
  * 100 B tolerance. Earlier folds: 0ae5fc5 (FRONTEND-066), 696bdda (FRONTEND-064 and 065), 130c695 (FINAL-3, FINAL-4, FRONTEND-062 and 063), a85a525
  * (AUTH-001). The
@@ -115,16 +115,16 @@ export interface UnitBudget {
  * `VITE_*` values, which makes the entry about 0.2 kB larger raw.
  */
 export const BASE = {
-  entryJsGzip: 147_291,
-  entryJsRaw: 467_185,
-  entryCssGzip: 7_530,
+  entryJsGzip: 147_244,
+  entryJsRaw: 469_664,
+  entryCssGzip: 7_538,
   lazy: {
     AccountSettings: 2_655,
     api: 1_169,
     "AuthPage.module": 139,
     AuthService: 139,
     CognitoAuthService: 26_421,
-    ComposePage: 3_911,
+    ComposePage: 4_114,
     ConfirmPage: 1_138,
     errors: 368,
     figures: 286,
@@ -135,19 +135,21 @@ export const BASE = {
     GamePage: 4_325,
     HistoryPage: 1_120,
     ModelRecordPage: 1_885,
-    NotificationsPage: 1_861,
-    periods: 542,
+    NotificationsPage: 2_174,
+    periods: 641,
     PeriodScores: 497,
-    pickState: 355,
+    PicksThisWeek: 1_176,
     PlayerPage: 3_811,
     PlayerResults: 906,
     PlayersTab: 640,
+    predictions: 215,
     ProfilePage: 4_626,
     ProfileSetupPage: 1_538,
     queryOptions: 58,
+    rank: 166,
     RankingsPage: 2_996,
     RecentGames: 785,
-    RecordsTab: 5_969,
+    RecordsTab: 6_294,
     SchedulePage: 4_017,
     ScrollTable: 283,
     SeasonsTab: 1_764,
@@ -157,7 +159,7 @@ export const BASE = {
     stats: 714,
     "Stats.module": 529,
     "StatsNav.module": 504,
-    StatsNavigator: 3_867,
+    StatsNavigator: 4_399,
     StatsPage: 430,
     StatsPicker: 2_323,
     useQueries: 1_508,
@@ -171,6 +173,7 @@ export const BASE = {
     "css:HistoryPage.css": 174,
     "css:ModelRecordPage.css": 518,
     "css:NotificationsPage.css": 401,
+    "css:PicksThisWeek.css": 343,
     "css:PlayerPage.css": 879,
     "css:ProfilePage.css": 1_128,
     "css:RankingsPage.css": 702,
@@ -178,7 +181,8 @@ export const BASE = {
     "css:SchedulePage.css": 996,
     "css:SegmentedTabs.css": 443,
     "css:Stats.css": 492,
-    "css:StatsNav.css": 1_814,
+    "css:StatsNav.css": 1_966,
+    "css:StatsNavigator.css": 263,
     "css:StatsPage.css": 425,
     "css:StatsPicker.css": 467,
   } as Record<string, number>,
