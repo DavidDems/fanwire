@@ -5,7 +5,7 @@
   "acceptance_criteria": [
     "Start gate: FRONTEND-073 has merged into `outstanding-track-51`, and `agent/FRONTEND-081` is cut from `outstanding-track-51` after it. Mode `hand`.",
     "Test-first: commit the failing tests alone before the implementation. They fail today because no route matches `/players/:playerId/stats` and the player page's Stats section has no \"See all\" link.",
-    "Route: `/players/:playerId/stats` renders a lazy `PlayerStatsPage` (`features/players/PlayerStatsPage.tsx`) from the player read the player page already makes (`GET /events/players/{id}`, the same query key, so going from the player page makes no second request). An unknown player shows the player page's not-found state. The page's `h1` is \"<name>: Stats\"; above it, a standalone link back to the player page (FRONTEND-069's rule: no underline, a chevron icon). Stats is the current nav item, as on the player page.",
+    "Route: `/players/:playerId/stats` renders a lazy `PlayerStatsPage` (`features/players/PlayerStatsPage.tsx`) from the player read the player page already makes (`GET /events/players/{id}`, one shared query option in `features/players/api.ts`, same key and a non-zero `staleTime`, so going from the player page makes no second request). An unknown player shows the player page's not-found state, from one piece both pages share (`features/players/PlayerShared.tsx`: the id parse, the player read's gate with its not-found, error and loading states, and the name and percentage helpers), so neither page's chunk pulls in the other. The page's `h1` is \"<name>: Stats\"; above it, a standalone link back to the player page (FRONTEND-069's rule: no underline, a chevron icon). Stats is the current nav item, as on the player page.",
     "\"Regular Season Averages\" (an `h2` and the table's caption): one row per regular-season line, oldest season first, then a Career row in `tfoot` from `career_regular`, bold. Columns, in this order (the human's picture): SEASON, TEAM, GP, GS, MIN, FG, FG%, 3PT, 3P%, FT, FT%, OR, DR, REB, AST, BLK, STL, PF, TO, PTS. FG, 3PT and FT are made–attempted per game to one place with an en dash (\"8.5–19.8\"), computed from the line's totals and `games_played`; percentages to one place (\"47.5\", \"–\" when null); other figures per game to one place. TEAM shows each team's `TeamIcon` and abbreviation, in the order played; the Career row's TEAM is empty.",
     "\"Regular Season Totals\": the same rows, columns in this order: SEASON, TEAM, FG, FG%, 3PT, 3P%, FT, FT%, OR, DR, REB, AST, BLK, STL, PF, TO, PTS, as whole numbers (FG etc. made–attempted, \"397–835\"), with a bold Career row in `tfoot`.",
     "Playoffs (the human's answer: on this page only): when the player has any playoff line, \"Playoff Averages\" and \"Playoff Totals\" follow, built the same way from the playoff lines and `career_playoffs`. With none, neither section nor heading appears.",
@@ -31,7 +31,9 @@
     "frontend/src/test/stats.ts",
     "frontend/src/test/bundle-budgets/FRONTEND-081.ts",
     "wiki/CodeContext/Modules/0x08i-frontend-stats.md",
-    "wiki/CodeContext/Modules/0x08a-frontend-shell.md"
+    "wiki/CodeContext/Modules/0x08a-frontend-shell.md",
+    "frontend/src/features/players/api.ts",
+    "frontend/src/features/players/PlayerShared.tsx"
   ],
   "forbidden_paths": [
     ".ai/**",
