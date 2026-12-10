@@ -87,6 +87,7 @@ def test_openapi_schema_includes_feed_routes():
 
     assert "/feed" in paths
     assert "/feed/thread/{post_id}" in paths
+    assert "/feed/user/{user_id}" in paths
 
 
 def test_openapi_schema_includes_search_routes():
