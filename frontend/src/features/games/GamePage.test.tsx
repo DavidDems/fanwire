@@ -33,18 +33,21 @@
  *   Final or PTS), last. Each team's row is its first cell (naming the team by
  *   name or abbreviation), its figures, then its final score.
  * - **Box score**: the tables with a `Player` column header, one per team,
- *   each `<caption>` naming its team. The header row is exactly the eighteen
- *   columns of the criterion, every one `th scope="col"`; every player's first
- *   cell is a `th scope="row"` holding their name; rows in API order; the
- *   last row is the totals (first cell "Total" or "Totals"). Made-attempted
- *   cells accept a hyphen or an en dash between the figures.
+ *   each `<caption>` naming its team. The header row's named columns are
+ *   exactly the thirteen of FRONTEND-074 (the human's item 6), every one
+ *   `th scope="col"` (the chevron column's header has no text); every
+ *   player's first cell is a `th scope="row"` holding their name; rows in API
+ *   order; the foot is the totals row then the Percentages row. A cell is
+ *   read under its column's header. Made-attempted cells accept a hyphen or
+ *   an en dash here (`box-score-rows.test.tsx` pins the en dash).
  * - **DNP**: each did-not-play player is listed outside every table, after
  *   their own team's table, with their reason or "Did not play".
  * - **Scroll container**: each box-score table sits in a named
  *   `role="region"` (a labelled `<section>` is one) with `tabIndex` 0 that
  *   holds no other box-score table, and Tab reaches it. Its `overflow-x` is
  *   the static test's (`games-css.test.ts`); the 360 px layout is the
- *   browser checklist's.
+ *   browser checklist's. FRONTEND-074 removed its visible "Scroll
+ *   horizontally" instruction and the region's `aria-describedby`.
  */
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -69,25 +72,22 @@ import { server } from "../../test/server";
 
 const EN_DASH = String.fromCodePoint(0x2013);
 
+// FRONTEND-074 changed this from the eighteen columns with PTS last: the
+// human's order (item 6), with no OREB, DREB or player percentages.
 const BOX_SCORE_COLUMNS = [
   "Player",
   "MIN",
+  "PTS",
   "FG",
-  "3P",
+  "3PT",
   "FT",
-  "FG%",
-  "3P%",
-  "FT%",
-  "OREB",
-  "DREB",
   "REB",
   "AST",
+  "TO",
   "STL",
   "BLK",
-  "TO",
   "PF",
   "+/-",
-  "PTS",
 ] as const;
 
 type Column = (typeof BOX_SCORE_COLUMNS)[number];
@@ -224,12 +224,22 @@ function playerRow(table: HTMLTableElement, name: string): HTMLTableRowElement {
   return rows[0];
 }
 
-/** A player row's cells, keyed by the criterion's column names. */
+/**
+ * A row's cells, keyed by the criterion's column names, each read under its
+ * header (FRONTEND-074: the row also holds the chevron's cell).
+ */
 function cellsByColumn(row: HTMLTableRowElement): Record<Column, string> {
+  const table = row.closest("table");
+  const head = table?.tHead?.rows[0];
+  if (head === undefined) throw new Error("the row's table has no header row");
+  const labels = cellTexts(head);
   const texts = cellTexts(row);
-  expect(texts).toHaveLength(BOX_SCORE_COLUMNS.length);
   return Object.fromEntries(
-    BOX_SCORE_COLUMNS.map((column, index) => [column, texts[index]]),
+    BOX_SCORE_COLUMNS.map((column) => {
+      const index = labels.indexOf(column);
+      expect(index, `a "${column}" column`).toBeGreaterThanOrEqual(0);
+      return [column, texts[index]];
+    }),
   ) as Record<Column, string>;
 }
 
@@ -546,9 +556,11 @@ describe("each team's box score", () => {
       const table = boxScoreFor(team);
 
       const headers = within(table).getAllByRole("columnheader");
-      expect(headers.map((header) => norm(header.textContent))).toEqual([
-        ...BOX_SCORE_COLUMNS,
-      ]);
+      expect(
+        headers
+          .map((header) => norm(header.textContent))
+          .filter((label) => label !== ""),
+      ).toEqual([...BOX_SCORE_COLUMNS]);
       for (const header of headers) {
         expect(header.tagName).toBe("TH");
         expect(header.getAttribute("scope")).toBe("col");
@@ -603,13 +615,8 @@ describe("each team's box score", () => {
 
     expect(cells.MIN).toBe("27:04");
     expect(cells.FG).toMatch(madeAttempted(8, 13));
-    expect(cells["3P"]).toMatch(madeAttempted(2, 5));
+    expect(cells["3PT"]).toMatch(madeAttempted(2, 5));
     expect(cells.FT).toMatch(madeAttempted(4, 4));
-    expect(cells["FG%"]).toBe(".615");
-    expect(cells["3P%"]).toBe(".400");
-    expect(cells["FT%"]).toBe("1.000");
-    expect(cells.OREB).toBe("1");
-    expect(cells.DREB).toBe("6");
     expect(cells.REB).toBe("7");
     expect(cells.AST).toBe("5");
     expect(cells.STL).toBe("1");
@@ -620,7 +627,8 @@ describe("each team's box score", () => {
     expect(cells.PTS).toBe("22");
   });
 
-  it("shows a null percentage as an en dash, and a negative plus-minus signed", async () => {
+  // FRONTEND-074 changed this: a player's percentages are no longer columns.
+  it("shows nothing attempted as 0–0, and a negative plus-minus signed", async () => {
     await openGame();
     const cells = cellsByColumn(
       playerRow(boxScoreFor(TEST_HOME_TEAM), "Gradey Dick"),
@@ -628,9 +636,8 @@ describe("each team's box score", () => {
 
     expect(cells.MIN).toBe("4:05");
     expect(cells.FG).toMatch(madeAttempted(0, 0));
-    expect(cells["FG%"]).toBe(EN_DASH);
-    expect(cells["3P%"]).toBe(EN_DASH);
-    expect(cells["FT%"]).toBe(EN_DASH);
+    expect(cells["3PT"]).toMatch(madeAttempted(0, 0));
+    expect(cells.FT).toMatch(madeAttempted(0, 0));
     expect(cells["+/-"]).toMatch(/^[-−]3$/);
     expect(cells.PTS).toBe("0");
   });
@@ -642,7 +649,7 @@ describe("each team's box score", () => {
     );
 
     expect(cells.MIN).toBe("0:59");
-    expect(cells["FG%"]).toBe("1.000");
+    expect(cells.FG).toMatch(madeAttempted(1, 1));
     expect(cells["+/-"]).toBe("0");
   });
 
@@ -654,21 +661,28 @@ describe("each team's box score", () => {
     );
 
     expect(cells.MIN).toBe("40:00");
-    expect(cells["3P%"]).toBe(".333");
-    expect(cells["FT%"]).toBe(".833");
+    expect(cells.PTS).toBe("27");
+    expect(cells["3PT"]).toMatch(madeAttempted(2, 6));
+    expect(cells.FT).toMatch(madeAttempted(5, 6));
     expect(cells["+/-"]).toMatch(/^[-−]6$/);
   });
 
-  it("ends with a totals row from the API's totals", async () => {
+  // FRONTEND-074 changed this: the totals row is followed by the team's
+  // shooting percentages, and PTS is the third column, not the last.
+  it("ends with a totals row from the API's totals, then the Percentages row", async () => {
     await openGame();
     const table = boxScoreFor(TEST_HOME_TEAM);
-    const rows = Array.from(table.rows);
-    const totals = cellTexts(rows[rows.length - 1]);
+    const foot = Array.from(table.tFoot?.rows ?? []);
+    expect(foot).toHaveLength(2);
+    const totals = cellsByColumn(foot[0]);
+    const percentages = cellsByColumn(foot[1]);
 
-    expect(totals[0]).toMatch(/^totals?$/i);
+    expect(totals.Player).toMatch(/^totals?$/i);
     // 49: summed from the played rows, deliberately not the final score (117).
-    expect(totals[totals.length - 1]).toBe("49");
-    expect(totals[BOX_SCORE_COLUMNS.indexOf("FG%")]).toBe(".563");
+    expect(totals.PTS).toBe("49");
+    expect(totals["+/-"]).toBe("");
+    expect(percentages.Player).toBe("Percentages");
+    expect(percentages.FG).toBe("56.3");
   });
 });
 
@@ -843,14 +857,17 @@ describe("the box-score scroll containers", () => {
     expect(region.scrollLeft).toBe(0);
   });
 
-  it("shows a visible instruction for the horizontally scrollable columns", async () => {
+  // FRONTEND-074 changed this: it pinned a visible "Scroll horizontally to
+  // see all columns" instruction describing the region; the wide table fits
+  // at 1280, a phone shows six columns, and the instruction is gone.
+  it("has no scroll instruction, and the region no description", async () => {
     await openGame();
 
-    // FRONTEND-037 changed this from 2: one box score is shown at a time.
-    expect(
-      within(teamPanel()).getAllByText(
-        /scroll horizontally to see all columns/i,
-      ),
-    ).toHaveLength(1);
+    expect(within(teamPanel()).queryAllByText(/scroll horizontally/i)).toEqual(
+      [],
+    );
+    const region = scrollRegionFor(boxScoreFor(TEST_HOME_TEAM));
+    expect(region).toBeDefined();
+    expect(region).not.toHaveAttribute("aria-describedby");
   });
 });

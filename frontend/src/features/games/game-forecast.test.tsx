@@ -32,9 +32,23 @@ const GAME = testGameDetail();
 const FULL_NAME =
   "Our prediction: Phoenix Suns 64 percent, Toronto Raptors 36 percent";
 
-/** Main's `/games/501` (before FRONTEND-062): the page's text, collapsed, and its link names. */
+/**
+ * The page's text without predictions, as on main, collapsed: FRONTEND-074
+ * changed it from FRONTEND-062's recording (the scroll hint and the eighteen
+ * columns). Now: no hint; the human's thirteen columns (item 6); each starter's
+ * position after the name; made–attempted with an en dash; a Percentages row
+ * after Totals. It is compared with all whitespace removed and the minus sign
+ * read as a hyphen, so the spacing inside a cell and the minus's spelling are
+ * not what this pins: that predictions off changes nothing else is.
+ */
 const MAIN_TEXT =
-  "PHX Phoenix Suns 109 at TOR Toronto Raptors 11715 Jan 2024Line scoreTeamQ1Q2Q3Q4TPHX25273027109TOR30283128117Raptors 117Suns 109TOR Toronto RaptorsScroll horizontally to see all columnsToronto Raptors box scorePlayerMINFG3PFTFG%3P%FT%OREBDREBREBASTSTLBLKTOPF+/-PTSScottie Barnes F27:048-132-54-4.615.4001.00016751023+1222Immanuel Quickley G35:009-183-84-5.500.375.80004470000+825Gradey Dick4:050-00-00-0–––00000000−30Chris Boucher0:591-10-00-01.000––0000000002Totals67:0818-325-138-9.563.385.8891101112102349Jakob Poeltl: Injury/Illness - Left Knee; SorenessJamal Shead: Did not play";
+  "PHX Phoenix Suns 109 at TOR Toronto Raptors 11715 Jan 2024Line scoreTeamQ1Q2Q3Q4TPHX25273027109TOR30283128117Raptors 117Suns 109TOR Toronto RaptorsToronto Raptors box scorePlayerMINPTSFG3PTFTREBASTTOSTLBLKPF+/-Scottie Barnes F27:04228–132–54–4752103+12Immanuel Quickley G35:00259–183–84–5470000+8Gradey Dick4:0500–00–00–0000000-3Chris Boucher0:5921–10–00–00000000Totals67:084918–325–138–911122103Percentages56.338.588.9Jakob Poeltl: Injury/Illness - Left Knee; SorenessJamal Shead: Did not play";
+
+/** `text` with no whitespace and U+2212 read as a hyphen, for `MAIN_TEXT`. */
+function squashed(text: string): string {
+  return text.replace(/\s+/g, "").replace(/\u2212/g, "-");
+}
+
 const MAIN_LINK_NAMES = [
   "Phoenix Suns",
   "Toronto Raptors",
@@ -159,7 +173,7 @@ describe("the game page with the flag off", () => {
     stub.refuse(404, "Not Found");
     await openGame(stub);
 
-    expect(textOf(main())).toBe(MAIN_TEXT);
+    expect(squashed(textOf(main()))).toBe(squashed(MAIN_TEXT));
     const links = within(main()).getAllByRole("link");
     expect(links).toHaveLength(MAIN_LINK_NAMES.length);
     links.forEach((link, index) =>
@@ -173,7 +187,7 @@ describe("the game page with the flag off", () => {
     await openGame(stub);
 
     expect(within(main()).queryAllByRole("alert")).toEqual([]);
-    expect(textOf(main())).toBe(MAIN_TEXT);
+    expect(squashed(textOf(main()))).toBe(squashed(MAIN_TEXT));
   });
 
   it("while the read is pending, the page is already main's", async () => {
@@ -193,6 +207,6 @@ describe("the game page with the flag off", () => {
     expect(withoutShellAvailabilityRead(pending.requests)).toEqual([
       `/api/predictions/games/${GAME.nba_game_id}`,
     ]);
-    expect(textOf(main())).toBe(MAIN_TEXT);
+    expect(squashed(textOf(main()))).toBe(squashed(MAIN_TEXT));
   });
 });
