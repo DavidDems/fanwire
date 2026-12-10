@@ -42,6 +42,12 @@ export const handlers: RequestHandler[] = [
   // (`onUnhandledFrame: "error"`). A test that wants data installs a stub from
   // `./predictions` with `server.use`, which wins over this default.
   http.all("*/predictions/*", () => HttpResponse.json({ detail: "Not Found" }, { status: 404 })),
+  // Every profile reads its user's posts; a test about something else on the
+  // page sees a user with none. `features/profile/profile-posts.test.tsx`
+  // installs real pages with `server.use`.
+  http.get("*/feed/user/:user_id", () =>
+    HttpResponse.json<GetResponseBody<"/feed/user/{user_id}">>({ items: [], next_before_id: null }),
+  ),
 ];
 
 export const server = setupServer(...handlers);

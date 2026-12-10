@@ -45,15 +45,18 @@ function userPostsStub(pages: FeedPageBody[]) {
   let served = 0;
   return {
     requests,
-    handler: http.get<{ user_id: string }>("*/feed/user/:user_id", ({ params, request }) => {
-      requests.push({
-        userId: Number(params.user_id),
-        beforeId: new URL(request.url).searchParams.get("before_id"),
-      });
-      const page = pages[Math.min(served, pages.length - 1)];
-      served += 1;
-      return HttpResponse.json<FeedPageBody>(page);
-    }),
+    handler: http.get<{ user_id: string }>(
+      "*/feed/user/:user_id",
+      ({ params, request }) => {
+        requests.push({
+          userId: Number(params.user_id),
+          beforeId: new URL(request.url).searchParams.get("before_id"),
+        });
+        const page = pages[Math.min(served, pages.length - 1)];
+        served += 1;
+        return HttpResponse.json<FeedPageBody>(page);
+      },
+    ),
   };
 }
 
@@ -69,7 +72,10 @@ function renderProfile(userId: number) {
   );
 }
 
-const viewedAuthor = testAuthor({ id: VIEWED_USER_ID, username: VIEWED_USERNAME });
+const viewedAuthor = testAuthor({
+  id: VIEWED_USER_ID,
+  username: VIEWED_USERNAME,
+});
 
 beforeEach(() => {
   server.use(teamsAre(), meStub().handler, followingStub().handler);
@@ -80,18 +86,31 @@ describe("a profile's posts", () => {
     server.use(publicProfileStub().handler);
     const posts = userPostsStub([
       feedPage([
-        testPostView({ id: 31, text: "Second take on the game", author: viewedAuthor }),
-        testPostView({ id: 30, text: "First take on the game", author: viewedAuthor }),
+        testPostView({
+          id: 31,
+          text: "Second take on the game",
+          author: viewedAuthor,
+        }),
+        testPostView({
+          id: 30,
+          text: "First take on the game",
+          author: viewedAuthor,
+        }),
       ]),
     ]);
     server.use(posts.handler);
 
     renderProfile(VIEWED_USER_ID);
 
-    expect(await screen.findByText("Second take on the game")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Second take on the game"),
+    ).toBeInTheDocument();
     expect(screen.getByText("First take on the game")).toBeInTheDocument();
     expect(screen.queryByText("No posts yet.")).not.toBeInTheDocument();
-    expect(posts.requests[0]).toEqual({ userId: VIEWED_USER_ID, beforeId: null });
+    expect(posts.requests[0]).toEqual({
+      userId: VIEWED_USER_ID,
+      beforeId: null,
+    });
   });
 
   it("lists the signed-in user's own posts on their own profile", async () => {
@@ -114,7 +133,10 @@ describe("a profile's posts", () => {
   });
 
   it("says there are no posts when the user has none", async () => {
-    server.use(publicProfileStub().handler, userPostsStub([feedPage([])]).handler);
+    server.use(
+      publicProfileStub().handler,
+      userPostsStub([feedPage([])]).handler,
+    );
 
     renderProfile(VIEWED_USER_ID);
 
@@ -124,8 +146,14 @@ describe("a profile's posts", () => {
   it("loads the next page from next_before_id", async () => {
     server.use(publicProfileStub().handler);
     const posts = userPostsStub([
-      feedPage([testPostView({ id: 51, text: "Newer post", author: viewedAuthor })], 51),
-      feedPage([testPostView({ id: 50, text: "Older post", author: viewedAuthor })], null),
+      feedPage(
+        [testPostView({ id: 51, text: "Newer post", author: viewedAuthor })],
+        51,
+      ),
+      feedPage(
+        [testPostView({ id: 50, text: "Older post", author: viewedAuthor })],
+        null,
+      ),
     ]);
     server.use(posts.handler);
     const user = userEvent.setup();
@@ -135,16 +163,23 @@ describe("a profile's posts", () => {
     await user.click(screen.getByRole("button", { name: "Load more" }));
 
     expect(await screen.findByText("Older post")).toBeInTheDocument();
-    expect(posts.requests[1]).toEqual({ userId: VIEWED_USER_ID, beforeId: "51" });
+    expect(posts.requests[1]).toEqual({
+      userId: VIEWED_USER_ID,
+      beforeId: "51",
+    });
     await waitFor(() =>
-      expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument(),
+      expect(
+        screen.queryByRole("button", { name: "Load more" }),
+      ).not.toBeInTheDocument(),
     );
   });
 
   it("says the posts could not be loaded when the read fails", async () => {
     server.use(
       publicProfileStub().handler,
-      http.get("*/feed/user/:user_id", () => HttpResponse.json({}, { status: 500 })),
+      http.get("*/feed/user/:user_id", () =>
+        HttpResponse.json({}, { status: 500 }),
+      ),
     );
 
     renderProfile(VIEWED_USER_ID);

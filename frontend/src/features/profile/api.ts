@@ -33,6 +33,34 @@ export function viewedUserKey(userId: number): readonly ["users", number] {
 /** The caller's follow set. One key, separate from `PROFILE_QUERY_KEY`. */
 export const FOLLOWING_QUERY_KEY = ["users", "me", "following"] as const;
 
+type FeedPageBody = components["schemas"]["FeedPage"];
+
+/**
+ * One user's posts, all pages in one infinite-query entry. Under the feed root
+ * (`["feed", …]`), as history and search are, so a like, repost or delete made
+ * on a card here patches and rolls back this list with every other.
+ */
+export function userPostsKey(userId: number): readonly ["feed", "user", number] {
+  return ["feed", "user", userId] as const;
+}
+
+/** `GET /feed/user/{user_id}`; no cursor is the newest page, as on `GET /feed`. */
+export async function fetchUserPosts(
+  userId: number,
+  beforeId: number | null,
+): Promise<FeedPageBody> {
+  const { data, response } = await apiClient.GET("/feed/user/{user_id}", {
+    params: {
+      path: { user_id: userId },
+      query: beforeId === null ? {} : { before_id: beforeId },
+    },
+  });
+  if (!response.ok || data === undefined) {
+    throw new Error(`GET /feed/user/${userId} answered ${response.status}`);
+  }
+  return data;
+}
+
 export async function fetchPublicProfile(userId: number): Promise<PublicUserOut> {
   const { data, response } = await apiClient.GET("/users/{user_id}", {
     params: { path: { user_id: userId } },

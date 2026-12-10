@@ -157,7 +157,7 @@ describe("the public profile variant", () => {
     await screen.findByRole("heading", {
       name: new RegExp(`^${VIEWED_USERNAME}$`, "i"),
     });
-    expect(screen.getByText("No posts yet.")).toBeInTheDocument();
+    expect(await screen.findByText("No posts yet.")).toBeInTheDocument();
     const artwork = screen
       .getByText("No posts yet.")
       .parentElement?.querySelector("svg[aria-hidden='true']");
