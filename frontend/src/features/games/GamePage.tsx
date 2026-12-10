@@ -150,7 +150,7 @@ function Game({ game }: { game: GameDetailOut }) {
             <Link
               to={postAboutGameHref(game.id)}
               state={composeState}
-              className={styles.postLink}
+              className={styles.postGameLink}
             >
               <SquarePenIcon size={16} />
               Post about this<VisuallyHidden> game</VisuallyHidden>
