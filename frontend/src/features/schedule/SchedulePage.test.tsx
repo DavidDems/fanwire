@@ -19,8 +19,9 @@
  *   `?date=YYYY-MM-DD` centres that day; a malformed or impossible date is
  *   today. Moving writes `?date=` (returning to today may drop it).
  * - **Moving**: "Previous day" and "Next day" buttons; each visible day's
- *   heading is a button that makes it the centre; a Today button, outside
- *   every heading, only while the centre is not today, returns to it.
+ *   heading is a button that makes it the centre. There is no Today button
+ *   between the arrows (removed by #316, the human's call); the arrows and
+ *   the headings return to today.
  * - **Headings**: "Today", "Yesterday", "Tomorrow", otherwise "Sat 7 Nov"
  *   (short weekday, day, short month).
  * - **Games**: each day's games are the cell's list items, in the route's
@@ -322,14 +323,14 @@ describe("today is the date in US Eastern time", () => {
 /* ------------------------------------------------- the centre in the address */
 
 describe("?date= centres the day", () => {
-  it("/schedule?date=2026-12-25 centres Fri 25 Dec, with the days either side, and offers Today", async () => {
+  it("/schedule?date=2026-12-25 centres Fri 25 Dec, with the days either side, and offers no Today button", async () => {
     at(MID);
     await open("/schedule?date=2026-12-25");
 
     await waitFor(() =>
       expect(names()).toEqual(["Thu 24 Dec", "Fri 25 Dec", "Sat 26 Dec"]),
     );
-    expect(todayButton()).not.toBeNull();
+    expect(todayButton()).toBeNull();
   });
 
   it.each(["banana", "2026-13-01", "2026-02-30", "2026-11-7", "20261107", ""])(
@@ -417,7 +418,7 @@ describe("moving through the days", () => {
     );
   });
 
-  it("the Today button is shown only off today, also while today is still visible, and returns to it", async () => {
+  it("offers no Today button, on today or off it, and the arrows return to today", async () => {
     at(WIDE);
     const { app, user } = await open("/schedule");
     await waitFor(() => expect(cells()).toHaveLength(5));
@@ -425,25 +426,21 @@ describe("moving through the days", () => {
 
     await user.click(arrow("Next day"));
     await centreIs("Tomorrow");
-    // Today is the second cell now, and the button is still offered.
     expect(names()[1]).toBe("Today");
-    expect(todayButton()).not.toBeNull();
+    expect(todayButton()).toBeNull();
 
-    await user.click(arrow("Next day"));
-    await user.click(arrow("Next day"));
-    await user.click(todayButton() as HTMLElement);
+    await user.click(arrow("Previous day"));
     await centreIs("Today");
     expect(todayButton()).toBeNull();
     expect([null, "2026-11-07"]).toContain(dateParam(app.router));
   });
 
-  it("a shared link (a direct load of ?date=) keeps the place and offers Today", async () => {
+  it("a shared link (a direct load of ?date=) keeps the place, with no Today button", async () => {
     at(PHONE);
-    const { user } = await open("/schedule?date=2026-11-09");
+    await open("/schedule?date=2026-11-09");
 
     await centreIs("Mon 9 Nov");
-    await user.click(todayButton() as HTMLElement);
-    await centreIs("Today");
+    expect(todayButton()).toBeNull();
   });
 });
 
@@ -649,7 +646,8 @@ describe("one read per season, cached", () => {
       await user.click(arrow("Previous day"));
     }
     await centreIs("Thu 5 Nov");
-    await user.click(todayButton() as HTMLElement);
+    await user.click(arrow("Next day"));
+    await user.click(arrow("Next day"));
     await centreIs("Today");
     await loaded(stub);
 
