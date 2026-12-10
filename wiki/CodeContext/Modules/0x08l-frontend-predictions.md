@@ -121,9 +121,10 @@ then link), ADR 0016 (no team colours).
   percent"), named through a visually hidden span that labels a
   `role="group"`, with the abbreviated line `aria-hidden`.
 - **Game page** (`GameForecast`, settled games only): "We gave Phoenix Suns
-  64 %", then the group: "Our prediction", "PHX 64 % [bar] 36 % TOR" (away
-  left, as the heading reads), then "How accurate is this?" to
-  `/predictions/model`.
+  64 %", then the group: "PHX 64 % [bar] 36 % TOR" (away left, as the
+  heading reads), then "How accurate is this?" to `/predictions/model`. No
+  visible "Our prediction" label (`FRONTEND-074`, UI review F19): the hidden
+  sentence still names the group.
 - **The bar** is `aria-hidden`, two parts sized by inline `inline-size`:
   home `--color-text`, away `--color-border-strong`, a 2 px gap. Forced
   colours: `forced-color-adjust: none`, home `CanvasText`, away `Canvas`
