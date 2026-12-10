@@ -21,6 +21,7 @@ import {
   type PredictionModelRow,
 } from "./api";
 import { wholePercent } from "./figures";
+import { modelLineText, plural } from "./modelLine";
 import {
   monthLabel,
   periodOptions,
@@ -236,15 +237,24 @@ function BoardRead({
   const first = pages[0];
   const last = pages[pages.length - 1];
   const entries = pages.flatMap((page) => page.entries);
+  const points = choice.board === "points";
+  const empty = entries.length === 0;
+  // With no entries our prediction is a sentence under the empty state, never
+  // the board's only ranked-looking row (FRONTEND-076).
   const model =
-    choice.board === "points"
-      ? ghostPlace(first.model_row, entries, last)
+    points && !empty ? ghostPlace(first.model_row, entries, last) : null;
+  const modelLine =
+    points &&
+    empty &&
+    last.next_before_rank === null &&
+    first.model_row !== null
+      ? modelLineText(first.model_row)
       : null;
 
   return (
     <>
       <p className={styles.minimum}>{minimumLine(choice, first.minimum)}</p>
-      {entries.length > 0 || model !== null || first.me !== null ? (
+      {!empty || first.me !== null ? (
         <BoardTable
           choice={choice}
           entries={entries}
@@ -252,13 +262,16 @@ function BoardRead({
           model={model}
         />
       ) : null}
-      {entries.length === 0 && model === null ? (
+      {empty ? (
         <EmptyState>
           {choice.scope === "global"
             ? "No one has qualified for this board yet."
             : "No settled picks from you or the people you follow yet."}
         </EmptyState>
       ) : null}
+      {modelLine === null ? null : (
+        <p className={styles.modelLine}>{modelLine}</p>
+      )}
       {read.isError ? <Failure onRetry={retry} /> : null}
       {last.next_before_rank !== null ? (
         <Button
@@ -306,10 +319,6 @@ function minimumLine(choice: BoardChoice, minimum: number): string {
       ? `${plural(minimum, "pick")} against our prediction`
       : plural(minimum, "settled pick");
   return `Global rankings list players with at least ${what} ${when}.`;
-}
-
-function plural(count: number, noun: string): string {
-  return `${count} ${count === 1 ? noun : `${noun}s`}`;
 }
 
 /** "Points · November 2026 · Global". */
