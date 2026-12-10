@@ -23,7 +23,7 @@ import {
   type PredictionGame,
   type PredictionPick,
 } from "./api";
-import { communitySplit, favourite, percentText } from "./figures";
+import { communityText } from "./figures";
 import forecastStyles from "./Forecast.module.css";
 import styles from "./PickControl.module.css";
 
@@ -225,8 +225,9 @@ export function PostponedPick() {
 
 /**
  * What fans picked, once the game is locked or settled (ADR 0040 item 4, ADR
- * 0048 item 2): "64 % of fans picked BOS", or "Fans split 50–50" on a tie.
- * Nothing with no community or no picks. Plain text, never colour.
+ * 0048 item 2): `communityText`'s words, "64 % of 52 fans picked BOS" or "2
+ * fans picked BOS" under 10 picks. Nothing with no community or no picks.
+ * Plain text, never colour.
  */
 export function CommunityLine({
   community,
@@ -237,14 +238,7 @@ export function CommunityLine({
   home: TeamRefOut;
   away: TeamRefOut;
 }) {
-  if (community === null || community.picks === 0) return null;
-  const split = communitySplit(community.home_share);
-  const side = favourite(split);
-  return (
-    <span className={forecastStyles.cardLine}>
-      {split.home === split.away
-        ? "Fans split 50–50"
-        : `${percentText(split[side])} of fans picked ${(side === "home" ? home : away).abbreviation}`}
-    </span>
-  );
+  const text = communityText(community, home, away);
+  if (text === null) return null;
+  return <span className={forecastStyles.cardLine}>{text}</span>;
 }
