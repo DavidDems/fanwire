@@ -163,9 +163,11 @@ forecast:** until track 41 production has none, and every pick is worth 10.
   BOS" and "Locked" (not yet settled), outline "Won +14" or neutral
   "Lost". **Void** with a pick: neutral "Postponed, not counted". No pick on
   a settled or void game: nothing.
-- **What fans picked** (locked and settled, any viewer): "64 % of fans
-  picked BOS", or "Fans split 50–50" (`communitySplit`, half up, summing to
-  100); nothing with no community or no picks.
+- **What fans picked** (locked and settled, any viewer; `communityText`,
+  FRONTEND-075): from 10 picks "64 % of 52 fans picked BOS" or "52 fans
+  split 50–50" (`communitySplit`); under 10 the larger side's count,
+  `Math.round(picks × share)`: "2 fans picked BOS", "1 fan picked BOS",
+  "2 fans split 1–1"; nothing with no community or no picks.
 - **Keyboard** (ARIA radio group): one tab stop, on the checked radio or
   the first; arrows move and choose, wrapping; Space and Enter choose.
 - **Writes:** one `useMutation` (`{side}`, `null` removes), `scope`
