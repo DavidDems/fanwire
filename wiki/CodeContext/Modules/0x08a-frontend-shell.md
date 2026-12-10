@@ -115,20 +115,22 @@ that here as usual.
 - **`components/ui/LinkChevron`** ends a standalone text action: lucide's
   `ChevronDownIcon` at 16 px, `aria-hidden`, turned `rotate(-90deg)` with
   `flex: none`, in `currentColor` (no new icon). It sits after the text, so
-  the accessible name is unchanged. On: a record card's and a leader card's
-  View all, How accurate is this? (its text arrow gone), Sign in to pick,
-  Sign in to reply, the rail card's Rankings and All your picks, the search
-  rail's Show all, and the game and player not-found pages' way back.
+  the accessible name is unchanged. On: the record and leader cards' View
+  all, How accurate is this?, Sign in to pick or reply, the rail card's
+  links, the search rail's Show all, and the not-found pages' way back.
 - **The level controls that read as links** (`StatsNav.module.css`
   `.control`, `StatsPicker.module.css` `.level`) set `text-decoration: none`.
-  Names in tables, breadcrumbs, headings, usernames and auth helper links get
-  no chevron: their cue is the link colour until the row and card units
-  (FRONTEND-070 to 079) give them a shape.
+  Breadcrumbs, headings, usernames and auth helper links get no chevron;
+  rows and cards take `StatRow`'s shape.
 - **`components/ui/StatRow`** (`FRONTEND-070`, F2): the shared table row.
   `.row`'s one header control (`a` or `button`, `--color-text`, never
   underlined) stretches over the row with `::after`, so the row is one hit
   area and tab stop; hover and focus fill it `--color-surface-muted`; a last
-  cell holds `LinkChevron`. Rules: `StatRow.module.css`.
+  cell holds `LinkChevron`. Rules: `StatRow.module.css`. `StatListRow`
+  (`FRONTEND-073`) is its list form: an `li.item`, same rules, the muted
+  `.detail` outside the control.
+- **`lib/season.ts`** (`FRONTEND-073`): `easternToday`, `seasonKey`,
+  `easternInstant`, shared by the player page and predictions.
 - **`components/ui/ExpandToggle`** (`FRONTEND-070`): the one expand control, a
   controlled ghost `sm` `Button` with `aria-expanded` and `aria-controls`
   ("More stats", "Show all N games").
@@ -154,8 +156,8 @@ that here as usual.
   heading in `StatsNavigator`, `TeamSearch`, the `GamePage` header,
   `BoxScore` headings, team records only in `RecordLevel`/`RecordsLevel`,
   the feed's `GamePreview` and `PlayerGamePreview`, `StatsPicker` rows,
-  `RecentGames` cards, and
-  `PlayerPage`'s "Team" fact (the last team of the newest season line).
+  `RecentGames` cards, and `PlayerPage` (the "Team" fact, the next-game and
+  recent-game cards).
   Dense opponent cells stay text. Nothing reads `TeamOut.logo_url`.
 
 ## Build facts the frontend depends on
