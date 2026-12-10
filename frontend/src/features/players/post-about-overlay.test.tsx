@@ -1,10 +1,10 @@
 /**
- * FRONTEND-020 — the player page's career "Post about this" links
- * (FRONTEND-017) open the compose modal over the player page, with the same
- * addresses: the page stays mounted underneath, the dialog is titled
+ * FRONTEND-020 — the player page's career "Post about this" link
+ * (FRONTEND-017; since FRONTEND-073 one, on the Stats table's Career row)
+ * opens the compose modal over the player page, with the same address: the page stays mounted underneath, the dialog is titled
  * "Compose" with the career's summary, and Close returns to the player page's
- * own entry with focus back on the link. That the links exist and where they
- * point is `post-about.test.tsx`'s.
+ * own entry with focus back on the link. That the link exists and where it
+ * points is `post-about.test.tsx`'s.
  */
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -19,7 +19,7 @@ import {
   signedInShown,
 } from "../../test/post-about";
 import { testPlayerDetail } from "../../test/stats";
-import { bodyRows, tableCaptioned } from "../../test/tables";
+import { bodyRows } from "../../test/tables";
 
 const LEBRON = testPlayerDetail();
 
@@ -34,22 +34,30 @@ async function openPlayer() {
   return { app, heading, user: userEvent.setup() };
 }
 
-function regularSeasonLink(): HTMLElement {
-  const table = tableCaptioned(screen.getByRole("main"), /career/i);
-  const row = bodyRows(table).find((candidate) =>
-    /regular/i.test(candidate.textContent ?? ""),
+function careerLink(): HTMLElement {
+  const heading = within(screen.getByRole("main")).getByRole("heading", {
+    level: 2,
+    name: "Stats",
+  });
+  const table = heading.closest("section")?.querySelector("table");
+  if (table === null || table === undefined)
+    throw new Error("no table in Stats");
+  const row = bodyRows(table).find(
+    (candidate) =>
+      (candidate.querySelector('th[scope="row"]')?.textContent ?? "").trim() ===
+      "Career",
   );
-  if (row === undefined) throw new Error("no regular-season career row");
+  if (row === undefined) throw new Error("no Career row");
   const [link] = postAboutLinks(row);
   if (link === undefined) throw new Error("no Post about link on the row");
   return link;
 }
 
-describe("a career row's link opens compose over the player page", () => {
+describe("the Career row's link opens compose over the player page", () => {
   it("as a dialog titled Compose, the page underneath unchanged", async () => {
     const { app, heading, user } = await openPlayer();
 
-    await user.click(regularSeasonLink());
+    await user.click(careerLink());
 
     const dialog = await screen.findByRole("dialog", { name: "Compose" });
     expect(
@@ -69,7 +77,7 @@ describe("a career row's link opens compose over the player page", () => {
   it("Close returns to the player page's own entry, focus on the link", async () => {
     const { app, heading, user } = await openPlayer();
     const originKey = app.router.state.location.key;
-    const link = regularSeasonLink();
+    const link = careerLink();
 
     await user.click(link);
     const dialog = await screen.findByRole("dialog", { name: "Compose" });

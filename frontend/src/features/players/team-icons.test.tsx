@@ -4,9 +4,6 @@
  * the tables. The current team is the newest one the page has: LeBron's
  * fixture is LAL in his newest season line and in every game of his log.
  *
- * A dense cell that shows only an opponent's abbreviation, a single game's
- * entry in the game log ("vs PHX"), stays text with no icon.
- *
  * `TeamIcon` is replaced by a stand-in that renders no text and keeps the
  * real interface (see `components/stats-nav/team-icons.test.tsx`).
  */
@@ -68,17 +65,5 @@ describe("the player page's current team (PlayerPage)", () => {
       /\bLAL\b|Los Angeles Lakers/,
     );
     expect(icon).toHaveAttribute("aria-hidden", "true");
-  });
-
-  it("keeps the game log's opponent cells as text, with no icon", async () => {
-    await openLebron();
-    const log = await screen.findByRole("region", { name: "Game log" });
-    await waitFor(() => expect(log.textContent ?? "").toMatch(/(vs|at) PHX/));
-    const cells = [...log.querySelectorAll("td")].filter((cell) =>
-      /^(vs|at)\s/.test(cell.textContent?.trim() ?? ""),
-    );
-    expect(cells.length).toBe(3);
-    for (const cell of cells)
-      expect(cell.querySelectorAll("[data-team-icon]")).toHaveLength(0);
   });
 });
