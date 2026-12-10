@@ -399,6 +399,9 @@ describe("every player row is one link to the player (F18, StatRow)", () => {
 describe("Post, the one sanctioned second control (signed in)", () => {
   it("adds a Post column and, in each played row, a Post link in a td beside the player link", async () => {
     const table = await openGame(game(), "member");
+    // The box score can arrive before the account read that offers Post:
+    // wait for the Post links, not just the table.
+    await within(table).findAllByRole("link", { name: /^Post about/ });
 
     expect(namedHeaders(table)).toEqual([...COLUMNS, "Post"]);
     for (const player of HOME_PLAYERS) {
