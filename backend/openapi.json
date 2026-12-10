@@ -7744,6 +7744,77 @@
         ]
       }
     },
+    "/feed/user/{user_id}": {
+      "get": {
+        "description": "One author's posts, for their profile: the feed's own selection of\nthat author (top-level posts, reposts, liked replies; visible ones\nonly), paged exactly as GET /feed is. Readable signed out, as a profile\nis. An unknown or deactivated author is an empty page --\nassemble_post_views drops a deactivated author's posts, and the\nprofile's own GET /users/{user_id} is what answers 404.",
+        "operationId": "get_user_posts_feed_user__user_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get User Posts",
+        "tags": [
+          "feed"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "health_check_health_get",

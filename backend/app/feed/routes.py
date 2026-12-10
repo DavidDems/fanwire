@@ -27,7 +27,13 @@ from app.feed.schemas import FeedPage, HistoryPage, ThreadView
 from app.feed.strategies import strategy_for
 from app.feed.views import assemble_post_views
 from app.posts.models import Post
-from app.posts.service import HistoryTab, deleted_post_ids, query_history_posts, replies_to
+from app.posts.service import (
+    HistoryTab,
+    deleted_post_ids,
+    query_feed_posts,
+    query_history_posts,
+    replies_to,
+)
 from app.users.dependencies import get_current_user, get_optional_current_user
 from app.users.models import User
 
@@ -85,6 +91,32 @@ def get_feed(
     # drop) is the signal there may be more -- the cursor is always the
     # last *queried* post's id, matching what query_feed_posts' own
     # before_id contract expects on the next call.
+    next_before_id = posts[-1].id if len(posts) == limit else None
+    return FeedPage(items=items, next_before_id=next_before_id)
+
+
+@router.get("/user/{user_id}", response_model=FeedPage)
+def get_user_posts(
+    user_id: int,
+    before_id: int | None = None,
+    limit: int = Query(default=_DEFAULT_LIMIT, ge=1, le=_MAX_LIMIT),
+    viewer: User | None = Depends(get_optional_current_user),
+    session: Session = Depends(get_session),
+) -> FeedPage:
+    """One author's posts, for their profile: the feed's own selection of
+    that author (top-level posts, reposts, liked replies; visible ones
+    only), paged exactly as GET /feed is. Readable signed out, as a profile
+    is. An unknown or deactivated author is an empty page --
+    assemble_post_views drops a deactivated author's posts, and the
+    profile's own GET /users/{user_id} is what answers 404."""
+    posts = query_feed_posts(
+        session, author_ids={user_id}, mentioned_game_ids=None, before_id=before_id, limit=limit
+    )
+    items = assemble_post_views(
+        session,
+        posts,
+        viewer_id=viewer.id if viewer is not None else None,
+    )
     next_before_id = posts[-1].id if len(posts) == limit else None
     return FeedPage(items=items, next_before_id=next_before_id)
 

@@ -162,8 +162,10 @@ compose's `MediaWidget` and `components/ui/Avatar`.
   card is ready; `PreparedPostNode` renders the shared `Skeleton` post
   variant (aria-hidden, `media` reserving the picture frame) until then, and
   the whole `PostNode` in one render after. The feed, search results and the
-  thread modal (root and replies) render posts only through it; a profile
-  shows the shared `EmptyState` with "No posts yet." and decorative court / scoreboard linework.
+  thread modal (root and replies) render posts only through it, as does a
+  profile's Posts section (`features/profile/ProfilePosts.tsx`, reading
+  `GET /feed/user/{user_id}`, paged by Load more); one with no posts shows the
+  shared `EmptyState` with "No posts yet." and decorative court / scoreboard linework.
 - **Ready** = every picture the card shows (its own; a plain repost's
   original's; `isPlainRepost` moved to `api.ts` for this) has been preloaded
   with `new Image()` and its `decode()` has settled. A rejected decode of a

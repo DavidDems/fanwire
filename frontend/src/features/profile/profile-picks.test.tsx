@@ -182,10 +182,13 @@ describe("the own profile", () => {
     const page = heading.closest("header")?.parentElement
       ?.parentElement as HTMLElement;
     const children = [...page.children];
-    expect(children).toHaveLength(4);
+    expect(children).toHaveLength(5);
     expect(children[1]).toBe(paragraph(OWN_DESCRIPTION));
     expect(children[2].tagName).toBe("DL");
     expect(children[3]).toBe(
+      screen.getByRole("region", { name: "Posts" }),
+    );
+    expect(children[4]).toBe(
       screen.getByRole("heading", { name: "Settings" }).closest("section"),
     );
   });
