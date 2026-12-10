@@ -497,6 +497,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/feed/user/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get User Posts
+         * @description One author's posts, for their profile: the feed's own selection of
+         *     that author (top-level posts, reposts, liked replies; visible ones
+         *     only), paged exactly as GET /feed is. Readable signed out, as a profile
+         *     is. An unknown or deactivated author is an empty page --
+         *     assemble_post_views drops a deactivated author's posts, and the
+         *     profile's own GET /users/{user_id} is what answers 404.
+         */
+        get: operations["get_user_posts_feed_user__user_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -3836,6 +3861,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ThreadView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_user_posts_feed_user__user_id__get: {
+        parameters: {
+            query?: {
+                before_id?: number | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedPage"];
                 };
             };
             /** @description Validation Error */
