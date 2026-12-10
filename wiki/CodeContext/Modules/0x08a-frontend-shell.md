@@ -114,10 +114,12 @@ that here as usual.
   a class.
 - **`components/ui/LinkChevron`** ends a standalone text action: lucide's
   `ChevronDownIcon` at 16 px, `aria-hidden`, turned `rotate(-90deg)` with
-  `flex: none`, in `currentColor` (no new icon). It sits after the text, so
+  `flex: none`, in `currentColor`. After the text, so
   the accessible name is unchanged. On: the record and leader cards' View
   all, How accurate is this?, Sign in to pick or reply, the rail card's
   links, the search rail's Show all, and the not-found pages' way back.
+- **`/players/:playerId/stats`**: lazy, public, no modal-flow variant
+  ([[0x08i-frontend-stats]]).
 - **The level controls that read as links** (`StatsNav.module.css`
   `.control`, `StatsPicker.module.css` `.level`) set `text-decoration: none`.
   Breadcrumbs, headings, usernames and auth helper links get no chevron;
