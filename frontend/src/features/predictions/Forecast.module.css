@@ -1,6 +1,6 @@
 /*
  * "Our prediction" (FRONTEND-062): the game page's block (the "We gave"
- * line, the label, the figures with the bar between them, the link) and the
+ * line, the figures with the bar between them, the link) and the
  * one line a schedule card carries. Values come from tokens.css by name only,
  * and never a team colour (ADR 0016): the bar is a neutral split, not a chart.
  * Nothing here moves, so there is nothing for reduced motion to stop.
@@ -23,13 +23,6 @@
 
 .text {
   margin: 0;
-}
-
-.label {
-  margin: 0;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-muted);
 }
 
 /* Away abbreviation and share, the bar, home share and abbreviation. */
