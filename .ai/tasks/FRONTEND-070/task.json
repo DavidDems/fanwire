@@ -43,7 +43,6 @@
     "frontend/src/features/compose/picker-result-cards.test.tsx",
     "frontend/src/test/stats.ts",
     "frontend/src/test/tables.ts",
-    "frontend/src/test/bundle-budgets/FRONTEND-070.ts",
     "wiki/CodeContext/Modules/0x08i-frontend-stats.md",
     "wiki/CodeContext/Modules/0x08a-frontend-shell.md",
     "frontend/src/features/stats/TeamSearch.test.tsx"
