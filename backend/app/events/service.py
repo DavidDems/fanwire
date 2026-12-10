@@ -1312,15 +1312,25 @@ class GamesRule:
 
 
 def _games_rule(session: Session, season: str) -> GamesRule:
-    """The regular season's games rule, shared by `leaders` and
-    `leader_boards`. Two queries: the Finals and the most team games."""
-    complete = _crowned(_finals(session, season))
+    """The regular season's games rule, shared by `leaders`,
+    `leader_boards` and app.events.player_ranks. One query: whether a
+    Finals team has FINALS_WINS wins (`champion`'s rule) and the most team
+    games."""
+    crowned = (
+        _finals_teams(Team)
+        .where(Game.season == season)
+        .having(_finals_wins() >= FINALS_WINS)
+        .exists()
+    )
     per_team = (
         _team_games(func.count().label("games"))
         .where(Game.season == season, Game.game_type == REGULAR)
         .subquery()
     )
-    team_games = int(session.scalar(select(func.max(per_team.c.games))) or 0)
+    complete, most_games = session.execute(
+        select(crowned, select(func.max(per_team.c.games)).scalar_subquery())
+    ).one()
+    team_games = int(most_games or 0)
     # "YYYY-YY" strings order as their seasons do.
     if season < GAMES_RULE_FROM:
         minimum = _ceiling(team_games * TEAM_GAMES_PERCENT, 100)
@@ -1334,7 +1344,7 @@ def _games_rule(session: Session, season: str) -> GamesRule:
             f"a player needs {minimum} games so far to qualify "
             f"(the full-season rule is {GAMES_RULE_MINIMUM})"
         )
-    return GamesRule(complete=complete, team_games=team_games, minimum=minimum, rule=rule)
+    return GamesRule(complete=bool(complete), team_games=team_games, minimum=minimum, rule=rule)
 
 
 def _player_totals(
@@ -1369,8 +1379,8 @@ def leaders(
     """The top `limit` players by per-game average of `stat` over their
     played rows of `game_type` games, among those with _games_rule's
     minimum (none in the playoffs); ordered by the exact average, then
-    player id. Four queries for the regular season (the season check,
-    _games_rule's two, one GROUP BY per player), two for the playoffs."""
+    player id. Three queries for the regular season (the season check,
+    _games_rule's one, one GROUP BY per player), two for the playoffs."""
     if not season_has_games(session, season):
         return None
 
@@ -1501,9 +1511,9 @@ def _percentage_board(
 
 def leader_boards(session: Session, season: str, *, limit: int) -> LeaderBoards | None:
     """Every board in BOARD_ORDER, regular season only, each its top
-    `limit` among players with _games_rule's minimum. Four queries whatever
-    the season's size or the number of boards: the season check,
-    _games_rule's two and one GROUP BY per player summing every column;
+    `limit` among players with _games_rule's minimum. Three queries
+    whatever the season's size or the number of boards: the season check,
+    _games_rule's one and one GROUP BY per player summing every column;
     the boards are ranked in Python from that one result."""
     if not season_has_games(session, season):
         return None

@@ -1,5 +1,6 @@
 /*
- * The shared stat row (FRONTEND-070, UI review F2), table form. The row
+ * The shared stat row (FRONTEND-070, UI review F2), table form, then its
+ * list form (FRONTEND-073), which follows the same rules on an `li`. The row
  * header's one control, a link or a button, is stretched over the row by its
  * ::after (the record cards' pattern), so the whole row is its hit area and
  * one tab stop. The control is text-coloured in every state: dark
@@ -47,5 +48,58 @@
 /* The chevron's cell, last in the row. */
 .end {
   width: 1rem;
+  color: var(--color-text-muted);
+}
+
+/*
+ * The list form (FRONTEND-073): an `li` whose one control is stretched over
+ * it as the table form's is, with a muted second line outside the control
+ * and a chevron at the end. A long name wraps rather than widening the list.
+ */
+.item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  min-height: 3rem;
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-text-muted);
+}
+
+.item:hover,
+.item:focus-within {
+  background-color: var(--color-surface-muted);
+}
+
+.itemText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.item :is(a, button) {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  text-align: left;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.item :is(a, button)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.detail {
+  font-size: var(--font-size-sm);
   color: var(--color-text-muted);
 }

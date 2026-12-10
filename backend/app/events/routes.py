@@ -16,7 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.dependencies import get_session
-from app.events import records, service
+from app.events import player_ranks, records, service
 from app.events.models import Game, Team
 from app.events.schemas import (
     CareerGameType,
@@ -30,6 +30,7 @@ from app.events.schemas import (
     PlayerDetailOut,
     PlayerGameOut,
     PlayerListItemOut,
+    PlayerSeasonRanksOut,
     RecentGameOut,
     RecordHoldersOut,
     RecordListOut,
@@ -164,6 +165,25 @@ def list_player_games(
     if games is None:
         raise HTTPException(status_code=404, detail="Player not found")
     return games
+
+
+@router.get("/players/{player_id}/seasons/{season}/ranks", response_model=PlayerSeasonRanksOut)
+def get_player_season_ranks(
+    player_id: int, season: SeasonPath, session: Session = Depends(get_session)
+) -> player_ranks.PlayerSeasonRanks:
+    """The player's regular-season points, rebounds and assists per game
+    and field-goal percentage that season, each with the player's
+    competition rank (ties share it) among the players who qualify for the
+    matching leader board (`GET /events/seasons/{season}/leader-boards`'s
+    games rule, and for field-goal percentage its made minimum); a null
+    rank when the player doesn't qualify.
+
+    422: a malformed season (not "YYYY-YY"). 404: an unknown player, or no
+    played regular-season line that season."""
+    found = player_ranks.player_season_ranks(session, player_id, season)
+    if found is None:
+        raise HTTPException(status_code=404, detail="Player season not found")
+    return found
 
 
 @router.get("/seasons", response_model=list[str])

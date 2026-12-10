@@ -1,8 +1,9 @@
 /*
- * The player page (/players/:playerId): the name, the attributes, then the
- * career, season and game-log sections. Mobile-first and one column: the
- * tables are wider than a phone, so each scrolls sideways inside its own
- * focusable container and the page itself never does. Values come from
+ * The player page (/players/:playerId), in the human's order (FRONTEND-073):
+ * the name and the facts, the season card, the next-game card, the Stats
+ * table and the recent games. Mobile first and one column: the Stats table
+ * drops to STATS, GP, REB, AST and PTS below 40rem and scrolls inside its own
+ * focusable container, so the page itself never does. Values come from
  * tokens.css by name only.
  */
 
@@ -38,67 +39,95 @@
   overflow-wrap: anywhere;
 }
 
-/* One section: its h2, its state line, its table, its Load more. */
-.section {
+/* One section: its h2, then its table or its cards. */
+.section,
+.card {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   min-width: 0;
 }
 
-.section h2 {
+.section h2,
+.card h2 {
   margin: 0;
 }
 
-.chart {
+.empty {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+/* The season card: four figures in a row, each its label over its rank. */
+.seasonStats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.seasonStats dt {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.seasonStats abbr {
+  text-decoration: none;
+}
+
+.seasonStats dd {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.chartSvg {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-.chartGrid {
-  stroke: var(--color-border);
-  stroke-width: 1;
-}
-
-.chartAxis {
-  fill: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-.chartLine {
-  stroke: var(--color-accent);
-  stroke-width: 2;
-  stroke-linecap: round;
-  transform-origin: 0 0;
-  transition: transform var(--duration-fast) var(--ease-out);
-}
-
-.chartPoint {
-  fill: var(--color-surface);
-  stroke: var(--color-accent);
-  stroke-width: 2;
-  transition: transform var(--duration-fast) var(--ease-out);
-}
-
-.chartNote {
   margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
 }
 
-.muted {
+.seasonFigure {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--line-height-tight);
+}
+
+/* The rank's line keeps its height while the ranks load, so nothing moves. */
+.seasonRank {
+  min-height: calc(var(--font-size-sm) * var(--line-height-body));
+  font-size: var(--font-size-sm);
   color: var(--color-text-muted);
+}
+
+/* The next-game card: the label, then away team, when, home team. */
+.nextLabel {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-muted);
+}
+
+.nextMatchup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.nextTeam {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: var(--font-weight-semibold);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.nextWhen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  text-align: center;
 }
 
 /*
@@ -133,13 +162,16 @@
   color: var(--color-text-muted);
 }
 
+/* A cell grows with its content, so this is a row's minimum: 48 px. */
 .table th,
 .table td {
+  height: 3rem;
   padding: var(--space-1) var(--space-2);
   text-align: right;
 }
 
 .table thead th {
+  height: auto;
   border-bottom: 1px solid var(--color-border-strong);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-muted);
@@ -153,7 +185,7 @@
   text-decoration: none;
 }
 
-/* Names, teams and words read left to right; figures stay right-aligned. */
+/* The row's name reads left to right; figures stay right-aligned. */
 .table .name {
   text-align: left;
 }
@@ -162,22 +194,21 @@
   font-weight: var(--font-weight-regular);
 }
 
-.figure {
-  font-weight: var(--font-weight-semibold);
+/* A wide-only Stats cell: hidden on a phone, the human's rule for Seasons. */
+.wide {
+  display: none;
 }
 
-.more {
-  width: 100%;
+@media (min-width: 40rem) {
+  .wide {
+    display: table-cell;
+  }
 }
 
 /*
  * The signed-in "Post about this" column (FRONTEND-017): a compact pen icon
- * and "Post", its full name for assistive technology in hidden text. Inline
- * and no taller than a line of the table's text, so a row with a link is the
- * same height as one without.
- */
-/*
- * The containing block for the cell's hidden name: `.visually-hidden` is
+ * and "Post", its full name for assistive technology in hidden text. The
+ * cell is the containing block for that hidden name: `.visually-hidden` is
  * absolutely positioned, and without a positioned ancestor inside the scroll
  * region it escapes the region's overflow clip and widens the page.
  */
@@ -201,4 +232,106 @@
 .postLink:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
+}
+
+/*
+ * The recent games: a team level's result cards (FRONTEND-037, 070) from the
+ * player's side, one column on a phone and two from 40rem. The DOM order is
+ * the reading, keyboard and visual order, row by row.
+ */
+.recentGames {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 40rem) {
+  .recentGames {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* A card is its one link: the opponent and the chip, the date, the line. */
+.recentGames a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  box-sizing: border-box;
+  height: 100%;
+  min-height: var(--target-min);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  /* The global reduced-motion rule zeros this token. */
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
+}
+
+.recentGames a:hover {
+  border-color: var(--color-border-strong);
+  background-color: var(--color-surface-muted);
+}
+
+.recentGames a:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.recentOpponent {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: var(--font-weight-semibold);
+}
+
+.recentDate,
+.recentLine {
+  grid-column: 1 / -1;
+  font-size: var(--font-size-sm);
+}
+
+.recentDate {
+  color: var(--color-text-muted);
+}
+
+.recentLine {
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * The result chip, as a team level's card draws it: a win solid (text colour
+ * behind surface-colour text), a loss outlined. The letter is the result; the
+ * contrast only helps.
+ */
+.win,
+.loss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  border: 1px solid var(--color-text);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+}
+
+.win {
+  background-color: var(--color-text);
+  color: var(--color-surface);
+}
+
+.loss {
+  border-color: var(--color-border-strong);
+  color: var(--color-text);
 }

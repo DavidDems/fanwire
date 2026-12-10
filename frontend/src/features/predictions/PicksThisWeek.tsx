@@ -7,13 +7,14 @@ import { Button } from "../../components/ui/Button";
 import { InlineAlert } from "../../components/ui/InlineAlert";
 import { LinkChevron } from "../../components/ui/LinkChevron";
 import { Skeleton } from "../../components/ui/Skeleton";
+import { easternToday, seasonKey } from "../../lib/season";
 import {
   leaderboardQuery,
   predictionWeekQuery,
   type PredictionBoard,
   type PredictionGame,
 } from "./api";
-import { comingSunday, easternToday, monthKeyOf, seasonKey } from "./periods";
+import { comingSunday, monthKeyOf } from "./periods";
 import { ordinal } from "./rank";
 import styles from "./PicksThisWeek.module.css";
 
