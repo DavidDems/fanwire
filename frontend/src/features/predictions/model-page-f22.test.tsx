@@ -59,7 +59,7 @@ const NO_LIVE = "No live games yet. The live record starts at launch.";
 const BACKTEST_CAPTION = /^Past seasons: when we gave a team…$/;
 const LIVE_CAPTION = /^Since launch: when we gave a team…$/;
 const HEADERS = ["Our prediction", "Games", "The team won"];
-const NBSP = " ";
+const NBSP = " ";
 
 function brier(score: string): string {
   return `Brier score ${score} (a coin flip scores 0.250; lower is better).`;
