@@ -44,3 +44,34 @@ export function StatRow({
     </tr>
   );
 }
+
+/**
+ * The shared stat row's list form (FRONTEND-073, UI review F2): an `li` whose
+ * one control (`control`: a link, or a button in the compose picker) is
+ * stretched over the whole item, so the item is one hit area and one tab
+ * stop, at least 48 px tall, ending in a chevron. `detail` is a muted second
+ * line under the control and outside it (after a space, which the flex
+ * layout drops), so the control's accessible name stays its own text. Place it in a `ul` or `ol` with no bullets.
+ */
+export function StatListRow({
+  control,
+  detail,
+}: {
+  control: ReactNode;
+  detail?: ReactNode;
+}) {
+  return (
+    <li className={styles.item}>
+      <span className={styles.itemText}>
+        {control}
+        {detail === undefined ? null : (
+          <>
+            {" "}
+            <span className={styles.detail}>{detail}</span>
+          </>
+        )}
+      </span>
+      <LinkChevron />
+    </li>
+  );
+}

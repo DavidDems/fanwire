@@ -67,7 +67,13 @@ function team(
 export const RAPTORS = team(1, "Toronto Raptors", "TOR", "Eastern", "Atlantic");
 export const SUNS = team(2, "Phoenix Suns", "PHX", "Western", "Pacific");
 export const CELTICS = team(3, "Boston Celtics", "BOS", "Eastern", "Atlantic");
-export const MAVERICKS = team(4, "Dallas Mavericks", "DAL", "Western", "Southwest");
+export const MAVERICKS = team(
+  4,
+  "Dallas Mavericks",
+  "DAL",
+  "Western",
+  "Southwest",
+);
 export const NUGGETS = team(5, "Denver Nuggets", "DEN", "Western", "Northwest");
 export const NETS = team(6, "Brooklyn Nets", "BKN", "Eastern", "Atlantic");
 
@@ -194,7 +200,10 @@ function leader(
 }
 
 /** The three boards the Seasons tab shows, each with a distinct leader. */
-export const TEST_LEADERS: Record<"points" | "rebounds" | "assists", LeaderOut[]> = {
+export const TEST_LEADERS: Record<
+  "points" | "rebounds" | "assists",
+  LeaderOut[]
+> = {
   points: [
     leader(1629029, "Luka", "Doncic", ["DAL"], 70, 33.9),
     leader(203507, "Giannis", "Antetokounmpo", ["MIL"], 73, 30.4),
@@ -466,7 +475,9 @@ export function testPlayerListItem(
 }
 
 /** Every counting stat zero and every average and percentage null. */
-export function testStatLine(overrides: Partial<StatLineOut> = {}): StatLineOut {
+export function testStatLine(
+  overrides: Partial<StatLineOut> = {},
+): StatLineOut {
   return {
     games_played: 0,
     games_started: 0,
@@ -641,7 +652,10 @@ export function sparsePlayerDetail(): PlayerDetailOut {
 }
 
 /** One row of a game log: the `index`-th newest game, ids 8000 + index. */
-export function playerGame(index: number, overrides: Partial<PlayerGameOut> = {}): PlayerGameOut {
+export function playerGame(
+  index: number,
+  overrides: Partial<PlayerGameOut> = {},
+): PlayerGameOut {
   const date = new Date(Date.UTC(2025, 3, 13) - index * 2 * 86_400_000);
   return {
     game_id: 8000 + index,
@@ -825,7 +839,9 @@ export function leadersStub(rules: Record<string, string> = {}): Stub {
  * `GET /events/games` → that season's games, sliced by `offset` and `limit`
  * (default 50). A request with no `season` gets `[]`.
  */
-export function seasonGamesStub(bySeason: Record<string, GameOut[]> = {}): Stub {
+export function seasonGamesStub(
+  bySeason: Record<string, GameOut[]> = {},
+): Stub {
   return stub("*/events/games", ({ query }) => {
     const season = query.get("season");
     return season === null ? [] : page(bySeason[season] ?? [], query, 50);
@@ -864,8 +880,9 @@ export function playerDetailStub(
   players: PlayerDetailOut[] = [testPlayerDetail()],
 ): Stub {
   const byId = new Map(players.map((p) => [p.id, p]));
-  return stub("*/events/players/:player_id", ({ path }) =>
-    byId.get(Number(path.player_id)) ?? null,
+  return stub(
+    "*/events/players/:player_id",
+    ({ path }) => byId.get(Number(path.player_id)) ?? null,
   );
 }
 
@@ -880,6 +897,160 @@ export function playerGamesStub(
     const log = byPlayer[Number(path.player_id)];
     return log === undefined ? null : page(log, query, 50);
   });
+}
+
+// ------------------------------------- the player page's season (FRONTEND-073)
+
+/**
+ * `GET /events/players/{player_id}/seasons/{season}/ranks`'s body: the
+ * player's regular-season PTS, REB and AST per game and FG% (a 0-1 fraction),
+ * each with its competition rank among the season's qualified players, or a
+ * null rank when the player does not qualify ([[0x02c-events-routes]]).
+ */
+export type PlayerSeasonRanksOut =
+  components["schemas"]["PlayerSeasonRanksOut"];
+export type StatRankOut = components["schemas"]["StatRankOut"];
+
+/** Wednesday 9 December 2026, the player page tests' Eastern day. */
+export const PLAYER_TODAY = "2026-12-09";
+/** Noon Eastern on `PLAYER_TODAY` (EST, UTC-5). */
+export const PLAYER_NOON = "2026-12-09T17:00:00Z";
+/** `seasonKey(PLAYER_TODAY)`: the season an active player's newest line is. */
+export const CURRENT_SEASON = "2026-27";
+/** The Lakers as a games row's `team` (`playerGame`'s). */
+export const PLAYER_TEAM: TeamRefOut = {
+  id: 14,
+  name: "Los Angeles Lakers",
+  abbreviation: "LAL",
+};
+
+/** LeBron's career regular line with every column the Stats table shows. */
+export function fullCareerRegular(): StatLineOut {
+  return testStatLine({
+    games_played: 1492,
+    games_started: 1491,
+    personal_fouls: 2686, // 1.8 a game
+    points_per_game: 27.1,
+    rebounds_per_game: 7.5,
+    assists_per_game: 7.4,
+    steals_per_game: 1.5,
+    blocks_per_game: 0.7,
+    turnovers_per_game: 3.5,
+    minutes_per_game: 37.9,
+    field_goal_pct: 0.506,
+    three_point_pct: 0.348,
+    free_throw_pct: 0.736,
+  });
+}
+
+/** The active player's 2026-27 regular line: 20 games. */
+export function currentRegularLine(
+  overrides: Partial<SeasonLineOut> = {},
+): SeasonLineOut {
+  return testSeasonLine({
+    season: CURRENT_SEASON,
+    game_type: "regular",
+    teams: ["LAL"],
+    games_played: 20,
+    games_started: 20,
+    personal_fouls: 34, // 1.7 a game
+    minutes_per_game: 34.6,
+    points_per_game: 24.4,
+    rebounds_per_game: 8.1,
+    assists_per_game: 9.2,
+    steals_per_game: 1.1,
+    blocks_per_game: 0.6,
+    turnovers_per_game: 3.4,
+    field_goal_pct: 0.536,
+    three_point_pct: 0.391,
+    free_throw_pct: 0.836,
+    ...overrides,
+  });
+}
+
+/**
+ * LeBron, active: his newest regular line is `CURRENT_SEASON`'s (listed
+ * last, so a page that takes the first line as the newest is wrong), after
+ * the 2023-24 and 2003-04 lines of `testPlayerDetail`.
+ */
+export function activePlayerDetail(
+  overrides: Partial<PlayerDetailOut> = {},
+): PlayerDetailOut {
+  const base = testPlayerDetail();
+  return testPlayerDetail({
+    last_season: CURRENT_SEASON,
+    career_regular: fullCareerRegular(),
+    seasons: [...base.seasons, currentRegularLine()],
+    ...overrides,
+  });
+}
+
+/**
+ * The active player's first page, newest first: eight 2026-27 games two days
+ * apart from Tue 8 Dec, the third (index 2, Fri 4 Dec) a did-not-play. The
+ * six newest played are indices 0, 1, 3, 4, 5 and 6; index 7 (Tue 24 Nov)
+ * is the seventh. Index 0 is a home win with 33 PTS, 10 REB and 3 AST; index
+ * 1 an away loss.
+ */
+export function activePlayerGames(): PlayerGameOut[] {
+  return Array.from({ length: 8 }, (_, index) => {
+    const date = new Date(Date.UTC(2026, 11, 8) - index * 2 * 86_400_000);
+    const common = {
+      game_id: 8100 + index,
+      date: `${date.toISOString().slice(0, 10)}T19:30:00`,
+      season: CURRENT_SEASON,
+      team: PLAYER_TEAM,
+    };
+    if (index === 2) return { ...dnpGame(index, "Rest"), ...common };
+    if (index === 0)
+      return playerGame(index, {
+        ...common,
+        is_home: true,
+        team_score: 118,
+        opponent_score: 104,
+        points: 33,
+        rebounds: 10,
+        assists: 3,
+      });
+    if (index === 1)
+      return playerGame(index, {
+        ...common,
+        is_home: false,
+        team_score: 99,
+        opponent_score: 107,
+      });
+    return playerGame(index, common);
+  });
+}
+
+/** The season card's ranks: PTS 6th, REB 22nd, AST 13th, FG% unranked. */
+export function testPlayerRanks(
+  overrides: Partial<PlayerSeasonRanksOut> = {},
+): PlayerSeasonRanksOut {
+  return {
+    season: CURRENT_SEASON,
+    points: { value: 24.4, rank: 6 },
+    rebounds: { value: 8.1, rank: 22 },
+    assists: { value: 9.2, rank: 13 },
+    field_goal_pct: { value: 0.536, rank: null },
+    ...overrides,
+  };
+}
+
+/**
+ * `GET /events/players/{player_id}/seasons/{season}/ranks` → `answer`, or a
+ * 404 for `null`. The default answers 404 for everyone, so a page that asks
+ * no test about ranks meets no unhandled request.
+ */
+export function playerRanksStub(
+  answer: (
+    playerId: number,
+    season: string,
+  ) => PlayerSeasonRanksOut | null = () => null,
+): Stub {
+  return stub("*/events/players/:player_id/seasons/:season/ranks", ({ path }) =>
+    answer(Number(path.player_id), path.season),
+  );
 }
 
 /**
@@ -899,6 +1070,7 @@ export function statsDefaults(): RequestHandler[] {
     playersStub().handler,
     playerDetailStub().handler,
     playerGamesStub().handler,
+    playerRanksStub().handler,
   ];
 }
 

@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { VisuallyHidden } from "../../components/ui/VisuallyHidden";
+import { easternToday, seasonKey } from "../../lib/season";
 import { pickRecordQuery, type PickRecord } from "./api";
-import { easternToday, seasonKey } from "./periods";
 
 /**
  * A user's season record, one line on their profile (FRONTEND-067, ADR 0040

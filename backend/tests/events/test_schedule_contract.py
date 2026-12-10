@@ -27,6 +27,9 @@ BACKEND_ROOT = Path(__file__).resolve().parents[2]
 COMMITTED = BACKEND_ROOT / "openapi.json"
 FROZEN = BACKEND_ROOT / "tests" / "fixtures" / "openapi_events_schedule_contract.json"
 SCHEDULE = "/events/seasons/{season}/schedule"
+# FRONTEND-073: the player page's season ranks, the one other events path
+# added since the frozen copy.
+PLAYER_RANKS = "/events/players/{player_id}/seasons/{season}/ranks"
 ITEM_FIELDS = {
     "nba_game_id",
     "status",
@@ -89,11 +92,11 @@ def test_every_existing_events_route_and_schema_is_unchanged_in_openapi_json(com
 
 
 @pytest.mark.parametrize("which", ["live", "committed"])
-def test_the_only_new_events_path_is_the_schedule(request, frozen, which):
+def test_the_only_new_events_paths_are_the_schedule_and_player_ranks(request, frozen, which):
     document = request.getfixturevalue(which)
     events = {path for path in document["paths"] if path.startswith("/events")}
 
-    assert events - set(frozen["paths"]) == {SCHEDULE}
+    assert events - set(frozen["paths"]) == {SCHEDULE, PLAYER_RANKS}
 
 
 @pytest.mark.parametrize("which", ["live", "committed"])

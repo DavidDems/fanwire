@@ -3524,6 +3524,36 @@
         "title": "PlayerListItemOut",
         "type": "object"
       },
+      "PlayerSeasonRanksOut": {
+        "description": "GET /events/players/{player_id}/seasons/{season}/ranks: the\nplayer's regular-season line, ranked.",
+        "properties": {
+          "assists": {
+            "$ref": "#/components/schemas/StatRankOut"
+          },
+          "field_goal_pct": {
+            "$ref": "#/components/schemas/StatRankOut"
+          },
+          "points": {
+            "$ref": "#/components/schemas/StatRankOut"
+          },
+          "rebounds": {
+            "$ref": "#/components/schemas/StatRankOut"
+          },
+          "season": {
+            "title": "Season",
+            "type": "string"
+          }
+        },
+        "required": [
+          "season",
+          "points",
+          "rebounds",
+          "assists",
+          "field_goal_pct"
+        ],
+        "title": "PlayerSeasonRanksOut",
+        "type": "object"
+      },
       "PostOut": {
         "properties": {
           "author_id": {
@@ -6019,6 +6049,39 @@
         "title": "StatLineOut",
         "type": "object"
       },
+      "StatRankOut": {
+        "description": "One stat of a player's season: `value` as the leader boards show it\n(a per-game average to one place, or a 0-1 fraction to three places\nfor a percentage, null with no attempt), and the player's competition\nrank among the players qualifying for that board, null when they don't.",
+        "properties": {
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "value",
+          "rank"
+        ],
+        "title": "StatRankOut",
+        "type": "object"
+      },
       "TeamBoxScoreOut": {
         "description": "One team's side: played rows (starters first, then by seconds\nplayed), the players who did not play, and totals summed from the\nplayed rows, never adjusted to the final score.",
         "properties": {
@@ -6951,6 +7014,59 @@
           }
         },
         "summary": "List Player Games",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/events/players/{player_id}/seasons/{season}/ranks": {
+      "get": {
+        "description": "The player's regular-season points, rebounds and assists per game\nand field-goal percentage that season, each with the player's\ncompetition rank (ties share it) among the players who qualify for the\nmatching leader board (`GET /events/seasons/{season}/leader-boards`'s\ngames rule, and for field-goal percentage its made minimum); a null\nrank when the player doesn't qualify.\n\n422: a malformed season (not \"YYYY-YY\"). 404: an unknown player, or no\nplayed regular-season line that season.",
+        "operationId": "get_player_season_ranks_events_players__player_id__seasons__season__ranks_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "player_id",
+            "required": true,
+            "schema": {
+              "title": "Player Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "season",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{4}-\\d{2}$",
+              "title": "Season",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerSeasonRanksOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Player Season Ranks",
         "tags": [
           "events"
         ]
