@@ -35,6 +35,8 @@ const LAZY_PAGES = [
   "features/stats/PlayersTab.tsx",
   "features/games/GamePage.tsx",
   "features/players/PlayerPage.tsx",
+  // FRONTEND-081: the player's stats page, /players/:playerId/stats.
+  "features/players/PlayerStatsPage.tsx",
   "features/compose/ComposePage.tsx",
   "features/notifications/NotificationsPage.tsx",
   "features/history/HistoryPage.tsx",
