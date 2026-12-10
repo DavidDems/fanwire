@@ -40,6 +40,9 @@
  *   name says "Won" or "Lost"), no score, and "33 PTS · 10 REB · 3 AST".
  * - **Requests**: player, games (offset 0, limit 50), ranks, schedule: once
  *   each.
+ * - **See all** (FRONTEND-081): the Stats section's heading row is the `h2`
+ *   and, after it in the same parent, one link whose text is "See all" to
+ *   `/players/<id>/stats`, ending in the chevron (one hidden svg).
  *
  * `TeamIcon` is replaced by a stand-in that keeps its interface and renders
  * no text (as `team-icons.test.tsx` does).
@@ -678,6 +681,55 @@ describe("the Stats table", () => {
 
     expect(stats.textContent).toContain("No regular-season games");
     expect(stats.querySelector("table")).toBeNull();
+  });
+});
+
+// FRONTEND-081: the Stats section's heading row ends with "See all", a
+// standalone link with FRONTEND-069's chevron to `/players/<id>/stats`. The
+// `h2` stays named "Stats": the link is beside it, not inside it. The page
+// it opens is `player-stats-page.test.tsx`'s.
+describe("the Stats section's See all", () => {
+  function seeAll(): HTMLElement {
+    const links = within(section("Stats")).queryAllByRole("link", {
+      name: /^See all/,
+    });
+    expect(links, "one See all link in Stats").toHaveLength(1);
+    return links[0];
+  }
+
+  it.each([
+    ["an active", ACTIVE],
+    ["an inactive", INACTIVE],
+  ])(
+    "ends the heading row for %s player, linking to the stats page",
+    async (_kind, player) => {
+      openPlayer({ player });
+      await name(player);
+      const stats = await findSection("Stats");
+      const heading = within(stats).getByRole("heading", { level: 2 });
+
+      const link = seeAll();
+      expect(link).toHaveAttribute("href", `/players/${player.id}/stats`);
+      expect((link.textContent ?? "").trim()).toBe("See all");
+      expect(heading).toHaveAccessibleName("Stats");
+      expect(heading.contains(link)).toBe(false);
+      // The heading row: the h2 and the link share a parent, the link last.
+      expect(link.parentElement).toBe(heading.parentElement);
+      expect(heading.parentElement?.lastElementChild).toBe(link);
+      expect(before(heading, link)).toBe(true);
+      const table = stats.querySelector("table");
+      if (table !== null) expect(before(link, table)).toBe(true);
+    },
+  );
+
+  it("ends with the chevron, the link's one hidden svg", async () => {
+    openPlayer();
+    await name();
+    await findSection("Stats");
+
+    const link = seeAll();
+    expect(link.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(1);
+    expect(link.querySelectorAll("svg")).toHaveLength(1);
   });
 });
 

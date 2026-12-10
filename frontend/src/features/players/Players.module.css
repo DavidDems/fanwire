@@ -53,6 +53,30 @@
   margin: 0;
 }
 
+/* The Stats section's heading row: the h2, then "See all" at its end. */
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+/* "See all" (FRONTEND-081): a standalone link, its chevron last. */
+.seeAll {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--target-min);
+  font-weight: var(--font-weight-semibold);
+  border-radius: var(--radius-sm);
+}
+
+.seeAll:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
 .empty {
   margin: 0;
   color: var(--color-text-muted);

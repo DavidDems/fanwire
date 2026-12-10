@@ -10,7 +10,8 @@ type: reference
 
 `src/features/stats/` at `/stats/seasons`, `/stats/records` and
 `/stats/players`, and
-`src/features/players/` at `/players/:playerId`. **Public**: sports data is a
+`src/features/players/` at `/players/:playerId` and
+`/players/:playerId/stats`. **Public**: sports data is a
 read path ([[0x02c-events-routes]] "Players", "Seasons"). Every type is an alias of
 the generated schema. The players feature has its own `api.ts`; the
 stats reads are `src/api/stats.ts` (below, "The stats navigator").
@@ -82,7 +83,9 @@ stats reads are `src/api/stats.ts` (below, "The stats navigator").
     the team of the games read's newest row: label, away team, the date
     and time in the viewer's zone ("Time TBD"), home team. Absent with no
     game or on a failure.
-  - **Stats table**: STATS, GP, MIN, FG%, 3P%, FT%, REB, AST, BLK, STL, PF,
+  - **Stats table**: the heading row ends with "See all", a standalone
+    link with the chevron to `/players/<id>/stats` (an ordinary link in the
+    modal flow too). STATS, GP, MIN, FG%, 3P%, FT%, REB, AST, BLK, STL, PF,
     TO, PTS; rows "Regular Season" (active only) and "Career", per game,
     percentages to one place. Below 40rem only STATS, GP, REB, AST and PTS
     show (`.wide` cells are `display: none`). No regular games: "No
@@ -99,6 +102,26 @@ stats reads are `src/api/stats.ts` (below, "The stats navigator").
     are gone; playoffs live on FRONTEND-081's "See all". A 404 or a
     non-numeric id is "Player not found"; any other failure is
     `InlineAlert`.
+- **The player's stats page** (`FRONTEND-081`, the human's item 7, "See
+  all"), lazy `PlayerStatsPage` at `/players/:playerId/stats`: the player
+  read only, through `api.ts`'s `playerQuery` (the player page's key and a
+  30 s `staleTime` on the option, so See all asks nothing again).
+  `PlayerShared.tsx` holds what the two pages share (the id parse,
+  `PlayerGate`'s not-found, error and loading states, `fullName`,
+  `formatPercent`), so neither chunk pulls in the other. A link back to the
+  player (chevron), the h1 "<name>: Stats", then h2 sections "Regular Season
+  Averages" and "Regular Season Totals", and "Playoff Averages" and "Playoff
+  Totals" only when a playoff line exists (else no playoff word at all).
+  Each table, captioned as its h2, is a `ScrollTable` with every column at
+  every width; season lines oldest first, SEASON the row header, TEAM each
+  team's `TeamIcon` and abbreviation in the order played, and a bold Career
+  row (`career_regular` / `career_playoffs`, TEAM empty) in the `tfoot`.
+  Averages: SEASON, TEAM, GP, GS, MIN, FG, FG%, 3PT, 3P%, FT, FT%, OR, DR,
+  REB, AST, BLK, STL, PF, TO, PTS; made–attempted per game from totals over
+  games ("8.5–19.8"), the API's per-game figure where it sends one, else the
+  total over games, to one place. Totals: the same without GP, GS and MIN,
+  whole numbers ("397–835"). Percentages to one place, null "–". Styles:
+  `PlayerStatsPage.module.css`.
 - **The team level** (`FRONTEND-037`) charts the cumulative record over played games in date order: per
   game, a wins bar above a baseline and a losses bar below it, "Wins" and
   "Losses" labelled, month-only axis labels, and no overall record. Since
@@ -132,7 +155,8 @@ stats reads are `src/api/stats.ts` (below, "The stats navigator").
   markup and roles only and imports no stylesheet: each caller passes its own
   classes. The stats navigator, the compose picker and the leaders pass the
   navigator's `StatsNav.module.css` (`scroll`, `table`, `name`); the player
-  page passes `Players.module.css` (`scroll`, `table`, `caption`, `name`).
+  page passes `Players.module.css` (`scroll`, `table`, `caption`, `name`),
+  its stats page `PlayerStatsPage.module.css`.
   `features/stats/Stats.module.css` holds no table rules since `FRONTEND-019`
   (R24).
 - **Teams are read in one place**, `src/api/stats.ts` (`fetchTeams`,

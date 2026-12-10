@@ -1126,3 +1126,256 @@ export function ratingsStub(
     answer(path.season),
   );
 }
+
+// ------------------------------------ the player's stats page (FRONTEND-081)
+
+/**
+ * A line's counting totals. `statLineFromTotals` derives everything else from
+ * them as the API does: points (`2 × FGM + 3PM + FTM`), rebounds (`OR + DR`),
+ * each per-game figure rounded to one place, and each percentage a 0-1
+ * fraction to three places (null with no attempt). So a page that reads the
+ * API's averages and one that divides the totals by `games_played` show the
+ * same figures.
+ */
+export interface LineTotals {
+  games_played: number;
+  games_started: number;
+  seconds_played: number;
+  field_goals_made: number;
+  field_goals_attempted: number;
+  three_pointers_made: number;
+  three_pointers_attempted: number;
+  free_throws_made: number;
+  free_throws_attempted: number;
+  offensive_rebounds: number;
+  defensive_rebounds: number;
+  assists: number;
+  steals: number;
+  blocks: number;
+  turnovers: number;
+  personal_fouls: number;
+}
+
+function perGame(total: number, games: number): number | null {
+  return games === 0 ? null : Number((total / games).toFixed(1));
+}
+
+function fraction(made: number, attempted: number): number | null {
+  return attempted === 0 ? null : Number((made / attempted).toFixed(3));
+}
+
+export function statLineFromTotals(totals: LineTotals): StatLineOut {
+  const games = totals.games_played;
+  const points =
+    2 * totals.field_goals_made +
+    totals.three_pointers_made +
+    totals.free_throws_made;
+  const rebounds = totals.offensive_rebounds + totals.defensive_rebounds;
+  return testStatLine({
+    ...totals,
+    points,
+    rebounds,
+    field_goal_pct: fraction(
+      totals.field_goals_made,
+      totals.field_goals_attempted,
+    ),
+    three_point_pct: fraction(
+      totals.three_pointers_made,
+      totals.three_pointers_attempted,
+    ),
+    free_throw_pct: fraction(
+      totals.free_throws_made,
+      totals.free_throws_attempted,
+    ),
+    points_per_game: perGame(points, games),
+    rebounds_per_game: perGame(rebounds, games),
+    assists_per_game: perGame(totals.assists, games),
+    steals_per_game: perGame(totals.steals, games),
+    blocks_per_game: perGame(totals.blocks, games),
+    turnovers_per_game: perGame(totals.turnovers, games),
+    three_pointers_made_per_game: perGame(totals.three_pointers_made, games),
+    minutes_per_game: perGame(totals.seconds_played / 60, games),
+  });
+}
+
+/** The sum of `lines`, field by field. */
+function sumTotals(lines: LineTotals[]): LineTotals {
+  const keys = Object.keys(lines[0]) as (keyof LineTotals)[];
+  return Object.fromEntries(
+    keys.map((key) => [key, lines.reduce((sum, line) => sum + line[key], 0)]),
+  ) as unknown as LineTotals;
+}
+
+/**
+ * 2023-24 regular, LAL, 71 games: FG 604–1406 (8.5–19.8 a game, 43.0), 3PT
+ * 152–371 (2.1–5.2, 41.0), FT 307–410 (4.3–5.8, 74.9), MIN 35.3, OR 0.9,
+ * DR 6.4, REB 7.3, AST 8.3, BLK 0.5, STL 1.3, PF 1.1, TO 3.2, PTS 23.5.
+ */
+export const STATS_PAGE_2023_24: LineTotals = {
+  games_played: 71,
+  games_started: 71,
+  seconds_played: 150_378,
+  field_goals_made: 604,
+  field_goals_attempted: 1406,
+  three_pointers_made: 152,
+  three_pointers_attempted: 371,
+  free_throws_made: 307,
+  free_throws_attempted: 410,
+  offensive_rebounds: 61,
+  defensive_rebounds: 457,
+  assists: 589,
+  steals: 89,
+  blocks: 37,
+  turnovers: 230,
+  personal_fouls: 78,
+};
+
+/**
+ * 2004-05 regular, CLE, 47 games, no three attempted (a null 3P%): totals
+ * FG 397–835 (47.5), 3PT 0–0, FT 150–200 (75.0), OR 47, DR 235, REB 282,
+ * AST 282, BLK 33, STL 94, PF 94, TO 141, PTS 944; a game FG 8.4–17.8,
+ * 3PT 0.0–0.0, FT 3.2–4.3, MIN 40.0, PTS 20.1.
+ */
+export const STATS_PAGE_2004_05: LineTotals = {
+  games_played: 47,
+  games_started: 47,
+  seconds_played: 112_800,
+  field_goals_made: 397,
+  field_goals_attempted: 835,
+  three_pointers_made: 0,
+  three_pointers_attempted: 0,
+  free_throws_made: 150,
+  free_throws_attempted: 200,
+  offensive_rebounds: 47,
+  defensive_rebounds: 235,
+  assists: 282,
+  steals: 94,
+  blocks: 33,
+  turnovers: 141,
+  personal_fouls: 94,
+};
+
+/** 2003-04 regular, 79 games for MIA then CLE (in the order played). */
+export const STATS_PAGE_2003_04: LineTotals = {
+  games_played: 79,
+  games_started: 79,
+  seconds_played: 187_230,
+  field_goals_made: 622,
+  field_goals_attempted: 1492,
+  three_pointers_made: 63,
+  three_pointers_attempted: 217,
+  free_throws_made: 347,
+  free_throws_attempted: 460,
+  offensive_rebounds: 99,
+  defensive_rebounds: 333,
+  assists: 465,
+  steals: 130,
+  blocks: 58,
+  turnovers: 273,
+  personal_fouls: 149,
+};
+
+/** 2023-24 playoffs, LAL, 5 games: totals FG 47–83, PTS 129. */
+export const STATS_PAGE_2023_24_PLAYOFFS: LineTotals = {
+  games_played: 5,
+  games_started: 5,
+  seconds_played: 12_240,
+  field_goals_made: 47,
+  field_goals_attempted: 83,
+  three_pointers_made: 10,
+  three_pointers_attempted: 26,
+  free_throws_made: 25,
+  free_throws_attempted: 34,
+  offensive_rebounds: 3,
+  defensive_rebounds: 30,
+  assists: 44,
+  steals: 6,
+  blocks: 5,
+  turnovers: 17,
+  personal_fouls: 9,
+};
+
+/** 2005-06 playoffs, CLE, 13 games: a game FG 10.2–21.5, PTS 31.5. */
+export const STATS_PAGE_2005_06_PLAYOFFS: LineTotals = {
+  games_played: 13,
+  games_started: 13,
+  seconds_played: 36_270,
+  field_goals_made: 133,
+  field_goals_attempted: 279,
+  three_pointers_made: 26,
+  three_pointers_attempted: 78,
+  free_throws_made: 118,
+  free_throws_attempted: 159,
+  offensive_rebounds: 18,
+  defensive_rebounds: 99,
+  assists: 76,
+  steals: 18,
+  blocks: 9,
+  turnovers: 43,
+  personal_fouls: 39,
+};
+
+/**
+ * LeBron for the stats page: three regular lines and two playoff lines, sent
+ * as the API sends them, newest season first (a season's regular line before
+ * its playoff line), with careers that are the sums of their lines. Career
+ * regular: 197 games, a game FG 8.2–18.9 (43.5), 3PT 1.1–3.0 (36.6), FT
+ * 4.1–5.4 (75.1), MIN 38.1, PTS 21.6; totals 3PT 215–588, OR 207, BLK 128,
+ * STL 313, PF 321, TO 644. Career playoffs: 18 games, a game FG 10.0–20.1;
+ * totals FG 180–362, PTS 539.
+ */
+export function statsPagePlayerDetail(
+  overrides: Partial<PlayerDetailOut> = {},
+): PlayerDetailOut {
+  return testPlayerDetail({
+    career_regular: statLineFromTotals(
+      sumTotals([STATS_PAGE_2023_24, STATS_PAGE_2004_05, STATS_PAGE_2003_04]),
+    ),
+    career_playoffs: statLineFromTotals(
+      sumTotals([STATS_PAGE_2023_24_PLAYOFFS, STATS_PAGE_2005_06_PLAYOFFS]),
+    ),
+    seasons: [
+      {
+        ...statLineFromTotals(STATS_PAGE_2023_24),
+        season: "2023-24",
+        game_type: "regular",
+        teams: ["LAL"],
+      },
+      {
+        ...statLineFromTotals(STATS_PAGE_2023_24_PLAYOFFS),
+        season: "2023-24",
+        game_type: "playoffs",
+        teams: ["LAL"],
+      },
+      {
+        ...statLineFromTotals(STATS_PAGE_2005_06_PLAYOFFS),
+        season: "2005-06",
+        game_type: "playoffs",
+        teams: ["CLE"],
+      },
+      {
+        ...statLineFromTotals(STATS_PAGE_2004_05),
+        season: "2004-05",
+        game_type: "regular",
+        teams: ["CLE"],
+      },
+      {
+        ...statLineFromTotals(STATS_PAGE_2003_04),
+        season: "2003-04",
+        game_type: "regular",
+        teams: ["MIA", "CLE"],
+      },
+    ],
+    ...overrides,
+  });
+}
+
+/** `statsPagePlayerDetail` with no playoff line and a zero playoff career. */
+export function noPlayoffsPlayerDetail(): PlayerDetailOut {
+  const base = statsPagePlayerDetail();
+  return {
+    ...base,
+    career_playoffs: testStatLine(),
+    seasons: base.seasons.filter((line) => line.game_type === "regular"),
+  };
+}
