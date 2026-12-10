@@ -273,13 +273,14 @@ describe("requests per screen on Records (Baseline c; FRONTEND-030's counts)", (
   // FRONTEND-043 changed this test, "a cold /stats/records?view=seasonal
   // makes 4 (seasons and the three boards, no teams)": the three /leaders
   // reads are one GET .../leader-boards?limit=10 for the season's cards, and
-  // the wait is on the cards, not the Leaders region's tables.
+  // the wait is on the cards, not the Leaders region's tables. FRONTEND-072
+  // changed the wait from eleven cards to the six shown by default (F12).
   it("a cold /stats/records?view=seasonal makes 2 (seasons and one leader-boards read, no teams), and Historical from it makes 2", async () => {
     openRecords("/stats/records?view=seasonal");
     const user = userEvent.setup();
     await waitFor(() =>
       expect(document.querySelectorAll(`main .${nav.cards} > li`)).toHaveLength(
-        11,
+        6,
       ),
     );
 

@@ -18,7 +18,7 @@
  *   order, a native select named "Season" (`GET /events/seasons`, newest
  *   first, the newest selected by default and **not** written), an `h2`
  *   "<season> leaders", and the season's leader cards (FRONTEND-043: a grid
- *   of eleven cards, `StatsNav.module.css`'s `.cards`, from one
+ *   of cards, six by default since FRONTEND-072, `StatsNav.module.css`'s `.cards`, from one
  *   `GET .../leader-boards` read).
  * - A picked season is `?season=` (kept beside `view=seasonal`), and a page
  *   opened at `?season=` shows that season.
@@ -30,7 +30,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import nav from "../../components/stats-nav/StatsNav.module.css";
-import { BOARD_ORDER } from "../../test/leader-boards";
+import { DEFAULT_BOARDS } from "../../test/leader-boards";
 import {
   MISSING,
   openRecords,
@@ -62,7 +62,8 @@ function seasonsAsked(stub: Stub): string[] {
 
 /**
  * FRONTEND-043 changed this wait, which was for the "Leaders" region and its
- * three tables: the season's grid of eleven leader cards.
+ * three tables: the season's grid of eleven leader cards. FRONTEND-072
+ * changed it again: six cards show by default (UI review F12).
  */
 async function leadersShown(): Promise<HTMLElement> {
   let grid: HTMLElement | undefined;
@@ -74,7 +75,7 @@ async function leadersShown(): Promise<HTMLElement> {
     grid = grids[0];
     expect(
       [...grid.children].filter((child) => child.tagName === "LI"),
-    ).toHaveLength(BOARD_ORDER.length);
+    ).toHaveLength(DEFAULT_BOARDS.length);
   });
   return grid as HTMLElement;
 }

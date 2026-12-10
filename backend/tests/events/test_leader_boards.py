@@ -17,7 +17,8 @@ Pinned contract (extra fields are tolerated):
 - `complete` is true when the season has a champion (GET .../champion's
   rule). Games minimum, from 2023-24: complete -> 65; in progress ->
   ceil(65 * T / 82), at most 65, T the most regular-season games any team
-  has played; the top-level `rule` names the minimum and T. Before 2023-24:
+  has played; the top-level `rule` names the minimum and 65, not T
+  (FRONTEND-072). Before 2023-24:
   70 % of T, rounded up, unchanged.
 - Percentage boards also need a made minimum, besides the games minimum:
   300 field goals (field_goal_pct), 82 threes (three_point_pct) when
@@ -292,7 +293,8 @@ def test_an_in_progress_season_qualifies_players_on_pace(client, in_progress):
     assert body["complete"] is False
     assert body["minimum_games"] == 8
     assert _names(body["rule"], 8), body["rule"]
-    assert _names(body["rule"], 10), body["rule"]
+    # FRONTEND-072 (UI review F14) deleted an assertion here, which pinned T
+    # (10) in the rule: it names the minimum and 65 only.
     assert _names(body["rule"], 65), body["rule"]
 
 

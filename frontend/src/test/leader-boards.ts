@@ -27,7 +27,10 @@ export type LeaderBoardOut = components["schemas"]["LeaderBoardOut"];
 export type BoardLeaderOut = components["schemas"]["BoardLeaderOut"];
 export type BoardStat = LeaderBoardOut["stat"];
 
-/** EVENTS-017's board order, which the cards keep. */
+/**
+ * EVENTS-017's board order, the answer's. FRONTEND-072 changed this comment
+ * ("which the cards keep"): the cards show `DEFAULT_BOARDS` first.
+ */
 export const BOARD_ORDER: readonly BoardStat[] = [
   "points",
   "assists",
@@ -79,8 +82,62 @@ export const IN_PROGRESS_SEASON = "2024-25";
 export const COMPLETE_SEASON = "2023-24";
 export const OLDER_SEASON = "2022-23";
 
+/**
+ * FRONTEND-072 (UI review F14) changed this rule, which was EVENTS-017's
+ * "On pace for 65 games: 42, with 52 team games played".
+ */
 export const ON_PACE_RULE =
-  "On pace for 65 games: 42, with 52 team games played";
+  "a player needs 42 games so far to qualify (the full-season rule is 65)";
+
+/** A board as FRONTEND-072 names it: its card title and its abbreviation. */
+export interface BoardName {
+  stat: BoardStat;
+  title: string;
+  abbreviation: string;
+}
+
+/**
+ * FRONTEND-072 (UI review F12): the six boards shown by default, in this
+ * order (not EVENTS-017's).
+ */
+export const DEFAULT_BOARDS: readonly BoardName[] = [
+  { stat: "points", title: "Points per game", abbreviation: "PPG" },
+  { stat: "rebounds", title: "Rebounds per game", abbreviation: "RPG" },
+  { stat: "assists", title: "Assists per game", abbreviation: "APG" },
+  { stat: "steals", title: "Steals per game", abbreviation: "SPG" },
+  { stat: "blocks", title: "Blocks per game", abbreviation: "BPG" },
+  { stat: "three_point_pct", title: "Three-point %", abbreviation: "3P%" },
+];
+
+/** The other five, behind "More leaders (5)", in EVENTS-017's order. */
+export const MORE_BOARDS: readonly BoardName[] = [
+  {
+    stat: "field_goals_made",
+    title: "Field goals made per game",
+    abbreviation: "FGM",
+  },
+  { stat: "threes", title: "Threes made per game", abbreviation: "3PM" },
+  { stat: "field_goal_pct", title: "Field goal %", abbreviation: "FG%" },
+  {
+    stat: "field_goals_attempted",
+    title: "Field goals attempted per game",
+    abbreviation: "FGA",
+  },
+  {
+    stat: "three_pointers_attempted",
+    title: "Threes attempted per game",
+    abbreviation: "3PA",
+  },
+];
+
+/** A board's name as FRONTEND-072 pins it. */
+export function boardName(stat: BoardStat): BoardName {
+  const found = [...DEFAULT_BOARDS, ...MORE_BOARDS].find(
+    (entry) => entry.stat === stat,
+  );
+  if (found === undefined) throw new Error(`no name for ${stat}`);
+  return found;
+}
 
 export const LIMIT = 10;
 

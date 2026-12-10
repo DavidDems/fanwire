@@ -6,30 +6,34 @@
  *
  * The interface this file pins:
  *
- * - **Eleven cards, in EVENTS-017's board order**: points, assists,
- *   rebounds, blocks, steals, field goals made, threes made, field goal %,
- *   three-point %, field goals attempted, threes attempted. A card's `h3`
- *   names its board (the wording is the implementer's: `BOARD_TITLE`). The
- *   three leader tables are gone: no table on the page until a dialog opens.
+ * - **Six cards by default, in F12's order** (FRONTEND-072 changed this from
+ *   eleven in EVENTS-017's order): points, rebounds, assists, steals, blocks,
+ *   three-point %; the other five are behind "More leaders"
+ *   (`leader-boards-default.test.tsx`). A card's `h3` names its board
+ *   (`BOARD_TITLE`). The three leader tables are gone: no table on the page
+ *   until a dialog opens.
  * - **The Historical card, not a copy**: the cards are the same grid and
  *   card (`StatsNav.module.css`'s `.cards` on the `ul`, `.card` on each `li`),
  *   the top three the same list (`ol.top`), and an entry's line 1 the same
  *   `.entryLine` holding `.entryName` and `.entryValue`.
- * - **An entry**: line 1, the player's name, a link to `/players/<id>`, and
+ * - **An entry**: line 1, the player's name (plain text since FRONTEND-072:
+ *   the card's one control is View all, `leader-cards.test.tsx`), and
  *   the value (an average to one place: `33.9`; a percentage board's 0-1
  *   fraction as a percentage to one place: `72.5 %`, a space before the sign
  *   or none); line 2, after it and outside it, at `--font-size-sm` in
  *   `--color-text-muted`: the team abbreviations and the games played, and
- *   on a percentage board the made and attempted (`343-473`).
+ *   on a percentage board the made and attempted (`343–473`).
  * - **Weight**: the leader's name and value, and those of anyone tied with
  *   them, resolve to `--font-weight-semibold`; everyone else's to regular.
  * - **No leader**: the card says "No player qualifies yet." and lists none.
  * - **View all** is a `button` (not a link: the dialog is not a route)
  *   named "View all <board title> leaders" (the title as the card shows it,
  *   any case). It opens a `Dialog` (one open `<dialog>`) whose title holds
- *   the board's title and the season, with one table of the top ten: rank,
- *   player, team, GP and value, and on a percentage board the made and
- *   attempted. The address does not change. Escape and Close close it, and
+ *   the board's title and the season, with one table of the top ten in
+ *   three columns (FRONTEND-072 changed this from five or seven): rank,
+ *   player (with teams, games and, on a percentage board, made–attempted on
+ *   a muted line) and value (`leader-dialog-rows.test.tsx`). The address
+ *   does not change. Escape and Close close it, and
  *   focus returns to the button.
  * - **The qualifier**: above the cards, one muted line holds the answer's
  *   `rule`; a season in progress reads "Season in progress: <rule>".
@@ -46,9 +50,9 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import nav from "../../components/stats-nav/StatsNav.module.css";
 import {
-  BOARD_ORDER,
   BOARD_TITLE,
   COMPLETE_SEASON,
+  DEFAULT_BOARDS,
   GAFFORD,
   GIANNIS,
   GOBERT,
@@ -151,7 +155,10 @@ function landed(card: HTMLElement): boolean {
   );
 }
 
-/** The eleven cards, once every one has landed. */
+/**
+ * The default cards, once every one has landed. FRONTEND-072 changed this
+ * wait, which was for eleven (`BOARD_ORDER`): six show by default.
+ */
 async function findCards(): Promise<HTMLElement[]> {
   let cards: HTMLElement[] = [];
   await waitFor(
@@ -164,7 +171,7 @@ async function findCards(): Promise<HTMLElement[]> {
         ).slice(0, 300)}`,
       ).not.toBeNull();
       cards = cardsIn(list as HTMLElement);
-      expect(cards).toHaveLength(BOARD_ORDER.length);
+      expect(cards).toHaveLength(DEFAULT_BOARDS.length);
       for (const card of cards) expect(landed(card)).toBe(true);
     },
     { timeout: 3000 },
@@ -181,10 +188,13 @@ function titleOf(card: HTMLElement): string {
   return norm(heading?.textContent);
 }
 
-/** The card of `stat`: the card at its place in the board order. */
+/**
+ * The card of `stat`: the card at its place in the default order
+ * (FRONTEND-072 changed this from EVENTS-017's order).
+ */
 async function findCard(stat: BoardStat): Promise<HTMLElement> {
   const cards = await findCards();
-  const card = cards[BOARD_ORDER.indexOf(stat)];
+  const card = cards[DEFAULT_BOARDS.findIndex((board) => board.stat === stat)];
   expect(
     BOARD_TITLE[stat](titleOf(card)),
     `the ${stat} card is titled "${titleOf(card)}"`,
@@ -202,18 +212,20 @@ function entriesOf(card: HTMLElement): HTMLElement[] {
 }
 
 interface Lines {
-  link: HTMLAnchorElement;
+  name: HTMLElement;
   line1: HTMLElement;
   value: HTMLElement;
   line2: HTMLElement;
 }
 
-/** An entry's parts: its name link, line 1, the value in it, and line 2. */
+/**
+ * An entry's parts: its name, line 1, the value in it, and line 2.
+ * FRONTEND-072 changed this reader, which found the name as a link: the name
+ * is plain text.
+ */
 function linesOf(entry: HTMLElement, who: BoardLeaderOut): Lines {
-  const link = within(entry).getByRole("link", {
-    name: new RegExp(leaderName(who)),
-  }) as HTMLAnchorElement;
-  const line1 = link.closest<HTMLElement>(`.${nav.entryLine}`);
+  const name = holding(entry, leaderName(who));
+  const line1 = name.closest<HTMLElement>(`.${nav.entryLine}`);
   expect(
     line1,
     `${leaderName(who)}'s name is not in an .entryLine (the Historical card's line 1)`,
@@ -232,7 +244,7 @@ function linesOf(entry: HTMLElement, who: BoardLeaderOut): Lines {
   );
   expect(line2, `${leaderName(who)}'s entry has no line 2`).toBeDefined();
   return {
-    link,
+    name,
     line1: line1 as HTMLElement,
     value: value as HTMLElement,
     line2: line2 as HTMLElement,
@@ -307,12 +319,14 @@ function pageTables(): HTMLTableElement[] {
 // --------------------------------------------------- criterion 1: the cards
 
 describe("Records > Seasonal's cards", () => {
-  it("shows eleven cards in EVENTS-017's board order, and no leader table", async () => {
+  // FRONTEND-072 changed this test, "shows eleven cards in EVENTS-017's board
+  // order, and no leader table": six show by default, in F12's order.
+  it("shows six cards by default in F12's order, and no leader table", async () => {
     openRecords(seasonalAt(COMPLETE_SEASON));
 
     const cards = await findCards();
     const titles = cards.map(titleOf);
-    BOARD_ORDER.forEach((stat, index) => {
+    DEFAULT_BOARDS.forEach(({ stat }, index) => {
       expect(
         BOARD_TITLE[stat](titles[index]),
         `card ${index + 1} should be the ${stat} board, not "${titles[index]}" (titles: ${titles.join(" | ")})`,
@@ -329,25 +343,26 @@ describe("Records > Seasonal's cards", () => {
     expect(list.tagName).toBe("UL");
     for (const card of cards) expect(card).toHaveClass(nav.card);
 
-    const points = cards[BOARD_ORDER.indexOf("points")];
+    const points = await findCard("points");
     const top = points.querySelector("ol");
     expect(top).toHaveClass(nav.top);
     const [first] = entriesOf(points);
-    const { link, line1, value } = linesOf(first, LUKA);
+    const { name, line1, value } = linesOf(first, LUKA);
     expect(line1).toHaveClass(nav.entryLine);
     expect(
-      link.closest(`.${nav.entryName}`) ??
-        link.querySelector(`.${nav.entryName}`),
+      name.closest(`.${nav.entryName}`),
       "the name is the card's .entryName",
     ).not.toBeNull();
     expect(norm(value.textContent)).toMatch(averagePattern(LUKA.value));
   });
 
-  it("shows the same eleven boards for a season in progress", async () => {
+  // FRONTEND-072 changed this test, "shows the same eleven boards for a
+  // season in progress": the same six by default.
+  it("shows the same six boards for a season in progress", async () => {
     openRecords("/stats/records?view=seasonal");
 
     const cards = await findCards();
-    BOARD_ORDER.forEach((stat, index) =>
+    DEFAULT_BOARDS.forEach(({ stat }, index) =>
       expect(
         BOARD_TITLE[stat](titleOf(cards[index])),
         titleOf(cards[index]),
@@ -359,15 +374,18 @@ describe("Records > Seasonal's cards", () => {
 // ------------------------------------------------ criterion 2: the top three
 
 describe("a card's top three", () => {
-  it("points: three entries, each the player's link and the average, then teams and games played", async () => {
+  // FRONTEND-072 changed this test, "points: three entries, each the
+  // player's link and the average, then teams and games played": the name is
+  // plain text, and the card holds no link.
+  it("points: three entries, each the player's name and the average, then teams and games played", async () => {
     openRecords(seasonalAt(COMPLETE_SEASON));
 
     const card = await findCard("points");
     const entries = entriesOf(card);
     expect(entries).toHaveLength(3);
+    expect(within(card).queryAllByRole("link")).toEqual([]);
     [LUKA, GIANNIS, SGA].forEach((who, index) => {
-      const { link, line1, value, line2 } = linesOf(entries[index], who);
-      expect(link).toHaveAttribute("href", `/players/${who.player_id}`);
+      const { line1, value, line2 } = linesOf(entries[index], who);
       expect(norm(value.textContent)).toMatch(averagePattern(who.value));
       expect(line1.contains(line2), "line 2 is not inside line 1").toBe(false);
       expect(
@@ -394,13 +412,15 @@ describe("a card's top three", () => {
     expect(norm(line2.textContent)).toContain("PHX");
   });
 
+  // FRONTEND-072 changed this test's board, field goal %, which is behind
+  // "More leaders" now: three-point %, the default percentage board.
   it("a percentage board: the value as a percentage to one place, made-attempted on line 2", async () => {
     openRecords(seasonalAt(COMPLETE_SEASON));
 
-    const card = await findCard("field_goal_pct");
+    const card = await findCard("three_point_pct");
     const top = boardOf(
       testLeaderBoards(COMPLETE_SEASON),
-      "field_goal_pct",
+      "three_point_pct",
     ).leaders.slice(0, 3);
     const entries = entriesOf(card);
     expect(entries).toHaveLength(3);
@@ -415,7 +435,7 @@ describe("a card's top three", () => {
         new RegExp(`(?<![\\d.])${who.games_played}(?![\\d])`),
       );
     });
-    expect(norm(card.textContent)).not.toContain(".725");
+    expect(norm(card.textContent)).not.toContain(`${top[0].value}`.slice(1));
   });
 
   it("sets the leader in semibold and the rest regular, two tied below him included", async () => {
@@ -473,7 +493,10 @@ describe("View all", () => {
     }
   });
 
-  it("opens a dialog titled with the board and season: the top ten, rank, player, team, GP and value", async () => {
+  // FRONTEND-072 changed this test, "opens a dialog titled with the board and
+  // season: the top ten, rank, player, team, GP and value": three columns,
+  // the teams and games on the player's muted line.
+  it("opens a dialog titled with the board and season: the top ten, rank, player and value", async () => {
     const { router } = openRecords(seasonalAt(COMPLETE_SEASON));
     const user = userEvent.setup();
     const card = await findCard("points");
@@ -490,12 +513,11 @@ describe("View all", () => {
     ).toBe(address);
 
     const table = onlyTable(dialog);
-    const headers = columnHeaders(table).join(" | ");
-    expect(headers).toMatch(/#|rank/i);
-    expect(headers).toMatch(/player/i);
-    expect(headers).toMatch(/team/i);
-    expect(headers).toMatch(/\bGP\b|games/i);
-    expect(columnHeaders(table).length).toBeGreaterThanOrEqual(5);
+    expect(columnHeaders(table).filter((label) => label !== "")).toEqual([
+      "#",
+      "Player",
+      "PPG",
+    ]);
     expect(tableProblems(dialog)).toEqual([]);
 
     const leaders = boardOf(
@@ -520,16 +542,32 @@ describe("View all", () => {
     });
   });
 
+  // FRONTEND-072 changed this test: field goal % is behind "More leaders",
+  // and its made and attempted are on the player's muted line, not in Made
+  // and Att columns.
   it("a percentage board's dialog shows the percentage and the made and attempted", async () => {
     openRecords(seasonalAt(COMPLETE_SEASON));
     const user = userEvent.setup();
+    await findCards();
+    await user.click(
+      within(panelOf(viewBar())).getByRole("button", {
+        name: /^More leaders/,
+      }),
+    );
 
-    await user.click(viewAllOf(await findCard("field_goal_pct")));
+    await user.click(
+      await within(panelOf(viewBar())).findByRole("button", {
+        name: "View all Field goal % leaders",
+      }),
+    );
 
     const dialog = await dialogOpens();
     const table = onlyTable(dialog);
-    expect(columnHeaders(table).join(" | ")).toMatch(/made|FGM/i);
-    expect(columnHeaders(table).join(" | ")).toMatch(/att|FGA/i);
+    expect(columnHeaders(table).filter((label) => label !== "")).toEqual([
+      "#",
+      "Player",
+      "FG%",
+    ]);
     const rows = bodyRows(table);
     expect(rows).toHaveLength(LIMIT);
     const leaders = boardOf(
@@ -613,9 +651,12 @@ describe("the qualifier above the cards", () => {
 
     await findCards();
     const line = qualifierLine(ON_PACE_RULE);
-    expect(norm(line.textContent)).toMatch(
-      new RegExp(`^Season in progress: ${ON_PACE_RULE}`),
-    );
+    // FRONTEND-072 changed this assertion, a RegExp built from the rule: the
+    // new rule's parentheses are not literal in one.
+    expect(
+      norm(line.textContent).startsWith(`Season in progress: ${ON_PACE_RULE}`),
+      norm(line.textContent),
+    ).toBe(true);
     expect(styleOf(line, "color")).toBe("var(--color-text-muted)");
   });
 
