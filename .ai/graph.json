@@ -2745,7 +2745,6 @@
     {"source": ".ai/tasks/FRONTEND-075/task.json", "target": "AGENTS.md", "kind": "mention"},
     {"source": ".ai/tasks/FRONTEND-075/task.json", "target": "frontend/src/api/schema.d.ts", "kind": "cites-line", "detail": "1277-1284"},
     {"source": ".ai/tasks/FRONTEND-075/task.json", "target": "frontend/src/features/predictions/PickControl.tsx", "kind": "allowed_paths"},
-    {"source": ".ai/tasks/FRONTEND-075/task.json", "target": "frontend/src/features/predictions/PickControl.tsx", "kind": "cites-line", "detail": "229-248"},
     {"source": ".ai/tasks/FRONTEND-075/task.json", "target": "frontend/src/features/predictions/community-text.test.ts", "kind": "allowed_paths"},
     {"source": ".ai/tasks/FRONTEND-075/task.json", "target": "frontend/src/features/predictions/figures.ts", "kind": "allowed_paths"},
     {"source": ".ai/tasks/FRONTEND-075/task.json", "target": "frontend/src/features/predictions/schedule.tsx", "kind": "cites-line", "detail": "130"},
