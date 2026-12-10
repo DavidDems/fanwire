@@ -18,7 +18,10 @@ type CalibrationBinOut = components["schemas"]["CalibrationBinOut"];
 /**
  * `/predictions/model` (FRONTEND-063, ADR 0039): how accurate the model is,
  * as two records never merged, the backtest over past seasons and the live
- * record since launch, each with its calibration as a table.
+ * record since launch. Each section leads with one plain figure, keeps its
+ * Brier line in a closed "Details" disclosure and ends with its calibration
+ * as a table (FRONTEND-077); the live record shows only its sentence while
+ * `small_sample` holds.
  *
  * Every figure is a field of `GET /predictions/model` or a direct derivation
  * of one (the season count, whole percents, grouped counts, the Brier score
@@ -106,11 +109,12 @@ function Record({ record }: { record: ModelRecord }) {
         {record.name === null || record.name === "" ? null : (
           <p className={styles.name}>{record.name}</p>
         )}
-        <p>
-          Our model rates teams from past results only (no player or injury
-          data).
-        </p>
-        {record.description === null || record.description === "" ? null : (
+        {record.description === null || record.description === "" ? (
+          <p>
+            Our model rates teams from past results only (no player or injury
+            data).
+          </p>
+        ) : (
           <p>{record.description}</p>
         )}
         {record.mov_formula_verified === false ? (
@@ -155,13 +159,16 @@ function BacktestSection({ backtest }: { backtest: BacktestOut | null }) {
   return (
     <RecordSection heading="Tested on past seasons">
       <p className={styles.figures}>
+        The favourite won {share(backtest.accuracy)} of {count(backtest.games)}{" "}
+        past games.
+      </p>
+      <p>
         Tested on {seasons} past {seasons === 1 ? "season" : "seasons"} (
-        {backtest.first_season} to {backtest.last_season},{" "}
-        {count(backtest.games)} games), each forecast made only from games
-        before it: the favourite won {share(backtest.accuracy)}.
+        {backtest.first_season} to {backtest.last_season}), each forecast made
+        only from games before it.
       </p>
       <p>This is a backtest, not a live record.</p>
-      <p className={styles.figures}>{brierLine(backtest.brier)}</p>
+      <Details>{brierLine(backtest.brier)}</Details>
       <Calibration
         caption="Past seasons: when we gave a team…"
         bins={backtest.calibration}
@@ -181,7 +188,8 @@ function LiveSection({ live }: { live: LiveRecordOut | null }) {
   return (
     <RecordSection heading="Since launch">
       <p className={styles.figures}>
-        Since launch
+        The favourite won {wonText(live.won)} of {count(live.games)} games since
+        launch
         {live.since === null ? null : (
           <>
             {" ("}
@@ -191,20 +199,32 @@ function LiveSection({ live }: { live: LiveRecordOut | null }) {
             {")"}
           </>
         )}
-        : {wonText(live.won)} of {count(live.games)}
         {live.accuracy === null ? null : ` (${share(live.accuracy)})`}.
       </p>
       {live.small_sample ? (
         <p>Fewer than 100 games so far: too few to judge the model by.</p>
-      ) : null}
-      {live.brier === null ? null : (
-        <p className={styles.figures}>{brierLine(live.brier)}</p>
+      ) : (
+        <>
+          {live.brier === null ? null : (
+            <Details>{brierLine(live.brier)}</Details>
+          )}
+          <Calibration
+            caption="Since launch: when we gave a team…"
+            bins={live.calibration}
+          />
+        </>
       )}
-      <Calibration
-        caption="Since launch: when we gave a team…"
-        bins={live.calibration}
-      />
     </RecordSection>
+  );
+}
+
+/** The method note, closed by default: a native `<details>` (stats-patterns §1). */
+function Details({ children }: { children: ReactNode }) {
+  return (
+    <details className={styles.details}>
+      <summary>Details</summary>
+      <p className={styles.figures}>{children}</p>
+    </details>
   );
 }
 
@@ -227,7 +247,6 @@ function Calibration({
         <tr>
           <ColumnHeader label="Our prediction" className={styles.bin} />
           <ColumnHeader label="Games" />
-          <ColumnHeader label="Average forecast" />
           <ColumnHeader label="The team won" />
         </tr>
       </thead>
@@ -238,7 +257,6 @@ function Calibration({
               {`${wholePercent(bin.low)}–${share(bin.high)}`}
             </th>
             <td>{count(bin.n)}</td>
-            <td>{bin.n === 0 ? "–" : share(bin.mean_forecast)}</td>
             <td>{bin.n === 0 ? "–" : share(bin.observed)}</td>
           </tr>
         ))}
