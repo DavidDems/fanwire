@@ -1,3 +1,5 @@
+import { queryOptions } from "@tanstack/react-query";
+
 import { apiClient } from "../../api/client";
 import type { ScheduleOut } from "../../api/schedule";
 import type { components } from "../../api/schema";
@@ -10,6 +12,10 @@ import type { components } from "../../api/schema";
  * card's `GET /events/seasons/{season}/schedule` for one team from one day,
  * with their cache keys. The types are the generated schema's, field names
  * and all.
+ *
+ * The player read is one query option, `playerQuery`, shared by the player
+ * page and its stats page (FRONTEND-081): the same key and freshness, so
+ * "See all" from the player page asks nothing again.
  */
 
 export type PlayerDetailOut = components["schemas"]["PlayerDetailOut"];
@@ -42,6 +48,17 @@ export function teamScheduleKey(season: string, teamId: number, from: string) {
     "schedule",
     { team_id: teamId, date_from: from },
   ] as const;
+}
+
+/** How long the player read is fresh: the app's 30 seconds, on the option. */
+export const PLAYER_STALE_TIME = 30_000;
+
+export function playerQuery(playerId: number) {
+  return queryOptions({
+    queryKey: playerKey(playerId),
+    queryFn: () => fetchPlayer(playerId),
+    staleTime: PLAYER_STALE_TIME,
+  });
 }
 
 /**

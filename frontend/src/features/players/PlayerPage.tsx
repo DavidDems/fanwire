@@ -7,10 +7,8 @@ import type { ScheduleGameOut } from "../../api/schedule";
 import { offersMemberLinks, useAccount } from "../../auth/account";
 import { Card } from "../../components/ui/Card";
 import { SquarePenIcon } from "../../components/ui/icons";
-import { InlineAlert } from "../../components/ui/InlineAlert";
 import { LinkChevron } from "../../components/ui/LinkChevron";
 import { ColumnHeader, ScrollTable } from "../../components/ui/ScrollTable";
-import { StatusLine } from "../../components/ui/StatusLine";
 import { TeamIcon } from "../../components/ui/TeamIcon";
 import { VisuallyHidden } from "../../components/ui/VisuallyHidden";
 import { formatAverage, formatHeight, teamShortName } from "../../lib/format";
@@ -20,12 +18,10 @@ import {
   useInFlowLinkState,
 } from "../../routes/modal-flow";
 import {
-  fetchPlayer,
   fetchPlayerGames,
   fetchPlayerRanks,
   fetchTeamSchedule,
   playerGamesKey,
-  playerKey,
   playerRanksKey,
   teamScheduleKey,
   type PlayerDetailOut,
@@ -33,6 +29,12 @@ import {
   type SeasonLineOut,
   type StatLineOut,
 } from "./api";
+import {
+  formatPercent,
+  fullName,
+  PlayerGate,
+  playerIdParam,
+} from "./PlayerShared";
 import styles from "./Players.module.css";
 import { postAboutCareerHref } from "./postLinks";
 
@@ -56,71 +58,28 @@ import { postAboutCareerHref } from "./postLinks";
  * the season, and the schedule read the games read's team.
  *
  * Public, and reached by address only. An id the backend does not know is a
- * not-found page, not an error. A signed-in viewer also gets a "Post about
- * this" link on the Career row (`FRONTEND-017`), to the composer's pre-filled
- * address (`postLinks.ts`); a guest sees none.
+ * not-found page, not an error (`PlayerGate`, shared with the stats page).
+ * The Stats section's heading row ends with "See all", an ordinary link to
+ * the player's stats page (FRONTEND-081), in the modal flow too. A signed-in
+ * viewer also gets a "Post about this" link on the Career row
+ * (`FRONTEND-017`), to the composer's pre-filled address (`postLinks.ts`); a
+ * guest sees none.
  */
 export function PlayerPage() {
   const { playerId: raw } = useParams();
-  const playerId = Number(raw);
-  const valid = Number.isSafeInteger(playerId) && playerId > 0;
+  const playerId = playerIdParam(raw);
 
-  const player = useQuery({
-    queryKey: playerKey(playerId),
-    queryFn: () => fetchPlayer(playerId),
-    enabled: valid,
-  });
   const games = useQuery({
-    queryKey: playerGamesKey(playerId),
-    queryFn: () => fetchPlayerGames(playerId),
-    enabled: valid,
+    queryKey: playerGamesKey(playerId ?? 0),
+    queryFn: () => fetchPlayerGames(playerId ?? 0),
+    enabled: playerId !== null,
   });
 
-  if (!valid || player.data === null) return <PlayerNotFound />;
-
-  if (player.isError) {
-    return (
-      <section className={styles.page}>
-        <InlineAlert>
-          We could not load this player just now. Please try again.
-        </InlineAlert>
-      </section>
-    );
-  }
-
-  if (player.data === undefined) {
-    return (
-      <section className={styles.page}>
-        <StatusLine>Loading the player…</StatusLine>
-      </section>
-    );
-  }
-
-  return <Player player={player.data} games={games.data} />;
-}
-
-function PlayerNotFound() {
   return (
-    <section className={styles.page}>
-      <h1>Player not found</h1>
-      <p>
-        We could not find that player. The link may be mistyped or out of date.
-      </p>
-      <p>
-        <Link to="/stats/players">
-          Search for a player
-          <LinkChevron />
-        </Link>
-      </p>
-    </section>
+    <PlayerGate playerId={playerId} className={styles.page}>
+      {(player) => <Player player={player} games={games.data} />}
+    </PlayerGate>
   );
-}
-
-function fullName(player: PlayerDetailOut): string {
-  const name = [player.first_name, player.last_name]
-    .filter((part): part is string => part !== null && part !== "")
-    .join(" ");
-  return name === "" ? `Player ${player.id}` : name;
 }
 
 function formatBirthDate(value: string): string {
@@ -152,11 +111,6 @@ function newestLine(lines: SeasonLineOut[]): SeasonLineOut | null {
 function latestTeam(player: PlayerDetailOut): string | null {
   const line = newestLine(player.seasons);
   return line?.teams[line.teams.length - 1] ?? null;
-}
-
-/** A 0-1 fraction as a percentage to one place: 0.536 → "53.6". */
-function formatPercent(value: number | null): string {
-  return value === null ? formatAverage(null) : (value * 100).toFixed(1);
 }
 
 /** 1 → "1st", 22 → "22nd", 13 → "13th", 101 → "101st". */
@@ -511,7 +465,13 @@ function StatsTable({
 
   return (
     <section className={styles.section} aria-labelledby="player-stats">
-      <h2 id="player-stats">Stats</h2>
+      <div className={styles.sectionHead}>
+        <h2 id="player-stats">Stats</h2>
+        <Link to={`/players/${player.id}/stats`} className={styles.seeAll}>
+          See all
+          <LinkChevron />
+        </Link>
+      </div>
       {career.games_played === 0 ? (
         <p className={styles.empty}>No regular-season games</p>
       ) : (
