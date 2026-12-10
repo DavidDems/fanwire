@@ -448,6 +448,31 @@ class LeaderBoardsOut(BaseModel):
     boards: list[LeaderBoardOut]
 
 
+class StatRankOut(BaseModel):
+    """One stat of a player's season: `value` as the leader boards show it
+    (a per-game average to one place, or a 0-1 fraction to three places
+    for a percentage, null with no attempt), and the player's competition
+    rank among the players qualifying for that board, null when they don't."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    value: float | None
+    rank: int | None
+
+
+class PlayerSeasonRanksOut(BaseModel):
+    """GET /events/players/{player_id}/seasons/{season}/ranks: the
+    player's regular-season line, ranked."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    season: str
+    points: StatRankOut
+    rebounds: StatRankOut
+    assists: StatRankOut
+    field_goal_pct: StatRankOut
+
+
 class TeamSeasonGameOut(BaseModel):
     """One of the team's games, from its side: `team_score` is its own."""
 

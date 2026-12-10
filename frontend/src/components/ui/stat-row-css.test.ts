@@ -283,3 +283,134 @@ describe("StatRow.module.css: the shared stat row (F2)", () => {
     ).toBe(true);
   });
 });
+
+/*
+ * FRONTEND-073 (UI review F2, Stats › Players results): the list form, in the
+ * same file. `StatListRow` (`StatRow.tsx`) is an `li` with `.item`; its one
+ * control (the name's link, or the compose picker's button) is stretched
+ * over the `li`, and its muted line (`.detail`) sits outside the control.
+ *
+ * - `.item` is `position: relative` with a `min-height` of `3rem` or
+ *   `3.5rem` (48 or 56 px);
+ * - its control (`a`, `button`) is `color: var(--color-text)` with no
+ *   underline, in every state;
+ * - the control's `::after` has `content`, `position: absolute` and `inset: 0`
+ *   (or the four offsets 0), for `a` and `button` alike;
+ * - `.item:hover` and `.item:focus-within` fill with
+ *   `var(--color-surface-muted)`;
+ * - `.detail` is `color: var(--color-text-muted)`.
+ */
+
+/** Selectors under the item (`.item` in an earlier compound) whose last compound targets `tag`. */
+function itemDescendant(selector: string, tag: string): boolean {
+  const parts = compounds(selector);
+  return (
+    parts.length > 1 &&
+    parts.slice(0, -1).some((part) => hasClass(part, "item")) &&
+    targetsTag(parts[parts.length - 1], tag)
+  );
+}
+
+function isItem(selector: string, suffix = ""): boolean {
+  return selector === `.item${suffix}` || selector === `li.item${suffix}`;
+}
+
+describe("StatRow.module.css: the list form (FRONTEND-073)", () => {
+  it("makes the item position: relative and at least 48 px tall", () => {
+    const own = rules().filter((rule) =>
+      selectors(rule).some((selector) => isItem(selector)),
+    );
+    expect(own.length, "an .item rule").toBeGreaterThan(0);
+    expect(own.some((rule) => declares(rule, "position", "relative"))).toBe(
+      true,
+    );
+    expect(
+      own.some(
+        (rule) =>
+          declares(rule, "min-height", "3rem") ||
+          declares(rule, "min-height", "3.5rem"),
+      ),
+    ).toBe(true);
+  });
+
+  it.each(CONTROLS)(
+    "draws the item's control (%s) in --color-text with no underline, in every state",
+    (tag) => {
+      const found = rules().filter((rule) =>
+        selectors(rule).some(
+          (selector) =>
+            itemDescendant(selector, tag) &&
+            !/::?(after|before)/.test(lastCompound(selector)),
+        ),
+      );
+      expect(found.length, `a rule for the item's ${tag}`).toBeGreaterThan(0);
+      expect(
+        found.some((rule) => declares(rule, "color", "var(--color-text)")),
+      ).toBe(true);
+      expect(
+        found.some(
+          (rule) =>
+            declares(rule, "text-decoration", "none") ||
+            declares(rule, "text-decoration-line", "none"),
+        ),
+      ).toBe(true);
+      for (const rule of found) {
+        for (const value of values(rule, "color"))
+          expect(value, rule.prelude).toBe("var(--color-text)");
+        for (const property of ["text-decoration", "text-decoration-line"])
+          for (const value of values(rule, property))
+            expect(value, rule.prelude).toBe("none");
+      }
+    },
+  );
+
+  it.each(CONTROLS)(
+    "stretches the item's control (%s) over the item: ::after, absolute, inset 0",
+    (tag) => {
+      const found = rules().filter((rule) =>
+        selectors(rule).some(
+          (selector) =>
+            itemDescendant(selector, tag) &&
+            /::after/.test(lastCompound(selector)),
+        ),
+      );
+      expect(
+        found.some(
+          (rule) =>
+            values(rule, "content").length > 0 &&
+            declares(rule, "position", "absolute") &&
+            stretched(rule),
+        ),
+      ).toBe(true);
+    },
+  );
+
+  it.each([":hover", ":focus-within"])(
+    "fills the item with --color-surface-muted on %s",
+    (state) => {
+      const found = rules().filter((rule) =>
+        selectors(rule).some((selector) => isItem(selector, state)),
+      );
+      expect(found.length, `an .item${state} rule`).toBeGreaterThan(0);
+      expect(
+        found.some(
+          (rule) =>
+            declares(rule, "background-color", "var(--color-surface-muted)") ||
+            declares(rule, "background", "var(--color-surface-muted)"),
+        ),
+      ).toBe(true);
+    },
+  );
+
+  it("mutes the item's second line", () => {
+    const found = rules().filter((rule) =>
+      selectors(rule).some((selector) =>
+        hasClass(lastCompound(selector), "detail"),
+      ),
+    );
+    expect(found.length, "a .detail rule").toBeGreaterThan(0);
+    expect(
+      found.some((rule) => declares(rule, "color", "var(--color-text-muted)")),
+    ).toBe(true);
+  });
+});

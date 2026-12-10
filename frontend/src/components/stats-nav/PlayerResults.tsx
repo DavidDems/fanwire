@@ -12,13 +12,16 @@ import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { EmptyState } from "../ui/EmptyState";
 import { InlineAlert } from "../ui/InlineAlert";
+import { StatListRow } from "../ui/StatRow";
 import { StatusLine } from "../ui/StatusLine";
 import styles from "./StatsNav.module.css";
 import type { StatsNavAdapter } from "./types";
 
 /**
  * The navigator's player-results view: the players matching a non-empty `q`,
- * in the API's order, each linked through `adapter.playerLink`. Results page
+ * in the API's order, each one whole-row `StatListRow` (UI review F2) whose
+ * control is `adapter.playerLink`, the player's name, with the position, team
+ * and seasons as its muted line outside the control. Results page
  * apart with an infinite query over offsets; `GET /events/players` answers a
  * bare list, so a full page is the only sign another may follow.
  */
@@ -100,11 +103,9 @@ function PlayerItem({
   ].filter((part): part is string => part !== null && part !== "");
 
   return (
-    <li>
-      <strong>{adapter.playerLink(player.id, name)}</strong>{" "}
-      {details.length === 0 ? null : (
-        <span className={styles.muted}>{details.join(" · ")}</span>
-      )}
-    </li>
+    <StatListRow
+      control={adapter.playerLink(player.id, name)}
+      detail={details.length === 0 ? undefined : details.join(" · ")}
+    />
   );
 }

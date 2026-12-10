@@ -131,6 +131,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/events/players/{player_id}/seasons/{season}/ranks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Player Season Ranks
+         * @description The player's regular-season points, rebounds and assists per game
+         *     and field-goal percentage that season, each with the player's
+         *     competition rank (ties share it) among the players who qualify for the
+         *     matching leader board (`GET /events/seasons/{season}/leader-boards`'s
+         *     games rule, and for field-goal percentage its made minimum); a null
+         *     rank when the player doesn't qualify.
+         *
+         *     422: a malformed season (not "YYYY-YY"). 404: an unknown player, or no
+         *     played regular-season line that season.
+         */
+        get: operations["get_player_season_ranks_events_players__player_id__seasons__season__ranks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/events/records": {
         parameters: {
             query?: never;
@@ -2267,6 +2295,19 @@ export interface components {
             /** Position */
             position: string | null;
         };
+        /**
+         * PlayerSeasonRanksOut
+         * @description GET /events/players/{player_id}/seasons/{season}/ranks: the
+         *     player's regular-season line, ranked.
+         */
+        PlayerSeasonRanksOut: {
+            assists: components["schemas"]["StatRankOut"];
+            field_goal_pct: components["schemas"]["StatRankOut"];
+            points: components["schemas"]["StatRankOut"];
+            rebounds: components["schemas"]["StatRankOut"];
+            /** Season */
+            season: string;
+        };
         /** PostOut */
         PostOut: {
             /** Author Id */
@@ -3054,6 +3095,19 @@ export interface components {
             turnovers_per_game: number | null;
         };
         /**
+         * StatRankOut
+         * @description One stat of a player's season: `value` as the leader boards show it
+         *     (a per-game average to one place, or a 0-1 fraction to three places
+         *     for a percentage, null with no attempt), and the player's competition
+         *     rank among the players qualifying for that board, null when they don't.
+         */
+        StatRankOut: {
+            /** Rank */
+            rank: number | null;
+            /** Value */
+            value: number | null;
+        };
+        /**
          * TeamBoxScoreOut
          * @description One team's side: played rows (starters first, then by seconds
          *     played), the players who did not play, and totals summed from the
@@ -3411,6 +3465,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlayerGameOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_player_season_ranks_events_players__player_id__seasons__season__ranks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                player_id: number;
+                season: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerSeasonRanksOut"];
                 };
             };
             /** @description Validation Error */
