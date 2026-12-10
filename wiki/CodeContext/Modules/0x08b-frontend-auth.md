@@ -129,6 +129,15 @@ profile fields; account lifecycle controls live on the separate, guarded
   `ProfileSummary`, and the own profile shows "Your picks" (`YourPicks`,
   `#picks`) between the date of birth and Settings. `ProfileSummary` still
   takes scalars only; with predictions off neither renders.
+- **Posts**: both profiles end their body with a "Posts" section
+  (`ProfilePosts`): the user's posts from `GET /feed/user/{user_id}`
+  ([[0x06-feed]] Routes) as the feed's `PreparedPostNode` cards, newest first,
+  20 a page with Load more. It is readable signed out and does not depend on
+  following. Its infinite query sits under the feed cache root
+  (`["feed", "user", userId]`), so a like, repost or delete on one of its cards
+  patches it like every other list. Loading is its own `StatusLine` and post
+  `Skeleton`; a failure is an `InlineAlert` with Retry; none is "No posts yet."
+  On the own profile it follows "Your picks" and precedes Settings.
 - **Date of birth is private, and the component tree guarantees it.**
   `OwnProfile` takes `MeOut` (which has the field); `PublicProfile` takes
   `PublicUserOut` (which does not). What they share, `ProfileSummary`, takes a

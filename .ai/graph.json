@@ -4807,6 +4807,7 @@
     {"source": "wiki/CodeContext/Modules/0x08b-frontend-auth.md", "target": "wiki/CodeContext/Modules/0x01-users.md", "kind": "wikilink"},
     {"source": "wiki/CodeContext/Modules/0x08b-frontend-auth.md", "target": "wiki/CodeContext/Modules/0x01b-users-auth.md", "kind": "wikilink"},
     {"source": "wiki/CodeContext/Modules/0x08b-frontend-auth.md", "target": "wiki/CodeContext/Modules/0x01c-users-routes.md", "kind": "wikilink"},
+    {"source": "wiki/CodeContext/Modules/0x08b-frontend-auth.md", "target": "wiki/CodeContext/Modules/0x06-feed.md", "kind": "wikilink"},
     {"source": "wiki/CodeContext/Modules/0x08b-frontend-auth.md", "target": "wiki/CodeContext/Modules/0x08-frontend.md", "kind": "wikilink"},
     {"source": "wiki/CodeContext/Modules/0x08b-frontend-auth.md", "target": "wiki/CodeContext/Modules/0x08l-frontend-predictions.md", "kind": "wikilink"},
     {"source": "wiki/CodeContext/Modules/0x08c-frontend-compose.md", "target": "backend/scripts/dev_process_media.py", "kind": "mention"},
