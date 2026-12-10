@@ -290,6 +290,63 @@ export const EMPTY_FOLLOWING: PredictionBoardOut = {
   next_before_rank: null,
 };
 
+// --- Empty Points boards with our prediction (FRONTEND-076) -----------------
+
+/**
+ * Our prediction on a board nobody has qualified for yet: 12 points, 8–4.
+ * The page reads it as one sentence under the empty state, never as a row.
+ */
+export const EMPTY_BOARD_MODEL_ROW: PredictionModelRowOut = testModelRow({
+  points: 12,
+  won: 8,
+  lost: 4,
+  accuracy: 0.6667,
+});
+
+/** No entries, no viewer, our prediction's figures. */
+export const EMPTY_GLOBAL_WITH_MODEL: PredictionBoardOut = {
+  ...EMPTY_GLOBAL,
+  model_row: EMPTY_BOARD_MODEL_ROW,
+};
+
+/** The same on Following, for a member the board answers no `me` row. */
+export const EMPTY_FOLLOWING_WITH_MODEL: PredictionBoardOut = {
+  ...EMPTY_FOLLOWING,
+  me: null,
+  model_row: EMPTY_BOARD_MODEL_ROW,
+};
+
+/**
+ * A signed-in viewer who has not qualified (9 points, 3–2, 60%, 12 more
+ * picks), no entries, and our prediction's figures.
+ */
+export const EMPTY_GLOBAL_WITH_ME_AND_MODEL: PredictionBoardOut = {
+  ...EMPTY_GLOBAL_WITH_MODEL,
+  me: testMe({
+    rank: null,
+    points: 9,
+    won: 3,
+    lost: 2,
+    accuracy: 0.6,
+    picks_to_qualify: 12,
+  }),
+};
+
+/** `EMPTY_FOLLOWING` (the viewer's 0–0 row) with our prediction's figures. */
+export const EMPTY_FOLLOWING_WITH_ME_AND_MODEL: PredictionBoardOut = {
+  ...EMPTY_FOLLOWING,
+  model_row: EMPTY_BOARD_MODEL_ROW,
+};
+
+/** Beat the model with no entries: its model row must never show. */
+export const EMPTY_BEAT_MODEL_WITH_MODEL: PredictionBoardOut = {
+  entries: [],
+  me: null,
+  minimum: 11,
+  model_row: EMPTY_BOARD_MODEL_ROW,
+  next_before_rank: null,
+};
+
 /**
  * The fixture for a request: Beat the model, a following board, a season
  * board, or (otherwise) the November global board.
