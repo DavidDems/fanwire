@@ -23,9 +23,11 @@
  * `scrollIntoView`; it is stubbed per test so a call can be seen.
  */
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import type { RequestHandler } from "msw";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { easternToday, seasonKey } from "../lib/season";
 import { renderAppAt, type AppRouter } from "../test/app-route";
 import {
   feedPage,
@@ -50,10 +52,12 @@ import {
   postWithPreview,
   secondGameDetail,
 } from "../test/previews";
+import { anyScheduleStub } from "../test/schedule";
 import {
   playerDetailStub,
   playerGamesStub,
   testPlayerDetail,
+  testSeasonLine,
 } from "../test/stats";
 import {
   backgroundOf,
@@ -219,10 +223,10 @@ function pressEscape(): void {
 }
 
 /** The feed at `/`, loaded. */
-async function onFeed() {
+async function onFeed(extra: RequestHandler[] = []) {
   const user = userEvent.setup();
   const { feed, threads, list } = handlers();
-  const app = renderAppAt("/", "anonymous", list);
+  const app = renderAppAt("/", "anonymous", [...extra, ...list]);
   await screen.findByText(ROOT_TEXT);
   return {
     user,
@@ -242,8 +246,8 @@ type Feed = Awaited<ReturnType<typeof onFeed>>;
  * From the feed: the root's thread, then its game preview, then Scottie
  * Barnes from the box score — three details of one flow.
  */
-async function threadGamePlayer() {
-  const start = await onFeed();
+async function threadGamePlayer(extra: RequestHandler[] = []) {
+  const start = await onFeed(extra);
   const { user, app, rootCard } = start;
   const opener = timestampLink(rootCard);
 
@@ -434,14 +438,36 @@ describe("links inside a detail continue the flow", () => {
     expect(openDialog()).toBe(surface);
   });
 
-  it("a player's game-log row opens that game in the same dialog, and Back returns to the player", async () => {
-    const flow = await threadGamePlayer();
+  it("a player's Recent Games card opens that game in the same dialog, and Back returns to the player", async () => {
+    // FRONTEND-073: the game log is gone; an active player's Recent Games
+    // cards link to their games. Barnes is active here: his newest regular
+    // line is today's season, and his team has no game scheduled.
+    const activeBarnes = {
+      ...barnesDetail(),
+      seasons: [
+        testSeasonLine({
+          season: seasonKey(easternToday()),
+          game_type: "regular",
+          teams: ["TOR"],
+          games_played: 1,
+          games_started: 1,
+          points_per_game: 20,
+        }),
+      ],
+    };
+    const flow = await threadGamePlayer([
+      playerDetailStub([testPlayerDetail(), activeBarnes]).handler,
+      anyScheduleStub().handler,
+    ]);
     const { user, app, surface } = flow;
-    const log = await within(dialog()).findByRole("table", {
-      name: /Games played, newest first/,
+    const heading = await within(dialog()).findByRole("heading", {
+      level: 2,
+      name: "Recent Games",
     });
+    const recent = heading.closest("section");
+    if (recent === null) throw new Error("Recent Games heads no section");
 
-    await user.click(within(log).getByRole("link"));
+    await user.click(linkTo(recent, `/games/${SECOND_GAME_ID}`));
 
     await at(app.router, `/games/${SECOND_GAME_ID}`);
     await within(dialog()).findByText("Footprint Center");
