@@ -201,3 +201,16 @@ class PredictionModelOut(BaseModel):
     mov_formula_verified: bool | None
     backtest: BacktestOut | None
     live: LiveRecordOut | None
+
+
+class TeamRatingOut(BaseModel):
+    team_id: int
+    # The featured model's latest rating_after in the season, rounded.
+    rating: int
+
+
+class SeasonRatingsOut(BaseModel):
+    # Null when no model is featured; teams is then empty.
+    model_key: str | None
+    season: str
+    teams: list[TeamRatingOut]

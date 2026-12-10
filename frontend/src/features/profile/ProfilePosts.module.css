@@ -1,0 +1,23 @@
+/*
+ * A profile's posts: the heading, then the cards stacked as the feed and
+ * history stack them, then Load more at full width. Values from tokens.css.
+ */
+.posts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.stream {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.more {
+  width: 100%;
+}

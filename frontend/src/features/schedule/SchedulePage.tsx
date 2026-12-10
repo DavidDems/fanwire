@@ -99,11 +99,6 @@ export function SchedulePage() {
         >
           <span aria-hidden="true">‹ </span>Previous day
         </Button>
-        {centre === today ? null : (
-          <Button variant="ghost" size="md" onClick={() => move(today)}>
-            Today
-          </Button>
-        )}
         <Button
           variant="secondary"
           size="md"

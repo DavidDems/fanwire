@@ -10,14 +10,13 @@
  *   accessible name holds neither "Won" nor "Lost" but "Not played yet" and
  *   "0–0" (en dash); it is still exactly one link, to
  *   `/games/<id>?season=<season>`.
- * - The cumulative chart and its "Record after each game" table count played
- *   games only: [W, L, unplayed, W] in chronological order gives three rows,
- *   1-0, 1-1, 2-1.
+ * - The cumulative chart counts played games only: [W, L, unplayed, W] in
+ *   chronological order gives three games' bars, 1-0, 1-1, 2-1. (FRONTEND-080
+ *   removed its "Record after each game" table, which this read before.)
  * - A season whose games are all unplayed has no chart and no record table,
  *   and still lists its cards.
  */
 import { screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { teamsAre } from "../../test/auth";
@@ -35,7 +34,7 @@ import {
   testTeamSeason,
   type TeamSeasonGameOut,
 } from "../../test/stats";
-import { bodyRows, rowText, tablesCaptioned } from "../../test/tables";
+import { tablesCaptioned } from "../../test/tables";
 
 const SEASON = "2023-24";
 const EN_DASH = String.fromCodePoint(0x2013);
@@ -110,12 +109,22 @@ async function resultItems(): Promise<HTMLElement[]> {
   return found;
 }
 
-/** Each row's record, as "wins-losses". */
-function recordsOf(table: HTMLTableElement): string[] {
-  return bodyRows(table).map((row) => {
-    const found = rowText(row).match(/\b(\d+)\s*[-–]\s*(\d+)\b/);
-    return found === null ? "" : `${found[1]}-${found[2]}`;
-  });
+/**
+ * The chart's record after each game it draws, oldest first, as
+ * "wins-losses": each game's win and loss bar heights in counts (the first
+ * game's bar is one count, so the shortest drawn bar is the unit).
+ */
+function chartRecords(chart: HTMLElement): string[] {
+  const bars = [...chart.querySelectorAll("g")].map((group) =>
+    [...group.querySelectorAll("rect")].map((rect) =>
+      Number(rect.getAttribute("height")),
+    ),
+  );
+  const unit = Math.min(...bars.flat().filter((height) => height > 0));
+  return bars.map(
+    ([wins, losses]) =>
+      `${Math.round(wins / unit)}-${Math.round(losses / unit)}`,
+  );
 }
 
 describe("an unplayed game's card", () => {
@@ -156,24 +165,15 @@ describe("an unplayed game's card", () => {
 });
 
 describe("the cumulative record counts played games only", () => {
-  it("gives [W, L, unplayed, W] three rows: 1-0, 1-1, 2-1", async () => {
+  // FRONTEND-080 changed this test: it opened the "Record after each game"
+  // table, which is gone; the chart's bars carry the same record.
+  it("gives [W, L, unplayed, W] three games' bars: 1-0, 1-1, 2-1", async () => {
     openTeam(withUnplayed());
-    const user = userEvent.setup();
 
-    expect(
-      await screen.findByRole("img", { name: /wins and losses/i }),
-    ).toBeVisible();
-    const summary = await within(main()).findByText("Record after each game", {
-      selector: "summary",
-    });
-    const details = summary.closest("details");
-    expect(details, "the summary opens a <details>").not.toBeNull();
-    if (!(details as HTMLDetailsElement).open) await user.click(summary);
-
-    const tables = tablesCaptioned(main(), /record after each game/i);
-    expect(tables).toHaveLength(1);
-    expect(bodyRows(tables[0])).toHaveLength(3);
-    expect(recordsOf(tables[0])).toEqual(["1-0", "1-1", "2-1"]);
+    const chart = await screen.findByRole("img", { name: /wins and losses/i });
+    expect(chart).toBeVisible();
+    expect(chartRecords(chart)).toEqual(["1-0", "1-1", "2-1"]);
+    expect(screen.queryByText("Record after each game")).toBeNull();
   });
 
   it("draws no chart and no record table when every game is unplayed, and still lists the cards", async () => {

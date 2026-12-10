@@ -231,9 +231,18 @@ function expectProfileLoading() {
   expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
 }
 
+/**
+ * The page's own loading state is gone. The Posts section is left out: it reads
+ * its list separately once the profile is on screen, with its own skeleton
+ * (`ProfilePosts`), and that is not the page still loading.
+ */
 function expectNoLoading() {
   expect(screen.queryByText(LOADING_TEXT)).toBeNull();
-  expect(skeletonBlocks()).toEqual([]);
+  expect(
+    skeletonBlocks().filter(
+      (block) => block.closest('[aria-labelledby^="profile-posts-"]') === null,
+    ),
+  ).toEqual([]);
 }
 
 function profileHeading(userId: number) {

@@ -11,7 +11,8 @@ import type { UnitBudget } from "../bundle-budget";
  *   gone), and `HomeView` gains the card's lazy import.
  * - `ComposePage` 3,911 → 4,141 B, `NotificationsPage` 1,861 → 2,185 B,
  *   `ProfilePage` 4,626 → 4,807 B (Share), and the shared `periods` chunk
- *   542 → 641 B (the coming Sunday).
+ *   542 → 641 B (the coming Sunday). `ProfilePage` is now declared by
+ *   PROFILE-POSTS, which grew it again before this file was folded.
  * - New: `PicksThisWeek` 1,181 B and its CSS 320 B, and the shared
  *   `predictions` (216 B, `api/predictions.ts`) and `rank` (166 B) chunks.
  */
@@ -22,7 +23,6 @@ const budget: UnitBudget = {
   changed: {
     ComposePage: 4300,
     NotificationsPage: 2300,
-    ProfilePage: 4900,
     periods: 700,
   },
   added: {

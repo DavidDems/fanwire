@@ -497,6 +497,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/feed/user/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get User Posts
+         * @description One author's posts, for their profile: the feed's own selection of
+         *     that author (top-level posts, reposts, liked replies; visible ones
+         *     only), paged exactly as GET /feed is. Readable signed out, as a profile
+         *     is. An unknown or deactivated author is an empty page --
+         *     assemble_post_views drops a deactivated author's posts, and the
+         *     profile's own GET /users/{user_id} is what answers 404.
+         */
+        get: operations["get_user_posts_feed_user__user_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -852,6 +877,23 @@ export interface paths {
         post?: never;
         /** Delete Pick */
         delete: operations["delete_pick_predictions_picks__nba_game_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/predictions/seasons/{season}/ratings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Season Ratings */
+        get: operations["get_season_ratings_predictions_seasons__season__ratings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2852,6 +2894,15 @@ export interface components {
             /** Turnovers Per Game */
             turnovers_per_game: number | null;
         };
+        /** SeasonRatingsOut */
+        SeasonRatingsOut: {
+            /** Model Key */
+            model_key: string | null;
+            /** Season */
+            season: string;
+            /** Teams */
+            teams: components["schemas"]["TeamRatingOut"][];
+        };
         /**
          * ShootingOut
          * @description Counting stats and shooting percentages, shared by a player's line
@@ -3031,6 +3082,13 @@ export interface components {
             name: string;
             /** Nba Team Id */
             nba_team_id: number;
+        };
+        /** TeamRatingOut */
+        TeamRatingOut: {
+            /** Rating */
+            rating: number;
+            /** Team Id */
+            team_id: number;
         };
         /**
          * TeamRefOut
@@ -3803,6 +3861,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ThreadView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_user_posts_feed_user__user_id__get: {
+        parameters: {
+            query?: {
+                before_id?: number | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedPage"];
                 };
             };
             /** @description Validation Error */
@@ -4623,6 +4715,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_season_ratings_predictions_seasons__season__ratings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                season: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeasonRatingsOut"];
+                };
             };
             /** @description Validation Error */
             422: {

@@ -1,8 +1,8 @@
 import type { components } from "../../api/schema";
-import { EmptyState } from "../../components/ui/EmptyState";
 import { PicksRecord } from "../predictions/PicksRecord";
 import { FollowButton } from "./FollowButton";
 import styles from "./Profile.module.css";
+import { ProfilePosts } from "./ProfilePosts";
 import { ProfileSummary } from "./ProfileSummary";
 
 /**
@@ -15,7 +15,8 @@ import { ProfileSummary } from "./ProfileSummary";
  *
  * Follow/Unfollow goes in the header card's action slot, on its right edge.
  * The season record line follows the header card (FRONTEND-067); there is no
- * picks list, as the API has no read of another user's picks.
+ * picks list, as the API has no read of another user's picks. Their posts
+ * close the page (`ProfilePosts`).
  */
 
 type PublicUserOut = components["schemas"]["PublicUserOut"];
@@ -43,7 +44,7 @@ export function PublicProfile({ profile, isFollowing }: PublicProfileProps) {
 
       {profile.description === null ? null : <p>{profile.description}</p>}
 
-      <EmptyState>No posts yet.</EmptyState>
+      <ProfilePosts userId={profile.id} />
     </section>
   );
 }

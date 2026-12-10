@@ -5550,6 +5550,39 @@
         "title": "SeasonLineOut",
         "type": "object"
       },
+      "SeasonRatingsOut": {
+        "properties": {
+          "model_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Key"
+          },
+          "season": {
+            "title": "Season",
+            "type": "string"
+          },
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/TeamRatingOut"
+            },
+            "title": "Teams",
+            "type": "array"
+          }
+        },
+        "required": [
+          "model_key",
+          "season",
+          "teams"
+        ],
+        "title": "SeasonRatingsOut",
+        "type": "object"
+      },
       "ShootingOut": {
         "description": "Counting stats and shooting percentages, shared by a player's line\nand a team's totals. Percentages are a fraction from 0 to 1, three\nplaces, computed from made and attempted; null when none was attempted.",
         "properties": {
@@ -6063,6 +6096,24 @@
           "logo_url"
         ],
         "title": "TeamOut",
+        "type": "object"
+      },
+      "TeamRatingOut": {
+        "properties": {
+          "rating": {
+            "title": "Rating",
+            "type": "integer"
+          },
+          "team_id": {
+            "title": "Team Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "team_id",
+          "rating"
+        ],
+        "title": "TeamRatingOut",
         "type": "object"
       },
       "TeamRefOut": {
@@ -7693,6 +7744,77 @@
         ]
       }
     },
+    "/feed/user/{user_id}": {
+      "get": {
+        "description": "One author's posts, for their profile: the feed's own selection of\nthat author (top-level posts, reposts, liked replies; visible ones\nonly), paged exactly as GET /feed is. Readable signed out, as a profile\nis. An unknown or deactivated author is an empty page --\nassemble_post_views drops a deactivated author's posts, and the\nprofile's own GET /users/{user_id} is what answers 404.",
+        "operationId": "get_user_posts_feed_user__user_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get User Posts",
+        "tags": [
+          "feed"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "health_check_health_get",
@@ -8766,6 +8888,49 @@
           }
         },
         "summary": "Put Pick",
+        "tags": [
+          "predictions"
+        ]
+      }
+    },
+    "/predictions/seasons/{season}/ratings": {
+      "get": {
+        "operationId": "get_season_ratings_predictions_seasons__season__ratings_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "season",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{4}-\\d{2}$",
+              "title": "Season",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeasonRatingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Season Ratings",
         "tags": [
           "predictions"
         ]

@@ -4,6 +4,7 @@ import type { components } from "../../api/schema";
 import { PicksRecord } from "../predictions/PicksRecord";
 import { YourPicks } from "../predictions/YourPicks";
 import styles from "./Profile.module.css";
+import { ProfilePosts } from "./ProfilePosts";
 import { ProfileSettings } from "./ProfileSettings";
 import { ProfileSummary } from "./ProfileSummary";
 
@@ -20,7 +21,8 @@ import { ProfileSummary } from "./ProfileSummary";
  *
  * The season record line follows the header card, and "Your picks" (the
  * caller's own, so only here) comes before the settings (FRONTEND-067). Both
- * render nothing while predictions are off.
+ * render nothing while predictions are off. The user's posts follow "Your
+ * picks", above the settings card (`ProfilePosts`).
  */
 
 type MeOut = components["schemas"]["MeOut"];
@@ -63,6 +65,8 @@ export function OwnProfile({ profile }: OwnProfileProps) {
       </dl>
 
       <YourPicks />
+
+      <ProfilePosts userId={profile.id} />
 
       <ProfileSettings profile={profile} />
     </section>
