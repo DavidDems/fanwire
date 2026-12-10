@@ -212,7 +212,12 @@ A 404 from the board read renders `NotFoundView`.
   current-row look (tint, inset rule, bold).
 - **The ghost row** (Points only, when `model_row` is set): "Our
   prediction", "if it picked every game", unranked, placed before the first
-  entry with fewer points, dashed and muted.
+  entry with fewer points, dashed and muted. Only among entries.
+- **An empty Points board** (`FRONTEND-076`, UI review F21; no entries,
+  every page loaded): the scope's empty state, then one muted `<p>` from
+  `modelLine.ts`'s `modelLineText`, "Our prediction, if it picked every
+  game: 12 points, 8–4." (none when `model_row` is null). No ghost row; a
+  table only for the viewer's pinned `me` row, above the empty state.
 
 ## Picks on the profile (`FRONTEND-067`)
 
