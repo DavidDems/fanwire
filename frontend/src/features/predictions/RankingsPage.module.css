@@ -35,7 +35,9 @@
   font-weight: var(--font-weight-semibold);
 }
 
-.minimum {
+/* The minimum line, and our prediction's sentence under an empty Points board. */
+.minimum,
+.modelLine {
   color: var(--color-text-muted);
 }
 
