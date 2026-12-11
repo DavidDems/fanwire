@@ -22,12 +22,14 @@
 }
 
 /*
- * Hovered or holding focus, the box lifts to the plain surface with a strong
- * border: distinct from a hovered card's muted fill (PostNode.module.css).
- * A preview without a link (a pick) has no hover state.
+ * Hovered, or its link showing keyboard focus, the box lifts to the plain
+ * surface with a strong border: distinct from a hovered card's muted fill
+ * (PostNode.module.css). Not :focus-within: closing a detail opened from the
+ * box returns focus to its link, which would keep the box lit after a mouse
+ * click. A preview without a link (a pick) has no hover state.
  */
 .preview:hover:has(a),
-.preview:focus-within {
+.preview:has(a:focus-visible) {
   border-color: var(--color-border-strong);
   background-color: var(--color-surface);
 }
