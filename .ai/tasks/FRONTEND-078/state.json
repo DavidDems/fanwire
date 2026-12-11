@@ -5,7 +5,6 @@
   "control": "RUN",
   "distilled": null,
   "escalation_reason": null,
-  "hand_usage": null,
   "history": [
     {
       "at": "2026-12-11T17:33:21Z",
@@ -13,13 +12,6 @@
       "from": "DRAFT",
       "note": "hand run started",
       "to": "HAND_RUNNING"
-    },
-    {
-      "at": "2026-12-11T19:13:01Z",
-      "event": "HAND_FINISHED",
-      "from": "HAND_RUNNING",
-      "note": "hand run finished, PR #341",
-      "to": "COMPLETE"
     }
   ],
   "last_ci": null,
@@ -28,11 +20,10 @@
   "manager_invocations": 0,
   "max_attempts": 3,
   "mode": "hand",
-  "pr": 341,
   "require_red_baseline": true,
   "schema": 1,
   "sessions": {},
-  "state": "COMPLETE",
+  "state": "HAND_RUNNING",
   "task_id": "FRONTEND-078",
-  "updated_at": "2026-12-11T19:13:01Z"
+  "updated_at": "2026-12-11T17:33:21Z"
 }
