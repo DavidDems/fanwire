@@ -1,6 +1,7 @@
 /*
- * The record page (/predictions/model, FRONTEND-063): the intro, then the
- * backtest and the live record, each with its calibration table. The normal
+ * The record page (/predictions/model, FRONTEND-063, FRONTEND-077): the
+ * intro, then the backtest and the live record, each with a closed "Details"
+ * disclosure and its calibration table. The normal
  * content column, one column at every width: each table scrolls sideways
  * inside its own focusable region and the page itself never does. Values come
  * from tokens.css by name only. Nothing here moves.
@@ -33,6 +34,52 @@
 
 .figures {
   font-variant-numeric: tabular-nums;
+}
+
+/*
+ * "Details", a native disclosure: the summary is its control, a full-height
+ * target with a drawn open/closed marker (hidden from assistive tech, which
+ * reads the native expanded state) and a focus ring, never underlined.
+ */
+.details > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target-min);
+  width: fit-content;
+  padding-inline: var(--space-2);
+  margin-inline-start: calc(-1 * var(--space-2));
+  border-radius: var(--radius-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  list-style: none;
+}
+
+.details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.details > summary::before {
+  content: "\25B8" / "";
+}
+
+.details[open] > summary::before {
+  content: "\25BE" / "";
+}
+
+.details > summary:hover {
+  background-color: var(--color-surface-muted);
+  color: var(--color-text);
+}
+
+.details > summary:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.details > p {
+  padding-block-start: var(--space-1);
 }
 
 .failure {

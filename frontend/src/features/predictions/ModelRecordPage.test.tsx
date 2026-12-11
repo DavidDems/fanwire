@@ -13,13 +13,17 @@
  *   "We could not load the record just now." and a "Retry" button that reads
  *   again.
  * - One h1 "How accurate is our prediction?"; under it the model's `name`
- *   (when not null), "Our model rates teams from past results only (no player
- *   or injury data).", the `description` (when not null or empty), and, when
- *   `mov_formula_verified` is false only, the unverified-formula sentence.
+ *   (when not null), the `description`, or, when that is null or empty, "Our
+ *   model rates teams from past results only (no player or injury data)."
+ *   (FRONTEND-077), and, when `mov_formula_verified` is false only, the
+ *   unverified-formula sentence.
  * - Two `section`s labelled by their h2s ("Tested on past seasons", "Since
- *   launch"), each with its sentences, its Brier line and its own captioned
- *   calibration table in a `ScrollTable` region; or, when that record is
- *   missing, only its empty line.
+ *   launch"), each leading with its plain figure, then its sentences, a
+ *   closed "Details" disclosure holding its Brier line and its own captioned
+ *   three-column calibration table in a `ScrollTable` region; Since launch
+ *   shows only its sentence and the small-sample note while `small_sample`
+ *   is true (FRONTEND-077, `model-page-f22.test.tsx`); or, when that record
+ *   is missing, only its empty line.
  * - Every figure is a field of the response or a direct derivation of one:
  *   counts en-US, shares whole percents rounded half up with a no-break space
  *   before the sign, the Brier score to three decimals, `since` as a long
@@ -36,6 +40,7 @@ import {
   MODEL_RECORD_FULL,
   MODEL_RECORD_LIVE_99,
   MODEL_RECORD_LIVE_100,
+  MODEL_RECORD_LIVE_120,
   MODEL_RECORD_OTHER,
   elementWithText,
   elementsWithText,
@@ -71,7 +76,7 @@ const LOADING = "Loading the record…";
 const FAILED = "We could not load the record just now.";
 const BACKTEST_CAPTION = /^Past seasons: when we gave a team…$/;
 const LIVE_CAPTION = /^Since launch: when we gave a team…$/;
-const HEADERS = ["Our prediction", "Games", "Average forecast", "The team won"];
+const HEADERS = ["Our prediction", "Games", "The team won"];
 const NBSP = " ";
 
 /** The Brier line, for a score already written to three places. */
@@ -79,12 +84,16 @@ function brier(score: string): string {
   return `Brier score ${score} (a coin flip scores 0.250; lower is better).`;
 }
 
-const FULL_BACKTEST =
-  "Tested on 21 past seasons (2005-06 to 2025-26, 25,937 games), each forecast made only from games before it: the favourite won 66 %.";
-const FULL_LIVE = "Since launch (November 5, 2026): 40 of 61 (66 %).";
-const OTHER_BACKTEST =
-  "Tested on 15 past seasons (2010-11 to 2024-25, 17,204 games), each forecast made only from games before it: the favourite won 64 %.";
-const OTHER_LIVE = "Since launch (November 12, 2026): 80.5 of 128 (63 %).";
+const FULL_BACKTEST = "The favourite won 66 % of 25,937 past games.";
+const FULL_TESTED =
+  "Tested on 21 past seasons (2005-06 to 2025-26), each forecast made only from games before it.";
+const FULL_LIVE =
+  "The favourite won 40 of 61 games since launch (November 5, 2026) (66 %).";
+const OTHER_BACKTEST = "The favourite won 64 % of 17,204 past games.";
+const OTHER_TESTED =
+  "Tested on 15 past seasons (2010-11 to 2024-25), each forecast made only from games before it.";
+const OTHER_LIVE =
+  "The favourite won 80.5 of 128 games since launch (November 12, 2026) (63 %).";
 
 let held: HeldPredictions | null = null;
 
@@ -208,29 +217,28 @@ describe("the route and the read", () => {
 });
 
 describe("the intro", () => {
-  it("reads the name, the fixed sentence, then the description, in that order", async () => {
+  it("reads the name, then the description, in that order, with no fixed sentence", async () => {
     await openOn(MODEL_RECORD_FULL);
     const page = main();
     const h1 = within(page).getByRole("heading", { level: 1 });
 
     const name = elementWithText(page, "Fanwire Elo");
-    const intro = elementWithText(page, INTRO);
     const description = elementWithText(
       page,
       "Elo ratings updated after every game, with home advantage.",
     );
     expect(follows(h1, name)).toBe(true);
-    expect(follows(name, intro)).toBe(true);
-    expect(follows(intro, description)).toBe(true);
+    expect(follows(name, description)).toBe(true);
     expect(follows(description, section(BACKTEST_H2))).toBe(true);
+    expect(elementsWithText(page, INTRO)).toEqual([]);
   });
 
-  it("leaves out a null name, and keeps the sentence and the description", async () => {
+  it("leaves out a null name, and keeps the description alone", async () => {
     await openOn({ ...MODEL_RECORD_FULL, name: null });
     const page = main();
 
     expect(elementsWithText(page, "Fanwire Elo")).toEqual([]);
-    expect(elementsWithText(page, INTRO)).toHaveLength(1);
+    expect(elementsWithText(page, INTRO)).toEqual([]);
     expect(
       elementsWithText(
         page,
@@ -243,7 +251,7 @@ describe("the intro", () => {
     ["null", null],
     ["empty", ""],
   ])(
-    "leaves out a %s description, with no empty paragraph",
+    "with a %s description: the fixed sentence once, and no empty paragraph",
     async (_label, description) => {
       await openOn({ ...MODEL_RECORD_FULL, description });
       const page = main();
@@ -288,17 +296,25 @@ describe("the intro", () => {
 });
 
 describe("the backtest section", () => {
-  it("reads the spec's sentences, in order, then the table", async () => {
+  it("reads the figure, the method, the note, Details with the Brier line, then the table", async () => {
     await openOn(MODEL_RECORD_FULL);
     const backtest = section(BACKTEST_H2);
 
     const sentence = elementWithText(backtest, FULL_BACKTEST);
+    const tested = elementWithText(backtest, FULL_TESTED);
     const note = elementWithText(backtest, BACKTEST_NOTE);
+    const details = backtest.querySelector("details");
     const score = elementWithText(backtest, brier("0.213"));
     const table = tableCaptioned(backtest, BACKTEST_CAPTION);
-    expect(follows(sentence, note)).toBe(true);
-    expect(follows(note, score)).toBe(true);
-    expect(follows(score, table)).toBe(true);
+    expect(backtest.querySelector("p")).toBe(sentence);
+    expect(follows(sentence, tested)).toBe(true);
+    expect(follows(tested, note)).toBe(true);
+    expect(details).not.toBeNull();
+    expect(details!.open).toBe(false);
+    expect(follows(note, details!)).toBe(true);
+    expect(details!.contains(score)).toBe(true);
+    expect(follows(details!, table)).toBe(true);
+    expect(details!.contains(table)).toBe(false);
     expect(backtest.textContent).not.toContain(SMALL_SAMPLE);
   });
 
@@ -320,11 +336,11 @@ describe("the backtest section", () => {
     expect(columnHeaders(table)).toEqual(HEADERS);
     expect(rowsOf(table)).toEqual(
       [
-        ["50–60 %", "9,871", "55 %", "56 %"],
-        ["60–70 %", "8,924", "65 %", "65 %"],
-        ["70–80 %", "3,142", "74 %", "73 %"],
-        ["80–90 %", "3,512", "84 %", "84 %"],
-        ["90–100 %", "488", "92 %", "91 %"],
+        ["50–60 %", "9,871", "56 %"],
+        ["60–70 %", "8,924", "65 %"],
+        ["70–80 %", "3,142", "73 %"],
+        ["80–90 %", "3,512", "84 %"],
+        ["90–100 %", "488", "91 %"],
       ].map((row) => row.map(pct)),
     );
     for (const row of bodyRows(table)) {
@@ -354,15 +370,31 @@ describe("the backtest section", () => {
 });
 
 describe("the live section", () => {
-  it("reads the spec's sentence, the Brier line and the table, in order", async () => {
+  it("small_sample true: the sentence, then the note, and nothing else", async () => {
     await openOn(MODEL_RECORD_FULL);
     const live = section(LIVE_H2);
 
-    const sentence = elementWithText(live, FULL_LIVE);
-    const score = elementWithText(live, brier("0.221"));
+    expect(
+      [...live.querySelectorAll("p")].map(textOf).filter((t) => t !== ""),
+    ).toEqual([FULL_LIVE, SMALL_SAMPLE]);
+    expect(live.querySelectorAll("details, table")).toHaveLength(0);
+    expect(live.textContent).not.toMatch(/Brier/);
+  });
+
+  it("small_sample false: the sentence, Details with the Brier line, then the table, in order", async () => {
+    await openOn(MODEL_RECORD_OTHER);
+    const live = section(LIVE_H2);
+
+    const sentence = elementWithText(live, OTHER_LIVE);
+    const details = live.querySelector("details");
+    const score = elementWithText(live, brier("0.230"));
     const table = tableCaptioned(live, LIVE_CAPTION);
-    expect(follows(sentence, score)).toBe(true);
-    expect(follows(score, table)).toBe(true);
+    expect(live.querySelector("p")).toBe(sentence);
+    expect(details).not.toBeNull();
+    expect(details!.open).toBe(false);
+    expect(follows(sentence, details!)).toBe(true);
+    expect(details!.contains(score)).toBe(true);
+    expect(follows(details!, table)).toBe(true);
     expect(live.tagName).toBe("SECTION");
     expect(
       within(live).getByRole("heading", { level: 2, name: LIVE_H2 }),
@@ -370,17 +402,17 @@ describe("the live section", () => {
     expect(live.textContent).not.toContain(BACKTEST_NOTE);
   });
 
-  it("calibration table: a bin of 0 games shows an en dash for both shares", async () => {
-    await openOn(MODEL_RECORD_FULL);
+  it("calibration table: a bin of 0 games shows an en dash for the share", async () => {
+    await openOn(MODEL_RECORD_LIVE_120);
     const table = tableCaptioned(section(LIVE_H2), LIVE_CAPTION);
 
     expect(columnHeaders(table)).toEqual(HEADERS);
     expect(rowsOf(table)).toEqual(
       [
-        ["50–60 %", "27", "55 %", "56 %"],
-        ["60–70 %", "21", "65 %", "67 %"],
-        ["70–80 %", "13", "74 %", "77 %"],
-        ["80–90 %", "0", "–", "–"],
+        ["50–60 %", "52", "56 %"],
+        ["60–70 %", "41", "66 %"],
+        ["70–80 %", "27", "81 %"],
+        ["80–90 %", "0", "–"],
       ].map((row) => row.map(pct)),
     );
   });
@@ -391,7 +423,7 @@ describe("the live section", () => {
     expect(
       elementsWithText(
         section(LIVE_H2),
-        "Since launch (November 5, 2026): 63.5 of 100 (64 %).",
+        "The favourite won 63.5 of 100 games since launch (November 5, 2026) (64 %).",
       ),
     ).toHaveLength(1);
   });
@@ -484,7 +516,7 @@ describe("since reads in Eastern, whatever the process's zone", () => {
 
 describe("the tables", () => {
   it("pass the table contract: captions, scopes, each in its own named, focusable region", async () => {
-    await openOn(MODEL_RECORD_FULL);
+    await openOn(MODEL_RECORD_LIVE_120);
     const page = main();
 
     expect(page.querySelectorAll("table")).toHaveLength(2);
@@ -525,27 +557,29 @@ describe("every figure comes from the response", () => {
     expect(elementsWithText(page, "Fanwire Elo v2")).toHaveLength(1);
     expect(elementsWithText(page, UNVERIFIED)).toHaveLength(1);
     expect(elementsWithText(backtest, OTHER_BACKTEST)).toHaveLength(1);
+    expect(elementsWithText(backtest, OTHER_TESTED)).toHaveLength(1);
     expect(elementsWithText(backtest, brier("0.218"))).toHaveLength(1);
     expect(elementsWithText(live, OTHER_LIVE)).toHaveLength(1);
     expect(elementsWithText(live, brier("0.230"))).toHaveLength(1);
     expect(elementsWithText(live, SMALL_SAMPLE)).toEqual([]);
     expect(rowsOf(tableCaptioned(backtest, BACKTEST_CAPTION))).toEqual(
       [
-        ["50–60 %", "7,310", "55 %", "54 %"],
-        ["60–70 %", "6,376", "65 %", "66 %"],
-        ["70–80 %", "3,518", "73 %", "72 %"],
+        ["50–60 %", "7,310", "54 %"],
+        ["60–70 %", "6,376", "66 %"],
+        ["70–80 %", "3,518", "72 %"],
       ].map((row) => row.map(pct)),
     );
     expect(rowsOf(tableCaptioned(live, LIVE_CAPTION))).toEqual(
       [
-        ["50–60 %", "70", "55 %", "57 %"],
-        ["60–70 %", "58", "64 %", "69 %"],
+        ["50–60 %", "70", "57 %"],
+        ["60–70 %", "58", "69 %"],
       ].map((row) => row.map(pct)),
     );
 
     const text = textOf(page);
     for (const first of [
       FULL_BACKTEST,
+      FULL_TESTED,
       FULL_LIVE,
       brier("0.213"),
       brier("0.221"),

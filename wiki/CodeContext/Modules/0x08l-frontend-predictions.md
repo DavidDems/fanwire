@@ -255,17 +255,21 @@ navigation; ADR 0039 items 3–5, [[0x09c-predictions-backtest-results]] "Source
   catch-all's view, so with the flag off the address looks as before.
   Pending: `StatusLine` "Loading the record…"; another failure: an
   `InlineAlert` and Retry.
-- **h1** "How accurate is our prediction?", then the model's `name`, "Our
-  model rates teams from past results only (no player or injury data).",
-  its `description`, and, only when `mov_formula_verified` is false, the
-  unconfirmed-formula sentence (ADR 0049 item 5).
-- **Two sections, never merged:** "Tested on past seasons" (the backtest,
-  "This is a backtest, not a live record.") and "Since launch" (the live
-  record, with "Fewer than 100 games so far…" when `live.small_sample`).
-  Each has its Brier line beside a coin flip's 0.250 and its calibration
-  as a captioned table in a `ScrollTable` region, one row per bin ("70–80
-  %"); a 0-game bin shows en dashes. No chart. Each empty section shows one
-  line instead.
+- **h1** "How accurate is our prediction?", then the model's `name` and
+  its `description` (when that is empty, "Our model rates teams from past
+  results only (no player or injury data)." instead: F22, said once); when
+  `mov_formula_verified` is false, the unconfirmed-formula sentence (ADR
+  0049 item 5).
+- **Two sections, never merged, each led by one plain figure:** "Tested on
+  past seasons" ("The favourite won 66 % of 27,061 past games.", then the
+  seasons tested and "This is a backtest, not a live record.") and "Since
+  launch" ("The favourite won 7 of 9 games since launch (<since>)
+  (<accuracy>)."). The Brier line, beside a coin flip's 0.250, sits in a
+  closed native `<details>` "Details"; then the calibration as a captioned
+  three-column table ("Our prediction", "Games", "The team won") in a
+  `ScrollTable` region, one row per bin, an en dash for a 0-game bin. While
+  `live.small_sample`, Since launch shows only its sentence and "Fewer than
+  100 games so far…". No chart. An empty section shows one line.
 - **Every figure is a field or a direct derivation:** seasons are last
   start year − first + 1; shares are `wholePercent`; `live.won` is whole or
   to one decimal; counts en-US; Brier to 3 places; `since` long-form in
