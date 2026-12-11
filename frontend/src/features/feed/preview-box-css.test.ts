@@ -9,8 +9,11 @@
  * - The headline link's text is `--color-text`, semibold, and never
  *   underlined: a rule on it sets `text-decoration: none`, and no rule in the
  *   file draws an underline in any state.
- * - On `:hover` and `:focus-within` the box's border is
- *   `--color-border-strong` and its fill `--color-surface`.
+ * - On `:hover`, and while its link shows keyboard focus
+ *   (`:has(a:focus-visible)`), the box's border is `--color-border-strong`
+ *   and its fill `--color-surface`. Not `:focus-within`: closing a detail
+ *   opened from the box returns focus to its link, and the box would stay
+ *   lit after a mouse click until something else took focus.
  * - The period table's `.period*` rules are gone with `PeriodScores`.
  *
  * Rules are matched by selector, whatever their order or grouping; nested
@@ -134,12 +137,16 @@ function isHeadlineLink(selector: string): boolean {
   );
 }
 
-/** The box itself in `state`: `.preview:hover`, `.preview:focus-within`. */
+/**
+ * The box itself in `state`: `.preview:hover`,
+ * `.preview:has(a:focus-visible)`.
+ */
 function isBoxIn(state: string): (selector: string) => boolean {
+  const escaped = state.replace(/[()]/g, "\\$&");
   return (selector) =>
-    new RegExp(`^\\.preview(?![\\w-])[^\\s>+~]*:${state}(?![\\w-])`).test(
+    new RegExp(`^\\.preview(?![\\w-])\\S*:${escaped}(?![\\w-])`).test(
       selector,
-    ) && !/[\s>+~]/.test(selector);
+    ) && !/[\s>+~]/.test(selector.replace(/\([^)]*\)/g, ""));
 }
 
 describe("Previews.module.css: the box is one link (F24)", () => {
@@ -198,7 +205,17 @@ describe("Previews.module.css: the box is one link (F24)", () => {
     expect(underlining).toEqual([]);
   });
 
-  it.each(["hover", "focus-within"])(
+  it("does not light the box on :focus-within, which a mouse click leaves behind", () => {
+    expect(
+      rules
+        .map((rule) => rule.selector)
+        .filter((selector) =>
+          /^\.preview(?![\w-]).*:focus-within/.test(selector),
+        ),
+    ).toEqual([]);
+  });
+
+  it.each(["hover", "has(a:focus-visible)"])(
     "on :%s, borders the box in --color-border-strong and fills it with --color-surface",
     (state) => {
       const box = rulesFor(isBoxIn(state));
