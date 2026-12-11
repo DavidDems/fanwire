@@ -495,6 +495,38 @@ export const MODEL_RECORD_LIVE_100: PredictionModelOut = {
   },
 };
 
+// --- FRONTEND-077: the model page (F22) -----------------------------------------
+
+/**
+ * The model's stored `description` in production, which says "past results
+ * only" itself: the page then leaves out its own fallback sentence.
+ */
+export const PRODUCTION_MODEL_DESCRIPTION =
+  "Team ratings from past results only: no player or injury data.";
+
+/**
+ * `MODEL_RECORD_FULL` with a full live sample: 120 games, 78 won (65 %),
+ * `small_sample` false, and a bin of 0 games. The bins sum to the games and
+ * their wins to `won`.
+ */
+export const MODEL_RECORD_LIVE_120: PredictionModelOut = {
+  ...MODEL_RECORD_FULL,
+  live: {
+    since: "2026-11-05T17:00:00Z",
+    games: 120,
+    won: 78,
+    accuracy: 0.65,
+    brier: 0.2187,
+    small_sample: false,
+    calibration: [
+      { low: 0.5, high: 0.6, n: 52, mean_forecast: 0.5511, observed: 0.5577 },
+      { low: 0.6, high: 0.7, n: 41, mean_forecast: 0.6472, observed: 0.6585 },
+      { low: 0.7, high: 0.8, n: 27, mean_forecast: 0.7419, observed: 0.8148 },
+      { low: 0.8, high: 0.9, n: 0, mean_forecast: 0, observed: 0 },
+    ],
+  },
+};
+
 // --- The stubs ----------------------------------------------------------------
 
 /** One request a stub answered, recorded before answering. */
