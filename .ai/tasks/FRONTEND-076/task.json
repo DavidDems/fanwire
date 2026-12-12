@@ -22,7 +22,6 @@
     "frontend/src/features/predictions/rankings-empty.test.tsx",
     "frontend/src/features/predictions/RankingsPage.test.tsx",
     "frontend/src/test/rankings.ts",
-    "frontend/src/test/bundle-budgets/FRONTEND-076.ts",
     "wiki/CodeContext/Modules/0x08l-frontend-predictions.md"
   ],
   "forbidden_paths": [

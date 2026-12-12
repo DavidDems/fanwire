@@ -34,7 +34,6 @@
     "frontend/src/components/ui/StatRow.module.css",
     "frontend/src/test/games.ts",
     "frontend/src/test/tables.ts",
-    "frontend/src/test/bundle-budgets/FRONTEND-074.ts",
     "wiki/CodeContext/Modules/0x08h-frontend-search-games.md",
     "wiki/CodeContext/Modules/0x08l-frontend-predictions.md"
   ],
