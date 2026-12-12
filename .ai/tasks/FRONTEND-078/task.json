@@ -24,7 +24,6 @@
     "frontend/src/features/feed/previews/GamePreview.tsx",
     "frontend/src/features/feed/previews/PlayerGamePreview.tsx",
     "frontend/src/features/feed/previews/PlayerCareerPreview.tsx",
-    "frontend/src/features/feed/previews/PeriodScores.tsx",
     "frontend/src/features/feed/previews/PickPreview.tsx",
     "frontend/src/features/feed/previews/Figures.tsx",
     "frontend/src/features/feed/previews/format.ts",
