@@ -6,14 +6,14 @@ import { InlineAlert } from "../../components/ui/InlineAlert";
 import { StatusLine } from "../../components/ui/StatusLine";
 
 /** What a section needs to know of its query. */
-interface SectionQuery {
+export interface SectionQuery {
   isPending: boolean;
   isError: boolean;
   refetch: () => unknown;
 }
 
 export interface ResultSectionProps {
-  title: "Accounts" | "Posts";
+  title: "Players" | "Accounts" | "Posts";
   /** `2` on `/search`, `3` in the home page's rail, under its own h2. */
   level: 2 | 3;
   q: string;
@@ -29,11 +29,11 @@ export interface ResultSectionProps {
 }
 
 /**
- * One section of search results, Accounts or Posts, on `/search` and in the
- * home page's rail alike: a section named by its heading, the shared loading,
- * failure and empty states (the empty one naming the query), the rows, then
- * the footer. Each section follows its own query only, so one failing never
- * touches the other.
+ * One section of search results: Players, Accounts or Posts on `/search`,
+ * Accounts or Posts in the home page's rail. A section named by its heading,
+ * the shared loading, failure and empty states (the empty one naming the
+ * query), the rows, then the footer. Each section follows its own query only,
+ * so one failing never touches the others.
  */
 export function ResultSection({
   title,
