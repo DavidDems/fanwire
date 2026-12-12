@@ -133,7 +133,7 @@ describe("a game_final preview", () => {
     expect(screen.getByText(/Final.*Toronto Raptors won/i)).toBeInTheDocument();
   });
 
-  it("shows period values in a semantic table and names both teams and score in its link", async () => {
+  it("names both teams and score in its link, and draws no period table", async () => {
     const preview = {
       ...gameFinalPreview(),
       home_line_score: [25, 30, 30, 32],
@@ -144,9 +144,9 @@ describe("a game_final preview", () => {
     expect(onlyDetailLink(card())).toHaveAccessibleName(
       /Phoenix Suns.*109.*Toronto Raptors.*117/,
     );
-    const table = await screen.findByRole("table", { name: /period score/i });
-    expect(table).toHaveTextContent(/Q1.*20.*25/);
-    expect(table).toHaveTextContent(/Q4.*32.*32/);
+    await expect(
+      screen.findByRole("table", {}, { timeout: 500 }),
+    ).rejects.toThrow();
   });
 
   it("omits only the period breakdown when line scores are unavailable", () => {
@@ -173,7 +173,7 @@ describe("a game_final preview", () => {
     expect(screen.queryByRole("table", { name: /period score/i })).toBeNull();
   });
 
-  it("labels overtime periods and keeps the displayed final totals canonical", async () => {
+  it("keeps the displayed final totals canonical in an overtime game, with no period headers", async () => {
     const preview = {
       ...gameFinalPreview(),
       home_line_score: [20, 20, 25, 30, 12, 10],
@@ -181,26 +181,11 @@ describe("a game_final preview", () => {
     };
     renderCard(postWithPreview(preview));
 
-    await screen.findByRole("table", { name: /period score/i });
-    expect(
-      await screen.findByRole("columnheader", { name: "Q4" }),
-    ).toBeInTheDocument();
-    expect(
-      await screen.findByRole("columnheader", { name: "OT" }),
-    ).toBeInTheDocument();
-    expect(
-      await screen.findByRole("columnheader", { name: "2OT" }),
-    ).toBeInTheDocument();
-    expect(
-      await screen.findByRole("row", {
-        name: /Phoenix Suns 20 20 24 25 10 10/,
-      }),
-    ).toBeInTheDocument();
-    expect(
-      await screen.findByRole("row", {
-        name: /Toronto Raptors 20 20 25 30 12 10/,
-      }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole("table", {}, { timeout: 500 }),
+    ).rejects.toThrow();
+    expect(screen.queryByRole("columnheader")).toBeNull();
+    expect(text(card())).not.toMatch(/\b(Q4|OT|2OT)\b/);
     expect(onlyDetailLink(card())).toHaveAccessibleName(
       /Phoenix Suns.*109.*Toronto Raptors.*117/,
     );
@@ -222,16 +207,16 @@ describe("a player_game preview", () => {
     expect(body).toMatch(/15 Jan(uary)? 2024/);
   });
 
-  it("shows the line: minutes, points, rebounds, assists and shooting", () => {
+  it("shows the line: points, rebounds and assists, with no minutes or shooting", () => {
     renderCard(postWithPreview(playerGamePreview()));
     const body = text(card());
 
-    // 2175 seconds: 36:15.
-    expect(body).toMatch(/(?<!\d)36(:15)?(?!\d)/);
     expect(body).toMatch(figure("31"));
     expect(body).toMatch(figure("13"));
     expect(body).toMatch(figure("9"));
-    expect(body).toMatch(/(?<!\d)11[-–/]19(?!\d)/);
+    // 2175 seconds would be 36:15; the shooting would be 11-19.
+    expect(body).not.toMatch(/(?<!\d)36:15(?!\d)/);
+    expect(body).not.toMatch(/(?<!\d)11[-–/]19(?!\d)/);
   });
 
   it("shows a DNP line's reason instead of figures", () => {

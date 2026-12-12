@@ -3,9 +3,14 @@
  * player's game line, a player's career. A muted box inside the card, so it
  * reads as what the post carries rather than as the post. Values come from
  * tokens.css by name only.
+ *
+ * A linked preview is one link (FRONTEND-078, F24): its headline link
+ * stretches over the box (`.headline a::after`), so the whole box is the hit
+ * area and one tab stop. The box is the positioning context.
  */
 
 .preview {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -14,6 +19,19 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background-color: var(--color-surface-muted);
+}
+
+/*
+ * Hovered, or its link showing keyboard focus, the box lifts to the plain
+ * surface with a strong border: distinct from a hovered card's muted fill
+ * (PostNode.module.css). Not :focus-within: closing a detail opened from the
+ * box returns focus to its link, which would keep the box lit after a mouse
+ * click. A preview without a link (a pick) has no hover state.
+ */
+.preview:hover:has(a),
+.preview:has(a:focus-visible) {
+  border-color: var(--color-border-strong);
+  background-color: var(--color-surface);
 }
 
 /* The playoff label, or the career's scope, over the headline. */
@@ -25,14 +43,31 @@
 }
 
 /*
- * The headline is the preview's one link. Body line height keeps it at least
- * 24 px tall (WCAG 2.5.8); focus is base.css's :focus-visible ring.
+ * The headline is the preview's one link: body text, semibold, never
+ * underlined (ADR 0052), since the box's hover state says it is clickable.
+ * Focus is base.css's :focus-visible ring.
  */
 .headline {
   margin: 0;
   font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-body);
   overflow-wrap: anywhere;
+}
+
+.headline a,
+.headline a:hover,
+.headline a:visited {
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+}
+
+/* The stretched hit area: the whole box, well over 24 px (WCAG 2.5.8). */
+.headline a::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-md);
+  content: "";
 }
 
 .score {
@@ -55,43 +90,6 @@
 .meta abbr,
 .figures abbr {
   text-decoration: none;
-}
-
-.periodScroll {
-  max-width: 100%;
-  overflow-x: auto;
-}
-
-.periods {
-  width: 100%;
-  table-layout: fixed;
-  border-collapse: collapse;
-  font-size: var(--font-size-xs);
-  font-variant-numeric: tabular-nums;
-}
-
-.periodCaption {
-  text-align: left;
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-muted);
-}
-
-.periods th,
-.periods td {
-  padding: var(--space-1);
-  border-top: 1px solid var(--color-border);
-  text-align: right;
-}
-
-.periods th:first-child {
-  width: 40%;
-  text-align: left;
-}
-
-.periods thead th {
-  color: var(--color-text-muted);
-  font-weight: var(--font-weight-semibold);
 }
 
 /* Each figure is its abbreviation over its value; the row wraps on a phone. */

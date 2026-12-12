@@ -1,4 +1,3 @@
-import { lazy, Suspense } from "react";
 import { Link } from "react-router-dom";
 
 import type { components } from "../../../api/schema";
@@ -8,14 +7,12 @@ import { formatDate, gameLabel } from "./format";
 import styles from "./Previews.module.css";
 
 type GameFinalPreviewView = components["schemas"]["GameFinalPreviewView"];
-const PeriodScores = lazy(() =>
-  import("./PeriodScores").then((module) => ({ default: module.PeriodScores })),
-);
 
 /**
  * A `game_final` data link on a post card (`FRONTEND-014`): the two teams and
- * the final score, the date and, for a playoff game, its label. Its one link
- * opens the game (`/games/<game_id>`) as a detail of the modal flow.
+ * the final score, the date and, for a playoff game, its label; no period
+ * table (FRONTEND-078, F24). Its one link opens the game (`/games/<game_id>`)
+ * as a detail of the modal flow, and covers the whole box.
  */
 export function GamePreview({ preview }: { preview: GameFinalPreviewView }) {
   const state = useDetailLinkState();
@@ -32,8 +29,6 @@ export function GamePreview({ preview }: { preview: GameFinalPreviewView }) {
       : awayScore > homeScore
         ? away.name
         : null;
-  const awayPeriods = preview.away_line_score;
-  const homePeriods = preview.home_line_score;
 
   return (
     <div className={styles.preview}>
@@ -50,18 +45,6 @@ export function GamePreview({ preview }: { preview: GameFinalPreviewView }) {
         Final{winner === null ? "" : ` · ${winner} won`} ·{" "}
         <time dateTime={preview.date}>{formatDate(preview.date)}</time>
       </p>
-      {awayPeriods === null || homePeriods === null ? null : (
-        <Suspense fallback={null}>
-          <PeriodScores
-            awayTeam={away}
-            homeTeam={home}
-            awayPeriods={awayPeriods}
-            homePeriods={homePeriods}
-            awayScore={awayScore}
-            homeScore={homeScore}
-          />
-        </Suspense>
-      )}
     </div>
   );
 }

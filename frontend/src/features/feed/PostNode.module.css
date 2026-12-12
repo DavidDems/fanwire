@@ -10,6 +10,35 @@
   flex-direction: column;
   gap: var(--space-2);
   min-width: 0;
+  cursor: pointer;
+}
+
+/*
+ * A click on the card's surface opens its thread (useOpenThreadOnClick), so
+ * the card shows a pointer and a light fill on hover (FRONTEND-078, F25); the
+ * quoted original, which opens its own thread, does the same. The timestamp
+ * link stays the keyboard path.
+ */
+.post:hover,
+.quoted:hover {
+  background-color: var(--color-surface-muted);
+}
+
+/*
+ * No link colour on the hover fill (accessibility.md: the dark --color-link
+ * is never on --color-surface-muted). Inside a hovered card the links the
+ * card leaves in --color-link take body text, keeping their underline or
+ * weight: game mentions stay underlined, the names and Show this thread
+ * semibold.
+ */
+.post:hover .text a,
+.post:hover .quotedText a,
+.post:hover .showThread,
+.post:hover .author,
+.post:hover .reposter,
+.quoted:hover .quotedText a,
+.quoted:hover .author {
+  color: var(--color-text);
 }
 
 /* Avatar, author and time on one line; wrapping only when 320 px forces it. */
@@ -36,8 +65,9 @@
 
 /*
  * The time is the link to the post's thread (FRONTEND-010): it keeps the muted
- * look of a timestamp, underlines on hover, and is at least 24 px tall (WCAG
- * 2.5.8). Focus is base.css's :focus-visible ring.
+ * look of a timestamp, takes body text on hover with no underline (ADR 0052),
+ * and is at least 24 px tall (WCAG 2.5.8). Focus is base.css's :focus-visible
+ * ring.
  */
 .timeLink {
   display: inline-flex;
@@ -49,7 +79,6 @@
 
 .timeLink:hover {
   color: var(--color-text);
-  text-decoration: underline;
 }
 
 .timeLink .time {
@@ -114,6 +143,12 @@
   padding: var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+/* Hovered inside a hovered card, the quoted box keeps its own edge. */
+.quoted:hover {
+  border-color: var(--color-border-strong);
 }
 
 .quotedHeader {
@@ -185,8 +220,8 @@
 
 /*
  * Show this thread: a small 600 link under the action row, sized to its words
- * so the rest of the row stays the card's clickable surface. At least 24 px
- * tall (WCAG 2.5.8); focus is base.css's ring.
+ * so the rest of the row stays the card's clickable surface. Never underlined
+ * (ADR 0052). At least 24 px tall (WCAG 2.5.8); focus is base.css's ring.
  */
 .showThread {
   display: inline-flex;
@@ -196,8 +231,4 @@
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
   text-decoration: none;
-}
-
-.showThread:hover {
-  text-decoration: underline;
 }

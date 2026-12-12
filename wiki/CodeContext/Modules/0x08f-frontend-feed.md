@@ -102,6 +102,16 @@ by decision ([[0x06-feed]] Security), and a guard on `/` is a regression.
 
 `LinkPreview` routes a `pick` to `previews/PickPreview`: the kicker "Pick", "BOS at MIA" with a small `TeamIcon` each and the date, "Picked Boston Celtics · +14", and the state in `lib/pickState.ts`'s words ("Won +14", "Lost", "Postponed, not counted"). An open pick shows no state word: the preview carries no lock time. The game is plain text (the preview has no `games.id`, ADR 0049 item 7), and a pick whose preview is null reads "Pick unavailable".
 
+### The stats previews, one link a box (`FRONTEND-078`)
+
+- **Three figures (F24).** A player-game preview shows PTS, REB and AST (a DNP keeps its "Did not play" line); a player-career preview shows the same three per game, its kicker and seasons · games line unchanged. Minutes and shooting are on the player page, not the card.
+- **A game preview is its score line.** The kicker, both teams with icons and scores, and "Final · <winner> won · <date>". The period table (`PeriodScores`) is deleted; the API still sends the line scores, and the game page's `LineScore` shows them.
+- **The box is the link.** `.preview` is `position: relative` and the headline link's `::after` covers it (`inset: 0`), so the whole box is one hit area and one tab stop, its target and link state unchanged. The headline is body text, semibold, never underlined. A linked box on hover, or while its link shows keyboard focus (`:has(a:focus-visible)`), takes `--color-border-strong` and `--color-surface`, which reads apart from a hovered card's muted fill; a pick (no link) has no hover state. Not `:focus-within`: closing a detail returns focus to the link, which kept the box lit after a mouse click. The trade-off: a preview's text cannot be drag-selected.
+
+### The card's hover (`FRONTEND-078`, F25)
+
+A card's surface opens its thread, so `.post` and the quoted box show `cursor: pointer` and a `--color-surface-muted` fill on hover; the quoted box also takes `--color-border-strong`. No link colour sits on that fill (`accessibility.md`): inside a hovered card the game mentions, the author and reposter names and Show this thread take `--color-text`, keeping their underline or weight. Hover never underlines the timestamp, Show this thread or the reply count (ADR 0052 note A). The card gains no `tabindex`; the timestamp stays the keyboard path.
+
 ### The post card (`UI-009`)
 
 - **One control shape, `PostAction`.** Like, reply and repost are each an
