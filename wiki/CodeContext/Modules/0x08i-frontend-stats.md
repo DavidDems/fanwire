@@ -63,7 +63,9 @@ stats reads are `src/api/stats.ts` (below, "The stats navigator").
   `/stats/seasons?team=<id>`, every game to `/games/<id>`.
 - **The player search hits the API**, debounced 250 ms, trimmed, and sends
   nothing for an empty box; the trimmed text goes into `?q=` with `replace`.
-  An empty result names the search.
+  An empty result names the search. Search links here by address
+  (`/stats/players?q=<q>`, `FRONTEND-079`): the box arrives filled and the
+  results show, from the cache entry Search's Players section already made.
 - **Paging without `next_offset`.** `GET /events/games` and
   `/events/players` answer bare lists, so each fetcher sends its page size
   (50, 20) and a page that comes back full is the only sign another may

@@ -12,7 +12,7 @@ type: reference
 right rail too. **Public**,
 like the feed: every search route is a read path ([[0x07-search]]).
 
-**Accounts and posts only (`FRONTEND-009`, the human, 2026-10-14).** The
+**People and posts, plus a players preview (`FRONTEND-009`, the human, 2026-10-14; `FRONTEND-079`).** The
 sports-data filter (`GameFilter`, its tests and CSS, and the
 `GET /search/games` and `/search/games/filters` client code only it used) is
 gone; games, teams and players are on `/stats` ([[0x08i-frontend-stats]]). The backend routes
@@ -20,6 +20,17 @@ stay: only the UI moved. `search-scope.test.ts` pins from disk that nothing
 under `src/` imports `GameFilter` and that `features/search/api.ts` asks no
 `/search/games` route.
 
+- **Players first (`FRONTEND-079`, UI review F26).** For a non-empty `q`,
+  `/search` shows Players (h2) above Accounts and Posts: the first three
+  players of the Stats tab's own search (`playerSearchQuery` in
+  `components/stats-nav/PlayerResults.tsx`, one cache entry for both), each
+  the Stats list's `PlayerRow` (a whole-row link to `/players/<id>`, the
+  position · team · seasons line outside it), then "All players matching
+  “<q>”" with `LinkChevron` to `/stats/players?q=<q>`. That module is not in
+  the main chunk (`stats-nav-lazy.test.ts`), and Search is, so `SearchPage`
+  loads it with a cached `import()`; until it arrives the search waits and the
+  section says "Searching players…". `ResultSection` gives the section its
+  failure and empty states. The rail shows no players.
 - **The address is the seam.** On `/search` the bar submits to
   `/search?q=<trimmed text>`, which `SearchPage` reads; on `/` it pushes
   `/?q=<trimmed text>` and stays there, which the rail reads (`FRONTEND-036`).

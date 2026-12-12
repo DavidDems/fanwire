@@ -70,6 +70,7 @@ doesn't know:
 ### Our prediction and picks (`FRONTEND-062`–`068`)
 
 - **The forecast** is text first: visible abbreviations ("BOS 64 %", U+00A0 before `%`), the full sentence ("Our prediction: Boston Celtics 64 percent, …") as the group's hidden name. Whole percents rounded half up from basis points, summing to 100. The game page's bar is `aria-hidden`, two parts in `--color-text` (home) and `--color-border-strong` (away) with a 2 px gap; under forced colours `CanvasText` and an outlined `Canvas`. Never a team colour, never a margin, never "tip", "lock", "odds" or "bet" in the forecast's copy.
+- **The community line** on locked and final Schedule cards names the count, "64 % of 52 fans picked BOS"; under 10 picks the count alone, "2 fans picked BOS" or "2 fans split 1–1"; none at 0 picks (`FRONTEND-075`). The game page shows no visible "Our prediction" label (`FRONTEND-074`).
 - **The pick control** is a `radiogroup` of two radios, away then home, at least `--target-min` tall; checked is a 2 px `--color-action` border and weight 600 (a `Highlight` border under forced colours). Every state is a word from `lib/pickState.ts` ("Locks 7:30 PM ET", "Locked", "Won +14", "Lost", "Postponed, not counted"), on `Badge` `neutral` or `outline`, never colour alone.
 - **A shared pick's card preview** reads "Pick · BOS at MIA · date · Picked Boston Celtics · +14" and the state word; the game is plain text.
 
@@ -77,7 +78,7 @@ doesn't know:
 
 **`#GameId<n>` is a link since `FRONTEND-008`**, to `/games/<n>`, and only
 when the server resolved it (`mentioned_game_ids`; `0x08h-frontend-search-games.md` →
-Game page). **As built it is a plain text link**, not the inline `neutral`
+Game page). **As built it is a text link, underlined as prose** (`FRONTEND-069`), not the inline `neutral`
 badge this section reserved; the badge style stays reserved if a later
 unit wants it. `$TOR` is still rendered as typed and deliberately resolves
 to nothing.
