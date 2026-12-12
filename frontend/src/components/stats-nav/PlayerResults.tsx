@@ -1,4 +1,9 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
+import {
+  infiniteQueryOptions,
+  useInfiniteQuery,
+  type InfiniteData,
+  type QueryKey,
+} from "@tanstack/react-query";
 import { useId } from "react";
 
 import {
@@ -18,12 +23,35 @@ import styles from "./StatsNav.module.css";
 import type { StatsNavAdapter } from "./types";
 
 /**
+ * The player search for `q`, one infinite query over offsets: the Stats tab's
+ * results and Search's Players section (FRONTEND-079) both read it, so they
+ * share one cache entry. `GET /events/players` answers a bare list, so a full
+ * page is the only sign another may follow. The key is typed as any key, so a
+ * caller may stand a disabled query of its own in for it.
+ */
+export function playerSearchQuery(q: string) {
+  return infiniteQueryOptions<
+    PlayerListItemOut[],
+    Error,
+    InfiniteData<PlayerListItemOut[], number>,
+    QueryKey,
+    number
+  >({
+    queryKey: playerSearchKey(q),
+    queryFn: ({ pageParam }) => fetchPlayersPage(q, pageParam),
+    initialPageParam: 0,
+    staleTime: 30_000,
+    getNextPageParam: (lastPage, _pages, lastOffset) =>
+      nextOffset(lastPage, lastOffset, PLAYERS_PAGE_SIZE),
+  });
+}
+
+/**
  * The navigator's player-results view: the players matching a non-empty `q`,
  * in the API's order, each one whole-row `StatListRow` (UI review F2) whose
  * control is `adapter.playerLink`, the player's name, with the position, team
  * and seasons as its muted line outside the control. Results page
- * apart with an infinite query over offsets; `GET /events/players` answers a
- * bare list, so a full page is the only sign another may follow.
+ * apart with `playerSearchQuery`'s Load more.
  */
 export function PlayerResults({
   q,
@@ -33,14 +61,7 @@ export function PlayerResults({
   adapter: StatsNavAdapter;
 }) {
   const id = useId();
-  const players = useInfiniteQuery({
-    queryKey: playerSearchKey(q),
-    queryFn: ({ pageParam }) => fetchPlayersPage(q, pageParam),
-    initialPageParam: 0,
-    staleTime: 30_000,
-    getNextPageParam: (lastPage, _pages, lastOffset) =>
-      nextOffset(lastPage, lastOffset, PLAYERS_PAGE_SIZE),
-  });
+  const players = useInfiniteQuery(playerSearchQuery(q));
   const items = (players.data?.pages ?? []).flat();
 
   return (
@@ -60,7 +81,7 @@ export function PlayerResults({
         <Card>
           <ul className={styles.list}>
             {items.map((player) => (
-              <PlayerItem key={player.id} player={player} adapter={adapter} />
+              <PlayerRow key={player.id} player={player} adapter={adapter} />
             ))}
           </ul>
         </Card>
@@ -82,12 +103,18 @@ export function PlayerResults({
   );
 }
 
-function PlayerItem({
+/**
+ * One player result: a `StatListRow` whose control is `adapter.playerLink`,
+ * named by the player's full name, with the position, team and seasons as
+ * its muted line outside the control. Search's Players section draws its
+ * rows with it too (FRONTEND-079), so both look the same.
+ */
+export function PlayerRow({
   player,
   adapter,
 }: {
   player: PlayerListItemOut;
-  adapter: StatsNavAdapter;
+  adapter: Pick<StatsNavAdapter, "playerLink">;
 }) {
   const name = [player.first_name, player.last_name]
     .filter((part) => part !== null && part !== "")

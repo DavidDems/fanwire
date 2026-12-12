@@ -42,6 +42,13 @@ export const handlers: RequestHandler[] = [
   // (`onUnhandledFrame: "error"`). A test that wants data installs a stub from
   // `./predictions` with `server.use`, which wins over this default.
   http.all("*/predictions/*", () => HttpResponse.json({ detail: "Not Found" }, { status: 404 })),
+  // FRONTEND-079: `/search?q=` reads `GET /events/players` for its Players
+  // section, so every existing test that renders the page sees no players
+  // rather than an unhandled request. A test about players installs
+  // `playersStub` from `./stats` with `server.use`, which wins.
+  http.get("*/events/players", () =>
+    HttpResponse.json<GetResponseBody<"/events/players">>([]),
+  ),
   // Every profile reads its user's posts; a test about something else on the
   // page sees a user with none. `features/profile/profile-posts.test.tsx`
   // installs real pages with `server.use`.
