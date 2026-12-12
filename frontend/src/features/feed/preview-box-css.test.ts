@@ -132,7 +132,7 @@ function isHeadlineLink(selector: string): boolean {
   const base = selector.replace(/::?[\w-]+(\([^)]*\))?/g, "");
   return (
     /\.headline\s+a$/.test(base) ||
-    /\.headline[A-Z\w-]+$/.test(base) ||
+    /\.headline[\w-]+$/.test(base) ||
     /(^|\s)a\.headline$/.test(base)
   );
 }
@@ -142,7 +142,7 @@ function isHeadlineLink(selector: string): boolean {
  * `.preview:has(a:focus-visible)`.
  */
 function isBoxIn(state: string): (selector: string) => boolean {
-  const escaped = state.replace(/[()]/g, "\\$&");
+  const escaped = state.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return (selector) =>
     new RegExp(`^\\.preview(?![\\w-])\\S*:${escaped}(?![\\w-])`).test(
       selector,
