@@ -24,7 +24,6 @@
     "frontend/src/features/predictions/model-page-f22.test.tsx",
     "frontend/src/features/predictions/ModelRecordPage.test.tsx",
     "frontend/src/test/predictions.ts",
-    "frontend/src/test/bundle-budgets/FRONTEND-077.ts",
     "wiki/CodeContext/Modules/0x08l-frontend-predictions.md"
   ],
   "forbidden_paths": [

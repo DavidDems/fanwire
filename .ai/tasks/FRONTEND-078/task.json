@@ -36,7 +36,6 @@
     "frontend/src/features/feed/post-hover-css.test.ts",
     "frontend/src/features/feed/previews.test.tsx",
     "frontend/src/test/previews.ts",
-    "frontend/src/test/bundle-budgets/FRONTEND-078.ts",
     "wiki/CodeContext/Modules/0x08f-frontend-feed.md"
   ],
   "forbidden_paths": [

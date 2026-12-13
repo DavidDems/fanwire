@@ -28,7 +28,6 @@
     "frontend/src/test/server.ts",
     "frontend/src/test/search.ts",
     "frontend/src/test/stats.ts",
-    "frontend/src/test/bundle-budgets/FRONTEND-079.ts",
     "wiki/CodeContext/Modules/0x08h-frontend-search-games.md",
     "wiki/CodeContext/Modules/0x08i-frontend-stats.md"
   ],
