@@ -170,10 +170,13 @@ forecast:** until track 41 production has none, and every pick is worth 10.
   "2 fans split 1–1"; nothing with no community or no picks.
 - **Keyboard** (ARIA radio group): one tab stop, on the checked radio or
   the first; arrows move and choose, wrapping; Space and Enter choose.
-- **Writes:** one `useMutation` (`{side}`, `null` removes), `scope`
+- **Writes:** one `useMutation` (`side`, `null` removes, plus a captured
+  session guard), `scope`
   `pick-<nba_game_id>` so one game's writes run in order. The checked side
   is the pending write's, else `my_pick`'s, so a failure rolls back with no
-  snapshot; `onSettled` returns `invalidateAfterPick`. Refusals, in an
+  snapshot. A retired session's queued action starts no request; its late
+  completion starts no invalidation. Current-session `onSettled` returns
+  `invalidateAfterPick`. Refusals, in an
   `InlineAlert` cleared by the next choice: 409 "This game has started"
   (the refetch turns the card locked), 429 `RATE_LIMITED_MESSAGE`, else
   "Your pick could not be saved. Try again."

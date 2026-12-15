@@ -3,6 +3,7 @@ import { useRef, type KeyboardEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
 
 import type { components } from "../../api/schema";
+import { useAuth } from "../../auth/AuthContext";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { InlineAlert } from "../../components/ui/InlineAlert";
@@ -52,6 +53,7 @@ const STEPS: Record<string, number> = {
 /** One write: a side to pick, or `null` to take the pick back. */
 interface PickChoice {
   side: PickSide | null;
+  isCurrentSession: () => boolean;
 }
 
 /** The UI's own copy for a refused write; the server's text is never shown. */
@@ -79,15 +81,22 @@ interface PickProps {
  */
 export function PickControl({ prediction, home, away }: PickProps) {
   const queryClient = useQueryClient();
+  const { captureSession } = useAuth();
   const nbaGameId = prediction.nba_game_id;
   const radios = useRef<(HTMLButtonElement | null)[]>([]);
   const mutation = useMutation({
-    mutationFn: async ({ side }: PickChoice): Promise<void> => {
+    mutationFn: async ({
+      side,
+      isCurrentSession,
+    }: PickChoice): Promise<void> => {
+      if (!isCurrentSession()) return;
       if (side === null) await removePick(nbaGameId);
       else await savePick(nbaGameId, side);
     },
     scope: { id: `pick-${nbaGameId}` },
-    onSettled: () => invalidateAfterPick(queryClient),
+    onSettled: (_data, _error, choice) => {
+      if (choice.isCurrentSession()) return invalidateAfterPick(queryClient);
+    },
   });
   const open = prediction.state === "open";
   const checked = mutation.isPending
@@ -97,7 +106,7 @@ export function PickControl({ prediction, home, away }: PickProps) {
 
   function choose(side: PickSide | null) {
     if (!open || side === checked) return;
-    mutation.mutate({ side });
+    mutation.mutate({ side, isCurrentSession: captureSession() });
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {

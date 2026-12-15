@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import type { ReactNode } from "react";
@@ -44,6 +45,8 @@ export interface AuthContextValue {
   /** Sign in *and* update the session the guards read, in one call. */
   signIn: (input: CredentialsInput) => Promise<AuthSession>;
   signOut: () => void;
+  /** Capture a token-free guard for work queued in this session lifecycle. */
+  captureSession: () => () => boolean;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -56,6 +59,7 @@ export interface AuthProviderProps {
 export function AuthProvider({ authService, children }: AuthProviderProps) {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [status, setStatus] = useState<AuthStatus>("loading");
+  const sessionGeneration = useRef(0);
   // A different service is a restore not yet made: loading again, set while
   // rendering (the previous service kept in state), not from the effect.
   const [restoring, setRestoring] = useState(authService);
@@ -88,12 +92,14 @@ export function AuthProvider({ authService, children }: AuthProviderProps) {
 
     return () => {
       listening = false;
+      sessionGeneration.current += 1;
     };
   }, [authService]);
 
   const signIn = useCallback(
     async (input: CredentialsInput): Promise<AuthSession> => {
       const next = await authService.signIn(input);
+      sessionGeneration.current += 1;
       setSession(next);
       setStatus("authenticated");
       return next;
@@ -102,14 +108,20 @@ export function AuthProvider({ authService, children }: AuthProviderProps) {
   );
 
   const signOut = useCallback((): void => {
+    sessionGeneration.current += 1;
     authService.signOut();
     setSession(null);
     setStatus("anonymous");
   }, [authService]);
 
+  const captureSession = useCallback(() => {
+    const generation = sessionGeneration.current;
+    return () => generation === sessionGeneration.current;
+  }, []);
+
   const value = useMemo<AuthContextValue>(
-    () => ({ status, session, authService, signIn, signOut }),
-    [status, session, authService, signIn, signOut],
+    () => ({ status, session, authService, signIn, signOut, captureSession }),
+    [status, session, authService, signIn, signOut, captureSession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
