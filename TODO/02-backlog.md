@@ -49,7 +49,7 @@ reviving one takes a new brief.
 
 | Item | Mode | Task | Next delivery |
 |---|---|---|---|
-| [Production security, cost and test effectiveness](../wiki/GeneralContext/Prompts/50-production-review.md) | director | TRACK50-007 through TRACK50-013 | Parked for feature development. The private Low patch is live while protected public reconciliation, the publication decision and spend review remain pending. The handoff records the next-deploy guard. [ADR 0051](../wiki/GeneralContext/Decisions/0051-track50-completion-and-overnight-authority.md) preserves 008 best-effort, 009 attribution unknowns and 011 trusted authority. Revisit the 007/010 alarm and diagnostic gaps when feasible under the budget and privacy constraints. [Audit](../wiki/GeneralContext/Architecture/production-security-cost-review.md) preserves evidence, approximate post/report/upload limits and open tooling triage. |
+| [Production security, cost and test effectiveness](../wiki/GeneralContext/Prompts/50-production-review.md) | director | TRACK50-007 through TRACK50-013 | Parked for feature development. The Low patch is on main and deployed. The advisory publication decision and spend review remain pending. [ADR 0051](../wiki/GeneralContext/Decisions/0051-track50-completion-and-overnight-authority.md) preserves 008 best-effort, 009 attribution unknowns and 011 trusted authority. Revisit the 007/010 alarm and diagnostic gaps when feasible under the budget and privacy constraints. [Audit](../wiki/GeneralContext/Architecture/production-security-cost-review.md) preserves evidence, approximate post/report/upload limits and open tooling triage. |
 
 ## Workflow ideas, not yet designed
 

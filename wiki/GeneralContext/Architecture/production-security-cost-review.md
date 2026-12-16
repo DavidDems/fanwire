@@ -94,7 +94,7 @@ Forecast refresh also replays all history from 2003-04 and loads existing rating
 - **009:** existing local and read-only telemetry evidence is sufficient for the owner's accepted unknown production per-view cost. No production synthetic workload is authorized. Revisit on traffic growth or a performance complaint.
 - **011:** trusted Director authority is accepted within explicitly owner-authorized tasks, with the inventory below; review again when tools or credentials change.
 - **013:** #292 landed the hard transactional prediction cap with real PostgreSQL concurrency/rollback evidence and full backend CI. The owner observed several live picks for tomorrow retained after refresh and hard reload: normal save/reload success, not production concurrency or latency evidence. Posts/reports/uploads remain approximate.
-- **012:** Low. The private fix is deployed and the ordinary browser checks passed. The timing checks were inconclusive. The [handoff](../Prompts/50-production-review.md) owns public reconciliation, the next-deploy guard and the remaining owner decisions.
+- **012:** Low. #352 reached main and production. Ordinary browser checks passed. The timing checks were inconclusive. The [handoff](../Prompts/50-production-review.md) owns the release evidence and remaining decisions.
 - **Mutation pilot:** advisory. #289 landed reviewed dependency and lockfile patches. Keep the covered paths and limitations in the measurement evidence.
 - **Tooling alerts:** retain follow-up triage of CodeQL automation logging and storage paths. Initial review found model error redaction and two URL checks in tests. Verify flagged outputs before disposition. Keep jev disabled. The worker threat model records Scorecard workflow and protection controls.
 
