@@ -85,6 +85,7 @@ No module reaches into another module's tables directly — see `wiki/CodeContex
 Live:
 
 - [Production review, track 50](Prompts/50-production-review.md) covers existing application code, AWS infrastructure and the development tools that can change them; its handoff records post-deploy evidence and pending private verification. The overnight run is retired.
+- [Notifications dropdown, track 52](Prompts/52-notifications-dropdown.md) covers the header bell badge and popup, like and per-day picks notifications, and the all-teams standings view; hand-run, test-first.
 - **`29-outstanding-work.md`**: the predictions track left (`44`, parked), and the rules every one of those sessions shares. The eight Outstanding-work tracks, the final track (`48`) and the docs graph (`49`) are finished. Account deletion is live since 2026-11-26 (#124, cutover 2026-11-05); how it was switched on and how to roll it back: [account-lifecycle-activation](Architecture/account-lifecycle-activation.md).
 - **`04-cheap-automations.md`**: the four Haiku 5.5 automations are built and live. Proving two fixes live needs API spend, so it is parked ([ADR 0035](Decisions/0035-outstanding-work-answers.md)). `jev` stays off.
 - **`06-nba-data.md`**: sports data on the Eoin Moore Kaggle dataset. Nothing left to build: the API-SPORTS clean-up merged (#75) and the daily Kaggle refresh (`EVENTS-008`) is live; what is left is the human's (`TODO/01-for-you.md` §1). It holds the dataset's quirks and the human's data decisions.
