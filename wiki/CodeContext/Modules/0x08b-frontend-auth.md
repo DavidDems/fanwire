@@ -41,6 +41,12 @@ reads the tree from disk and enforces both halves, and that no module under
 - **`useAuth().status` has three values.** `"loading"` is distinct from
   `"anonymous"`: collapsing them shows a signed-in user the sign-in page on
   every reload, and the guards render a `role="status"` rather than guess.
+- **Session-bound queued work** captures `useAuth().captureSession()` when
+  the action is chosen. Its token-free guard expires synchronously on
+  sign-out, after a successful sign-in and when the provider's service is
+  retired. A later session, including reauthentication of the same account,
+  cannot reuse the prior guard. Already-issued requests may finish; their
+  retired callbacks must not invalidate the next session's queries.
 - **`GET /users/me` is one shared react-query entry** (`auth/profile.ts`,
   `PROFILE_QUERY_KEY`). Both guards read it, and `ProfileSetupPage` **awaits**
   its invalidation before navigating: with a 30s `staleTime` the cached 404

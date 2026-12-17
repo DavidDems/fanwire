@@ -170,13 +170,12 @@ forecast:** until track 41 production has none, and every pick is worth 10.
   "2 fans split 1–1"; nothing with no community or no picks.
 - **Keyboard** (ARIA radio group): one tab stop, on the checked radio or
   the first; arrows move and choose, wrapping; Space and Enter choose.
-- **Writes:** one `useMutation` (`{side}`, `null` removes), `scope`
-  `pick-<nba_game_id>` so one game's writes run in order. The checked side
-  is the pending write's, else `my_pick`'s, so a failure rolls back with no
-  snapshot; `onSettled` returns `invalidateAfterPick`. Refusals, in an
-  `InlineAlert` cleared by the next choice: 409 "This game has started"
-  (the refetch turns the card locked), 429 `RATE_LIMITED_MESSAGE`, else
-  "Your pick could not be saved. Try again."
+- **Writes:** one session-guarded mutation per pick, scoped by game.
+  `null` removes the pick. The pending side overrides `my_pick` until
+  settlement. Retired sessions skip queued requests and cache invalidation.
+  Current-session `onSettled` returns `invalidateAfterPick`. Refusals clear
+  on the next choice: 409 "This game has started" (refetch locks the card),
+  429 `RATE_LIMITED_MESSAGE`, else "Your pick could not be saved. Try again."
 - **Look:** each radio `--target-min` tall; checked is a 2 px
   `--color-action` border and weight 600 (not colour alone, A7), and a
   `Highlight` border under forced colours (A20). Only `Badge`'s `neutral`
