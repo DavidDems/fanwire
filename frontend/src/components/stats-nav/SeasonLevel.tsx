@@ -34,7 +34,8 @@ const CONFERENCES: { id: Conference; label: string }[] = [
  * The season level: the champion (a finished season), or one muted "Season in
  * progress" line when the API has no champion; then the standings under an
  * All / East / West bar that filters the one standings read on the client.
- * Each table holds W, L and PCT on a wide screen and W–L on a narrow one (CSS
+ * On All, one table ranks every team; East and West rank within the
+ * conference. Each table leads with a # rank column, then holds W, L and PCT on a wide screen and W–L on a narrow one (CSS
  * hides the other set at 40rem), then each team's Elo when the ratings read
  * answers (FRONTEND-080).
  * While the champion loads its place holds one line; while the All standings
@@ -147,99 +148,111 @@ function StandingsTables({
       </EmptyState>
     );
 
-  const shown = standings.conferences.filter(
-    (conference) =>
-      level.conf === "all" ||
-      conference.conference.toLowerCase().startsWith(level.conf),
-  );
+  // One table per view: a conference's own teams, or on All every team ranked
+  // together. The API groups by division, and a table that concatenated the
+  // divisions would rank a division winner above a better record, so each
+  // table is sorted by the conference order (win%, wins, name).
+  const tables = (
+    level.conf === "all"
+      ? [
+          {
+            caption: "All teams",
+            teams: standings.conferences.flatMap((conference) =>
+              conference.divisions.flatMap((division) => division.teams),
+            ),
+          },
+        ]
+      : standings.conferences
+          .filter((conference) =>
+            conference.conference.toLowerCase().startsWith(level.conf),
+          )
+          .map((conference) => ({
+            caption: `${conference.conference} Conference`,
+            teams: conference.divisions.flatMap((division) => division.teams),
+          }))
+  ).map(({ caption, teams }) => ({
+    caption,
+    rows: [...teams].sort(conferenceOrder),
+  }));
 
   return (
     <div className={styles.section}>
-      {shown.map((conference) => {
-        // One table per conference, in the conference's own order: the API
-        // groups by division, and a table that concatenated the divisions
-        // would rank a division winner above a better record.
-        const rows = conference.divisions
-          .flatMap((division) => division.teams)
-          .sort(conferenceOrder);
-        return (
-          <ScrollTable
-            scrollClassName={styles.scroll}
-            tableClassName={styles.table}
-            key={conference.conference}
-            caption={`${conference.conference} Conference`}
-          >
-            <thead>
-              <tr>
-                <ColumnHeader label="Team" className={styles.name} />
-                <ColumnHeader
-                  label="W"
-                  title="Wins"
-                  className={styles.wideOnly}
-                />
-                <ColumnHeader
-                  label="L"
-                  title="Losses"
-                  className={styles.wideOnly}
-                />
-                <ColumnHeader
-                  label="PCT"
-                  title="Win percentage"
-                  className={styles.wideOnly}
-                />
-                <ColumnHeader
-                  label="W–L"
-                  title="Wins and losses"
-                  className={styles.narrowOnly}
-                />
+      {tables.map(({ caption, rows }) => (
+        <ScrollTable
+          scrollClassName={styles.scroll}
+          tableClassName={styles.table}
+          key={caption}
+          caption={caption}
+        >
+          <thead>
+            <tr>
+              <ColumnHeader label="#" title="Rank" />
+              <ColumnHeader label="Team" className={styles.name} />
+              <ColumnHeader
+                label="W"
+                title="Wins"
+                className={styles.wideOnly}
+              />
+              <ColumnHeader
+                label="L"
+                title="Losses"
+                className={styles.wideOnly}
+              />
+              <ColumnHeader
+                label="PCT"
+                title="Win percentage"
+                className={styles.wideOnly}
+              />
+              <ColumnHeader
+                label="W–L"
+                title="Wins and losses"
+                className={styles.narrowOnly}
+              />
+              {ratings === undefined ? null : (
+                <ColumnHeader label="Elo" title="Elo rating" />
+              )}
+              <td />
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, index) => (
+              <StatRow
+                key={row.team.id}
+                lead={<td>{index + 1}</td>}
+                headerClassName={styles.name}
+                header={
+                  <span className={styles.team}>
+                    <TeamIcon abbreviation={row.team.abbreviation} size="sm" />
+                    <LevelLink
+                      level={{
+                        kind: "team",
+                        season: level.season,
+                        teamId: row.team.id,
+                      }}
+                      adapter={adapter}
+                      onGo={() => onTeam(row.team.id)}
+                    >
+                      {row.team.name}
+                    </LevelLink>
+                  </span>
+                }
+              >
+                <td className={styles.wideOnly}>{row.wins}</td>
+                <td className={styles.wideOnly}>{row.losses}</td>
+                <td className={styles.wideOnly}>
+                  {formatPercentage(row.win_pct)}
+                </td>
+                <td className={styles.narrowOnly}>
+                  {`${row.wins}–${row.losses}`}
+                </td>
                 {ratings === undefined ? null : (
-                  <ColumnHeader label="Elo" title="Elo rating" />
+                  <td>{ratings.get(row.team.id) ?? "–"}</td>
                 )}
-                <td />
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <StatRow
-                  key={row.team.id}
-                  headerClassName={styles.name}
-                  header={
-                    <span className={styles.team}>
-                      <TeamIcon
-                        abbreviation={row.team.abbreviation}
-                        size="sm"
-                      />
-                      <LevelLink
-                        level={{
-                          kind: "team",
-                          season: level.season,
-                          teamId: row.team.id,
-                        }}
-                        adapter={adapter}
-                        onGo={() => onTeam(row.team.id)}
-                      >
-                        {row.team.name}
-                      </LevelLink>
-                    </span>
-                  }
-                >
-                  <td className={styles.wideOnly}>{row.wins}</td>
-                  <td className={styles.wideOnly}>{row.losses}</td>
-                  <td className={styles.wideOnly}>
-                    {formatPercentage(row.win_pct)}
-                  </td>
-                  <td className={styles.narrowOnly}>
-                    {`${row.wins}–${row.losses}`}
-                  </td>
-                  {ratings === undefined ? null : (
-                    <td>{ratings.get(row.team.id) ?? "–"}</td>
-                  )}
-                </StatRow>
-              ))}
-            </tbody>
-          </ScrollTable>
-        );
-      })}
+              </StatRow>
+            ))}
+          </tbody>
+        </ScrollTable>
+      ))}
       <p className={styles.muted}>Ties broken by: {standings.tie_break}.</p>
     </div>
   );
