@@ -48,7 +48,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { setTokenProvider } from "../api/client";
 import type { AuthService } from "../auth/AuthService";
 import {
-  BellIcon,
   CalendarIcon,
   ChartColumnIcon,
   HouseIcon,
@@ -198,7 +197,8 @@ async function renderVisit({ path, as, heading }: Visit): Promise<void> {
 
 const NAV_ITEMS: [string, ComponentType<IconProps>][] = [
   // FRONTEND-035: "Feed" is renamed "Home", and the order is Home, Stats,
-  // Search, Notifications (Sign out, a button, follows them in the list).
+  // Schedule, Search (Sign out, a button, follows them in the list). The bell
+  // left the nav for the header (brief 52, notifications-bell.test.tsx).
   ["Home", HouseIcon],
   // FRONTEND-020: Compose left the nav for the floating + (compose-modal.test.tsx).
   // FRONTEND-009: account destinations live in the menu.
@@ -206,7 +206,6 @@ const NAV_ITEMS: [string, ComponentType<IconProps>][] = [
   // FRONTEND-044: Schedule, after Stats and before Search.
   ["Schedule", CalendarIcon],
   ["Search", SearchIcon],
-  ["Notifications", BellIcon],
 ];
 
 function navNamesFor(): string[] {
@@ -216,7 +215,7 @@ function navNamesFor(): string[] {
 /**
  * FRONTEND-065, predictions available: ADR 0040 item 15's order, one DOM order
  * for the bar and the sidebar (Schedule before Stats, Rankings between them,
- * Search and Notifications the sidebar-only pair before Sign out).
+ * Search the sidebar-only item before Sign out).
  */
 const AVAILABLE_NAV_ITEMS: [string, ComponentType<IconProps>][] = [
   ["Home", HouseIcon],
@@ -224,7 +223,6 @@ const AVAILABLE_NAV_ITEMS: [string, ComponentType<IconProps>][] = [
   ["Rankings", TrophyIcon],
   ["Stats", ChartColumnIcon],
   ["Search", SearchIcon],
-  ["Notifications", BellIcon],
 ];
 
 function availableNavNames(): string[] {
@@ -468,7 +466,7 @@ describe("aria-current on the current route's nav link (criterion 5)", () => {
     // FRONTEND-020: compose is a dialog over the feed, and no nav item is the
     // current page under an overlay (as under the thread modal).
     { path: "/compose", as: "member", current: null },
-    { path: "/notifications", as: "member", current: "Notifications" },
+    { path: "/notifications", as: "member", current: null },
     { path: "/search", as: "member", current: "Search" },
     // FRONTEND-009: Stats is current on every /stats and /players route.
     { path: "/stats/seasons", as: "anonymous", current: "Stats" },
@@ -513,7 +511,7 @@ describe("aria-current with predictions available (FRONTEND-065)", () => {
     { path: "/", as: "anonymous", current: "Home" },
     { path: "/", as: "member", current: "Home" },
     { path: "/search", as: "anonymous", current: "Search" },
-    { path: "/notifications", as: "member", current: "Notifications" },
+    { path: "/notifications", as: "member", current: null },
     { path: "/rankings", as: "anonymous", current: "Rankings" },
     { path: "/rankings", as: "member", current: "Rankings" },
     { path: "/stats/seasons", as: "anonymous", current: "Stats" },
@@ -545,7 +543,7 @@ describe("aria-current with predictions available (FRONTEND-065)", () => {
 
 describe("nav link names and icons with predictions available (FRONTEND-065)", () => {
   it.each<Visitor>(["anonymous", "member"])(
-    "lists Home, Schedule, Rankings, Stats, Search, Notifications in that order for a %s visitor",
+    "lists Home, Schedule, Rankings, Stats, Search in that order for a %s visitor",
     async (as) => {
       await renderAvailable("/", as);
       const nav = primaryNav();

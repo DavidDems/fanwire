@@ -88,7 +88,7 @@ request, and only the glyphs in use.
 | Home (was Feed) | `house` | nav |
 | Search | `search` | nav (the sidebar from 640 px) and the header's Search link on phones (`FRONTEND-035`) |
 | Compose | `square-pen` | "Post about this" links in `GamePage`, `BoxScore` and `PlayerPage` (`FRONTEND-017`); no longer in the nav |
-| Notifications | `bell` | nav |
+| Notifications | `bell` | header (the bell, with its unread badge) |
 | Stats | `chart-column` | nav (`FRONTEND-009`) |
 | Schedule | `calendar` | nav (`FRONTEND-044`) |
 | Like | `heart`; pressed: `HeartFilledIcon`, the same path filled with `currentColor` | `PostAction` (`UI-009`) |

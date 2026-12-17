@@ -155,7 +155,6 @@ const NAV_LINKS: [string, string, ComponentType<IconProps>][] = [
   // FRONTEND-044: Schedule, after Stats and before Search.
   ["Schedule", "/schedule", CalendarIcon],
   ["Search", "/search", SearchIcon],
-  ["Notifications", "/notifications", BellIcon],
 ];
 
 function navLink(name: string): HTMLElement {
@@ -182,7 +181,6 @@ const AVAILABLE_NAV_LINKS: [string, string, ComponentType<IconProps>][] = [
   ["Rankings", "/rankings", TrophyIcon],
   ["Stats", "/stats", ChartColumnIcon],
   ["Search", "/search", SearchIcon],
-  ["Notifications", "/notifications", BellIcon],
 ];
 
 /** `show()` with `GET /predictions/model` answering 200, waiting for Rankings. */
@@ -268,7 +266,7 @@ describe("the Primary nav: one, after the header and before main", () => {
 
 describe("the nav's items", () => {
   it.each<Visitor>(["anonymous", "member"])(
-    "are Home, Stats, Schedule, Search, Notifications in that order for a %s visitor, with their hrefs",
+    "are Home, Stats, Schedule, Search in that order for a %s visitor, with their hrefs",
     async (as) => {
       await show("/", as);
 
@@ -282,29 +280,28 @@ describe("the nav's items", () => {
     },
   );
 
-  it("ends with Sign out for a signed-in visitor: six list items, the last a button", async () => {
+  it("ends with Sign out for a signed-in visitor: five list items, the last a button", async () => {
     await show("/", "member");
 
     const items = within(nav()).getAllByRole("listitem");
-    expect(items).toHaveLength(6);
+    expect(items).toHaveLength(5);
     expect(items.map(textOf)).toEqual([
       "Home",
       "Stats",
       "Schedule",
       "Search",
-      "Notifications",
       "Sign out",
     ]);
     const button = signOut();
     expect(button.tagName).toBe("BUTTON");
     expect(button).toHaveAttribute("type", "button");
-    expect(items[5]).toContainElement(button);
+    expect(items[4]).toContainElement(button);
   });
 
-  it("has five list items and no Sign out for an anonymous visitor", async () => {
+  it("has four list items and no Sign out for an anonymous visitor", async () => {
     await show("/", "anonymous");
 
-    expect(within(nav()).getAllByRole("listitem")).toHaveLength(5);
+    expect(within(nav()).getAllByRole("listitem")).toHaveLength(4);
     expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
   });
 
@@ -341,7 +338,7 @@ describe("aria-current in the nav", () => {
     ["/stats/players", "anonymous", "Stats"],
     [PLAYER_PATH, "member", "Stats"],
     ["/search", "member", "Search"],
-    ["/notifications", "member", "Notifications"],
+    ["/notifications", "member", null],
     ["/create-profile", "newcomer", null],
   ];
 
@@ -403,7 +400,7 @@ describe("the header", () => {
     ["/", "anonymous", "Sign in"],
     [OWN_PROFILE_PATH, "member", "Account menu"],
   ])(
-    "at %s for a %s visitor: the brand first, then Search, then %s, and no Sign out",
+    "at %s for a %s visitor: the brand first, then Search, then (a member's) Notifications, then %s, and no Sign out",
     async (path, as, end) => {
       if (path === OWN_PROFILE_PATH) {
         renderAppAt(path, as);
@@ -422,7 +419,12 @@ describe("the header", () => {
       const inHeader = tabbables().filter((element) =>
         banner.contains(element),
       );
-      expect(inHeader).toEqual([brand, search, last]);
+      expect(inHeader).toEqual([
+        brand,
+        search,
+        ...(as === "member" ? [headerNotifications()] : []),
+        last,
+      ]);
       expect(
         within(banner).queryByRole("button", { name: "Sign out" }),
       ).toBeNull();
@@ -494,7 +496,7 @@ describe("the tab order", () => {
     ["/", "anonymous"],
     ["/create-profile", "newcomer"],
   ])(
-    "at %s for a %s visitor: skip link, brand, header Search, Account menu or Sign in, the nav in order, then main",
+    "at %s for a %s visitor: skip link, brand, header Search, (a member's) Notifications, Account menu or Sign in, the nav in order, then main",
     async (path, as) => {
       await show(path, as);
       const banner = header();
@@ -502,6 +504,7 @@ describe("the tab order", () => {
         screen.getByRole("link", { name: "Skip to content" }),
         within(banner).getByRole("link", { name: "fanwire" }),
         headerSearch(),
+        ...(as === "member" ? [headerNotifications()] : []),
         ...(as === "member"
           ? [within(banner).getByRole("button", { name: "Account menu" })]
           : as === "anonymous"
@@ -539,6 +542,7 @@ describe("the tab order", () => {
       screen.getByRole("link", { name: "Skip to content" }),
       within(banner).getByRole("link", { name: "fanwire" }),
       headerSearch(),
+      headerNotifications(),
       within(banner).getByRole("button", { name: "Account menu" }),
       ...navControls(),
     ]);
@@ -1044,10 +1048,10 @@ describe("below 40em: the bottom bar", () => {
     expect(lengthInRem(styleOf(nav(), "bottom", PHONE) ?? "")).toBe(0);
   });
 
-  it("shows Home, Stats, Schedule, Notifications and Sign out, and hides the nav's Search (display: none)", async () => {
+  it("shows Home, Stats, Schedule and Sign out, and hides the nav's Search (display: none)", async () => {
     await show("/", "member");
 
-    for (const name of ["Home", "Stats", "Schedule", "Notifications"]) {
+    for (const name of ["Home", "Stats", "Schedule"]) {
       expect(displayed(navLink(name), PHONE), `${name} shown`).toBe(true);
     }
     expect(displayed(signOut(), PHONE), "Sign out shown").toBe(true);
@@ -1262,7 +1266,6 @@ describe("the current item, in the bar and the sidebar", () => {
         navLink("Home"),
         navLink("Schedule"),
         navLink("Search"),
-        navLink("Notifications"),
         signOut(),
       ]) {
         expect(
@@ -1277,7 +1280,7 @@ describe("the current item, in the bar and the sidebar", () => {
     await show("/stats/seasons", "member");
 
     expect(hasActionBar(navLink("Stats"), PHONE, "top")).toBe(true);
-    for (const name of ["Home", "Schedule", "Notifications"]) {
+    for (const name of ["Home", "Schedule"]) {
       expect(hasActionBar(navLink(name), PHONE, "top"), name).toBe(false);
     }
     expect(hasActionBar(signOut(), PHONE, "top"), "Sign out").toBe(false);
@@ -1294,7 +1297,6 @@ describe("the current item, in the bar and the sidebar", () => {
         navLink("Home"),
         navLink("Schedule"),
         navLink("Search"),
-        navLink("Notifications"),
         signOut(),
       ]) {
         expect(
@@ -1352,7 +1354,7 @@ describe("the header's ends", () => {
 
 describe("the nav's items, predictions available (FRONTEND-065)", () => {
   it.each<Visitor>(["anonymous", "member"])(
-    "are Home, Schedule, Rankings, Stats, Search, Notifications in that order for a %s visitor, with their hrefs",
+    "are Home, Schedule, Rankings, Stats, Search in that order for a %s visitor, with their hrefs",
     async (as) => {
       await showAvailable("/", as);
 
@@ -1366,7 +1368,7 @@ describe("the nav's items, predictions available (FRONTEND-065)", () => {
     },
   );
 
-  it("ends with Sign out for a signed-in visitor: seven list items, the last a button", async () => {
+  it("ends with Sign out for a signed-in visitor: six list items, the last a button", async () => {
     await showAvailable("/", "member");
 
     const items = within(nav()).getAllByRole("listitem");
@@ -1376,16 +1378,15 @@ describe("the nav's items, predictions available (FRONTEND-065)", () => {
       "Rankings",
       "Stats",
       "Search",
-      "Notifications",
       "Sign out",
     ]);
-    expect(items[6]).toContainElement(signOut());
+    expect(items[5]).toContainElement(signOut());
   });
 
-  it("has six list items and no Sign out for an anonymous visitor", async () => {
+  it("has five list items and no Sign out for an anonymous visitor", async () => {
     await showAvailable("/", "anonymous");
 
-    expect(within(nav()).getAllByRole("listitem")).toHaveLength(6);
+    expect(within(nav()).getAllByRole("listitem")).toHaveLength(5);
     expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
   });
 
@@ -1413,7 +1414,6 @@ describe("the nav's items, predictions available (FRONTEND-065)", () => {
   it.each<[string, Visitor, string]>([
     ["/rankings", "member", "Rankings"],
     ["/rankings", "anonymous", "Rankings"],
-    ["/notifications", "member", "Notifications"],
     ["/", "member", "Home"],
   ])(
     "at %s (%s) marks %s in the nav, and never Sign out",
@@ -1435,7 +1435,7 @@ describe("the header, predictions available (FRONTEND-065)", () => {
     ["/", "anonymous", "Sign in"],
     [OWN_PROFILE_PATH, "member", "Account menu"],
   ])(
-    "at %s for a %s visitor: the brand, then Search, then Notifications, then %s",
+    "at %s for a %s visitor: the brand, then Search, then (a member's) Notifications, then %s",
     async (path, as, end) => {
       await showAvailable(path, as);
       const banner = header();
@@ -1448,21 +1448,20 @@ describe("the header, predictions available (FRONTEND-065)", () => {
         [
           within(banner).getByRole("link", { name: "fanwire" }),
           headerSearch(),
-          headerNotifications(),
+          ...(as === "member" ? [headerNotifications()] : []),
           last,
         ],
       );
     },
   );
 
-  it("on /sign-in, an anonymous visitor's header holds the brand, Search and Notifications", async () => {
+  it("on /sign-in, an anonymous visitor's header holds the brand and Search only", async () => {
     await showAvailable("/sign-in", "anonymous");
     const banner = header();
 
     expect(tabbables().filter((element) => banner.contains(element))).toEqual([
       within(banner).getByRole("link", { name: "fanwire" }),
       headerSearch(),
-      headerNotifications(),
     ]);
   });
 
@@ -1486,21 +1485,24 @@ describe("the header, predictions available (FRONTEND-065)", () => {
     expect(nav()).not.toContainElement(link);
   });
 
-  it.each<Visitor>(["anonymous", "member"])(
-    "is shown to a %s visitor, as the nav's Notifications item is",
-    async (as) => {
-      await showAvailable("/", as);
+  it("is a member's alone, and not in the nav", async () => {
+    await showAvailable("/", "member");
+    expect(headerNotifications()).toBeInTheDocument();
+    expect(
+      within(nav()).queryByRole("link", { name: "Notifications" }),
+    ).toBeNull();
+  });
 
-      expect(headerNotifications()).toBeInTheDocument();
-      expect(navLink("Notifications")).toBeInTheDocument();
-    },
-  );
+  it("is not shown to an anonymous visitor", async () => {
+    await showAvailable("/", "anonymous");
+    expect(screen.queryByRole("link", { name: "Notifications" })).toBeNull();
+  });
 
   it.each<[string, Visitor, boolean]>([
     ["/notifications", "member", true],
     ["/", "member", false],
-    ["/search", "anonymous", false],
-    ["/rankings", "anonymous", false],
+    ["/search", "member", false],
+    ["/rankings", "member", false],
   ])(
     "at %s (%s) the header's Notifications is current: %s",
     async (path, as, current) => {
@@ -1528,7 +1530,7 @@ describe("the tab order, predictions available (FRONTEND-065)", () => {
         screen.getByRole("link", { name: "Skip to content" }),
         within(banner).getByRole("link", { name: "fanwire" }),
         headerSearch(),
-        headerNotifications(),
+        ...(as === "member" ? [headerNotifications()] : []),
         as === "member"
           ? within(banner).getByRole("button", { name: "Account menu" })
           : within(banner).getByRole("link", { name: "Sign in" }),
@@ -1580,21 +1582,24 @@ function shownLinks(name: string, width: number): HTMLElement[] {
   ].filter((link) => displayed(link, width));
 }
 
-describe("one Search and one Notifications link shown at each width", () => {
+describe("one Search link shown at each width, and the one bell always", () => {
   it.each([PHONE, ...SIDEBAR])(
-    "predictions unavailable, at %sem: one of each, Notifications the nav's",
+    "predictions unavailable, at %sem: Search the header's on phones and the nav's from 40em; the bell the header's, never the nav's",
     async (width) => {
       await show("/", "member");
+      const phone = width < FROM_40;
 
-      expect(shownLinks("Search", width)).toHaveLength(1);
+      expect(shownLinks("Search", width)).toEqual([
+        phone ? headerSearch() : navLink("Search"),
+      ]);
       expect(shownLinks("Notifications", width)).toEqual([
-        navLink("Notifications"),
+        headerNotifications(),
       ]);
     },
   );
 
   it.each([PHONE, ...SIDEBAR])(
-    "predictions available (FRONTEND-065), at %sem: one of each, the header's on phones and the nav's from 40em",
+    "predictions available (FRONTEND-065), at %sem: the same",
     async (width) => {
       await showAvailable("/", "member");
       const phone = width < FROM_40;
@@ -1603,14 +1608,14 @@ describe("one Search and one Notifications link shown at each width", () => {
         phone ? headerSearch() : navLink("Search"),
       ]);
       expect(shownLinks("Notifications", width)).toEqual([
-        phone ? headerNotifications() : navLink("Notifications"),
+        headerNotifications(),
       ]);
     },
   );
 });
 
 describe("below 40em, predictions available (FRONTEND-065)", () => {
-  it("the bar shows Home, Schedule, Rankings, Stats and Sign out, and hides the nav's Search and Notifications (display: none)", async () => {
+  it("the bar shows Home, Schedule, Rankings, Stats and Sign out, and hides the nav's Search (display: none)", async () => {
     await showAvailable("/", "member");
 
     const shown = availableNavControls()
@@ -1623,10 +1628,8 @@ describe("below 40em, predictions available (FRONTEND-065)", () => {
       "Stats",
       "Sign out",
     ]);
-    for (const name of ["Search", "Notifications"]) {
-      const item = navLink(name).closest("li") as Element;
-      expect(styleOf(item, "display", PHONE), `${name}'s item`).toBe("none");
-    }
+    const item = navLink("Search").closest("li") as Element;
+    expect(styleOf(item, "display", PHONE), "Search's item").toBe("none");
   });
 
   it("makes every bar cell at least --target-min tall, its label visually hidden", async () => {
@@ -1660,7 +1663,7 @@ describe("below 40em, predictions available (FRONTEND-065)", () => {
 });
 
 describe("from 40em, predictions available (FRONTEND-065)", () => {
-  it("hides the header's Search and Notifications (display: none) at every sidebar width", async () => {
+  it("hides the header's Search (display: none) and keeps the bell shown at every sidebar width", async () => {
     await showAvailable("/", "member");
 
     for (const width of SIDEBAR) {
@@ -1670,11 +1673,11 @@ describe("from 40em, predictions available (FRONTEND-065)", () => {
       expect(
         displayed(headerNotifications(), width),
         `Notifications at ${width}em`,
-      ).toBe(false);
+      ).toBe(true);
     }
   });
 
-  it("lists all seven items, Search and Notifications shown (display: block)", async () => {
+  it("lists all six items, Search shown (display: block)", async () => {
     await showAvailable("/", "member");
 
     for (const width of SIDEBAR) {
@@ -1684,12 +1687,10 @@ describe("from 40em, predictions available (FRONTEND-065)", () => {
           `${textOf(control)} at ${width}em`,
         ).toBe(true);
       }
-      for (const name of ["Search", "Notifications"]) {
-        const item = navLink(name).closest("li") as Element;
-        expect(styleOf(item, "display", width), `${name} at ${width}em`).toBe(
-          "block",
-        );
-      }
+      const item = navLink("Search").closest("li") as Element;
+      expect(styleOf(item, "display", width), `Search at ${width}em`).toBe(
+        "block",
+      );
     }
   });
 
@@ -1743,14 +1744,18 @@ describe("the header's ends, predictions available (FRONTEND-065)", () => {
       for (const later of children.slice(2)) {
         expect(marginStart(later, width)).not.toBe("auto");
       }
-      // On phones the end group holds Search, Notifications, then the last control.
+      // On phones the end group holds Search, a member's Notifications, then the last control.
       if (width < FROM_40) {
         const end = children.slice(1);
         const last =
           as === "member"
             ? within(header()).getByRole("button", { name: "Account menu" })
             : within(header()).getByRole("link", { name: "Sign in" });
-        for (const control of [headerSearch(), headerNotifications(), last]) {
+        const controls =
+          as === "member"
+            ? [headerSearch(), headerNotifications(), last]
+            : [headerSearch(), last];
+        for (const control of controls) {
           expect(
             end.some((child) => child.contains(control)),
             textOf(control),

@@ -26,7 +26,6 @@ import { Avatar } from "../components/ui/Avatar";
 import { Menu } from "../components/ui/Menu";
 import { StatusLine } from "../components/ui/StatusLine";
 import {
-  BellIcon,
   CalendarIcon,
   ChartColumnIcon,
   CirclePlusIcon,
@@ -36,6 +35,7 @@ import {
   TrophyIcon,
   type IconProps,
 } from "../components/ui/icons";
+import { NotificationsBell } from "../features/notifications/NotificationsBell";
 import { usePredictionsAvailable } from "../features/predictions/available";
 import styles from "./AppLayout.module.css";
 import { DeactivatedBanner } from "./Deactivated";
@@ -61,8 +61,7 @@ interface NavItemProps {
    */
   alsoCurrentOn?: string[];
   /**
-   * A class for the item's `<li>`: the nav's Search (and, with predictions
-   * available, its Notifications) is hidden on phones.
+   * A class for the item's `<li>`: the nav's Search is hidden on phones.
    */
   itemClassName?: string;
 }
@@ -147,13 +146,16 @@ function NavItem({
  *
  * **Rankings, gated on predictions** (`FRONTEND-065`, ADR 0040 item 15, ADR
  * 0048 item 3). Once `usePredictionsAvailable()` answers true, the nav is Home,
- * Schedule, Rankings, Stats, Search, Notifications, Sign out (the phone bar
- * Home, Schedule, Rankings, Stats, Sign out), and Notifications becomes a
- * second "two links, one shown" pair beside Search: an icon link in the header
- * after Search on phones, the nav's item from 40em. While the read is pending,
- * answers 404 or fails, the nav and header are exactly as before. The order is
- * the DOM's at every width; no CSS reorders it (WCAG 2.4.3). There is no
- * unread badge: the API has no read state.
+ * Schedule, Rankings, Stats, Search, Sign out (the phone bar Home, Schedule,
+ * Rankings, Stats, Sign out). While the read is pending, answers 404 or fails,
+ * the nav is Home, Stats, Schedule, Search, Sign out. The order is the DOM's at
+ * every width; no CSS reorders it (WCAG 2.4.3).
+ *
+ * **The bell** (brief 52) is not a nav item: one header control after Search
+ * and before the Account menu, at every width, for an active account only and
+ * whatever predictions say. It carries an unread badge, the count of
+ * uncleared notifications (the API has no read state; clearing is the only
+ * state), and its accessible name carries the count.
  *
  * The account menu is rendered only for an active profile. Its own-profile
  * destination uses the id from the one shared account query; anonymous,
@@ -255,10 +257,14 @@ export function AppLayout() {
           <NavLink to="/search" className={styles.headerLink}>
             <ItemContent label="Search" Icon={SearchIcon} />
           </NavLink>
-          {predictionsAvailable ? (
-            <NavLink to="/notifications" className={styles.headerLink}>
-              <ItemContent label="Notifications" Icon={BellIcon} />
-            </NavLink>
+          {accountIsActive ? (
+            <NotificationsBell
+              className={styles.bell}
+              badgeClassName={styles.badge}
+              iconClassName={styles.icon}
+              labelClassName={styles.label}
+              iconSize={NAV_ICON_SIZE}
+            />
           ) : null}
           {!accountIsActive ? null : (
             <Menu
@@ -302,14 +308,6 @@ export function AppLayout() {
               label="Search"
               Icon={SearchIcon}
               itemClassName={styles.sidebarOnly}
-            />
-            <NavItem
-              to="/notifications"
-              label="Notifications"
-              Icon={BellIcon}
-              itemClassName={
-                predictionsAvailable ? styles.sidebarOnly : undefined
-              }
             />
             {status === "authenticated" && account.status !== "deactivated" ? (
               <li>

@@ -37,6 +37,8 @@ decides. `:root` also declares `color-scheme: light dark`, so native controls
 | `--color-accent` | `#1f7a8c` | Teal. Light-theme action, link and focus |
 | `--color-sky` | `#bfdbf7` | Pale Sky. Dark-theme text and action |
 | `--color-accent-on-dark` | `#279ab1` | Dark-theme links, **only** on `--color-bg` or `--color-surface` (dark) |
+| `--color-notify` | `#d32f2f` | The header bell's unread badge fill (fixed in dark) |
+| `--color-on-notify` | `#ffffff` | The unread badge's number (fixed in dark); 4.98:1 on `--color-notify` |
 
 ## 3. Neutral ramp
 
