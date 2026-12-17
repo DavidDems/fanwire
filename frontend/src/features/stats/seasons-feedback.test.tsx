@@ -53,8 +53,10 @@ import { server } from "../../test/server";
 import {
   CELTICS,
   NETS,
+  MAVERICKS,
   NUGGETS,
   RAPTORS,
+  SUNS,
   TIE_BREAK,
   championStub,
   ratingsStub,
@@ -80,10 +82,10 @@ const SEASON = "2023-24";
 const EN_DASH = String.fromCodePoint(0x2013);
 const W_L = `W${EN_DASH}L`;
 
-const WIDE = ["Team", "W", "L", "PCT", "Elo"];
-const NARROW = ["Team", W_L, "Elo"];
-const WIDE_NO_ELO = ["Team", "W", "L", "PCT"];
-const NARROW_NO_ELO = ["Team", W_L];
+const WIDE = ["#", "Team", "W", "L", "PCT", "Elo"];
+const NARROW = ["#", "Team", W_L, "Elo"];
+const WIDE_NO_ELO = ["#", "Team", "W", "L", "PCT"];
+const NARROW_NO_ELO = ["#", "Team", W_L];
 
 type Predictions = "on" | "off";
 
@@ -184,7 +186,7 @@ function cellUnder(
 /** Wait until the Elo column has its ratings (Boston's 1712). */
 async function eloShown(standings: HTMLElement): Promise<void> {
   await waitFor(() => {
-    const east = tableCaptioned(standings, /eastern/i);
+    const east = tableCaptioned(standings, /^All teams$/);
     expect(text(cellUnder(east, rowFor(east, CELTICS), "Elo"))).toBe("1712");
   });
 }
@@ -220,13 +222,13 @@ function expectColumnsAgree(table: HTMLTableElement): void {
 // ------------------------------------------------------------- standings
 
 describe("the standings' columns, by width (items 1, 2 and 3)", () => {
-  it("reads Team, W, L, PCT, Elo wide and Team, W–L, Elo narrow, in every conference table", async () => {
+  it("reads Team, W, L, PCT, Elo wide and Team, W–L, Elo narrow, in the All table", async () => {
     openSeasons();
     const standings = await standingsRegion();
     await eloShown(standings);
 
     const tables = standingsTables(standings);
-    expect(tables).toHaveLength(2);
+    expect(tables).toHaveLength(1);
     for (const table of tables) {
       expect(views(table)).toEqual({ wide: WIDE, narrow: NARROW });
       expectColumnsAgree(table);
@@ -286,8 +288,8 @@ describe("the standings' columns, by width (items 1, 2 and 3)", () => {
     openSeasons();
     const standings = await standingsRegion();
     await eloShown(standings);
-    const east = tableCaptioned(standings, /eastern/i);
-    const west = tableCaptioned(standings, /western/i);
+    const east = tableCaptioned(standings, /^All teams$/);
+    const west = tableCaptioned(standings, /^All teams$/);
     const boston = rowFor(east, CELTICS);
 
     expect(text(cellUnder(east, boston, "W"))).toBe("64");
@@ -303,7 +305,7 @@ describe("the standings' columns, by width (items 1, 2 and 3)", () => {
     openSeasons();
     const standings = await standingsRegion();
     await eloShown(standings);
-    const east = tableCaptioned(standings, /eastern/i);
+    const east = tableCaptioned(standings, /^All teams$/);
 
     expect(text(cellUnder(east, rowFor(east, RAPTORS), "Elo"))).toBe(EN_DASH);
   });
@@ -331,10 +333,9 @@ describe("the standings' columns, by width (items 1, 2 and 3)", () => {
     const standings = await standingsRegion();
     await eloShown(standings);
 
-    const east = tableCaptioned(standings, /^Eastern Conference$/);
-    tableCaptioned(standings, /^Western Conference$/);
+    const east = tableCaptioned(standings, /^All teams$/);
     expect(bodyRows(east).map((row) => within(row).getByRole("link"))).toEqual(
-      [CELTICS, NETS, RAPTORS].map((team) =>
+      [CELTICS, NUGGETS, MAVERICKS, SUNS, NETS, RAPTORS].map((team) =>
         within(east).getByRole("link", { name: new RegExp(team.name) }),
       ),
     );
@@ -367,7 +368,7 @@ describe("the Elo column when there are no ratings", () => {
     expect(stubs.ratings.requests.map((request) => request.path)).toEqual([
       { season: SEASON },
     ]);
-    const east = tableCaptioned(standings, /eastern/i);
+    const east = tableCaptioned(standings, /^All teams$/);
     expect(text(cellUnder(east, rowFor(east, CELTICS), W_L))).toBe(
       `64${EN_DASH}18`,
     );
@@ -434,8 +435,8 @@ describe("the ratings read", () => {
     ]);
 
     const standings = await standingsRegion();
-    const east = tableCaptioned(standings, /eastern/i);
-    expect(bodyRows(east)).toHaveLength(3);
+    const east = tableCaptioned(standings, /^All teams$/);
+    expect(bodyRows(east)).toHaveLength(6);
     expect(
       within(east).getByRole("link", { name: new RegExp(CELTICS.name) }),
     ).toBeVisible();

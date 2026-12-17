@@ -72,12 +72,12 @@ const EN_DASH = String.fromCodePoint(0x2013);
 
 // FRONTEND-080 changed these: one set of columns, split by width (no GB, no
 // "More stats"). Predictions are off throughout this file, so no Elo.
-const WIDE_HEADERS = ["Team", "W", "L", "PCT"];
-const NARROW_HEADERS = ["Team", `W${EN_DASH}L`];
+const WIDE_HEADERS = ["#", "Team", "W", "L", "PCT"];
+const NARROW_HEADERS = ["#", "Team", `W${EN_DASH}L`];
 
 const CONFERENCES: [string, TeamOut[]][] = [
-  ["Eastern", [CELTICS, NETS, RAPTORS]],
-  ["Western", [NUGGETS, MAVERICKS, SUNS]],
+  // Brief 52: All is one table, every team ranked together.
+  ["All teams", [CELTICS, NUGGETS, MAVERICKS, SUNS, NETS, RAPTORS]],
 ];
 
 function openSeasons(path = `/stats/seasons?season=${SEASON}`) {
@@ -201,7 +201,7 @@ describe("the standings' columns (F3, FRONTEND-080)", () => {
     const standings = await standingsRegion();
 
     const tables = standingsTables(standings);
-    expect(tables).toHaveLength(2);
+    expect(tables).toHaveLength(1);
     for (const table of tables) {
       expect(views(table)).toEqual({
         wide: WIDE_HEADERS,
@@ -217,8 +217,8 @@ describe("the standings' columns (F3, FRONTEND-080)", () => {
   it("shows W–L as one figure with an en dash, and W, L and PCT as figures", async () => {
     openSeasons();
     const standings = await standingsRegion();
-    const east = tableCaptioned(standings, /eastern/i);
-    const west = tableCaptioned(standings, /western/i);
+    const east = tableCaptioned(standings, /^All teams$/);
+    const west = east;
 
     const wl = `W${EN_DASH}L`;
     expect(cellUnder(east, rowFor(east, CELTICS), wl)).toBe(`64${EN_DASH}18`);
@@ -236,8 +236,7 @@ describe("the standings' columns (F3, FRONTEND-080)", () => {
     openSeasons();
     const standings = await standingsRegion();
 
-    tableCaptioned(standings, /^Eastern Conference$/);
-    tableCaptioned(standings, /^Western Conference$/);
+    tableCaptioned(standings, /^All teams$/);
     expect(text(standings)).toContain(`Ties broken by: ${TIE_BREAK}.`);
   });
 });

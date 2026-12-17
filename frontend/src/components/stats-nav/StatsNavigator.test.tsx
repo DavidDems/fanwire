@@ -266,9 +266,9 @@ describe("the season level, through a state adapter (no router)", () => {
     expect(selectedTab()).toBe("All");
 
     const tables = await standingsTables();
-    expect(tables).toHaveLength(2);
-    expect(captions(tables).join(" ")).toMatch(/eastern/i);
-    expect(captions(tables).join(" ")).toMatch(/western/i);
+    // All is one table of every team, not one per conference (brief 52).
+    expect(tables).toHaveLength(1);
+    expect(captions(tables)).toEqual(["All teams"]);
     // The champion comes before the standings.
     expect(
       champion.compareDocumentPosition(standings) &
