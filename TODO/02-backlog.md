@@ -86,6 +86,21 @@ One row per track; its brief lists the units.
 | **Serve empty calibration bins as null**: `CalibrationBinOut.mean_forecast`/`observed` are non-nullable, so `GET /predictions/model` serves an empty bin's means as 0.0 (the page shows "–" for n = 0) | `hand` | — | PREDICTIONS-010 (#274), Director default | Backend schema + `openapi.json` + FRONTEND-061's generated types and `ModelRecordPage` in one unit |
 | **Predictions track 44**: a machine-learning model compared with Elo (TabPFN, LightGBM, a Bayesian/Kalman rating model) | `hand` | — | ADR 0039 item 6 | **Parked** by the human; 41 is finished, and the `elo-mov-1` weakness rows above are candidates to beat. `Prompts/44-predictions-6-ai-model.md` |
 
+## Ball Knowledge
+
+A daily basketball rarity game beside predictions ([ADR 0053](../wiki/GeneralContext/Decisions/0053-ball-knowledge.md)).
+The track's brief is [`Prompts/53-ball-knowledge.md`](../wiki/GeneralContext/Prompts/53-ball-knowledge.md); phases 1–4 are the daily launch.
+
+| Item | Mode | Task | Where it came from | Notes |
+|---|---|---|---|---|
+| **Phase 1, knowledge base**: the `trivia/` module (switch off) and the full-history load (stints, franchise eras, players, awards), Wikidata enrichment, popularity | `hand` | — | ADR 0053 items 1, 7, 18 | Download the current dataset first (`PlayerAwards.csv`); known-fact fixtures from the research doc |
+| **Phase 2, bank builder**: versioned predicates with "How we count" text, ~12 families, filters, prior, two-source comparison, review CLI | `hand` | — | ADR 0053 items 6, 11, 14, 15 | The human reviews every daily set; an optional phrasing helper, chosen per build |
+| **Phase 3, game API**: player search (`pg_trgm`, aliases), daily, timed answers and grading, results, streaks, the 00:00 Eastern score freeze | `hand` | — | ADR 0053 items 2–4, 10–13, 17 | One new scheduled job (Rule → Lambda) |
+| **Sign out into the avatar menu on phones**: off the bottom bar, last in the account menu; the sidebar keeps it last from 40em | `hand` | — | ADR 0053 item 5 | A small frontend unit before the page; a profile-less session keeps a header Sign out on phones |
+| **Phase 4, the page**: daily flow, timer, reveal, share card, guest play in local storage, nav slot; then the launch switch | `hand` | — | ADR 0053 items 2, 3, 5 | Follows ADR 0050; launch after the human approves |
+| **Phase 5, endless mode**: lives, player and prompt ratings, seen-history | `hand` | — | ADR 0053 item 16 | After the daily launch |
+| **Phase 6, disputes and tuning**: dispute button, corrections log and regrade; fit the blend's k and temperature; more families | `hand` | — | ADR 0053 item 14 | After real answers exist |
+
 ## Backend and infra
 
 | Item | Mode | Task | Where it came from | Notes |
