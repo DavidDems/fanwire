@@ -92,13 +92,12 @@ describe("the Schedule nav item", () => {
         "Stats",
         "Schedule",
         "Search",
-        "Notifications",
       ]);
       expect(navLink("Schedule")).toHaveAttribute("href", "/schedule");
     },
   );
 
-  it("sits after Stats and before Notifications in the phone bar (the items that are not sidebar-only)", async () => {
+  it("sits after Stats and before Sign out in the phone bar (the items that are not sidebar-only)", async () => {
     await show("/", "member");
 
     const items = within(nav()).getAllByRole("listitem");
@@ -112,7 +111,7 @@ describe("the Schedule nav item", () => {
       items
         .filter((item) => !item.classList.contains(styles.sidebarOnly))
         .map(textOf),
-    ).toEqual(["Home", "Stats", "Schedule", "Notifications", "Sign out"]);
+    ).toEqual(["Home", "Stats", "Schedule", "Sign out"]);
   });
 
   it.each<Visitor>(["anonymous", "member"])(
@@ -127,13 +126,12 @@ describe("the Schedule nav item", () => {
         "Rankings",
         "Stats",
         "Search",
-        "Notifications",
       ]);
       expect(navLink("Schedule")).toHaveAttribute("href", "/schedule");
     },
   );
 
-  it("with predictions available (FRONTEND-065) the bar is Home, Schedule, Rankings, Stats, Sign out: Search and Notifications are sidebar-only", async () => {
+  it("with predictions available (FRONTEND-065) the bar is Home, Schedule, Rankings, Stats, Sign out: Search is sidebar-only", async () => {
     await showAvailable("/", "member");
 
     const items = within(nav()).getAllByRole("listitem");
@@ -141,7 +139,7 @@ describe("the Schedule nav item", () => {
       items
         .filter((item) => item.classList.contains(styles.sidebarOnly))
         .map(textOf),
-    ).toEqual(["Search", "Notifications"]);
+    ).toEqual(["Search"]);
     expect(
       items
         .filter((item) => !item.classList.contains(styles.sidebarOnly))

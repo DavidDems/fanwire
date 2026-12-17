@@ -737,17 +737,18 @@ describe("the + button", () => {
     const names = within(primaryNav())
       .getAllByRole("link")
       .map((link) => textOf(link));
-    // FRONTEND-035: Feed is renamed Home, in the order Home, Stats, Search,
-    // Notifications. A label is visually hidden, but still the link's text.
+    // FRONTEND-035: Feed is renamed Home, in the order Home, Stats, Schedule,
+    // Search (the bell is in the header). A label is visually hidden, but still the link's text.
     expect(names).toEqual([
       "Home",
       "Stats",
       // FRONTEND-044: Schedule, after Stats.
       "Schedule",
       "Search",
-      "Notifications",
     ]);
-    expect(screen.getByRole("button", { name: "Account menu" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Account menu" }),
+    ).toBeInTheDocument();
     expect(
       within(primaryNav()).queryByRole("link", { name: /compose/i }),
     ).toBeNull();
@@ -762,14 +763,7 @@ describe("the + button", () => {
     const names = within(primaryNav())
       .getAllByRole("link")
       .map((link) => textOf(link));
-    expect(names).toEqual([
-      "Home",
-      "Schedule",
-      "Rankings",
-      "Stats",
-      "Search",
-      "Notifications",
-    ]);
+    expect(names).toEqual(["Home", "Schedule", "Rankings", "Stats", "Search"]);
     expect(
       within(primaryNav()).queryByRole("link", { name: /compose/i }),
     ).toBeNull();

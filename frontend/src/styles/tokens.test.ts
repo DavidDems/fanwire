@@ -71,6 +71,9 @@ const BRAND_PRIMITIVES: Record<string, string> = {
   "--color-accent": "#1f7a8c",
   "--color-sky": "#bfdbf7",
   "--color-accent-on-dark": "#279ab1",
+  // Brief 52: the unread badge, a red circle with a white number in both themes.
+  "--color-notify": "#d32f2f",
+  "--color-on-notify": "#ffffff",
 };
 
 /** tokens.md §4. Semantic colour tokens: [light, dark]. */
@@ -197,6 +200,8 @@ const MEASURED_PAIRS: Pair[] = [
   pair("warning", "surface", 4.5),
   pair("warning", "warning-subtle", 4.5),
   pair("on-live", "live", 4.5),
+  pair("on-notify", "notify", 4.5),
+  pair("notify", "bg", 3),
   pair("live", "surface", 3),
   pair("live", "bg", 3),
   pair("sky", "ink", 4.5),

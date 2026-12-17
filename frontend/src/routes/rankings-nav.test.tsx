@@ -11,7 +11,7 @@
  *   Schedule, Search, Notifications, then Sign out; Search the one
  *   sidebar-only item; the header's end Search, then the Account menu or
  *   Sign in, with no Notifications link. Once it answers 200, Rankings, the
- *   new order and the header's Notifications link appear together.
+ *   new order and the header's bell is a member's at every width (brief 52).
  * - **One read per app load**, never retried, and no other predictions
  *   route; the header's Notifications link adds no request of its own (there
  *   is no unread badge: the API has no read state).
@@ -116,25 +116,18 @@ async function showHome(
  */
 function expectPreUnitShell(as: Visitor): void {
   const links = within(nav()).getAllByRole("link");
-  expect(links.map(textOf)).toEqual([
-    "Home",
-    "Stats",
-    "Schedule",
-    "Search",
-    "Notifications",
-  ]);
+  expect(links.map(textOf)).toEqual(["Home", "Stats", "Schedule", "Search"]);
   expect(links.map((link) => link.getAttribute("href"))).toEqual([
     "/",
     "/stats",
     "/schedule",
     "/search",
-    "/notifications",
   ]);
   const items = within(nav()).getAllByRole("listitem");
   expect(items.map(textOf)).toEqual(
     as === "member"
-      ? ["Home", "Stats", "Schedule", "Search", "Notifications", "Sign out"]
-      : ["Home", "Stats", "Schedule", "Search", "Notifications"],
+      ? ["Home", "Stats", "Schedule", "Search", "Sign out"]
+      : ["Home", "Stats", "Schedule", "Search"],
   );
   expect(
     items
@@ -143,11 +136,13 @@ function expectPreUnitShell(as: Visitor): void {
   ).toEqual(["Search"]);
   expect(screen.queryByRole("link", { name: "Rankings" })).toBeNull();
 
-  expect(headerLinks("Notifications")).toEqual([]);
+  // The bell is the header's, for a member only (brief 52).
+  expect(headerLinks("Notifications")).toHaveLength(as === "member" ? 1 : 0);
   const banner = header();
   expect(tabbables().filter((element) => banner.contains(element))).toEqual([
     within(banner).getByRole("link", { name: "fanwire" }),
     ...headerLinks("Search"),
+    ...headerLinks("Notifications"),
     headerLast(as),
   ]);
   expect(headerLinks("Search")).toHaveLength(1);
@@ -161,7 +156,6 @@ function expectAvailableShell(as: Visitor): void {
     "Rankings",
     "Stats",
     "Search",
-    "Notifications",
   ]);
   const banner = header();
   expect(tabbables().filter((element) => banner.contains(element))).toEqual([
@@ -171,7 +165,7 @@ function expectAvailableShell(as: Visitor): void {
     headerLast(as),
   ]);
   expect(headerLinks("Search")).toHaveLength(1);
-  expect(headerLinks("Notifications")).toHaveLength(1);
+  expect(headerLinks("Notifications")).toHaveLength(as === "member" ? 1 : 0);
 }
 
 /* ---------------------------------------------------------------- the gate */
@@ -259,47 +253,6 @@ describe("the gate: the navigation change waits for predictions (0048 item 3)", 
     } finally {
       recorder.stop();
     }
-  });
-});
-
-/* ----------------------------------------------- no badge, no new request */
-
-describe("the header's Notifications link reads nothing (no unread badge)", () => {
-  /** Every notifications request the app makes rendering `/` for a member. */
-  async function notificationRequests(stub: PredictionsStub | null) {
-    const recorder = recordRequests();
-    try {
-      const app = await showHome("member", stub);
-      if (stub !== null) await rankingsShown();
-      await waitFor(() => expect(app.queryClient.isFetching()).toBe(0));
-      await new Promise((resolve) => setTimeout(resolve, 20));
-      const paths = recorder
-        .paths()
-        .filter((path) => /notification/i.test(path));
-      app.unmount();
-      return paths;
-    } finally {
-      recorder.stop();
-    }
-  }
-
-  it("makes the same notifications requests with predictions available as without", async () => {
-    const before = await notificationRequests(null);
-    const after = await notificationRequests(predictionsOn());
-
-    expect(after).toEqual(before);
-  });
-
-  it("shows the bell and its hidden label only: no count, no status text", async () => {
-    await showHome("member", predictionsOn());
-    await rankingsShown();
-
-    const [link] = headerLinks("Notifications");
-    expect(textOf(link)).toBe("Notifications");
-    expect(link.querySelectorAll("svg")).toHaveLength(1);
-    expect(
-      link.querySelectorAll('[role="status"], [aria-live], output'),
-    ).toHaveLength(0);
   });
 });
 
