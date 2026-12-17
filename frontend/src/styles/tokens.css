@@ -12,6 +12,9 @@
   --color-accent: #1f7a8c;
   --color-sky: #bfdbf7;
   --color-accent-on-dark: #279ab1;
+  /* The unread badge: a red circle, a white number, in both themes. */
+  --color-notify: #d32f2f;
+  --color-on-notify: #ffffff;
 
   /* §3 Neutral ramp, tinted toward Jet Black. */
   --neutral-0: #ffffff;

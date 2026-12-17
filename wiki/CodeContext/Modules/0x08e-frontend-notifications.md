@@ -89,3 +89,14 @@ preference is its own component. Clearing is a soft delete on the backend
   rule in `Notifications.module.css` reaches into `Field`'s markup.
 
 **`picks_settled`** (`FRONTEND-068`, ADR 0040 items 6–7): the row makes no actor read and is one link to `/profile/<recipient>#picks`, worded by `picksSettled.ts`'s `picksSettledText`: "Your picks: 6 won, 4 lost · +68 points" (" · 1 not counted" when any voided; signed points, U+2212 for a negative run, "point" at ±1). A lone void reads "Your pick was not counted: the game was postponed." (the API names no teams for it, so not the ADR's "for BOS–MIA"); voids alone, "Your picks: 2 not counted: the games were postponed." Its Clear is "Clear this notification about your picks".
+
+**The bell** (brief 52) is a header control, not a nav item. `AppLayout`
+  renders `NotificationsBell` after the header's Search and before the Account
+  menu, for an active account only, at every width and whatever
+  `usePredictionsAvailable()` says; the nav has no Notifications item (Search
+  is its one sidebar-only item). The badge counts uncleared notifications:
+  the length of `GET /notifications`, the list `NotificationsPage` reads
+  (`NOTIFICATIONS_QUERY_KEY`, uncapped, so no count endpoint), shown as `1`-`5`
+  or `5+`, hidden at zero. Every active-account page load now reads that list
+  once; its code moved from the lazy `NotificationsPage` chunk into the entry
+  (`bundle-budgets/BRIEF-52-D2.ts`).

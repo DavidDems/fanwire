@@ -43,6 +43,8 @@ Every pair the components in `components.md` use. All pass.
 | warning → surface | 6.329 | 8.648 | 4.5 |
 | warning → warning-subtle | 5.664 | 7.108 | 4.5 |
 | on-live → live | 5.844 | 7.840 | 4.5 |
+| on-notify → notify (the unread badge) | 4.980 | 4.980 | 4.5 |
+| notify → bg (non-text) | 4.622 | 3.490 | 3.0 |
 | live → surface (badge edge, non-text) | 5.844 | 6.718 | 3.0 |
 | live → bg (non-text) | 5.422 | 7.840 | 3.0 |
 | sky → ink (the symbol on its tile) | 10.425 | 10.425 | 4.5 |

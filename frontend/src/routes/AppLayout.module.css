@@ -4,8 +4,8 @@
  * queries widen it. Values come from tokens.css by name only.
  *
  * FRONTEND-035: the header holds the brand at its start and, at its end, the
- * phone-only Search icon link (and, with predictions available, FRONTEND-065's
- * Notifications icon link) and the Account menu or Sign in. The primary nav
+ * phone-only Search icon link, the bell (brief 52, every width, signed in) and
+ * the Account menu or Sign in. The primary nav
  * follows the header and shares `.body` with main: an icon bar fixed to the
  * bottom on phones and a sticky left sidebar from 40em. From 53.75em the
  * labelled sidebar and main align to the tablet shell's outer spacing; from
@@ -105,7 +105,7 @@
 }
 
 /*
- * The header's end: Search and, with predictions available, Notifications
+ * The header's end: Search (phones), the bell (every width, signed in)
  * (phones), then the Account menu or Sign in.
  */
 .headerEnd {
@@ -123,7 +123,7 @@
   padding: 0;
 }
 
-/* The header's icon links (Search, Notifications): phones only (the nav's from 40em). */
+/* The header's Search icon link: phones only (the nav's from 40em). */
 .headerLink {
   display: inline-flex;
   align-items: center;
@@ -133,6 +133,47 @@
   color: var(--color-text);
   border-radius: var(--radius-md);
   transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+/*
+ * The bell (brief 52): the header's one Notifications control, shown at every
+ * width. It shares the icon links' box; the badge is positioned on it.
+ */
+.bell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--target-min);
+  min-height: var(--target-min);
+  color: var(--color-text);
+  border-radius: var(--radius-md);
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.bell:hover {
+  background-color: var(--color-surface-muted);
+}
+
+/* The unread count: a red circle at the bell's top right. */
+.badge {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  box-sizing: border-box;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding-inline: var(--space-1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  background-color: var(--color-notify);
+  color: var(--color-on-notify);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  pointer-events: none;
 }
 
 .headerLink:hover {
@@ -160,7 +201,7 @@
   list-style: none;
 }
 
-/* The nav's Search (and, with predictions available, Notifications): the header has them on phones. */
+/* The nav's Search: the header has it on phones. */
 .sidebarOnly {
   display: none;
 }

@@ -75,7 +75,11 @@ phone (< 640 px)              640-859 px                      >= 860 px (on / fr
     `brand/` itself never reaches the bundle or the test container.
   - **End (`.headerEnd`, pushed right with `margin-left: auto`):** on phones a
     Search icon link (24 px icon, 44 px target, `aria-current` on `/search`),
-    then the **Account menu** (the avatar; Profile, History, Account
+    then, for an active account, the **bell** (brief 52: a link to
+    `/notifications` at every width, not hidden from 640 px, with a red
+    unread badge: `--color-notify` fill, `--color-on-notify` number, `1`-`5`,
+    `5+` above, none at zero; the accessible name carries the count,
+    "Notifications, 3 unread"), then the **Account menu** (the avatar; Profile, History, Account
     settings) for an active account, or **Sign in**
     (a secondary button link) for an anonymous visitor not on `/sign-in`. From
     640 px the header's Search is `display: none`.
@@ -85,14 +89,14 @@ phone (< 640 px)              640-859 px                      >= 860 px (on / fr
 - **Primary nav** (`<nav aria-label="Primary">`, a sibling after the header,
   sharing a parent `.body` with `<main>`). Items in order: **Home** (`/`),
   **Stats** (also current on `/players/*`), **Schedule** (`FRONTEND-044`),
-  **Search**, **Notifications**, then
+  **Search**, then
   **Sign out**, a `<button>` as the list's last item, shown for a restored
   session that is not deactivated (its banner offers Sign out instead). Each
   item is a 24 px `aria-hidden` icon and its label in the shared
   `.visually-hidden` class, so the accessible name is always the word.
   - **Phone (< 640 px):** `position: fixed; bottom: 0`, full width, Home,
-    Stats, Schedule, Notifications, Sign out (the nav's Search is hidden; five
-    1fr cells are about 64 px at 320 px), icons only,
+    Stats, Schedule, Sign out (the nav's Search is hidden; four
+    1fr cells are about 80 px at 320 px), icons only,
     cells at least `--target-min` tall, `padding-bottom:
     env(safe-area-inset-bottom)`. `<main>`'s bottom padding clears the bar and
     the floating buttons.
