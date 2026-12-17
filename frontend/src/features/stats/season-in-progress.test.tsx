@@ -203,7 +203,7 @@ describe("when the champion read fails", () => {
     expect(screen.queryByRole("region", { name: /champion/i })).toBeNull();
     expect(screen.queryByText("Season in progress")).toBeNull();
     await waitFor(() =>
-      expect(within(standings).getAllByRole("table")).toHaveLength(2),
+      expect(within(standings).getAllByRole("table")).toHaveLength(1),
     );
   });
 });

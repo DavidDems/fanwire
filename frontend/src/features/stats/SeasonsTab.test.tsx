@@ -243,20 +243,34 @@ describe("the champion (criterion 4)", () => {
     const alert = await within(screen.getByRole("main")).findByRole("alert");
     expect(alert).toBeVisible();
     expect(standings.contains(alert)).toBe(false);
-    expect(await within(standings).findAllByRole("table")).toHaveLength(2);
+    expect(await within(standings).findAllByRole("table")).toHaveLength(1);
   });
 });
 
 describe("the standings (criterion 4)", () => {
-  it("is one table per conference, captioned with its name", async () => {
+  it("is one table of every team on All, captioned All teams", async () => {
     openSeasons();
 
     const standings = await region("Standings");
     const tables = await within(standings).findAllByRole("table");
-    expect(tables).toHaveLength(2);
-    tableCaptioned(standings, /eastern/i);
-    tableCaptioned(standings, /western/i);
+    expect(tables).toHaveLength(1);
+    tableCaptioned(standings, /^All teams$/);
   });
+
+  it.each(["east", "west"])(
+    "is one table captioned with its conference's name on ?conf=%s",
+    async (conf) => {
+      openSeasons(`/stats/seasons?conf=${conf}`);
+
+      const standings = await region("Standings");
+      const tables = await within(standings).findAllByRole("table");
+      expect(tables).toHaveLength(1);
+      tableCaptioned(
+        standings,
+        conf === "east" ? /^Eastern Conference$/ : /^Western Conference$/,
+      );
+    },
+  );
 
   it("shows the API's tie-break note", async () => {
     openSeasons();
@@ -272,7 +286,9 @@ describe("the standings (criterion 4)", () => {
   ])(
     "lists the %s conference in its own order, not division by division",
     async (conference, expected) => {
-      openSeasons();
+      openSeasons(
+        `/stats/seasons?conf=${conference === "Eastern" ? "east" : "west"}`,
+      );
 
       const standings = await region("Standings");
       await within(standings).findAllByRole("table");
@@ -291,7 +307,7 @@ describe("the standings (criterion 4)", () => {
   // FRONTEND-080 changed it again: no toggle; the row holds the W–L figure
   // (a phone's) and the win percentage (a desktop's), the width picks one.
   it("shows each team's wins and losses as one W–L figure, and its win percentage", async () => {
-    openSeasons();
+    openSeasons("/stats/seasons?conf=east");
 
     const standings = await region("Standings");
     await within(standings).findAllByRole("table");
@@ -579,7 +595,7 @@ describe("the league view's tables (criterion 13)", () => {
     await within(await region("Champion")).findByText(/Boston Celtics/);
     const main = screen.getByRole("main");
 
-    expect(main.querySelectorAll("table")).toHaveLength(2);
+    expect(main.querySelectorAll("table")).toHaveLength(1);
     expect(tableProblems(main)).toEqual([]);
   });
 

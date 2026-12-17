@@ -209,6 +209,9 @@ picker (`FRONTEND-021`).
   picker adds a game and a box-score level). `SeasonLevel` shows the
   champion and the standings under a `SegmentedTabs` "Conference" bar (All,
   East, West), filtered on the client from the one standings read.
+  All is one table captioned "All teams", every team ranked together by win
+  percentage, wins, then name; East and West are one table each, ranked within
+  the conference. Every standings table leads with a `#` rank column.
   `TeamLevel` shows the record, the splits and the games. `PlayerResults` is
   the Players search's result list: each result one `StatListRow`
   (`FRONTEND-073`, F2) whose control is the adapter's `playerLink` (the
@@ -243,7 +246,7 @@ picker (`FRONTEND-021`).
 - **No layout shift on load.** The champion's place holds one line while it
   loads ("Loading the champion…", no heading); a finished season's
   "Champion" section then grows by its heading once, and a season in
-  progress, the default view, never moves. The All standings' place is held at the two tables'
+  progress, the default view, never moves. The All standings' place is held at the one table's
   height by a static `Skeleton` while they load.
 - **The leaders are not on Seasons**: they are Records > Seasonal
   (`FRONTEND-019`, [[0x08j-frontend-records]]).

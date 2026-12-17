@@ -137,10 +137,10 @@ async function clickStandingsTeam(
 }
 
 describe("the conference bar", () => {
-  it("opens on All, both conferences, with ?conf= not written", async () => {
+  it("opens on All, one table of every team, with ?conf= not written", async () => {
     const { router } = openSeasons();
 
-    expect(await standingsCaptions()).toHaveLength(2);
+    expect(await standingsCaptions()).toEqual(["All teams"]);
     expect(selectedTab()).toBe("All");
     expect(
       within(conferenceTabs())
@@ -175,7 +175,7 @@ describe("the conference bar", () => {
       within(conferenceTabs()).getByRole("tab", { name: "All" }),
     );
     await waitFor(() => expect(params(router).has("conf")).toBe(false));
-    expect(await standingsCaptions()).toHaveLength(2);
+    expect(await standingsCaptions()).toEqual(["All teams"]);
   });
 
   it.each([
@@ -196,7 +196,7 @@ describe("the conference bar", () => {
   it("shows All for an unknown ?conf=", async () => {
     openSeasons("/stats/seasons?conf=north");
 
-    expect(await standingsCaptions()).toHaveLength(2);
+    expect(await standingsCaptions()).toEqual(["All teams"]);
     expect(selectedTab()).toBe("All");
   });
 
