@@ -14,9 +14,9 @@
  * - **A cold start makes no HTTP request.** `src/App.test.tsx` renders the real
  *   `<App />` with no handler for anything, and this unit may not edit that file.
  */
-import { render, screen } from "@testing-library/react";
+import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useEffect } from "react";
+import { type PropsWithChildren, useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -90,6 +90,23 @@ describe("useAuth", () => {
 });
 
 describe("AuthProvider", () => {
+  it("expires a captured auth guard on sign-out", async () => {
+    const service = new FakeAuthService({ session: testSession() });
+    const { result } = renderHook(useAuth, {
+      wrapper: ({ children }: PropsWithChildren) => (
+        <AuthProvider authService={service}>{children}</AuthProvider>
+      ),
+    });
+
+    await waitFor(() => expect(result.current.status).toBe("authenticated"));
+    const isCurrent = result.current.captureSession();
+    expect(isCurrent()).toBe(true);
+
+    act(() => result.current.signOut());
+
+    expect(isCurrent()).toBe(false);
+  });
+
   it("restores the session from the service once, on mount", async () => {
     const service = new FakeAuthService({ session: testSession() });
 

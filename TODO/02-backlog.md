@@ -49,7 +49,7 @@ reviving one takes a new brief.
 
 | Item | Mode | Task | Next delivery |
 |---|---|---|---|
-| [Production security, cost and test effectiveness](../wiki/GeneralContext/Prompts/50-production-review.md) | director | TRACK50-007 through TRACK50-013 | Cap #292 and dependencies #289 are merged and deployed; owner-observed normal pick saves survive refresh/hard reload. CDK's bundled minimatch Low remains explicitly open for another owner-agent, without acceptance or risk waiver. Private Low follow-up is due December 17; private full frontend tests, typecheck and lint passed. Owner private deployment/verification and subsequent public reconciliation remain pending; publication remains owner-only. [ADR 0051](../wiki/GeneralContext/Decisions/0051-track50-completion-and-overnight-authority.md): 008 best-effort accepted until report/abuse; 009 unknown per-view cost until growth/complaint; 011 trusted authority until tool/credential changes. 007/010 remain zero-budget diagnostic/alarm gaps; nothing enabled. [Audit](../wiki/GeneralContext/Architecture/production-security-cost-review.md) separates evidence and gaps. Track 50 remains open |
+| [Production security, cost and test effectiveness](../wiki/GeneralContext/Prompts/50-production-review.md) | director | TRACK50-007 through TRACK50-013 | Parked for feature development. The Low patch is on main and deployed. The advisory publication decision and spend review remain pending. [ADR 0051](../wiki/GeneralContext/Decisions/0051-track50-completion-and-overnight-authority.md) preserves 008 best-effort, 009 attribution unknowns and 011 trusted authority. Revisit the 007/010 alarm and diagnostic gaps when feasible under the budget and privacy constraints. [Audit](../wiki/GeneralContext/Architecture/production-security-cost-review.md) preserves evidence, approximate post/report/upload limits and open tooling triage. |
 
 ## Workflow ideas, not yet designed
 
@@ -85,6 +85,21 @@ One row per track; its brief lists the units.
 | **`elo-mov-1` is overconfident**: in its stored backtest (27,061 games) the favourite wins 0.4–4.2 points less often than forecast in every calibration bin, largest at 0.65–0.75 and 0.80–0.85 (`0x09c`) | `hand` | — | ADR 0040 item 11, 2026-12-04 | Never a change to `elo-mov-1` (ADR 0039): a candidate fix (e.g. a smaller K or a shrunk home edge, fitted on burn-in seasons only) is `elo-mov-2`, through track 44's comparison or its own ADR |
 | **Serve empty calibration bins as null**: `CalibrationBinOut.mean_forecast`/`observed` are non-nullable, so `GET /predictions/model` serves an empty bin's means as 0.0 (the page shows "–" for n = 0) | `hand` | — | PREDICTIONS-010 (#274), Director default | Backend schema + `openapi.json` + FRONTEND-061's generated types and `ModelRecordPage` in one unit |
 | **Predictions track 44**: a machine-learning model compared with Elo (TabPFN, LightGBM, a Bayesian/Kalman rating model) | `hand` | — | ADR 0039 item 6 | **Parked** by the human; 41 is finished, and the `elo-mov-1` weakness rows above are candidates to beat. `Prompts/44-predictions-6-ai-model.md` |
+
+## Ball Knowledge
+
+A daily basketball rarity game beside predictions ([ADR 0053](../wiki/GeneralContext/Decisions/0053-ball-knowledge.md)).
+The track's brief is [`Prompts/53-ball-knowledge.md`](../wiki/GeneralContext/Prompts/53-ball-knowledge.md); phases 1–4 are the daily launch.
+
+| Item | Mode | Task | Where it came from | Notes |
+|---|---|---|---|---|
+| **Phase 1, knowledge base**: the `trivia/` module (switch off) and the full-history load (stints, franchise eras, players, awards), Wikidata enrichment, popularity | `hand` | — | ADR 0053 items 1, 7, 18 | Download the current dataset first (`PlayerAwards.csv`); known-fact fixtures from the research doc |
+| **Phase 2, bank builder**: versioned predicates with "How we count" text, ~12 families, filters, prior, two-source comparison, review CLI | `hand` | — | ADR 0053 items 6, 11, 14, 15 | The human reviews every daily set; an optional phrasing helper, chosen per build |
+| **Phase 3, game API**: player search (`pg_trgm`, aliases), daily, timed answers and grading, results, streaks, the 00:00 Eastern score freeze | `hand` | — | ADR 0053 items 2–4, 10–13, 17 | One new scheduled job (Rule → Lambda) |
+| **Sign out into the avatar menu on phones**: off the bottom bar, last in the account menu; the sidebar keeps it last from 40em | `hand` | — | ADR 0053 item 5 | A small frontend unit before the page; a profile-less session keeps a header Sign out on phones |
+| **Phase 4, the page**: daily flow, timer, reveal, share card, guest play in local storage, nav slot; then the launch switch | `hand` | — | ADR 0053 items 2, 3, 5 | Follows ADR 0050; launch after the human approves |
+| **Phase 5, endless mode**: lives, player and prompt ratings, seen-history | `hand` | — | ADR 0053 item 16 | After the daily launch |
+| **Phase 6, disputes and tuning**: dispute button, corrections log and regrade; fit the blend's k and temperature; more families | `hand` | — | ADR 0053 item 14 | After real answers exist |
 
 ## Backend and infra
 

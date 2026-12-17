@@ -5,7 +5,8 @@ type: reference
 # Product scope and business rules
 
 fanwire is an NBA discussion app: users post about games, mention real teams
-and games, and read the games' data. Why sports and not outdoor events, the
+and games, and read the games' data. Two daily games sit beside it:
+predictions and Ball Knowledge ([ADR 0053](../Decisions/0053-ball-knowledge.md)). Why sports and not outdoor events, the
 stack carried forward (and MySQL to Postgres), media uploads in v1 on an
 AWS-native pipeline, and the single sports-data source are
 [ADR 0032](../Decisions/0032-product-scope-nba-discussion-app.md). The
@@ -59,7 +60,7 @@ standards that apply on every change are listed in
 **Search:**
 - Have a search bar in the home page and in a separate tab of the website
 - The search bar searches for accounts first and posts secondly
-- NBA game data can only be filtered by year, team or position, no search bar for anything sports data, that will be too complex
+- NBA game data can only be filtered by year, team or position, no search bar for anything sports data, that will be too complex. Two exceptions: the player search (Stats, Search's player preview) and Ball Knowledge's answer entry ([ADR 0053](../Decisions/0053-ball-knowledge.md) item 9)
 - Ensure code injections are impossible in the search bar
 
 **Images:**
@@ -81,6 +82,16 @@ standards that apply on every change are listed in
 - Picks settle by themselves after each sports-data load and daily at 15:00 UTC (track 40)
 - One accepted gap in production ([ADR 0049](../Decisions/0049-predictions-ui-first.md)): until track 41, there are no forecasts ("Our prediction" is absent and every pick is worth 10)
 
+
+**Ball Knowledge** (not yet built; [ADR 0053](../Decisions/0053-ball-knowledge.md), [brief 53](../Prompts/53-ball-knowledge.md)):
+- A daily set of five basketball prompts, the same for everyone, reset at 00:00 US Eastern. Each prompt takes one answer within 30 seconds, timed by the server, and the rarer the correct answer, the more points (10–100). A wrong answer or a timeout scores 0
+- Answers are picked from a search of every player in the game's data. The search never reveals which answers are valid; the full answer list shows only after the attempt
+- Every prompt shows its counting rule ("How we count") and its data cut-off; a set is reviewed by the human before it is published and frozen when it is
+- Rarity starts from a popularity estimate (Wikipedia pageviews first) and blends in real answers from signed-in accounts at least 7 days old with a verified email; points are provisional during the day and freeze at the reset
+- Guests can play; their attempt and streak stay in their browser only. Signed-in users keep attempts and a daily streak, with one streak freeze earned per week and at most two held
+- Points are non-monetary: never bought, sold, transferred or redeemed, and there are no prizes. No global leaderboard and no notification in v1
+- A wrong key is fixed by a new version that regrades everyone; an answer added scores, an answer removed keeps its points, and a streak broken by the error is restored
+- An endless training mode serves prompts by skill rating; its answers never count toward the daily's rarity
 
 **There will be no moderation or reporting for now, only a reported flag on posts with a table for all reported cases**.
 That means no moderation workflow: the pre-publish checks in

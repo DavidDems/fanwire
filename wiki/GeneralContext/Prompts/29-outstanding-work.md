@@ -7,7 +7,7 @@ type: prompt
 **Brief for Director sessions** (a high-tier model, driven turn by turn by the
 human). Self-contained: read this file, then your track's file.
 
-**Objective:** the order of the predictions tracks left, and the rules every one of those sessions shares. The eight
+**Objective:** the order of the tracks left (the predictions model and Ball Knowledge), and the rules every one of those sessions shares. The eight
 Outstanding-work tracks that finished everything in `TODO/02-backlog.md` are
 done and their briefs deleted ([ADR 0035](../Decisions/0035-outstanding-work-answers.md)
 holds the human's answers; don't re-ask them). The human starts one session
@@ -35,6 +35,7 @@ P3, live since 2026-12-04) are done and their briefs deleted.
 | Track | File | What |
 |---|---|---|
 | P6 | `44-predictions-6-ai-model.md` | A machine-learning model against Elo. Parked by the human |
+| 53 | `53-ball-knowledge.md` | Ball Knowledge, a daily basketball rarity game ([ADR 0053](../Decisions/0053-ball-knowledge.md)). Next to run |
 
 A track is done when its backlog rows are deleted, each changed module's
 reference states the new fact, its prompt is deleted, this table loses its
