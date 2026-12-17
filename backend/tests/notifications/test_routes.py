@@ -235,6 +235,101 @@ def test_clear_someone_elses_notification_returns_404(app, client, session_facto
         assert fetched.cleared_at is None
 
 
+# --- POST /notifications/clear (clear all) ------------------------------------
+
+
+def _follow(session, recipient, actor, **extra) -> Notification:
+    notification = Notification(
+        recipient_user_id=recipient.id,
+        type=NotificationType.FOLLOW,
+        actor_user_id=actor.id,
+        reference_id=actor.id,
+        **extra,
+    )
+    session.add(notification)
+    session.commit()
+    return notification
+
+
+def test_clear_all_clears_every_uncleared_notification_of_the_caller(app, client, session_factory):
+    with session_factory() as session:
+        me = _make_user(session, cognito_sub="sub-clearall-me", username="clearall_me")
+        actor = _make_user(session, cognito_sub="sub-clearall-actor", username="clearall_actor")
+        ids = [_follow(session, me, actor).id for _ in range(7)]
+    _as_user(app, me)
+
+    response = client.post("/notifications/clear")
+
+    assert response.status_code == 204
+    with session_factory() as session:
+        assert all(session.get(Notification, i).cleared_at is not None for i in ids)
+    assert client.get("/notifications").json() == []
+
+
+def test_clear_all_leaves_other_users_notifications_alone(app, client, session_factory):
+    with session_factory() as session:
+        me = _make_user(session, cognito_sub="sub-clearall-mine", username="clearall_mine")
+        other = _make_user(session, cognito_sub="sub-clearall-other", username="clearall_other")
+        actor = _make_user(session, cognito_sub="sub-clearall-act2", username="clearall_act2")
+        _follow(session, me, actor)
+        others_id = _follow(session, other, actor).id
+    _as_user(app, me)
+
+    assert client.post("/notifications/clear").status_code == 204
+
+    with session_factory() as session:
+        assert session.get(Notification, others_id).cleared_at is None
+
+
+def test_clear_all_keeps_an_earlier_cleared_at(app, client, session_factory):
+    earlier = datetime(2026, 1, 1, tzinfo=UTC)
+    with session_factory() as session:
+        me = _make_user(session, cognito_sub="sub-clearall-keep", username="clearall_keep")
+        actor = _make_user(session, cognito_sub="sub-clearall-act3", username="clearall_act3")
+        already = _follow(session, me, actor, cleared_at=earlier).id
+    _as_user(app, me)
+
+    assert client.post("/notifications/clear").status_code == 204
+
+    with session_factory() as session:
+        assert session.get(Notification, already).cleared_at == earlier
+
+
+def test_clear_all_with_nothing_to_clear_is_204(app, client, session_factory):
+    with session_factory() as session:
+        me = _make_user(session, cognito_sub="sub-clearall-none", username="clearall_none")
+    _as_user(app, me)
+
+    first = client.post("/notifications/clear")
+    second = client.post("/notifications/clear")
+
+    assert first.status_code == 204
+    assert second.status_code == 204
+
+
+def test_clear_all_clears_rows_the_list_hides(app, client, session_factory):
+    """A reply to a deleted post is not listed, but it is still the caller's row."""
+    with session_factory() as session:
+        me = _make_user(session, cognito_sub="sub-clearall-hid", username="clearall_hid")
+        actor = _make_user(session, cognito_sub="sub-clearall-act4", username="clearall_act4")
+        # reference_id 999999 names no post, so a repost row is filtered from the list.
+        hidden = Notification(
+            recipient_user_id=me.id,
+            type=NotificationType.REPOST,
+            actor_user_id=actor.id,
+            reference_id=999999,
+        )
+        session.add(hidden)
+        session.commit()
+        hidden_id = hidden.id
+    _as_user(app, me)
+
+    assert client.post("/notifications/clear").status_code == 204
+
+    with session_factory() as session:
+        assert session.get(Notification, hidden_id).cleared_at is not None
+
+
 # --- GET/PUT /notifications/preference ------------------------------------------
 
 

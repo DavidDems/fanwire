@@ -1,6 +1,6 @@
 """notifications/ HTTP routes.
 
-Security: all four routes require a verified caller (get_current_user) --
+Security: all five routes require a verified caller (get_current_user) --
 recipient_user_id is always resolved server-side from the caller's own
 User row, never trusted from the client, matching every other "my own
 data" route in this codebase (e.g. app.users.routes.delete_me).
@@ -17,6 +17,10 @@ hard-deletes the row, which deleted_post_ids cannot see, so
 app.posts.service.existing_post_ids answers that, one more query per list.
 That check is repost only: only a plain repost is ever hard-deleted. The
 notification's own row stays in both cases.
+
+POST /notifications/clear soft-deletes every uncleared row of the caller's own
+(the dropdown's "Clear all"), including rows the list leaves out, and leaves an
+earlier cleared_at as it was. Idempotent: nothing to clear is still 204.
 
 POST /notifications/{notification_id}/clear never leaks whether an id
 exists for another user -- 404 both when the id doesn't exist at all and
@@ -38,7 +42,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.dependencies import get_session, get_settings
@@ -94,6 +98,23 @@ def list_notifications(
         if not (n.type in _POST_REFERENCES and n.reference_id in deleted)
         and not (n.type is NotificationType.REPOST and n.reference_id not in existing)
     ]
+
+
+@router.post("/clear", status_code=status.HTTP_204_NO_CONTENT)
+def clear_all_notifications(
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+) -> None:
+    fence_users(session, [current_user.id])
+    session.execute(
+        update(Notification)
+        .where(
+            Notification.recipient_user_id == current_user.id,
+            Notification.cleared_at.is_(None),
+        )
+        .values(cleared_at=datetime.now(UTC))
+    )
+    session.commit()
 
 
 @router.post("/{notification_id}/clear", status_code=status.HTTP_204_NO_CONTENT)

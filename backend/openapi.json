@@ -8086,6 +8086,20 @@
         ]
       }
     },
+    "/notifications/clear": {
+      "post": {
+        "operationId": "clear_all_notifications_notifications_clear_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Clear All Notifications",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
     "/notifications/preference": {
       "get": {
         "operationId": "get_preference_notifications_preference_get",
