@@ -22,6 +22,7 @@ from sqlalchemy import update
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.dependencies import get_session
+from app.eventbus import InMemoryEventPublisher, PostEventBus
 from app.feed.routes import router as feed_router
 from app.posts.models import Post
 from app.posts.service import like_post, unlike_post
@@ -67,7 +68,7 @@ def quote_repost(session: Session, author: User, original: Post, text: str = "a 
 
 
 def like(session: Session, user: User, post: Post) -> None:
-    like_post(session, user_id=user.id, post_id=post.id)
+    like_post(session, PostEventBus(InMemoryEventPublisher()), user_id=user.id, post_id=post.id)
 
 
 def unlike(session: Session, user: User, post: Post) -> None:

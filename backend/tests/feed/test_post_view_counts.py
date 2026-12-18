@@ -21,6 +21,7 @@ from datetime import UTC, date, datetime
 import pytest
 
 from app.db import Base, make_engine, make_session_factory
+from app.eventbus import InMemoryEventPublisher, PostEventBus
 from app.feed.views import PostView, assemble_post_views
 from app.posts.models import Post
 from app.posts.service import like_post
@@ -242,7 +243,9 @@ def test_a_plain_repost_carries_the_original_as_reposted_post(session_factory):
         other = _make_user(session, "orig_other")
         original = _make_post(session, author, text="the original")
         _reply(session, other, original)
-        like_post(session, user_id=viewer.id, post_id=original.id)
+        like_post(
+            session, PostEventBus(InMemoryEventPublisher()), user_id=viewer.id, post_id=original.id
+        )
         repost = _plain_repost(session, viewer, original)
         _plain_repost(session, other, original)
 
