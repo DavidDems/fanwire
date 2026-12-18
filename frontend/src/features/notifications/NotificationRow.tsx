@@ -24,8 +24,8 @@ import { picksSettledText } from "./picksSettled";
  * post whose id is really a user's, and look entirely plausible doing it.
  *
  * **An unrecognised `type` renders a generic entry.** `NotificationType` is the
- * closed set `follow | reply | repost | picks_settled` in the generated schema
- * (the last routed to its own row before the switch), so this switch
+ * closed set `follow | reply | repost | picks_settled | like` in the generated
+ * schema (`picks_settled` is routed to its own row before the switch), so this switch
  * could be written exhaustively and the compiler would agree — but the bundle
  * outlives the contract it was built against, and a list that throws on one row
  * takes down the rows it *does* understand, while one that renders nothing is
@@ -200,6 +200,12 @@ function describe(
       return (
         <>
           {actorLink} reposted {post}.
+        </>
+      );
+    case "like":
+      return (
+        <>
+          {actorLink} liked {post}.
         </>
       );
     default:

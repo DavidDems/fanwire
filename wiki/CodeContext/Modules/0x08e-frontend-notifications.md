@@ -50,11 +50,11 @@ preference is its own component. Clearing is a soft delete on the backend
   would link to a post whose id is really a user's and look entirely plausible.
   `reference_id` is nullable, so a reply or repost without one reads the same
   with plain text where the link would be.
-- **A reply or repost links to `/posts/{reference_id}`**, the thread modal
+- **A reply, repost or like links to `/posts/{reference_id}`**, the thread modal
   (`FRONTEND-010`, [[0x08g-frontend-thread]]). The address mirrors the API's own
-  `/posts/{post_id}` and the `/profile/:userId` convention.
+  `/posts/{post_id}` and the `/profile/:userId` convention. A like reads "<actor> liked your post." (ADR 0055).
 - **An unrecognised `type` renders a generic entry.** The switch could be written
-  exhaustively — `NotificationType` is the closed set `follow | reply | repost`
+  exhaustively — `NotificationType` is the closed set `follow | reply | repost | picks_settled | like`
   and the compiler would agree — but the bundle outlives the contract it was
   built against. A list that throws on one row takes down the rows it *does*
   understand, and one that renders nothing is indistinguishable from a broken
