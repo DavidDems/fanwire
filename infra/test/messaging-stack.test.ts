@@ -46,12 +46,12 @@ describe('Messaging stack', () => {
     }
   });
 
-  test('PostCreated / UserFollowed / PicksSettled on PostEventBus -> notification queue', () => {
+  test('PostCreated / UserFollowed / PicksSettled / PostLiked on PostEventBus -> notification queue', () => {
     const rule = ruleTargeting(queueId('notifications'));
     expect(rule.Properties?.EventBusName).toEqual({ Ref: expect.stringMatching(/PostEventBus/) });
-    // Exactly these three detail types and no source filter (NOTIFICATIONS-003, ADR 0037).
+    // Exactly these four detail types and no source filter (NOTIFICATIONS-003, ADR 0037; PostLiked, ADR 0055).
     expect(rule.Properties?.EventPattern).toEqual({
-      'detail-type': ['PostCreated', 'UserFollowed', 'PicksSettled'],
+      'detail-type': ['PostCreated', 'UserFollowed', 'PicksSettled', 'PostLiked'],
     });
   });
 

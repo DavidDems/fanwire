@@ -88,16 +88,16 @@ export class MessagingStack extends cdk.Stack {
     this.postEventBus = new events.EventBus(this, 'PostEventBus', {
       eventBusName: 'PostEventBus',
       description:
-        'fanwire domain events (PostCreated, PostMentionedEvent, PostReported, UserFollowed, SportsDataLoaded, PicksSettled)',
+        'fanwire domain events (PostCreated, PostMentionedEvent, PostReported, UserFollowed, SportsDataLoaded, PicksSettled, PostLiked)',
     });
 
-    // --- notifications: PostCreated / UserFollowed / PicksSettled -> queue -> notifications consumer Lambda
+    // --- notifications: PostCreated / UserFollowed / PicksSettled / PostLiked -> queue -> notifications consumer Lambda
     const notifications = this.queueWithDlq('Notification', 'notifications', CONSUMER_TIMEOUTS.notifications, 5);
     this.notificationQueue = notifications.queue;
     const notificationRule = new events.Rule(this, 'NotificationRule', {
       eventBus: this.postEventBus,
       description: 'Domain events that can produce a notification',
-      eventPattern: { detailType: ['PostCreated', 'UserFollowed', 'PicksSettled'] },
+      eventPattern: { detailType: ['PostCreated', 'UserFollowed', 'PicksSettled', 'PostLiked'] },
     });
     this.routeRuleToQueue(notificationRule, this.notificationQueue);
 

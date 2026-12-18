@@ -63,13 +63,14 @@ from app.users.models import User  # noqa: F401 -- real FK target for recipient/
 
 class NotificationType(enum.Enum):
     """Closed set per wiki/CodeContext/Modules/0x05-notifications.md
-    business rules -- `like` is explicitly excluded. `picks_settled` is
-    in-app only (ADR 0037)."""
+    business rules. `picks_settled` is in-app only (ADR 0037); so is `like`
+    (ADR 0055), sent for a post's first 10 likes only."""
 
     FOLLOW = "follow"
     REPLY = "reply"
     REPOST = "repost"
     PICKS_SETTLED = "picks_settled"
+    LIKE = "like"
 
 
 PICKS_SUMMARY_CHECK = (
@@ -126,7 +127,7 @@ class Notification(Base):
     )
     actor_user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id"), nullable=False)
     # Polymorphic by `type` -- see module docstring. No DB-level FK: it
-    # points at users.id for `follow` and posts.id for `reply`/`repost`.
+    # points at users.id for `follow` and posts.id for `reply`/`repost`/`like`.
     reference_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     # picks_settled only; null on every other type -- see module docstring.
     picks_won: Mapped[int | None] = mapped_column(Integer, nullable=True)

@@ -22,6 +22,7 @@ from datetime import UTC, date, datetime, timedelta
 import pytest
 
 from app.db import Base, make_engine, make_session_factory
+from app.eventbus import InMemoryEventPublisher, PostEventBus
 from app.events.models import Game, Team
 from app.posts.models import EventMention, Post
 from app.posts.service import (
@@ -280,9 +281,24 @@ def test_like_counts_counts_likes_per_post(session_factory):
 
         from app.posts.service import like_post
 
-        like_post(session, user_id=liker1.id, post_id=liked_twice.id)
-        like_post(session, user_id=liker2.id, post_id=liked_twice.id)
-        like_post(session, user_id=liker1.id, post_id=liked_once.id)
+        like_post(
+            session,
+            PostEventBus(InMemoryEventPublisher()),
+            user_id=liker1.id,
+            post_id=liked_twice.id,
+        )
+        like_post(
+            session,
+            PostEventBus(InMemoryEventPublisher()),
+            user_id=liker2.id,
+            post_id=liked_twice.id,
+        )
+        like_post(
+            session,
+            PostEventBus(InMemoryEventPublisher()),
+            user_id=liker1.id,
+            post_id=liked_once.id,
+        )
 
         result = like_counts(session, [liked_twice.id, liked_once.id, unliked.id])
 
@@ -304,8 +320,18 @@ def test_liked_post_ids_returns_only_posts_liked_by_given_user(session_factory):
 
         from app.posts.service import like_post
 
-        like_post(session, user_id=viewer.id, post_id=liked_by_viewer.id)
-        like_post(session, user_id=other.id, post_id=liked_by_other.id)
+        like_post(
+            session,
+            PostEventBus(InMemoryEventPublisher()),
+            user_id=viewer.id,
+            post_id=liked_by_viewer.id,
+        )
+        like_post(
+            session,
+            PostEventBus(InMemoryEventPublisher()),
+            user_id=other.id,
+            post_id=liked_by_other.id,
+        )
 
         result = liked_post_ids(session, viewer.id, [liked_by_viewer.id, liked_by_other.id])
 

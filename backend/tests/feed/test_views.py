@@ -19,6 +19,7 @@ from datetime import UTC, date, datetime, timedelta
 import pytest
 
 from app.db import Base, make_engine, make_session_factory
+from app.eventbus import InMemoryEventPublisher, PostEventBus
 from app.events.models import Game, Team
 from app.feed import views as feed_views
 from app.feed.views import PostView, assemble_post_views
@@ -153,8 +154,12 @@ def test_assemble_post_views_like_count_and_liked_by_viewer(session_factory):
         liker = _make_user(session, username="like_viewer")
         other_liker = _make_user(session, username="like_other")
         post = _make_post(session, author, text="likeable")
-        like_post(session, user_id=liker.id, post_id=post.id)
-        like_post(session, user_id=other_liker.id, post_id=post.id)
+        like_post(
+            session, PostEventBus(InMemoryEventPublisher()), user_id=liker.id, post_id=post.id
+        )
+        like_post(
+            session, PostEventBus(InMemoryEventPublisher()), user_id=other_liker.id, post_id=post.id
+        )
 
         viewer_result = assemble_post_views(session, [post], viewer_id=liker.id)
         guest_result = assemble_post_views(session, [post], viewer_id=None)

@@ -193,9 +193,10 @@ def like(
     post_id: int,
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
+    event_bus: PostEventBus = Depends(get_event_bus),
 ) -> None:
     try:
-        like_post(session, user_id=current_user.id, post_id=post_id)
+        like_post(session, event_bus, user_id=current_user.id, post_id=post_id)
     except PostNotFoundError as exc:
         raise _post_not_found() from exc
     except AlreadyLikedError as exc:
@@ -296,6 +297,4 @@ def report(
     except PostNotFoundError as exc:
         raise _post_not_found() from exc
     except ReportRateLimitExceeded as exc:
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=str(exc)) from exc

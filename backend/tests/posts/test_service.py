@@ -165,7 +165,9 @@ def test_like_post_creates_a_like_row(session_factory):
         session.commit()
         post = _seed_post(session, author)
 
-        result = like_post(session, user_id=liker.id, post_id=post.id)
+        result = like_post(
+            session, PostEventBus(InMemoryEventPublisher()), user_id=liker.id, post_id=post.id
+        )
 
         assert result.user_id == liker.id
         assert result.post_id == post.id
@@ -182,10 +184,14 @@ def test_like_post_raises_already_liked_error_on_duplicate(session_factory):
         session.add_all([author, liker])
         session.commit()
         post = _seed_post(session, author)
-        like_post(session, user_id=liker.id, post_id=post.id)
+        like_post(
+            session, PostEventBus(InMemoryEventPublisher()), user_id=liker.id, post_id=post.id
+        )
 
         with pytest.raises(AlreadyLikedError):
-            like_post(session, user_id=liker.id, post_id=post.id)
+            like_post(
+                session, PostEventBus(InMemoryEventPublisher()), user_id=liker.id, post_id=post.id
+            )
 
 
 def test_unlike_post_deletes_the_row(session_factory):
@@ -195,7 +201,9 @@ def test_unlike_post_deletes_the_row(session_factory):
         session.add_all([author, liker])
         session.commit()
         post = _seed_post(session, author)
-        like_post(session, user_id=liker.id, post_id=post.id)
+        like_post(
+            session, PostEventBus(InMemoryEventPublisher()), user_id=liker.id, post_id=post.id
+        )
 
         unlike_post(session, user_id=liker.id, post_id=post.id)
 

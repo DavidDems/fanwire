@@ -26,7 +26,7 @@ fanwire/
 ## Connection rule
 No module reaches past its own interface boundary into another module's concrete classes or tables. Cross-module communication happens only through:
 - **`PublishPostFacade`** — the single entry point for creating a post (validation → mention resolution against `events/` → confirm attached `media/` items are `Processed` → persistence → fan-out).
-- **`PostEventBus`** (EventBridge) — `posts/` publishes `PostCreated` and `PostReported`; `notifications/` subscribes (the `NotificationRule`, `PostCreated`, `UserFollowed` and `predictions/`'s `PicksSettled`), and `feed/` and `search/` subscribe to nothing. `posts/` has zero knowledge of its subscribers.
+- **`PostEventBus`** (EventBridge) — `posts/` publishes `PostCreated`, `PostReported` and `PostLiked`; `notifications/` subscribes (the `NotificationRule`, `PostCreated`, `UserFollowed`, `PostLiked` and `predictions/`'s `PicksSettled`), and `feed/` and `search/` subscribe to nothing. `posts/` has zero knowledge of its subscribers.
 - **Typed interfaces** — `SportsDataSource` (events/), `Notification` (notifications/), `FeedRankingStrategy` (feed/).
 
 This is Dependency Inversion (see [[wiki/CodeContext/Standards/design-principles|Design principles]]) enforced at module granularity, matching [[wiki/CodeContext/Standards/gof-patterns|Gang of Four Example]]'s connection rule.

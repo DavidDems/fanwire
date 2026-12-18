@@ -428,7 +428,9 @@ def test_like_post_duplicate_returns_409(app, client, session_factory):
         post = Post(author_id=author.id, text="likeable post")
         session.add(post)
         session.commit()
-        like_post(session, user_id=liker.id, post_id=post.id)
+        like_post(
+            session, PostEventBus(InMemoryEventPublisher()), user_id=liker.id, post_id=post.id
+        )
         post_id = post.id
     _as_user(app, liker)
 
@@ -444,7 +446,9 @@ def test_unlike_post_succeeds(app, client, session_factory):
         post = Post(author_id=author.id, text="unlikeable post")
         session.add(post)
         session.commit()
-        like_post(session, user_id=liker.id, post_id=post.id)
+        like_post(
+            session, PostEventBus(InMemoryEventPublisher()), user_id=liker.id, post_id=post.id
+        )
         post_id = post.id
     _as_user(app, liker)
 
@@ -494,8 +498,10 @@ def test_report_post_first_time_returns_204_and_creates_row_and_event(
         )
         assert len(reports) == 1
         assert session.get(Post, post_id).reported is True
-    assert [(event.name, event.detail["post_id"], event.detail["reporter_id"])
-            for event in publisher.published] == [("PostReported", post_id, reporter.id)]
+    assert [
+        (event.name, event.detail["post_id"], event.detail["reporter_id"])
+        for event in publisher.published
+    ] == [("PostReported", post_id, reporter.id)]
 
 
 def test_post_author_can_report_own_post_and_creates_one_report_and_event(
@@ -517,8 +523,10 @@ def test_post_author_can_report_own_post_and_creates_one_report_and_event(
         report = session.query(Report).filter_by(post_id=post_id, reporter_id=author_id).one()
         assert report.post_id == post_id
         assert session.get(Post, post_id).reported is True
-    assert [(event.name, event.detail["post_id"], event.detail["reporter_id"])
-            for event in publisher.published] == [("PostReported", post_id, author_id)]
+    assert [
+        (event.name, event.detail["post_id"], event.detail["reporter_id"])
+        for event in publisher.published
+    ] == [("PostReported", post_id, author_id)]
 
 
 def test_anonymous_report_returns_401_without_row_flag_or_event(
@@ -545,9 +553,7 @@ def test_report_binds_actor_and_object_ids_without_starting_a_process(
 ):
     with session_factory() as session:
         author = _make_user(session, username="bound_report_author")
-        reporter = _make_user(
-            session, username="bound_reporter", cognito_sub="sub-bound-reporter"
-        )
+        reporter = _make_user(session, username="bound_reporter", cognito_sub="sub-bound-reporter")
         post = Post(author_id=author.id, text="bound report")
         session.add(post)
         session.commit()
@@ -587,11 +593,7 @@ def test_report_binds_actor_and_object_ids_without_starting_a_process(
     def bound_values(statement, parameters):
         if not isinstance(parameters, dict):
             return []
-        return [
-            value
-            for name, value in parameters.items()
-            if f"%({name})s" in statement
-        ]
+        return [value for name, value in parameters.items() if f"%({name})s" in statement]
 
     assert any(
         actor_id in bound_values(statement, parameters)

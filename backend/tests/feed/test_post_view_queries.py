@@ -21,6 +21,7 @@ from sqlalchemy import event
 
 from app.db import Base, make_engine, make_session_factory
 from app.dependencies import get_session
+from app.eventbus import InMemoryEventPublisher, PostEventBus
 from app.feed.routes import router
 from app.feed.views import assemble_post_views
 from app.posts.models import Post
@@ -71,7 +72,9 @@ def _seed(session, *, reposts: int) -> tuple[User, list[int]]:
             ]
         )
         session.commit()
-        like_post(session, user_id=viewer.id, post_id=original.id)
+        like_post(
+            session, PostEventBus(InMemoryEventPublisher()), user_id=viewer.id, post_id=original.id
+        )
         originals.append(original)
 
     repost_ids = []
@@ -260,7 +263,9 @@ def _seed_thread(session, *, replies: int, root_deleted: bool) -> int:
         gone = Post(author_id=other.id, text=f"g{n}", is_reply=True, parent_post_id=root.id)
         session.add_all([live, gone])
         session.commit()
-        like_post(session, user_id=author.id, post_id=live.id)
+        like_post(
+            session, PostEventBus(InMemoryEventPublisher()), user_id=author.id, post_id=live.id
+        )
         deleted.append(gone.id)
     if root_deleted:
         deleted.append(root.id)

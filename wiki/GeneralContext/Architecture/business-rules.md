@@ -50,7 +50,7 @@ standards that apply on every change are listed in
 - The feed can be simple
 
 **Notifications:**
-- Create notifications when certain actions happen (follow, reply or repost, but not like)
+- Create notifications when certain actions happen (follow, reply, repost, or a like on one of a post's first 10 likes; [ADR 0055](../Decisions/0055-likes-notify-the-first-ten.md) reversed the earlier rule that a like never notifies)
 - Send a notification by email to a user if someone has followed them, replied to their post, or reposted their post. Built, but email is off in production ([[wiki/CodeContext/Modules/0x05-notifications|0x05]] "Email is off in production")
 - When picks settle, one in-app summary per user per settlement run ("Your picks: 6 won, 4 lost · +68 points", plus "· 1 not counted" for a void); never email ([ADR 0040](../Decisions/0040-predictions-track-answers.md) items 6–7)
 - Store notifications and display them in the website

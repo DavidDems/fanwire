@@ -48,7 +48,7 @@ Optimized for near-zero idle cost with room to scale if traffic grows. Every com
 - **Cognito** — free tier covers 50k+ MAU, handles password storage, MFA, token issuance. Do not roll your own auth.
 
 ## Async / decoupling
-- **EventBridge** `PostEventBus` for domain events — the literal implementation of the Observer pattern in [[wiki/CodeContext/Standards/gof-patterns|Gang of Four Example]]. Today `posts/` publishes `PostCreated` and `PostReported`, `users/` publishes `UserFollowed`, `events/` publishes `SportsDataLoaded` and `predictions/` publishes `PicksSettled`. The notifications consumer subscribes to `PostCreated`, `UserFollowed` and `PicksSettled`; the predictions batch to `SportsDataLoaded`, plus a daily 15:00 UTC run.
+- **EventBridge** `PostEventBus` for domain events — the literal implementation of the Observer pattern in [[wiki/CodeContext/Standards/gof-patterns|Gang of Four Example]]. Today `posts/` publishes `PostCreated`, `PostReported` and `PostLiked`, `users/` publishes `UserFollowed`, `events/` publishes `SportsDataLoaded` and `predictions/` publishes `PicksSettled`. The notifications consumer subscribes to `PostCreated`, `UserFollowed`, `PicksSettled` and `PostLiked`; the predictions batch to `SportsDataLoaded`, plus a daily 15:00 UTC run.
 - **SQS** (with a dead-letter queue on every consumer queue) for anything that must survive a downstream outage — notification fan-out and the predictions batch.
 
 ## Messaging

@@ -1868,11 +1868,11 @@ export interface components {
         /**
          * NotificationType
          * @description Closed set per wiki/CodeContext/Modules/0x05-notifications.md
-         *     business rules -- `like` is explicitly excluded. `picks_settled` is
-         *     in-app only (ADR 0037).
+         *     business rules. `picks_settled` is in-app only (ADR 0037); so is `like`
+         *     (ADR 0055), sent for a post's first 10 likes only.
          * @enum {string}
          */
-        NotificationType: "follow" | "reply" | "repost" | "picks_settled";
+        NotificationType: "follow" | "reply" | "repost" | "picks_settled" | "like";
         /** OurPredictionOut */
         OurPredictionOut: {
             /**
