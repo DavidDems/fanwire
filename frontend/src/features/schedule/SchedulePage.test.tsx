@@ -333,6 +333,18 @@ describe("?date= centres the day", () => {
     expect(todayButton()).toBeNull();
   });
 
+  it("a far-past date centres that day, with no games and no alert", async () => {
+    at(MID);
+    await open("/schedule?date=2019-03-05");
+
+    await waitFor(() =>
+      expect(names()).toEqual(["Mon 4 Mar", "Tue 5 Mar", "Wed 6 Mar"]),
+    );
+    expect(centreName()).toBe("Tue 5 Mar");
+    expect(gamesIn("Tue 5 Mar")).toEqual([]);
+    expect(within(main()).queryByRole("alert")).toBeNull();
+  });
+
   it.each(["banana", "2026-13-01", "2026-02-30", "2026-11-7", "20261107", ""])(
     "a malformed date (%j) falls back to today",
     async (value) => {
