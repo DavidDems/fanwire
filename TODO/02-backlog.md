@@ -66,7 +66,11 @@ NBA data from the Eoin Moore Kaggle dataset, 2003-04 onward (the human's
 choice, 2026-10-13; `EVENTS-001`, fanwire-archive#139, loaded a first, thinner dataset).
 The dataset's facts and the human's data decisions are `Prompts/06-nba-data.md`.
 
-Nothing open. The results scraper (track 38) is live since 2026-12-02; how it
+| Item | Mode | Task | Where it came from | Notes |
+|---|---|---|---|---|
+| **History from 1979-80**: load games and box scores back to 1979-80 (the three-point era): `plus_minus` nullable first (no player plus-minus before 1996-97), `FIRST_SEASON_START` 1979, the Charlotte/New Orleans franchise check, team names by era | `hand` | — | The human, 2026-12-18 | Unit 2 of [`Prompts/54-ratings-player-elo.md`](../wiki/GeneralContext/Prompts/54-ratings-player-elo.md); `elo-mov-1` keeps its 2003-04 replay (ADR 0039 item 3) |
+
+The results scraper (track 38) is live since 2026-12-02; how it
 runs is `wiki/CodeContext/Modules/0x02f-events-results-operations.md`.
 
 ## Predictions
@@ -85,6 +89,7 @@ One row per track; its brief lists the units.
 | **`elo-mov-1` is overconfident**: in its stored backtest (27,061 games) the favourite wins 0.4–4.2 points less often than forecast in every calibration bin, largest at 0.65–0.75 and 0.80–0.85 (`0x09c`) | `hand` | — | ADR 0040 item 11, 2026-12-04 | Never a change to `elo-mov-1` (ADR 0039): a candidate fix (e.g. a smaller K or a shrunk home edge, fitted on burn-in seasons only) is `elo-mov-2`, through track 44's comparison or its own ADR |
 | **Serve empty calibration bins as null**: `CalibrationBinOut.mean_forecast`/`observed` are non-nullable, so `GET /predictions/model` serves an empty bin's means as 0.0 (the page shows "–" for n = 0) | `hand` | — | PREDICTIONS-010 (#274), Director default | Backend schema + `openapi.json` + FRONTEND-061's generated types and `ModelRecordPage` in one unit |
 | **Predictions track 44**: a machine-learning model compared with Elo (TabPFN, LightGBM, a Bayesian/Kalman rating model) | `hand` | — | ADR 0039 item 6 | **Parked** by the human; 41 is finished, and the `elo-mov-1` weakness rows above are candidates to beat. `Prompts/44-predictions-6-ai-model.md` |
+| **Ratings track 54**: a player Elo for every player since 1979-80, on the team scale, from game data only; then `elo-mov-2` and a lineup model, each shipped only if it beats `elo-mov-1` on held-out seasons ([ratings-research](../wiki/GeneralContext/Architecture/ratings-research.md)) | `hand` | — | The human, 2026-12-18 | Waits on the human's five decisions in [`Prompts/54-ratings-player-elo.md`](../wiki/GeneralContext/Prompts/54-ratings-player-elo.md); covers the `elo-mov-1` weakness rows above as `elo-mov-2` candidates |
 
 ## Ball Knowledge
 
