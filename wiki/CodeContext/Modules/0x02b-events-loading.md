@@ -14,6 +14,7 @@ type: reference
 - **One transaction per run**: every file is read and validated before the first write; any failure rolls back everything, teams and players included.
 - **Fail fast:** an unknown team in a stored game or its box score is `UnrecognizedTeamError`; a box-score player absent from `Players.csv` is `UnrecognizedPlayerError` (`app.events.errors`). A box-score team that contradicts its home flag, a malformed value, a missing file or column, and duplicate game rows that disagree are `DatasetError`. Ids in skipped games (All-Star teams) are never checked.
 - **Skipped and counted:** preseason, All-Star, and a game without a final score. **A 0–0 game counts as without a score** (the human's decision, 2026-10-13): 22400627 and 22400988 are written 0–0, have no box score, and their winner column contradicts their quarter points. Both are named in the report.
+- **Era names** (`EVENTS-026`): each stored or updated game's `hometeamName` and `awayteamName` must equal its team's era nickname for the season ([[0x02a-events-schema]] `TeamEra`); a mismatch or a season with no era is a `DatasetError` naming the game, team, season and both names, before any write. The load then syncs `team_eras`.
 - **Plus-minus** (`EVENTS-025`): `dataset.plus_minus_value` stores null before `PLUS_MINUS_FIRST_SEASON_START` (1996-97) whatever the file holds (it writes `0.0`, no different from a real 0), and from then null for a blank, else the number.
 - **Reported, not corrected:** a stored game without box-score rows (stored with an empty box score); a team whose players' points differ from its score (19 team-games, mostly 2003-05, 1–3 points); a team-game whose minutes fit neither format. Named only for games the run writes.
 - **Ignored:** a `TeamStatistics.csv` line with `teamId` 0 (two 2025-26 games carry one beside their two real lines, every field blank).
@@ -32,7 +33,7 @@ The loader above, run against the live database as the `SportsDataLoad` Lambda: 
 - **`SportsDataLoaded`** (`EVENTS-024`): published once through `get_event_bus()` after the commit, outside the lock: `{seasons (sorted), source (the event's, else "kaggle"), games_written (games_loaded + games_updated)}`. `PredictionsBatch` settles on it ([[0x09-predictions]]). A failed load publishes nothing. A failed publish never fails the load: it is logged (redacted) and counted, `SportsDataLoadedPublishFailed` (`Fanwire/SportsData`, 0 when clean).
 - **The lock** exists because the AWS CLI retries an invoke when its read timeout fires (60 s by default): without it the retry is a second load running beside the first. With it, the second fails fast (`SportsDataLoadLocked`, "already running") and writes nothing.
 - **Failures raise** `SportsDataLoadFailed`, never return an error value, with the message passed through `app.migrate.redact` and the cause chain broken (`from None`), so the database URL never reaches CloudWatch. A missing object names its key.
-- **Sizing** (2026-10-14, local Postgres): one season 18 s at a 99 MB peak; all 23 seasons 73–139 s at 709 MB. The four files are ~440 MB, over the default 512 MB of `/tmp`.
+- **Sizing** (2026-10-14, local Postgres): one season 18 s at a 99 MB peak; all 23 seasons 73–139 s at 709 MB.
 - **Schedule files** (`EVENTS-014`): it also downloads `nba-eoin/LeagueSchedule<YY>_<YY>.csv` for each season in the event. A missing key (404, `NoSuchKey`, `NotFound`) means no schedule file for that season; any other S3 error fails the load as before. The result gains `schedules`.
 
 ## The daily refresh — `app.events.refresh_handler` (`EVENTS-008`)
@@ -47,7 +48,6 @@ The `SportsDataRefresh` Lambda (the shared image, command `app.events.refresh_ha
 - **Mixed versions:** Kaggle may update between the four per-file downloads. The loader stores a game with no box score as an empty one and fills it on a later run, so the next day's run completes it.
 - **IAM** (no wildcard beyond the `nba-eoin/*` object prefix): `secretsmanager:GetSecretValue` on the one secret; `s3:GetObject` and `s3:PutObject` on `nba-eoin/*`; `s3:ListBucket` on the bucket only with an `s3:prefix` condition of `nba-eoin/*` (so a missing object reads as 404, not denied); `kms:GenerateDataKey` on the CMK; `lambda:InvokeFunction` on `SportsDataLoad` only.
 - **Alarms** (into the existing topic): the derived Errors and Throttles alarms on both functions, so a failed download and a failed load each alarm; and `SportsDataConflictsAlarm`, on the `GamesConflicting` metric (`Fanwire/SportsData`, Count) that `SportsDataLoad` emits each run, 0 when clean. A conflicting game stays stored as it was and the alarm persists until the human decides; no tool resolves it yet.
-- **Not measured:** the real download time and `/tmp` peak. The first scheduled run is the first test against Kaggle's real token handling.
 
 ## The schedule — `ScheduledGame` and `app.events.schedule` (`EVENTS-014`)
 
@@ -63,8 +63,7 @@ A season's published schedule, played and upcoming games, in a table of its own 
 - **`GET /events/seasons/{season}/schedule`** (public) → `{season, games}`, ordered by date, then `nba_game_id`. It is the union of the season's stored games (`final`, with the game's fields and score, `game_id` for `/games/<id>`, `time_tbd` false) and its schedule rows that are not stored games (`scheduled`, no score, a team null until decided). Played wins: a game in both is listed once, from `games`. A stored game with no schedule row is listed (2025-26's Finals Game 5, `42500405`, is missing from its file). The optional filters `team_id`, `date_from` and `date_to` are inclusive Eastern calendar dates. A malformed season or date, or `date_from` after `date_to`, is 422. A season with neither a game nor a row, or an unknown team, is 404 ("Season or team not found"). Filters matching nothing return an empty list. **Four statements** whatever the filters (teams, season check, stored games, unplayed rows with `NOT EXISTS`), never box scores.
 - **Measured** (2026-11-07, throwaway Docker Postgres on 5433, the real `C:\data\nba-refresh` loaded for 2025-26 and 2026-27, Windows host, in-process client, median of 5 warm runs):
   - The two-season load took 28.1 s. The schedule step alone (read both files, replace both seasons) took 0.17 s.
-  - 2025-26: 1,321 rows; 71 preseason and 7 All-Star skipped.
-  - Full 2026-27 response: 1,207 games (121 final, 1,086 scheduled), 464 KB in 83 ms. Full 2025-26: 1,322 final, 503 KB in 122 ms. Both are far below a Lambda response's 6 MB, so there is no pagination.
+  - Full 2026-27 response: 1,207 games (121 final, 1,086 scheduled), 464 KB in 83 ms. Full 2025-26: 1,322 final, 503 KB in 122 ms. Far below Lambda's 6 MB: no pagination.
 - **After deploy:** the steps, including the `LeagueSchedule` upload, are [[wiki/CodeContext/Standards/build-deployment-post-deploy|After a deploy]] "Load sports data".
 
 ## The scale generator — `scripts/generate_scale_fixture.py` (`EVENTS-010`)

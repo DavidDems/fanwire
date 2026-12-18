@@ -41,6 +41,15 @@ Not PII, not user-generated. No entity-specific requirement: the data is public 
 ### Open decisions
 None flagged — this table is small and stable enough that the shape above is treated as settled, not provisional.
 
+## `TeamEra` (`EVENTS-026`)
+
+A franchise's identity over a run of seasons, so a 1985-86 game reads "Seattle SuperSonics" and 1985-86 standings use that season's divisions ([[wiki/GeneralContext/Decisions/0058-fanwire-rating-and-history-from-1979|ADR 0058]]). `teams` keeps only today's identity.
+
+- **Table `team_eras`:** bigint identity `id`; `team_id` → `teams.id` (`ON DELETE CASCADE`); `first_season`; `last_season` (null: the current era); `name`, `nickname` (the dataset's `hometeamName` spelling), `abbreviation`, `conference`, `division`. Unique `(team_id, first_season)`.
+- **The data is code:** `app.events.franchises.FRANCHISE_ERAS` (frozen `FranchiseEra`, 66 eras), league reference data like `dataset.TEAMS`, with a source comment per franchise. Each open era is derived from its `TEAMS` row. `sync_team_eras` makes the table equal it for the stored teams, in the loader's transaction and in the migration (`e3b9d5a7c1f4`), so a correction ships as code.
+- **Gaps:** Charlotte (1610612766) has no era for 2002-03 and 2003-04.
+- **Reading:** `service.team_eras(session)` is one statement, and `TeamEras.of(team_id, season)` names a team for a season. **A stored team with no era covering the season keeps its own stored identity** (the Director's decision, so rows the loader never wrote still read); the loader's name check is what guarantees loaded data has eras.
+
 ## `Game`
 
 ### Schema
