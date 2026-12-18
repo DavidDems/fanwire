@@ -29,6 +29,7 @@ from sqlalchemy import (
     SQLColumnExpression,
     Subquery,
     Text,
+    and_,
     case,
     exists,
     func,
@@ -46,7 +47,16 @@ from app.events.errors import (
     NoGamesInScopeError,
     PlayerDidNotPlayError,
 )
-from app.events.models import FINALS_LABEL, Game, Player, PlayerGameStats, ScheduledGame, Team
+from app.events.franchises import FranchiseEra
+from app.events.models import (
+    FINALS_LABEL,
+    Game,
+    Player,
+    PlayerGameStats,
+    ScheduledGame,
+    Team,
+    TeamEra,
+)
 
 # Allow-list for search/'s position filter (wiki/CodeContext/Modules/
 # 0x07-search.md), validated at the API boundary (unknown -> 422) --
@@ -329,14 +339,85 @@ def _team_box_score(rows: Sequence[tuple[PlayerGameStats, Player]]) -> TeamBoxSc
     )
 
 
-def _team_ref(team: Team) -> TeamRef:
-    return TeamRef(id=team.id, name=team.name, abbreviation=team.abbreviation)
+@dataclass(frozen=True)
+class TeamEras:
+    """Every stored team's franchise eras (EVENTS-026), read in one
+    statement: the one place a team's identity in a season is resolved."""
+
+    _eras: Mapping[int, tuple[FranchiseEra, ...]]
+    # Each stored team's own identity, covering every season: what `of`
+    # falls back to when no era covers the season.
+    _stored: Mapping[int, FranchiseEra]
+
+    def of(self, team_id: int, season: str) -> FranchiseEra:
+        """The era of the team (a teams.id) in the season ("YYYY-YY"), or
+        the team's stored identity when none covers it."""
+        return next(
+            (era for era in self._eras.get(team_id, ()) if era.covers(season)),
+            self._stored[team_id],
+        )
+
+
+def team_eras(session: Session) -> TeamEras:
+    """Every stored team with its eras: one statement (a LEFT JOIN, so a
+    team with no era row is still there to fall back to)."""
+    eras: dict[int, list[FranchiseEra]] = {}
+    stored: dict[int, FranchiseEra] = {}
+    for team, era in session.execute(
+        select(Team, TeamEra).outerjoin(TeamEra, TeamEra.team_id == Team.id)
+    ).tuples():
+        stored[team.id] = FranchiseEra(
+            nba_team_id=team.nba_team_id,
+            first_season="",
+            last_season=None,
+            name=team.name,
+            nickname=team.name,
+            abbreviation=team.abbreviation,
+            conference=team.conference,
+            division=team.division,
+        )
+        if era is not None:
+            eras.setdefault(team.id, []).append(
+                FranchiseEra(
+                    nba_team_id=team.nba_team_id,
+                    first_season=era.first_season,
+                    last_season=era.last_season,
+                    name=era.name,
+                    nickname=era.nickname,
+                    abbreviation=era.abbreviation,
+                    conference=era.conference,
+                    division=era.division,
+                )
+            )
+    return TeamEras({team_id: tuple(found) for team_id, found in eras.items()}, stored)
+
+
+def era_covers(
+    era: type[TeamEra], team_id: SQLColumnExpression[int], season: SQLColumnExpression[str]
+) -> ColumnElement[bool]:
+    """In a join of `era` (TeamEra, or an alias of it): the row is the era
+    of that team in that season."""
+    return and_(
+        era.team_id == team_id,
+        era.first_season <= season,
+        or_(era.last_season.is_(None), season <= era.last_season),
+    )
+
+
+# SQL that names a team by abbreviation outer-joins TeamEra on the season
+# (era_covers) and reads this: a team with no era then keeps its own.
+_ERA_ABBREVIATION = func.coalesce(TeamEra.abbreviation, Team.abbreviation)
+
+
+def _team_ref(team: Team, season: str, eras: TeamEras) -> TeamRef:
+    era = eras.of(team.id, season)
+    return TeamRef(id=team.id, name=era.name, abbreviation=era.abbreviation)
 
 
 def game_detail(session: Session, game_id: int) -> GameDetail | None:
-    """GET /events/games/{id}'s read model, or None for an unknown id. Two
-    queries whatever the box score's size: the game with both teams, then
-    every box-score row of the game with its player, grouped here by team.
+    """GET /events/games/{id}'s read model, or None for an unknown id. Three
+    queries whatever the box score's size: the game with both teams, the
+    eras, then every box-score row of the game with its player, grouped here by team.
     A game without rows gets empty lists and zero totals."""
     home, away = aliased(Team), aliased(Team)
     found = session.execute(
@@ -348,6 +429,7 @@ def game_detail(session: Session, game_id: int) -> GameDetail | None:
     if found is None:
         return None
     game, home_team, away_team = found
+    eras = team_eras(session)
 
     by_team: dict[int, list[tuple[PlayerGameStats, Player]]] = {
         game.home_team_id: [],
@@ -374,8 +456,8 @@ def game_detail(session: Session, game_id: int) -> GameDetail | None:
         venue=game.venue,
         home_score=game.home_score,
         away_score=game.away_score,
-        home_team=_team_ref(home_team),
-        away_team=_team_ref(away_team),
+        home_team=_team_ref(home_team, game.season, eras),
+        away_team=_team_ref(away_team, game.season, eras),
         home_line_score=game.home_line_score,
         away_line_score=game.away_line_score,
         home_box_score=_team_box_score(by_team[game.home_team_id]),
@@ -570,9 +652,10 @@ def list_players(
     latest = {
         player_id: abbreviation
         for player_id, abbreviation in session.execute(
-            select(PlayerGameStats.player_id, Team.abbreviation)
+            select(PlayerGameStats.player_id, _ERA_ABBREVIATION)
             .join(Game, Game.id == PlayerGameStats.game_id)
             .join(Team, Team.id == PlayerGameStats.team_id)
+            .outerjoin(TeamEra, era_covers(TeamEra, Team.id, Game.season))
             .where(PlayerGameStats.player_id.in_([player.id for player in players]))
             .distinct(PlayerGameStats.player_id)
             .order_by(PlayerGameStats.player_id, Game.date.desc(), Game.id.desc())
@@ -665,10 +748,11 @@ def player_detail(session: Session, player_id: int) -> PlayerDetail | None:
 
     teams: dict[tuple[str, str], list[str]] = {}
     for season, game_type, abbreviation in session.execute(
-        joined.add_columns(Game.season, Game.game_type, Team.abbreviation)
+        joined.add_columns(Game.season, Game.game_type, _ERA_ABBREVIATION)
         .join(Team, Team.id == PlayerGameStats.team_id)
+        .outerjoin(TeamEra, era_covers(TeamEra, Team.id, Game.season))
         .where(*counted)
-        .group_by(Game.season, Game.game_type, Team.id, Team.abbreviation)
+        .group_by(Game.season, Game.game_type, Team.id, _ERA_ABBREVIATION)
         .order_by(func.min(Game.date), func.min(Game.id))
     ).tuples():
         teams.setdefault((season, game_type), []).append(abbreviation)
@@ -722,8 +806,8 @@ def player_games(
 ) -> list[PlayerGame] | None:
     """GET /events/players/{id}/games: one page of the player's box-score
     rows, played and did-not-play, every game type, newest first by game
-    date then game id; None for an unknown player. Two queries whatever the
-    career's length: the player, then the page with both teams. Filters are
+    date then game id; None for an unknown player. Three queries whatever the
+    career's length: the player, the page with both teams, then the eras. Filters are
     optional and ANDed; their values are validated at the route."""
     if session.get(Player, player_id) is None:
         return None
@@ -747,6 +831,7 @@ def player_games(
     stmt = stmt.order_by(Game.date.desc(), Game.id.desc()).limit(limit).offset(offset)
 
     rows: list[PlayerGame] = []
+    eras = team_eras(session)
     for line, game, own, other in session.execute(stmt).tuples():
         home = game.home_team_id == line.team_id
         shooting = _shooting([line])
@@ -758,8 +843,8 @@ def player_games(
                 season=game.season,
                 game_type=game.game_type,
                 label=game.label,
-                team=_team_ref(own),
-                opponent=_team_ref(other),
+                team=_team_ref(own, game.season, eras),
+                opponent=_team_ref(other, game.season, eras),
                 is_home=home,
                 team_score=game.home_score if home else game.away_score,
                 opponent_score=game.away_score if home else game.home_score,
@@ -990,11 +1075,25 @@ class TeamSeasonGame:
 
 
 @dataclass(frozen=True)
+class SeasonTeam:
+    """The team of a team-season page, as it was that season (TeamOut's
+    fields: the era's name, abbreviation, conference and division)."""
+
+    id: int
+    nba_team_id: int
+    name: str
+    abbreviation: str
+    conference: str
+    division: str
+    logo_url: str | None
+
+
+@dataclass(frozen=True)
 class TeamSeason:
     """GET /events/teams/{team_id}/seasons/{season}."""
 
     season: str
-    team: Team
+    team: SeasonTeam
     record: Record
     games: list[TeamSeasonGame]
 
@@ -1101,14 +1200,16 @@ def recent_games(session: Session, limit: int) -> list[RecentGame]:
     descending, then the two teams' season rank sum ascending, then start
     time and id descending.
 
-    Three statements regardless of candidates, seasons or limit: candidates
-    (including the dates subquery), all teams, then batched regular records.
+    Four statements regardless of candidates, seasons or limit: candidates
+    (including the dates subquery), all teams, then batched regular records,
+    then the eras (each team is named as it was in its game's season).
     The completed date expression matches ix_games_completed_date exactly.
     """
     day = func.date(Game.date)
     dates = select(day).where(Game.completed).distinct().order_by(day.desc()).limit(limit)
     candidates = list(session.scalars(select(Game).where(Game.completed, day.in_(dates))))
     teams = {team.id: team for team in session.scalars(select(Team))}
+    eras = team_eras(session)
     seasons = {game.season for game in candidates}
     by_season: dict[str, list[tuple[Team, Record]]] = {season: [] for season in seasons}
     records: dict[tuple[str, int], Record] = {}
@@ -1144,8 +1245,8 @@ def recent_games(session: Session, limit: int) -> list[RecentGame]:
             season=game.season,
             game_type=game.game_type,
             label=game.label,
-            home_team=_team_ref(teams[game.home_team_id]),
-            away_team=_team_ref(teams[game.away_team_id]),
+            home_team=_team_ref(teams[game.home_team_id], game.season, eras),
+            away_team=_team_ref(teams[game.away_team_id], game.season, eras),
             home_score=game.home_score,
             away_score=game.away_score,
             home_rank=ranks[game.season, game.home_team_id],
@@ -1158,16 +1259,18 @@ def recent_games(session: Session, limit: int) -> list[RecentGame]:
 
 
 def standings(session: Session, season: str) -> Standings | None:
-    """Regular-season standings by conference, then division. Two queries:
-    the season check and one GROUP BY. Within a conference, teams are
+    """Regular-season standings by conference, then division, as the season
+    had them (each team's era: its name, conference and division then). Three
+    queries: the season check, one GROUP BY and the eras. Within a conference, teams are
     ordered by win percentage (exact, not the rounded figure), then wins,
     then name; games behind is against the first of that order."""
     if not season_has_games(session, season):
         return None
 
+    eras = team_eras(session)
     by_conference: dict[str, list[tuple[Team, Record]]] = {}
     for entry in sorted(_records(session, season), key=_standing_order):
-        by_conference.setdefault(entry[0].conference, []).append(entry)
+        by_conference.setdefault(eras.of(entry[0].id, season).conference, []).append(entry)
 
     conferences = []
     for conference, entries in sorted(by_conference.items()):
@@ -1175,10 +1278,10 @@ def standings(session: Session, season: str) -> Standings | None:
         divisions: dict[str, list[StandingRow]] = {}
         for team, record in entries:
             behind = (leader.wins - record.wins) + (record.losses - leader.losses)
-            divisions.setdefault(team.division, []).append(
+            divisions.setdefault(eras.of(team.id, season).division, []).append(
                 StandingRow(
                     **asdict(record),
-                    team=_team_ref(team),
+                    team=_team_ref(team, season, eras),
                     # A listed team has played, so the percentage is never null.
                     win_pct=_pct(record.wins, record.wins + record.losses) or 0.0,
                     games_behind=behind / 2,
@@ -1267,8 +1370,9 @@ def _crowned(finals: Sequence[tuple[Team, int]]) -> bool:
 
 def champion(session: Session, season: str) -> Champion | None:
     """The team with FINALS_WINS wins in the season's `playoffs` games
-    labelled FINALS_LABEL, the other Finals team and the series score. Two
-    queries: the season check and one GROUP BY of Finals wins per team."""
+    labelled FINALS_LABEL, the other Finals team and the series score. Three
+    queries: the season check, one GROUP BY of Finals wins per team and, once
+    crowned, the eras."""
     if not season_has_games(session, season):
         return None
 
@@ -1277,10 +1381,11 @@ def champion(session: Session, season: str) -> Champion | None:
         return Champion(season=season, champion=None, runner_up=None, result=None)
     (winner, won), *others = finals
     runner_up, lost = others[0] if others else (None, 0)
+    eras = team_eras(session)
     return Champion(
         season=season,
-        champion=_team_ref(winner),
-        runner_up=_team_ref(runner_up) if runner_up is not None else None,
+        champion=_team_ref(winner, season, eras),
+        runner_up=_team_ref(runner_up, season, eras) if runner_up is not None else None,
         result=f"{won}-{lost}",
     )
 
@@ -1359,7 +1464,7 @@ def _player_totals(
             Player.id,
             Player.first_name,
             Player.last_name,
-            func.array_agg(Team.abbreviation.distinct()),
+            func.array_agg(_ERA_ABBREVIATION.distinct()),
             games,
             *totals,
         )
@@ -1367,6 +1472,7 @@ def _player_totals(
         .join(Game, Game.id == PlayerGameStats.game_id)
         .join(Player, Player.id == PlayerGameStats.player_id)
         .join(Team, Team.id == PlayerGameStats.team_id)
+        .outerjoin(TeamEra, era_covers(TeamEra, Team.id, Game.season))
         .where(Game.season == season, Game.game_type == game_type, PlayerGameStats.played)
         .group_by(Player.id)
         .having(games >= minimum)
@@ -1556,14 +1662,15 @@ def leader_boards(session: Session, season: str, *, limit: int) -> LeaderBoards 
 
 def team_season(session: Session, team_id: int, season: str) -> TeamSeason | None:
     """One team's season: its regular-season record and every one of its
-    games, of every type, newest first. Four queries whatever the season's
-    size: the team, the season check, the record and the games with their
-    opponents. None for an unknown team or a season with no stored game."""
+    games, of every type, newest first. Five queries whatever the season's
+    size: the team, the season check, the record, the games with their
+    opponents and the eras. None for an unknown team or a season with no stored game."""
     team = session.get(Team, team_id)
     if team is None or not season_has_games(session, season):
         return None
 
     record = next((found for _, found in _records(session, season, team_id)), _NO_RECORD)
+    eras = team_eras(session)
     opponent = aliased(Team)
     is_home = Game.home_team_id == team_id
     games = []
@@ -1584,14 +1691,24 @@ def team_season(session: Session, team_id: int, season: str) -> TeamSeason | Non
                 game_type=game.game_type,
                 label=game.label,
                 sub_label=game.sub_label,
-                opponent=_team_ref(other),
+                opponent=_team_ref(other, season, eras),
                 is_home=home,
                 team_score=own,
                 opponent_score=theirs,
                 won=own > theirs,
             )
         )
-    return TeamSeason(season=season, team=team, record=record, games=games)
+    era = eras.of(team.id, season)
+    named = SeasonTeam(
+        id=team.id,
+        nba_team_id=team.nba_team_id,
+        name=era.name,
+        abbreviation=era.abbreviation,
+        conference=era.conference,
+        division=era.division,
+        logo_url=team.logo_url,
+    )
+    return TeamSeason(season=season, team=named, record=record, games=games)
 
 
 # -------------------------------------------------------------- schedule (EVENTS-014)
@@ -1657,11 +1774,12 @@ def season_schedule(
     `team_id` keeps that team's home and away games; `date_from`/`date_to`
     are inclusive calendar dates.
 
-    Four queries whatever the season's size or the filters: the teams, the
-    season check, the stored games and the unplayed schedule rows; never
-    the box scores. None for an unknown team, or a season with neither a
+    Five queries whatever the season's size or the filters: the teams, the
+    season check, the stored games, the unplayed schedule rows and the eras;
+    never the box scores. None for an unknown team, or a season with neither a
     stored game nor a schedule row."""
     teams = {team.id: team for team in session.scalars(select(Team))}
+    eras = team_eras(session)
     known = session.scalar(
         select(
             or_(
@@ -1688,7 +1806,7 @@ def season_schedule(
         return None
 
     def ref(side: int | None) -> TeamRef | None:
-        return None if side is None else _team_ref(teams[side])
+        return None if side is None else _team_ref(teams[side], season, eras)
 
     games = [
         ScheduleGame(
@@ -1834,7 +1952,7 @@ def game_outcomes(session: Session, nba_game_ids: Collection[int]) -> dict[int, 
     wins over a schedule row, as in season_schedule), else a schedule row is
     scheduled, else the id is absent. Two queries whatever the number of
     ids (the completed games, then the remaining schedule rows, each with
-    its teams), none for none."""
+    its teams), plus the eras once a team is named; none for none."""
     if not nba_game_ids:
         return {}
 
@@ -1845,6 +1963,7 @@ def game_outcomes(session: Session, nba_game_ids: Collection[int]) -> dict[int, 
         .join(away, away.id == Game.away_team_id)
         .where(Game.nba_game_id.in_(nba_game_ids), Game.completed)
     ).all()
+    eras = team_eras(session)
     outcomes: dict[int, GameOutcome] = {
         game.nba_game_id: FinalOutcome(
             nba_game_id=game.nba_game_id,
@@ -1852,8 +1971,8 @@ def game_outcomes(session: Session, nba_game_ids: Collection[int]) -> dict[int, 
             game_type=game.game_type,
             date=game.date,
             starts_at=eastern_instant(game.date),
-            home_team=_team_ref(home_team),
-            away_team=_team_ref(away_team),
+            home_team=_team_ref(home_team, game.season, eras),
+            away_team=_team_ref(away_team, game.season, eras),
             home_score=game.home_score,
             away_score=game.away_score,
         )
@@ -1877,8 +1996,8 @@ def game_outcomes(session: Session, nba_game_ids: Collection[int]) -> dict[int, 
             date=row.date,
             starts_at=eastern_instant(row.date),
             time_tbd=row.time_tbd,
-            home_team=None if home_team is None else _team_ref(home_team),
-            away_team=None if away_team is None else _team_ref(away_team),
+            home_team=None if home_team is None else _team_ref(home_team, row.season, eras),
+            away_team=None if away_team is None else _team_ref(away_team, row.season, eras),
         )
     return outcomes
 
@@ -2096,8 +2215,9 @@ def validate_player_career(session: Session, player_id: int, scope: str) -> None
 
 
 def game_final_previews(session: Session, game_ids: Collection[int]) -> dict[int, GameFinalPreview]:
-    """Previews keyed by game id; an unknown id is absent. One query
-    whatever the number of ids (the games with both teams), none for none."""
+    """Previews keyed by game id; an unknown id is absent. Two queries
+    whatever the number of ids (the games with both teams, the eras), none
+    for none."""
     if not game_ids:
         return {}
 
@@ -2108,6 +2228,7 @@ def game_final_previews(session: Session, game_ids: Collection[int]) -> dict[int
         .join(away, away.id == Game.away_team_id)
         .where(Game.id.in_(game_ids))
     ).tuples()
+    eras = team_eras(session)
     return {
         game.id: GameFinalPreview(
             game_id=game.id,
@@ -2117,8 +2238,8 @@ def game_final_previews(session: Session, game_ids: Collection[int]) -> dict[int
             label=game.label,
             sub_label=game.sub_label,
             series_game_number=game.series_game_number,
-            home_team=_team_ref(home_team),
-            away_team=_team_ref(away_team),
+            home_team=_team_ref(home_team, game.season, eras),
+            away_team=_team_ref(away_team, game.season, eras),
             home_score=game.home_score,
             away_score=game.away_score,
             home_line_score=game.home_line_score,
@@ -2132,8 +2253,8 @@ def player_game_previews(
     session: Session, line_ids: Collection[int]
 ) -> dict[int, PlayerGamePreview]:
     """Previews keyed by line id; an unknown id is absent, a DNP line is
-    returned as stored. One query whatever the number of ids (the lines with
-    their game, player and both teams), none for none."""
+    returned as stored. Two queries whatever the number of ids (the lines with
+    their game, player and both teams, the eras), none for none."""
     if not line_ids:
         return {}
 
@@ -2152,6 +2273,7 @@ def player_game_previews(
     ).tuples()
 
     previews: dict[int, PlayerGamePreview] = {}
+    eras = team_eras(session)
     for line, game, player, own, other in rows:
         home = game.home_team_id == line.team_id
         shooting = _shooting([line])
@@ -2162,8 +2284,8 @@ def player_game_previews(
             player_id=player.id,
             first_name=player.first_name,
             last_name=player.last_name,
-            team=_team_ref(own),
-            opponent=_team_ref(other),
+            team=_team_ref(own, game.season, eras),
+            opponent=_team_ref(other, game.season, eras),
             is_home=home,
             team_score=game.home_score if home else game.away_score,
             opponent_score=game.away_score if home else game.home_score,

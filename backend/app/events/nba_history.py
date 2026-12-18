@@ -85,6 +85,7 @@ from app.events.dataset import season_of as _season_of
 from app.events.dataset import series_game_number as _series_game_number
 from app.events.dataset import whole_number as _int
 from app.events.errors import UnrecognizedPlayerError
+from app.events.franchises import era_of, sync_team_eras
 from app.events.models import Game, Player, PlayerGameStats, Team
 from app.events.record_totals import rebuild_record_totals
 from app.events.schedule import (
@@ -108,7 +109,9 @@ _SEASON_PATTERN = re.compile(r"^\d{4}-\d{2}$")
 _GAMES_COLUMNS = (
     "gameId",
     "gameDateTimeEst",
+    "hometeamName",
     "hometeamId",
+    "awayteamName",
     "awayteamId",
     "homeScore",
     "awayScore",
@@ -357,6 +360,9 @@ class _GameRow:
     season: str
     home_nba_team_id: int
     away_nba_team_id: int
+    # The dataset's team nicknames, checked against the franchise eras.
+    home_nickname: str
+    away_nickname: str
     home_score: int | None
     away_score: int | None
     venue: str | None
@@ -482,6 +488,7 @@ def load_nba_history(
         schedules = read_schedules(data_dir, schedule_seasons(data_dir, wanted, counts))
 
         team_ids, teams_created = _upsert_teams(session)
+        sync_team_eras(session)  # EVENTS-026: in this transaction, after the teams
         player_ids, players_created = _upsert_players(session, players)
         _write_games(session, stored, team_ids, player_ids, counts, insert_only=insert_only)
         schedule_reports = write_schedules(session, schedules, team_ids)
@@ -587,10 +594,28 @@ def _read_games(
             continue
         for nba_team_id in (game.home_nba_team_id, game.away_nba_team_id):
             _require_team(nba_team_id, f"game {game.nba_game_id}")
+        _check_era_names(game)
         stored[game.nba_game_id] = _StoredGame(
             row=game, game_type=game_type, home_score=game.home_score, away_score=game.away_score
         )
     return stored
+
+
+def _check_era_names(game: _GameRow) -> None:
+    """Games.csv names each team as it was that season: the nickname must be
+    the nickname of the team's franchise era (app.events.franchises)."""
+    for nba_team_id, nickname in (
+        (game.home_nba_team_id, game.home_nickname),
+        (game.away_nba_team_id, game.away_nickname),
+    ):
+        era = era_of(nba_team_id, game.season)
+        what = f"game {game.nba_game_id}: team {nba_team_id}, season {game.season}"
+        if era is None:
+            raise DatasetError(f"{what}: dataset name {nickname!r}, but the team has no era then")
+        if nickname != era.nickname:
+            raise DatasetError(
+                f"{what}: dataset name {nickname!r} is not its era's nickname {era.nickname!r}"
+            )
 
 
 def _parse_game(raw: dict[str, str], nba_game_id: int, season: str) -> _GameRow:
@@ -601,6 +626,8 @@ def _parse_game(raw: dict[str, str], nba_game_id: int, season: str) -> _GameRow:
         season=season,
         home_nba_team_id=_int(raw["hometeamId"], f"{what} hometeamId"),
         away_nba_team_id=_int(raw["awayteamId"], f"{what} awayteamId"),
+        home_nickname=raw["hometeamName"],
+        away_nickname=raw["awayteamName"],
         home_score=_optional_int(raw["homeScore"], f"{what} homeScore"),
         away_score=_optional_int(raw["awayScore"], f"{what} awayScore"),
         venue=_optional_text(raw["arenaName"]),

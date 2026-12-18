@@ -1,4 +1,5 @@
-"""SQLAlchemy 2.0 declarative models for events/: Team, Game, Player and
+"""SQLAlchemy 2.0 declarative models for events/: Team, TeamEra (a franchise's identity
+by season, EVENTS-026), Game, Player and
 PlayerGameStats (the box score), and the records library's two aggregate
 tables, PlayerSeasonTotals and TeamGameTotals (EVENTS-012), and
 ScheduledGame, a season's published schedule (EVENTS-014).
@@ -57,6 +58,30 @@ class Team(Base):
     conference: Mapped[str] = mapped_column(Text, nullable=False)
     division: Mapped[str] = mapped_column(Text, nullable=False)
     logo_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class TeamEra(Base):
+    """A franchise's identity over a run of seasons (EVENTS-026): its name,
+    abbreviation, conference and division as they were. League reference
+    data kept equal to app.events.franchises.FRANCHISE_ERAS by
+    `sync_team_eras`. `last_season` is null for the current era; seasons are
+    "YYYY-YY" labels, which order as the seasons do."""
+
+    __tablename__ = "team_eras"
+    __table_args__ = (UniqueConstraint("team_id", "first_season"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    team_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False
+    )
+    first_season: Mapped[str] = mapped_column(Text, nullable=False)
+    last_season: Mapped[str | None] = mapped_column(Text, nullable=True)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    # The dataset's hometeamName/awayteamName spelling, e.g. "SuperSonics".
+    nickname: Mapped[str] = mapped_column(Text, nullable=False)
+    abbreviation: Mapped[str] = mapped_column(Text, nullable=False)
+    conference: Mapped[str] = mapped_column(Text, nullable=False)
+    division: Mapped[str] = mapped_column(Text, nullable=False)
 
 
 class Game(Base):
