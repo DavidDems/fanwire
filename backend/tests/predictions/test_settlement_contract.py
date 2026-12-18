@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import logging
 from dataclasses import FrozenInstanceError, fields
+from datetime import date
 
 import pytest
 
@@ -20,7 +21,7 @@ from app.predictions import settlement
 from app.predictions.settlement import PICKS_SETTLED, SettlementResult, UserSettlement
 from app.settings import Settings
 
-_DETAIL_KEYS = {"user_id", "season", "won", "lost", "voided", "points", "voided_nba_game_ids"}
+_DETAIL_KEYS = {"user_id", "season", "game_day", "won", "lost", "voided", "points", "voided_nba_game_ids"}
 _SECRET = "diagnostic-that-must-not-be-logged"
 
 
@@ -44,6 +45,7 @@ def _result(*users: UserSettlement) -> SettlementResult:
 ALICE = UserSettlement(
     user_id=7,
     season="2026-27",
+    game_day=date(2027, 1, 15),
     won=1,
     lost=0,
     voided=2,
@@ -51,7 +53,14 @@ ALICE = UserSettlement(
     voided_nba_game_ids=(22600110, 22600120),
 )
 BOB = UserSettlement(
-    user_id=9, season="2026-27", won=0, lost=1, voided=0, points=0, voided_nba_game_ids=()
+    user_id=9,
+    season="2026-27",
+    game_day=date(2027, 1, 16),
+    won=0,
+    lost=1,
+    voided=0,
+    points=0,
+    voided_nba_game_ids=(),
 )
 
 
@@ -106,6 +115,7 @@ def test_publish_sends_one_picks_settled_per_user_with_the_exact_detail():
     assert {k: details[0].detail[k] for k in _DETAIL_KEYS} == {
         "user_id": 7,
         "season": "2026-27",
+        "game_day": "2027-01-15",
         "won": 1,
         "lost": 0,
         "voided": 2,
@@ -115,6 +125,7 @@ def test_publish_sends_one_picks_settled_per_user_with_the_exact_detail():
     assert {k: details[1].detail[k] for k in _DETAIL_KEYS} == {
         "user_id": 9,
         "season": "2026-27",
+        "game_day": "2027-01-16",
         "won": 0,
         "lost": 1,
         "voided": 0,
