@@ -4,7 +4,7 @@ type: reference
 
 # Team and player ratings — research findings
 
-What the 2026-12-18 research found about `elo-mov-1`, the gains left in a team Elo, a player Elo, and loading history back to 1979-80. The design taken from them is [fanwire-rating-design](fanwire-rating-design.md), and the build plan is [brief 54](../Prompts/54-ratings-player-elo.md). Measured numbers name their data. Anything not measured is marked **unverified**.
+What the 2026-12-18 research found about `elo-mov-1`, the gains left in a team Elo, a player Elo, and loading history back to 1979-80. The design taken from them is [fanwire-rating-design](fanwire-rating-design.md), and the build plan is [brief 57](../Prompts/57-fanwire-rating.md). Measured numbers name their data. Anything not measured is marked **unverified**.
 
 ## How it was measured
 

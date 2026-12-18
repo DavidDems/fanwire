@@ -5,7 +5,7 @@ Prose for the Manager. Nothing parses this file; the contract is `task.json`.
 ## Why
 
 The human wants Bird, Magic, Jordan and Olajuwon in Fanwire's all-time lists,
-and the history in production before the Fanwire Rating is built (ADR 0056
+and the history in production before the Fanwire Rating is built (ADR 0058
 items 5 and 7). 1979-80 is the first season of the three-point line.
 
 ## Design (settled here)
@@ -19,7 +19,7 @@ items 5 and 7). 1979-80 is the first season of the three-point line.
   there would rewrite a public record (ADR 0039).
 - **Timing.** Records and leaders read `player_game_stats` (about doubled)
   and the two totals tables. EVENTS-012 indexed every list over 300 ms on the
-  perf profile, and this unit re-measures on the real full load. Brief 55's
+  perf profile, and this unit re-measures on the real full load. Brief 56's
   Director runs the load on the second machine; the unit's PR carries the
   numbers.
 - **Not here:** the production load. The human runs it after deploy (brief

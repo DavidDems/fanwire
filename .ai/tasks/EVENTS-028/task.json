@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "task_id": "EVENTS-028",
-  "objective": "A player's profile shows plus-minus as a fact: each season line and the career lines in GET /events/players/{id} carry the plus-minus total over the games that recorded it and how many games that was, null when none did, and the player page shows it (ADR 0056 item 3).",
+  "objective": "A player's profile shows plus-minus as a fact: each season line and the career lines in GET /events/players/{id} carry the plus-minus total over the games that recorded it and how many games that was, null when none did, and the player page shows it (ADR 0058 item 3).",
   "acceptance_criteria": [
-    "Start gate: brief 55 is finished (1979-80 onward is in production, its brief retired) and brief 54's \"Where things stand\" says so; `agent/EVENTS-028` is cut from main after that. Mode `hand`.",
+    "Start gate: brief 56 is finished (1979-80 onward is in production, its brief retired) and brief 57's \"Where things stand\" says so; `agent/EVENTS-028` is cut from main after that. Mode `hand`.",
     "Test-first: commit the failing tests alone before the implementation. They fail today because StatLineOut has no plus_minus field.",
     "`StatLineOut` (and the service's line) gains `plus_minus: int | None` (the sum over played lines whose plus_minus is recorded) and `plus_minus_games: int` (how many such lines). A line whose games recorded none has null and 0. A 1985-86 fixture season is null; a season spanning recorded and unrecorded lines sums only the recorded ones.",
     "`player_season_totals` gains the two columns, filled by `rebuild_record_totals` (one migration; the rebuild's tests updated in the test commit), so the player read stays the same number of statements.",

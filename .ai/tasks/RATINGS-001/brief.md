@@ -5,7 +5,7 @@ Prose for the Manager. Nothing parses this file; the contract is `task.json`.
 ## Why
 
 The Fanwire Rating is the site's own power rating for every player and team
-since 1979-80 (ADR 0056). This unit is the formula and nothing else, written
+since 1979-80 (ADR 0058). This unit is the formula and nothing else, written
 the way `app/predictions/forecasting/elo.py` is: pure functions, every
 constant named, tests on hand-worked numbers. RATINGS-002 fits the
 constants, and RATINGS-003 stores and runs it.

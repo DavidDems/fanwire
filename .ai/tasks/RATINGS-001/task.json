@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "task_id": "RATINGS-001",
-  "objective": "A new `ratings` backend module holds the Fanwire Rating's pure computation: era-normalized performance scores from the box score, anchored to the result, and the Elo update over every game since 1979-80, with every constant an input (ADR 0056; fanwire-rating-design). Nothing is stored or served yet.",
+  "objective": "A new `ratings` backend module holds the Fanwire Rating's pure computation: era-normalized performance scores from the box score, anchored to the result, and the Elo update over every game since 1979-80, with every constant an input (ADR 0058; fanwire-rating-design). Nothing is stored or served yet.",
   "acceptance_criteria": [
-    "Start gate: brief 55 is finished (1979-80 onward is in production, its brief retired) and brief 54's \"Where things stand\" says so; `agent/RATINGS-001` is cut from main after that. Mode `hand`.",
+    "Start gate: brief 56 is finished (1979-80 onward is in production, its brief retired) and brief 57's \"Where things stand\" says so; `agent/RATINGS-001` is cut from main after that. Mode `hand`.",
     "Test-first: commit the failing tests alone before the implementation. They fail today because there is no app.ratings package and no `app.events.service.rating_games`.",
     "`app.events.service.rating_games(session, from_season) -> list[RatingGame]`: every completed game of from_season or later with a box score, by (date, nba_game_id), each with its id, nba_game_id, date, season, game_type, home and away team ids and scores, and its played lines (player id, team id, seconds, FGM, FGA, 3PM, 3PA, FTM, FTA, OREB, DREB, AST, STL, BLK, TOV, PF, PTS, plus_minus or None). A fixed number of SQL statements whatever the number of games (a test counts them). It is the only way app.ratings reads games (the module boundary rule).",
     "`app/ratings/params.py`: a frozen `RatingParams` with every constant of the design as a field (stat weights by name, K, home edge, R0, carryover, uncertainty b and h, provisional seconds, margin cap or None, spread rescale on/off, projection window N) and `DEFAULT_PARAMS`, the design's starting values, with `FITTED = False` beside them.",

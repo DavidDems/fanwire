@@ -4,7 +4,7 @@ type: reference
 
 # 0x0A — Ratings: the Fanwire Rating
 
-**Agent-facing.** **Planned module:** `RATINGS-001` builds `app/ratings/`, and each later unit keeps this file current. The product decision is ADR 0056 (Fanwire's own rating, only it ranked, every weight fitted, one method for every season since 1979-80). Until a unit lands, the formula below is the specification it builds to.
+**Agent-facing.** **Planned module:** `RATINGS-001` builds `app/ratings/`, and each later unit keeps this file current. The product decision is ADR 0058 (Fanwire's own rating, only it ranked, every weight fitted, one method for every season since 1979-80). Until a unit lands, the formula below is the specification it builds to.
 
 ## What it is
 
@@ -62,4 +62,4 @@ Every constant (`wₖ`, `K`, `H`, `R0`, the carryover, `b`, `h`, `provisional_se
 - **Era check.** Each season's rating spread, and the share of the all-time top 100 peak ratings per decade, must not jump at 1996-97 or at any rule change.
 - **Human gate.** The human reviews a spot-check list before anything is stored.
 
-The design's reasons and the research behind it are the human's documents (ADR 0056). A worker needs only this file.
+The design's reasons and the research behind it are the human's documents (ADR 0058). A worker needs only this file.

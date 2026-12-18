@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "task_id": "FRONTEND-082",
-  "objective": "The stats pages read well for seasons before 2003-04: the standings' and team page's rating column is hidden for a season with no team ratings (instead of a column of dashes), and every surface shows the era names the API now returns (ADR 0056; brief 55 deliverable 4).",
+  "objective": "The stats pages read well for seasons before 2003-04: the standings' and team page's rating column is hidden for a season with no team ratings (instead of a column of dashes), and every surface shows the era names the API now returns (ADR 0058; brief 56 deliverable 4).",
   "acceptance_criteria": [
     "Start gate: EVENTS-025, EVENTS-026 and EVENTS-027 have merged into main, and `agent/FRONTEND-082` is cut from that main. Mode `hand`.",
     "Test-first: commit the failing tests alone before the implementation. They fail today because `SeasonLevel` renders the \"Elo\" column header when GET /predictions/seasons/{season}/ratings answers with an empty team list.",

@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "task_id": "EVENTS-025",
-  "objective": "A box-score line's plus-minus may be absent: `player_game_stats.plus_minus` is nullable, the loader stores null for every line before 1996-97 (when the NBA began recording it) and for a blank value after, and every reader treats null as \"not recorded\", never as 0 (ADR 0056; brief 55 deliverable 1).",
+  "objective": "A box-score line's plus-minus may be absent: `player_game_stats.plus_minus` is nullable, the loader stores null for every line before 1996-97 (when the NBA began recording it) and for a blank value after, and every reader treats null as \"not recorded\", never as 0 (ADR 0058; brief 56 deliverable 1).",
   "acceptance_criteria": [
-    "Start gate: PR #365 (ADR 0056, brief 55 and this spec) has merged into main; brief 55 deliverable 0's survey is recorded in brief 55 as an Update note, and any amendment it required to this spec has merged; `agent/EVENTS-025` is cut from that main. Mode `hand`.",
+    "Start gate: PR #365 (ADR 0058, brief 56 and this spec) has merged into main; brief 56 deliverable 0's survey is recorded in brief 56 as an Update note, and any amendment it required to this spec has merged; `agent/EVENTS-025` is cut from that main. Mode `hand`.",
     "Test-first: commit the failing tests alone before the implementation. They fail today because `plus_minus` is NOT NULL and `app.events.dataset.whole_number` raises DatasetError on a blank `plusMinusPoints`.",
     "Migration (down_revision: the single head on main when the branch is cut): `player_game_stats.plus_minus` becomes nullable; no stored value changes. The partial index `ix_player_game_stats_plus_minus_played` is recreated with the predicate `seconds_played IS NOT NULL AND plus_minus IS NOT NULL`, and the model's `Index` declaration in app/events/models.py says the same. The downgrade raises RuntimeError naming the count while any row's plus_minus is null, and otherwise restores NOT NULL and the old index.",
     "`app.events.dataset` defines `PLUS_MINUS_FIRST_SEASON_START = 1996` (the 1996-97 season, the start of digitized play-by-play). The loader stores null for a line of any season before it, whatever the file holds (blank, 0 or a number), and from 1996-97 stores null for a blank and the whole number otherwise. Neither case is a DatasetError; a malformed non-blank value still is.",

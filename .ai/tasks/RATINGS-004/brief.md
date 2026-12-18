@@ -6,7 +6,7 @@ Prose for the Manager. Nothing parses this file; the contract is `task.json`.
 
 The pages (FRONTEND-083) and, later, bettors and fantasy players read the
 rating through these routes. `/ratings/method` is what makes the rating
-"open": its weights and windows are published (ADR 0056 item 4, ADR 0039
+"open": its weights and windows are published (ADR 0058 item 4, ADR 0039
 item 5's spirit).
 
 ## Notes

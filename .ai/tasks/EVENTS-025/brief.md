@@ -4,9 +4,9 @@ Prose for the Manager. Nothing parses this file; the contract is `task.json`.
 
 ## Why
 
-Brief 55 loads games back to 1979-80 (ADR 0056). The NBA has player
+Brief 56 loads games back to 1979-80 (ADR 0058). The NBA has player
 plus-minus only from 1996-97, the start of digitized play-by-play. Before
-that the dataset's `plusMinusPoints` is blank or 0, and brief 55's survey
+that the dataset's `plusMinusPoints` is blank or 0, and brief 56's survey
 says which. Today a blank fails the whole load (`whole_number` raises), and a
 0 would be stored as if it were real: it would sit in the plus-minus record
 list and feed the Fanwire Rating's fit as data. Null means "not recorded".

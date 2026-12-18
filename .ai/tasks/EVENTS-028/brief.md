@@ -5,7 +5,7 @@ Prose for the Manager. Nothing parses this file; the contract is `task.json`.
 ## Why
 
 The human: plus-minus is shown on the player profile, but only the Fanwire
-Rating is ranked (ADR 0056 item 3). Box scores already show per-game
+Rating is ranked (ADR 0058 item 3). Box scores already show per-game
 plus-minus (EVENTS-025's dash covers the old seasons); this adds the season
 and career figures.
 

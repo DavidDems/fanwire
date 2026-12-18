@@ -4,7 +4,7 @@ type: reference
 
 # The Fanwire Rating — design
 
-The design of Fanwire's own team and player power rating, from the findings in [ratings-research](ratings-research.md). The human's decisions are [ADR 0056](../Decisions/0056-fanwire-rating-and-history-from-1979.md), and the build is [brief 54](../Prompts/54-ratings-player-elo.md). The formula itself, which the code units build to, is the module reference [0x0A-ratings](../../CodeContext/Modules/0x0A-ratings.md); this file holds the reasons and the product around it.
+The design of Fanwire's own team and player power rating, from the findings in [ratings-research](ratings-research.md). The human's decisions are [ADR 0058](../Decisions/0058-fanwire-rating-and-history-from-1979.md), and the build is [brief 57](../Prompts/57-fanwire-rating.md). The formula itself, which the code units build to, is the module reference [0x0A-ratings](../../CodeContext/Modules/0x0A-ratings.md); this file holds the reasons and the product around it.
 
 ## What the rating is
 

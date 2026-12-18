@@ -4,7 +4,7 @@ Prose for the Manager. Nothing parses this file; the contract is `task.json`.
 
 ## Why
 
-ADR 0056 item 4: every weight is fitted to predict future games, and none
+ADR 0058 item 4: every weight is fitted to predict future games, and none
 is chosen by hand. This unit fits them on the full history, measures the
 result against `elo-mov-1`, and builds the evaluator that the later AI
 model search will call. It runs on the human's second machine, against brief
@@ -22,6 +22,6 @@ model search will call. It runs on the human's second machine, against brief
   made later seasons worse. Watch for it in the report: the fit's validation
   seasons are the latest inside the fit window.
 - **Plus-minus is a fitting target only.** It never enters a game's G
-  (ADR 0056 item 2).
+  (ADR 0058 item 2).
 - **The spot-check list is the human's sanity test.** If a known star sits
   oddly low, refit before anything is stored or public.

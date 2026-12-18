@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "task_id": "RATINGS-004",
-  "objective": "Public read API for the Fanwire Rating: player leaderboards (current, by season, all-time peak), one player's rating and history, team ratings by season, and the published method with its fitted weights and windows (ADR 0056 items 1-4).",
+  "objective": "Public read API for the Fanwire Rating: player leaderboards (current, by season, all-time peak), one player's rating and history, team ratings by season, and the published method with its fitted weights and windows (ADR 0058 items 1-4).",
   "acceptance_criteria": [
-    "Start gate: brief 55 is finished (1979-80 onward is in production, its brief retired) and brief 54's \"Where things stand\" says so; RATINGS-003 has merged; `agent/RATINGS-004` is cut from main after that. Mode `hand`.",
+    "Start gate: brief 56 is finished (1979-80 onward is in production, its brief retired) and brief 57's \"Where things stand\" says so; RATINGS-003 has merged; `agent/RATINGS-004` is cut from main after that. Mode `hand`.",
     "Test-first: commit the failing tests alone before the implementation. They fail today because no /ratings route exists.",
     "`app/ratings/routes.py`, a router with prefix `/ratings`, registered in app/main.py, every route public (no auth), read-only, and each a fixed number of SQL statements whatever the data's size (tests count them):",
     "GET /ratings/players?scope=current|season|all-time&season=YYYY-YY&include_provisional=false&limit=50&offset=0: ranked rows of player id, name, rank, rating (whole number), team id and abbreviation (the season's era; for current, the latest), seconds, provisional. `current` ranks players who played in the current or previous season; `season` ranks a season's end ratings; `all-time` ranks peak ratings with the peak season, counting peaks from 1981-82 only (1979-80 and 1980-81 are burn-in, when every player started at 1500). Limit at most 100. An unknown season or bad scope is 422.",

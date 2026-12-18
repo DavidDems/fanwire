@@ -15,5 +15,5 @@ pages hold together for an old season, and hides the empty rating column.
 - `useTeamRatings(season)` (`api/ratings.ts`) returns undefined while
   pending or failed. Decide in the tests whether an empty list maps to
   undefined there or is checked at the two call sites. Either way, one rule.
-- Brief 54 later relabels and repoints this column to the Fanwire Rating
+- Brief 57 later relabels and repoints this column to the Fanwire Rating
   (FRONTEND-083); keep the rule independent of the label.

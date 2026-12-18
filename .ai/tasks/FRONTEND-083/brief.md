@@ -4,7 +4,7 @@ Prose for the Manager. Nothing parses this file; the contract is `task.json`.
 
 ## Why
 
-The rating is meant to be the site's centrepiece (ADR 0056). This is where
+The rating is meant to be the site's centrepiece (ADR 0058). This is where
 users see it. The human has not listed the features they want beyond the
 rating itself; this unit is the minimum surface (a leaderboard, the profile
 and the standings), and later features get their own units.

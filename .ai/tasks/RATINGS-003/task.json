@@ -1,16 +1,16 @@
 {
   "schema": 1,
   "task_id": "RATINGS-003",
-  "objective": "The Fanwire Rating is computed and stored for every player and team: a full replay after each predictions batch run, written to three ratings tables only when it changed, under the batch's lock, without risking settlement or forecasts (ADR 0056).",
+  "objective": "The Fanwire Rating is computed and stored for every player and team: a full replay after each predictions batch run, written to three ratings tables only when it changed, under the batch's lock, without risking settlement or forecasts (ADR 0058).",
   "acceptance_criteria": [
-    "Start gate: brief 55 is finished (1979-80 onward is in production, its brief retired) and brief 54's \"Where things stand\" says so; RATINGS-002 has merged with the human's approval of its spot-check list; `agent/RATINGS-003` is cut from main after that. Mode `hand`.",
+    "Start gate: brief 56 is finished (1979-80 onward is in production, its brief retired) and brief 57's \"Where things stand\" says so; RATINGS-002 has merged with the human's approval of its spot-check list; `agent/RATINGS-003` is cut from main after that. Mode `hand`.",
     "Test-first: commit the failing tests alone before the implementation. They fail today because there are no ratings tables and no `app.ratings.service.refresh_ratings`.",
     "Migration: `player_ratings` (one row per player: rating, provisional, seconds_seen, last nba game id, last season, peak rating, peak season), `player_season_ratings` (player, season, team id of the player's last game that season, end rating, peak rating, seconds), `team_season_ratings` (team, season, the rating after its last game of the season, games). Bigint identity primary keys (the convention), unique keys on the natural key, and indexes for the API's reads (RATINGS-004): by season and rating, and by peak rating. Ratings numeric(7,2).",
     "A grants migration gives the runtime login INSERT, UPDATE and DELETE on the three tables (the e2a6c8f4b7d1 pattern), proved by tests/test_database_authority_*.",
     "`app.ratings.service.refresh_ratings(session) -> RatingsRefreshReport`: one replay with the fitted params over `rating_games(session, \"1979-80\")`; rows equal to the replay are left alone; changed rows are updated, missing rows inserted and absent rows deleted, in batched statements whose count does not grow with the number of players; it does not commit. The report counts each and logs one line starting `fanwire-rating:`.",
     "`app.predictions.batch_handler` calls it after `run_model_step`, in its own transaction, still under PREDICTIONS_LOCK_KEY. An error in it rolls back only its transaction: settlement and the forecasts stay committed, the error is logged, and the record is reported in batchItemFailures as the forecast step's errors are. A test proves each.",
     "`scripts/ratings_refresh.py` runs the same step by hand under the lock and prints the report and elapsed time.",
-    "Measured on brief 55's full local load: the replay's time and peak memory, and the first refresh's time. If the predictions batch's run (forecast step plus this) could pass 60 % of the PredictionsBatch timeout or memory, the PR says so and names an INFRA unit for the human; no infra change here. Run the aws-cost-latency-review skill and put its result in the PR.",
+    "Measured on brief 56's full local load: the replay's time and peak memory, and the first refresh's time. If the predictions batch's run (forecast step plus this) could pass 60 % of the PredictionsBatch timeout or memory, the PR says so and names an INFRA unit for the human; no infra change here. Run the aws-cost-latency-review skill and put its result in the PR.",
     "Proof: CI's backend-test is green; ruff check and mypy app are clean; backend/openapi.json is unchanged.",
     "Docs: 0x0A-ratings.md (tables, the refresh, the measured cost) and 0x09-predictions.md (the batch's new step)."
   ],
