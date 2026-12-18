@@ -114,6 +114,13 @@ export function repostNotification(
   return testNotification({ type: "repost", ...overrides });
 }
 
+/** A `like` — `reference_id` is the liked `Post.id` ([[0x05-notifications]]). */
+export function likeNotification(
+  overrides: Partial<NotificationOut> = {},
+): NotificationOut {
+  return testNotification({ type: "like", ...overrides });
+}
+
 type PicksSummaryOut = components["schemas"]["PicksSummaryOut"];
 
 /**
