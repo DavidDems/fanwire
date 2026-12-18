@@ -86,6 +86,14 @@ One row per track; its brief lists the units.
 | **Serve empty calibration bins as null**: `CalibrationBinOut.mean_forecast`/`observed` are non-nullable, so `GET /predictions/model` serves an empty bin's means as 0.0 (the page shows "–" for n = 0) | `hand` | — | PREDICTIONS-010 (#274), Director default | Backend schema + `openapi.json` + FRONTEND-061's generated types and `ModelRecordPage` in one unit |
 | **Predictions track 44**: a machine-learning model compared with Elo (TabPFN, LightGBM, a Bayesian/Kalman rating model) | `hand` | — | ADR 0039 item 6 | **Parked** by the human; 41 is finished, and the `elo-mov-1` weakness rows above are candidates to beat. `Prompts/44-predictions-6-ai-model.md` |
 
+## Home feed
+
+A seeded weighted-random home feed in place of follows-only ([ADR 0056](../wiki/GeneralContext/Decisions/0056-weighted-random-feed.md)); the brief is [`Prompts/54-weighted-random-feed.md`](../wiki/GeneralContext/Prompts/54-weighted-random-feed.md).
+
+| Item | Mode | Task | Where it came from | Notes |
+|---|---|---|---|---|
+| **Home feed**: the sequence (pool, weights, 2/3 slot pattern, cursor, caps and reset on a follow change) and its frontend (cursor paging, end card, scroll loading, reset on follow) | `director` (spec), then `hand` | — | ADR 0056; the human's empty-feed bug report, 2026-12-18 | Two hand units on a shared contract; a tuning pass and `aws-cost-latency-review` after they are live |
+
 ## Ball Knowledge
 
 A daily basketball rarity game beside predictions ([ADR 0053](../wiki/GeneralContext/Decisions/0053-ball-knowledge.md)).
