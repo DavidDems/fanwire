@@ -45,6 +45,8 @@ const NOTIFICATIONS_PATH = /\/notifications$/;
 const PREFERENCE_PATH = /\/notifications\/preference$/;
 /** `POST /notifications/{notification_id}/clear`. */
 const CLEAR_PATH = /\/notifications\/(\d+)\/clear$/;
+/** `POST /notifications/clear`: every uncleared notification of the caller's. */
+const CLEAR_ALL_PATH = /\/notifications\/clear$/;
 /** `GET /users/{user_id}` — digits only, so it can never match `/users/me`. */
 const PUBLIC_PROFILE_PATH = /\/users\/(\d+)$/;
 
@@ -253,6 +255,50 @@ export function clearStub(): ClearStub {
     handler: http.post(CLEAR_PATH, async ({ request }) => {
       // Recorded before the gate, so a held call is still observable as "sent".
       calls.push(idIn(request.url, CLEAR_PATH));
+      if (gate !== null) await gate;
+      if (failing)
+        return HttpResponse.json(
+          { detail: "Internal Server Error" },
+          { status: 500 },
+        );
+      return new HttpResponse(null, { status: 204 });
+    }),
+    calls,
+    hold(): () => void {
+      let open = (): void => {};
+      gate = new Promise<void>((resolve) => {
+        open = resolve;
+      });
+      return () => {
+        open();
+        gate = null;
+      };
+    },
+    fail(): void {
+      failing = true;
+    },
+  };
+}
+
+export interface ClearAllStub {
+  handler: RequestHandler;
+  /** One entry per `POST /notifications/clear`. */
+  readonly calls: string[];
+  /** Hold every clear-all open until the returned function is called. */
+  hold(): () => void;
+  /** Answer every clear-all from here on with a 500 (read after the gate). */
+  fail(): void;
+}
+
+/** `POST /notifications/clear` -> 204 (brief 52, the dropdown's "Clear all"). */
+export function clearAllStub(): ClearAllStub {
+  const calls: string[] = [];
+  let gate: Promise<void> | null = null;
+  let failing = false;
+
+  return {
+    handler: http.post(CLEAR_ALL_PATH, async ({ request }) => {
+      calls.push(request.url);
       if (gate !== null) await gate;
       if (failing)
         return HttpResponse.json(

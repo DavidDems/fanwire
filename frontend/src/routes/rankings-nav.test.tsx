@@ -71,6 +71,11 @@ function headerLinks(name: string): HTMLElement[] {
     .filter((link) => link.closest("nav") === null);
 }
 
+/** The header's bell: a button that opens the dropdown (brief 52). */
+function headerBells(): HTMLElement[] {
+  return within(header()).queryAllByRole("button", { name: /^Notifications/ });
+}
+
 const FOCUSABLE = [
   "a[href]",
   "button",
@@ -137,12 +142,12 @@ function expectPreUnitShell(as: Visitor): void {
   expect(screen.queryByRole("link", { name: "Rankings" })).toBeNull();
 
   // The bell is the header's, for a member only (brief 52).
-  expect(headerLinks("Notifications")).toHaveLength(as === "member" ? 1 : 0);
+  expect(headerBells()).toHaveLength(as === "member" ? 1 : 0);
   const banner = header();
   expect(tabbables().filter((element) => banner.contains(element))).toEqual([
     within(banner).getByRole("link", { name: "fanwire" }),
     ...headerLinks("Search"),
-    ...headerLinks("Notifications"),
+    ...headerBells(),
     headerLast(as),
   ]);
   expect(headerLinks("Search")).toHaveLength(1);
@@ -161,11 +166,11 @@ function expectAvailableShell(as: Visitor): void {
   expect(tabbables().filter((element) => banner.contains(element))).toEqual([
     within(banner).getByRole("link", { name: "fanwire" }),
     ...headerLinks("Search"),
-    ...headerLinks("Notifications"),
+    ...headerBells(),
     headerLast(as),
   ]);
   expect(headerLinks("Search")).toHaveLength(1);
-  expect(headerLinks("Notifications")).toHaveLength(as === "member" ? 1 : 0);
+  expect(headerBells()).toHaveLength(as === "member" ? 1 : 0);
 }
 
 /* ---------------------------------------------------------------- the gate */
