@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "task_id": "EVENTS-027",
+  "objective": "The data floor moves to 1979-80: the loader, the schedule reader and the SportsDataLoad handler accept every season from 1979-80, older games load with era names and null plus-minus, `elo-mov-1` is proved unaffected, and the records and stats reads are timed on a full 1979-80 onward load (ADR 0058 item 5; brief 56 deliverable 3).",
+  "acceptance_criteria": [
+    "Start gate: PR #365 (ADR 0058, brief 56 and this spec) has merged into main; brief 56 deliverable 0's survey is recorded in brief 56 as an Update note, and any amendment it required to this spec has merged; `agent/EVENTS-027` is cut from that main. Mode `hand`. EVENTS-025 and EVENTS-026 have merged into main first.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because `validate_seasons([\"1985-86\"])` raises DatasetError (\"before 2003-04\").",
+    "`app.events.dataset.FIRST_SEASON_START` is 1979. `validate_seasons`, the loader's default season list, `schedule.py`'s file-season check and the SportsDataLoad event check all follow it: \"1979-80\" is accepted and \"1978-79\" is rejected with the existing messages. `scripts/load_nba_history.py`'s help text and the docstrings that say 2003-04 say 1979-80. `scripts/generate_scale_fixture.py` is unchanged (its synthetic seasons are its own).",
+    "Fixture: backend/tests/fixtures/nba_data gains one 1985-86 regular-season game (Seattle SuperSonics at Los Angeles Lakers, dataset ids 1610612747 and 1610612760, era nicknames in Games.csv) with box-score rows whose plusMinusPoints are blank, and its players. A load stores it, with null plus-minus and era names in GET /events/games/{id}; GET /events/seasons includes \"1985-86\"; GET /events/records reports since_season \"1985-86\" for a record the game qualifies for. Every existing test that counts fixture games is updated in the test commit.",
+    "elo-mov-1 is unaffected, proved by tests against the real database: with the 1985-86 game stored beside 2003-04 onward games, `final_games(session, \"2003-04\")` excludes it; `app.predictions.live.refresh_forecasts` replays the same games and writes and rewrites no team_ratings row it would not without the game; GET /predictions/seasons/1985-86/ratings returns the featured model's key with an empty team list.",
+    "Timing, on brief 56 deliverable 5's full local load (1979-80 to today): each record list's first page, GET /events/seasons/{season}/leaders and /leader-boards for 1985-86 and 2025-26, and the player page reads for a 1980s player, measured before (2003-04 onward load) and after, written into 0x02d-events-records.md. Any read over 300 ms after is fixed in this unit with an index (migration plus its `Index` declaration and a test_records_indexes.py case), or named in the PR for the human's decision.",
+    "Proof: CI's backend-test is green; ruff check and mypy app are clean; backend/openapi.json is unchanged.",
+    "Docs: 0x02b-events-loading.md (scope 1979-80 onward, and the full load's measured time, peak memory and database size), 0x02-events.md (the data range), 0x02d-events-records.md (the timings)."
+  ],
+  "allowed_paths": [
+    "backend/app/events/**",
+    "backend/alembic/versions/**",
+    "backend/scripts/load_nba_history.py",
+    "backend/tests/**",
+    "wiki/CodeContext/Modules/0x02-events.md",
+    "wiki/CodeContext/Modules/0x02b-events-loading.md",
+    "wiki/CodeContext/Modules/0x02d-events-records.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "AGENTS.md",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml",
+    "backend/pyproject.toml",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "backend/app/predictions/**",
+    "backend/openapi.json",
+    "frontend/**",
+    "backend/scripts/generate_scale_fixture.py"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x02-events.md",
+    "wiki/CodeContext/Modules/0x02b-events-loading.md",
+    "wiki/CodeContext/Modules/0x02d-events-records.md",
+    "wiki/CodeContext/Modules/0x09b-predictions-model.md",
+    "wiki/CodeContext/Standards/design-principles.md"
+  ],
+  "required_skills": [
+    "backend-testing",
+    "fastapi-module",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "task_id": "EVENTS-026",
+  "objective": "Each franchise's identity by season is reference data: a `team_eras` table, loaded from `app.events.franchises.FRANCHISE_ERAS`, gives every team its name, abbreviation, conference and division for each season from 1979-80. The loader checks every game's team names against it, and every game- or season-scoped response names teams as they were that season, so old standings group by that season's conferences and divisions (ADR 0058 item 6; brief 56 deliverable 2).",
+  "acceptance_criteria": [
+    "Start gate: PR #365 (ADR 0058, brief 56 and this spec) has merged into main; brief 56 deliverable 0's survey is recorded in brief 56 as an Update note, and any amendment it required to this spec has merged; `agent/EVENTS-026` is cut from that main. Mode `hand`. The survey must show that Games.csv names teams as they were (e.g. \"SuperSonics\" in 1985-86); if it uses today's names, the Director amends the loader check before this unit.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because there is no app.events.franchises module and no team_eras table, and a 1985-86 game's response names the Oklahoma City Thunder.",
+    "`app/events/franchises.py` defines a frozen dataclass `FranchiseEra(nba_team_id, first_season, last_season, name, nickname, abbreviation, conference, division)` (`last_season` None for the current era; `nickname` is the dataset's `hometeamName`/`awayteamName` spelling, e.g. \"SuperSonics\"; `name` is the full display name, e.g. \"Seattle SuperSonics\") and the tuple `FRANCHISE_ERAS`. A comment per franchise cites the source of its eras (nba.com team history or Basketball-Reference season pages).",
+    "Coverage, proved by a pure test: for each of the 30 `dataset.TEAMS` ids, eras do not overlap; each era is a run of consecutive seasons; the open era matches today's `TEAMS` row exactly (name, abbreviation, conference, division); and every season from 1979-80 (or the franchise's first season) to today is covered, except Charlotte's (1610612766) gap of 2002-03 and 2003-04. Expansion franchises start in their first season: Dallas 1980-81, Charlotte and Miami 1988-89, Orlando and Minnesota 1989-90, Toronto and Vancouver/Memphis 1995-96, New Orleans (1610612740) 2002-03.",
+    "Known identities, proved by a pure test: 1985-86 Boston Eastern/Atlantic, Milwaukee Eastern/Central, Houston Western/Midwest, LA Lakers Western/Pacific; 1985-86 1610612760 is \"Seattle SuperSonics\"; 1988-89 Miami Western/Midwest and 1989-90 Miami Eastern/Atlantic; 2003-04 Memphis Western/Midwest and 2004-05 Memphis Western/Southwest; 1990-91 1610612751 is \"New Jersey Nets\".",
+    "Table `team_eras` (bigint identity primary key, `team_id` FK teams.id, `first_season`, `last_season` nullable, `name`, `nickname`, `abbreviation`, `conference`, `division`, unique (team_id, first_season)), created by a migration that also fills it from FRANCHISE_ERAS for the teams already stored. Every loader run makes the table equal FRANCHISE_ERAS in its own transaction (insert missing, update changed, delete absent), so a corrected era ships as code.",
+    "The loader checks each game it stores or updates: the home and away team names in Games.csv must equal the nickname of that team's era for the game's season. A mismatch, or a game in a season with no era for its team, is a DatasetError naming the game id, the team id, the season, and both names; nothing is written. The existing fixture loads unchanged.",
+    "`app.events.service` gains `team_eras(session) -> TeamEras` (one query, all rows) with `TeamEras.of(team_id, season) -> FranchiseEra`. `_team_ref` takes the season, so every response about a game or a season names the team by that season's era: games and recent games, game detail and its box score, a player's game log (team and opponent), standings, champion and runner-up, season leaders and leader boards, the season schedule, the team-season page, the player list's latest team abbreviation (the era of that player's latest game), a player's per-season team abbreviations, and record holders (the era of the record's game or season). GET /teams, GET /teams/{id} and every non-season reference keep today's identity.",
+    "Standings group by the era's conference and division for the season. A test shows the 2025-26 standings response is identical to before the change, and that a 1985-86 fixture season groups Seattle in Western/Pacific with the era name.",
+    "Each changed endpoint issues at most one more SQL statement than before (the eras read); the existing statement-count tests pass with that allowance written into them, nowhere else.",
+    "`backend/openapi.json` is unchanged (the response shapes do not change).",
+    "Proof: CI's backend-test is green; ruff check and mypy app are clean.",
+    "Docs: 0x02a-events-schema.md (team_eras), 0x02b-events-loading.md (the sync and the name check), 0x02c-events-routes.md (which responses use the season's era)."
+  ],
+  "allowed_paths": [
+    "backend/app/events/**",
+    "backend/alembic/versions/**",
+    "backend/tests/**",
+    "wiki/CodeContext/Modules/0x02a-events-schema.md",
+    "wiki/CodeContext/Modules/0x02b-events-loading.md",
+    "wiki/CodeContext/Modules/0x02c-events-routes.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "AGENTS.md",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml",
+    "backend/pyproject.toml",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "backend/app/predictions/**",
+    "backend/app/results/**",
+    "backend/openapi.json",
+    "frontend/**"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x02-events.md",
+    "wiki/CodeContext/Modules/0x02a-events-schema.md",
+    "wiki/CodeContext/Modules/0x02b-events-loading.md",
+    "wiki/CodeContext/Modules/0x02c-events-routes.md",
+    "wiki/CodeContext/Standards/design-principles.md",
+    "wiki/CodeContext/Standards/gof-patterns.md"
+  ],
+  "required_skills": [
+    "backend-testing",
+    "fastapi-module",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

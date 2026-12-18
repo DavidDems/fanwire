@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "task_id": "PREDICTIONS-014",
+  "objective": "`lineup-elo-1`, a new model version that forecasts each game from the Fanwire Rating of the players each team is projected to play, registered with status `backtest` and its own stored backtest, and featured only if the human decides so after it beats the featured model (ADR 0039 item 6; ADR 0058).",
+  "acceptance_criteria": [
+    "Start gate: brief 56 is finished (1979-80 onward is in production, its brief retired) and brief 57's \"Where things stand\" says so; RATINGS-003 and PREDICTIONS-013 have merged; `agent/PREDICTIONS-014` is cut from main after that. Mode `hand`.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because registry.MODELS has no \"lineup-elo-1\".",
+    "`app/predictions/forecasting/lineup.py`: `LineupElo1` (a PredictionModel) whose replay and predict use app.ratings' public `replay`, `projected_lineup` and `lineup_probability` (no copy of the formula, no read of ratings tables from predictions). `inputs` records each side's projected players with seconds and ratings, the home edge and the last game used.",
+    "Forecasts use only games before tip-off (the projection's window), as elo-mov-1 does; a test shows a game's forecast is identical whether or not later games exist.",
+    "A migration registers it with status `backtest` (not live, not featured); its stored backtest covers 2005-06…2025-26 from a replay starting 1979-80. The PR states its scores against the featured model and elo-mov-2 on the same games, with bootstrap intervals.",
+    "Its replay plus forecast on the full local load is timed, and the PR states the seconds and peak memory; `refresh_forecasts` runs it unchanged when its status is `live` (a test with the status set to live).",
+    "Proof: CI's backend-test is green; ruff check and mypy app are clean.",
+    "Docs: 0x09b-predictions-model.md and 0x09c-predictions-backtest-results.md."
+  ],
+  "allowed_paths": [
+    "backend/app/predictions/**",
+    "backend/alembic/versions/**",
+    "backend/scripts/predictions_backtest.py",
+    "backend/tests/**",
+    "backend/openapi.json",
+    "frontend/src/api/schema.d.ts",
+    "wiki/CodeContext/Modules/0x09b-predictions-model.md",
+    "wiki/CodeContext/Modules/0x09c-predictions-backtest-results.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "AGENTS.md",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml",
+    "backend/pyproject.toml",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "backend/app/events/**",
+    "backend/app/ratings/**"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x09-predictions.md",
+    "wiki/CodeContext/Modules/0x09b-predictions-model.md",
+    "wiki/CodeContext/Modules/0x0A-ratings.md",
+    "wiki/CodeContext/Modules/0x0Ab-ratings-fit-results.md",
+    "wiki/CodeContext/Modules/0x00-architecture.md",
+    "wiki/CodeContext/Standards/design-principles.md",
+    "wiki/CodeContext/Standards/gof-patterns.md"
+  ],
+  "required_skills": [
+    "backend-testing",
+    "fastapi-module",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}
