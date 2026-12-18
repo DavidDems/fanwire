@@ -120,7 +120,7 @@ class BoxScorePlayerOut(ShootingOut):
     last_name: str | None
     starter: bool
     starting_position: str | None
-    plus_minus: int
+    plus_minus: int | None
 
 
 class DidNotPlayOut(BaseModel):
@@ -285,7 +285,7 @@ class PlayerGameOut(BaseModel):
     turnovers: int
     personal_fouls: int
     points: int
-    plus_minus: int
+    plus_minus: int | None
     dnp_reason: str | None
 
 

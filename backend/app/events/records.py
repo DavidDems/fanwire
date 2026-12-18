@@ -430,13 +430,15 @@ def _player_game(
     *,
     game_types: tuple[str, ...] = SINGLE_GAME_TYPES,
     minimum: tuple[_Column, int] | None = None,
+    recorded: _Column | None = None,
     **extra: _Column,
 ) -> Callable[[], Candidates]:
     """One player's played line in one game of `game_types`. `extra`: the
     figures beside the value (made_total's `attempted`, shot_pct's `made`
     and `attempted`), fetched columns, never a key, so the index that serves
     a stat's value still does. `minimum`: (column, n), only lines with
-    column >= n are listed."""
+    column >= n are listed. `recorded`: only lines where that column is not
+    null are listed (a stat the source leaves out for some lines)."""
 
     def candidates() -> Candidates:
         opponent = case(
@@ -446,6 +448,8 @@ def _player_game(
         where = [PlayerGameStats.played, Game.game_type.in_(game_types)]
         if minimum is not None:
             where.append(minimum[0] >= minimum[1])
+        if recorded is not None:
+            where.append(recorded.is_not(None))
         rows = (
             select(
                 *_columns(
@@ -1482,7 +1486,7 @@ _PLAYER_GAME = _in(
         "plus-minus",
         "The team's points minus its opponent's while one player was on the court,"
         f" in one game. {_SINGLE_GAME}.",
-        _player_game(_P.plus_minus),
+        _player_game(_P.plus_minus, recorded=_P.plus_minus),
         "count",
         "plus-minus",
         "+/-",

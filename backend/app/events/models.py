@@ -160,7 +160,7 @@ class PlayerGameStats(Base):
     turnovers: Mapped[int] = mapped_column(Integer, nullable=False)
     personal_fouls: Mapped[int] = mapped_column(Integer, nullable=False)
     points: Mapped[int] = mapped_column(Integer, nullable=False)
-    plus_minus: Mapped[int] = mapped_column(Integer, nullable=False)
+    plus_minus: Mapped[int | None] = mapped_column(Integer, nullable=True)
     dnp_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     __table_args__ = (
@@ -241,7 +241,6 @@ MINUTES_PLAYED: ColumnElement[int | None] = PlayerGameStats.seconds_played // _i
 # profile, each served the way the four above are; the migration
 # (a8d3e5f1c2b7) creates the same eight.
 for _stat in (
-    "plus_minus",
     "free_throws_made",
     "blocks",
     "defensive_rebounds",
@@ -254,6 +253,12 @@ for _stat in (
         getattr(PlayerGameStats, _stat),
         postgresql_where=PlayerGameStats.played,
     )
+# EVENTS-025: plus-minus may be null (not recorded), which its list leaves out.
+Index(
+    "ix_player_game_stats_plus_minus_played",
+    PlayerGameStats.plus_minus,
+    postgresql_where=PlayerGameStats.played & PlayerGameStats.plus_minus.is_not(None),
+)
 Index(
     "ix_player_game_stats_minutes_played",
     MINUTES_PLAYED,
