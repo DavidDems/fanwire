@@ -115,3 +115,5 @@ preference is its own component. Clearing is a soft delete on the backend
   `components/ui/Popover` is the shared panel (not `Menu`, an action list): a
   non-modal `dialog` in the top layer under its anchor, 24rem and at most the
   viewport less `--space-2` each side.
+
+**Checked in a browser (2026-12-18, Playwright MCP, Chromium, local build, 7 then 102 rows).** Bell badge "5+" (white on `--color-notify`, 4.98:1), title "7 Notifications", "99+ Notifications" at 102, "1 Notification" at one. Five rows, newest first, with the right links (profile, `/posts/1`, `/schedule?date=<day>`; the picks link landed on that day, no alert). Panel 384 px wide and end-aligned on the bell at 1280; at 360 px it fills 8–352 px with no overflow. Escape closes it and focus returns to the bell. Clear all emptied it and the bell, and the database agreed. Dark text 10.4:1. **Open finding:** under forced colours the badge loses its fill, so "5+" sits over the bell glyph (still legible); it needs a forced-colours border or a place off the icon.
