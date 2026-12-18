@@ -136,8 +136,9 @@
 }
 
 /*
- * The bell (brief 52): the header's one Notifications control, shown at every
- * width. It shares the icon links' box; the badge is positioned on it.
+ * The bell (brief 52): the header's one Notifications control, a button that
+ * opens the dropdown, shown at every width. It shares the icon links' box; the
+ * badge is positioned on it.
  */
 .bell {
   position: relative;
@@ -146,6 +147,11 @@
   justify-content: center;
   min-width: var(--target-min);
   min-height: var(--target-min);
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  font: inherit;
+  cursor: pointer;
   color: var(--color-text);
   border-radius: var(--radius-md);
   transition: background-color var(--duration-fast) var(--ease-out);

@@ -197,11 +197,13 @@ describe("the five newest", () => {
   });
 
   it("clears one row at once, and the title and the badge follow", async () => {
-    const { user, clear } = await openDropdown(7);
+    const { user, clear, list } = await openDropdown(7);
     const panel = await screen.findByRole("dialog", {
       name: "7 Notifications",
     });
     await within(panel).findByText(usernameForId(11));
+    // What the server will hold once the clear lands, for the refetch after it.
+    list.answerWith(listOf(7).filter((entry) => entry.id !== 2));
 
     await user.click(
       within(panel).getByRole("button", {
@@ -349,11 +351,19 @@ describe("leaving through a row", () => {
 });
 
 describe("one list, shared", () => {
-  it("opening it asks for nothing the bell has not already asked for", async () => {
-    const { list } = await openDropdown(3);
+  it("reads the entry the bell reads, and opening it revalidates that one entry", async () => {
+    const { app, list } = await openDropdown(3);
     await screen.findByRole("dialog", { name: "3 Notifications" });
+    await waitFor(() => expect(app.queryClient.isFetching()).toBe(0));
 
-    expect(list.requests).toHaveLength(1);
+    expect(
+      app.queryClient
+        .getQueryCache()
+        .findAll({ queryKey: NOTIFICATIONS_QUERY_KEY }),
+    ).toHaveLength(1);
+    // The bell's read, then one more when the dropdown mounts: the list has no
+    // polling, so opening it is when a new arrival is picked up.
+    expect(list.requests).toHaveLength(2);
   });
 
   it("shows a new arrival when the list is refetched", async () => {

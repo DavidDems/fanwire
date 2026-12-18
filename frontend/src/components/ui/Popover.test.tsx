@@ -8,7 +8,7 @@
  *   further. **A press outside** closes it; a press on the anchor does not
  *   (the anchor's own toggle decides). **Focus moving outside** closes it.
  */
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRef, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -82,13 +82,8 @@ describe("Popover", () => {
     expect(onClose).not.toHaveBeenCalled();
 
     // The anchor's press is the anchor's own: it toggles, and Popover adds no second close.
-    await user.pointer({
-      keys: "[MouseLeft>]",
-      target: screen.getByRole("button", { name: "Anchor" }),
-    });
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Anchor" }));
     expect(onClose).not.toHaveBeenCalled();
-    await user.pointer({ keys: "[/MouseLeft]" });
-    onClose.mockClear();
 
     await user.click(screen.getByRole("button", { name: "Outside" }));
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -104,7 +99,7 @@ describe("Popover", () => {
     expect(screen.getByRole("button", { name: "Inside" })).toHaveFocus();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 
-    screen.getByRole("button", { name: "Outside" }).focus();
+    act(() => screen.getByRole("button", { name: "Outside" }).focus());
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

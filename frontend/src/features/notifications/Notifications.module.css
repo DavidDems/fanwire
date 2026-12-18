@@ -84,3 +84,36 @@
 .clear {
   flex: none;
 }
+
+/*
+ * The header dropdown (brief 52): the title, up to five of the page's own rows
+ * (the `.list` and `.row` above), then one footer row. It sits in a Popover,
+ * which owns the surface, the border and the 360 px width. The panel takes
+ * focus when a clear removes the control that had it, so it shows no ring.
+ */
+.dropdown {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.dropdown:focus-visible {
+  outline: none;
+}
+
+.dropdownTitle {
+  margin: 0;
+  font-size: var(--font-size-md);
+}
+
+/* Clear all and View all: the last row, View all at the end. */
+.dropdownFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.dropdownFooter > :only-child {
+  margin-inline-start: auto;
+}

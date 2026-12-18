@@ -75,8 +75,8 @@ phone (< 640 px)              640-859 px                      >= 860 px (on / fr
     `brand/` itself never reaches the bundle or the test container.
   - **End (`.headerEnd`, pushed right with `margin-left: auto`):** on phones a
     Search icon link (24 px icon, 44 px target, `aria-current` on `/search`),
-    then, for an active account, the **bell** (brief 52: a link to
-    `/notifications` at every width, not hidden from 640 px, with a red
+    then, for an active account, the **bell** (brief 52: a button that
+    opens the notifications dropdown at every width, not hidden from 640 px, with a red
     unread badge: `--color-notify` fill, `--color-on-notify` number, `1`-`5`,
     `5+` above, none at zero; the accessible name carries the count,
     "Notifications, 3 unread"), then the **Account menu** (the avatar; Profile, History, Account

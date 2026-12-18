@@ -1571,6 +1571,13 @@ describe("the tab order, predictions available (FRONTEND-065)", () => {
 
 /* ------------------------------ FRONTEND-065: the CSS, predictions available */
 
+/** The header's bell if it is shown at `width` (a button, brief 52). */
+function shownBells(width: number): HTMLElement[] {
+  return within(header())
+    .queryAllByRole("button", { name: /^Notifications/ })
+    .filter((bell) => displayed(bell, width));
+}
+
 /** Every link named `name` in the header and the nav that is shown at `width`. */
 function shownLinks(name: string, width: number): HTMLElement[] {
   return [
@@ -1589,9 +1596,7 @@ describe("one Search link shown at each width, and the one bell always", () => {
       expect(shownLinks("Search", width)).toEqual([
         phone ? headerSearch() : navLink("Search"),
       ]);
-      expect(shownLinks("Notifications", width)).toEqual([
-        headerNotifications(),
-      ]);
+      expect(shownBells(width)).toEqual([headerNotifications()]);
     },
   );
 
@@ -1604,9 +1609,7 @@ describe("one Search link shown at each width, and the one bell always", () => {
       expect(shownLinks("Search", width)).toEqual([
         phone ? headerSearch() : navLink("Search"),
       ]);
-      expect(shownLinks("Notifications", width)).toEqual([
-        headerNotifications(),
-      ]);
+      expect(shownBells(width)).toEqual([headerNotifications()]);
     },
   );
 });
