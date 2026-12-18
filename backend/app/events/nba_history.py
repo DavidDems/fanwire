@@ -63,7 +63,7 @@ from collections.abc import Collection, Iterable
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -77,6 +77,7 @@ from app.events.dataset import DatasetError
 from app.events.dataset import game_datetime as _datetime
 from app.events.dataset import optional_int as _optional_int
 from app.events.dataset import optional_text as _optional_text
+from app.events.dataset import plus_minus_value as _plus_minus_value
 from app.events.dataset import read_rows as _rows
 from app.events.dataset import require_team as _require_team
 from app.events.dataset import season_label as _season_label
@@ -371,7 +372,7 @@ class _BoxRow:
     starting_position: str | None
     minutes: str
     dnp_reason: str | None
-    stats: tuple[int, ...]
+    stats: tuple[int | None, ...]
     seconds_played: int | None = None
 
 
@@ -698,13 +699,20 @@ def _parse_box_row(raw: dict[str, str], game: _StoredGame, nba_person_id: int) -
         # About 10 % of rows leave the team blank; the home flag never disagrees.
         nba_team_id = side_team
     minutes = raw["numMinutes"].strip()
+    season_start = _season_of(game.row.nba_game_id)
+    stats = tuple(
+        _plus_minus_value(raw[source], season_start, f"{what} {source}")
+        if model == "plus_minus"
+        else _int(raw[source], f"{what} {source}")
+        for model, source in _STAT_COLUMNS
+    )
     return _BoxRow(
         nba_person_id=nba_person_id,
         nba_team_id=nba_team_id,
         starting_position=_optional_text(raw["startingPosition"]),
         minutes=minutes,
         dnp_reason=None if minutes else _optional_text(raw["comment"]),
-        stats=tuple(_int(raw[source], f"{what} {source}") for _, source in _STAT_COLUMNS),
+        stats=stats,
     )
 
 
@@ -1009,7 +1017,9 @@ def _report_box_score(game: _StoredGame, season_counts: _SeasonCounts) -> None:
         (game.row.home_nba_team_id, game.home_score),
         (game.row.away_nba_team_id, game.away_score),
     ):
-        points = sum(row.stats[_POINTS] for row in game.box if row.nba_team_id == nba_team_id)
+        points = sum(
+            cast(int, row.stats[_POINTS]) for row in game.box if row.nba_team_id == nba_team_id
+        )
         if points != score:
             season_counts.points_mismatches.append(
                 PointsMismatch(

@@ -44,8 +44,10 @@ export function formatHeight(inches: number): string {
   return `${Math.floor(inches / 12)}'${inches % 12}"`;
 }
 
-/** Signed: `+12`, `−3` (a true minus sign), and `0` with no sign. */
-export function formatPlusMinus(value: number): string {
+/** Signed: `+12`, `−3` (a true minus sign), and `0` with no sign; an en dash
+ * when the line has none recorded (null). */
+export function formatPlusMinus(value: number | null): string {
+  if (value === null) return "\u2013";
   if (value > 0) return `+${value}`;
   if (value < 0) return `${MINUS_SIGN}${Math.abs(value)}`;
   return "0";

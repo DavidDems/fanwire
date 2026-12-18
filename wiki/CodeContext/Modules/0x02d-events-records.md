@@ -55,7 +55,7 @@ type: reference
 
   | Index | Serves | Before → after (list at limit 100, HTTP median) |
   |---|---|---|
-  | `ix_player_game_stats_plus_minus_played`, `(plus_minus)` | `player-plus-minus-game` | about 390 ms → 12.1 ms |
+  | `ix_player_game_stats_plus_minus_played`, `(plus_minus)` | `player-plus-minus-game` | about 390 ms → 12.1 ms (`WHERE seconds_played IS NOT NULL AND plus_minus IS NOT NULL` since `EVENTS-025`: a line with no plus-minus is never listed) |
   | `ix_player_game_stats_free_throws_made_played`, `(free_throws_made)` | `player-free-throws-game` | about 390 ms → 13.1 ms |
   | `ix_player_game_stats_blocks_played`, `(blocks)` | `player-blocks-game` | about 390 ms → 13.1 ms |
   | `ix_player_game_stats_defensive_rebounds_played`, `(defensive_rebounds)` | `player-defensive-rebounds-game` | about 390 ms → 12.6 ms |

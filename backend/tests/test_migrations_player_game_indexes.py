@@ -31,6 +31,9 @@ from app.events.models import PlayerGameStats
 _BACKEND_DIR = Path(__file__).resolve().parents[1]
 _PARENT_REVISION = "e8a6d4c2b901"  # add_history_indexes (POSTS-008), head before EVENTS-012
 _PLAYED = "seconds_playedisnotnull"
+# EVENTS-025: a plus-minus may be null (not recorded), so its list's index
+# leaves those lines out too.
+_PLAYED_AND_RECORDED = "seconds_playedisnotnullandplus_minusisnotnull"
 
 
 @dataclass(frozen=True)
@@ -38,10 +41,11 @@ class Expected:
     """An index's key as pg_indexes prints it, squashed by _squash."""
 
     key: str
+    predicate: str = _PLAYED
 
 
 INDEXES: dict[str, Expected] = {
-    "ix_player_game_stats_plus_minus_played": Expected("plus_minus"),
+    "ix_player_game_stats_plus_minus_played": Expected("plus_minus", _PLAYED_AND_RECORDED),
     "ix_player_game_stats_free_throws_made_played": Expected("free_throws_made"),
     "ix_player_game_stats_blocks_played": Expected("blocks"),
     "ix_player_game_stats_defensive_rebounds_played": Expected("defensive_rebounds"),
@@ -93,7 +97,7 @@ def _assert_all_present(engine) -> None:
         assert table == "player_game_stats", (name, definition)
         key, _, predicate = definition.partition(" WHERE ")
         assert _squash(key.split(" USING btree ", 1)[1]) == expected.key, (name, definition)
-        assert _squash(predicate) == _PLAYED, f"{name} must be WHERE played: {definition}"
+        assert _squash(predicate) == expected.predicate, (name, definition)
 
 
 def test_upgrade_head_adds_the_eight_player_game_indexes(alembic_config, engine):
@@ -113,6 +117,11 @@ def test_downgrade_to_the_parent_removes_them_and_upgrade_restores_them(alembic_
     _assert_all_present(engine)
 
 
+def _qualified(predicate: str) -> str:
+    """The predicate as the model compiles it: columns prefixed by the table."""
+    return re.sub(r"(seconds_played|plus_minus)(?=isnotnull)", r"player_game_stats.\1", predicate)
+
+
 @pytest.mark.parametrize("name", list(INDEXES))
 def test_the_models_declare_the_same_partial_index(name):
     """Base.metadata.create_all, which the rest of the suite (and
@@ -122,4 +131,5 @@ def test_the_models_declare_the_same_partial_index(name):
     where = matches[0].dialect_options["postgresql"]["where"]
     assert where is not None, f"{name} must be partial (postgresql_where)"
     compiled = str(where.compile(dialect=postgresql.dialect()))
-    assert _squash(compiled) == "player_game_stats." + _PLAYED, (name, compiled)
+    expected = INDEXES[name].predicate
+    assert _squash(compiled) == _qualified(expected), (name, compiled)

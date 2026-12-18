@@ -114,7 +114,8 @@ One player's line in one game's box score (`player_game_stats`). Unique on `(gam
 | `seconds_played` | integer, nullable | **null = did not play**; `PlayerGameStats.played` (a hybrid property, usable in queries) is `seconds_played IS NOT NULL` |
 | `field_goals_made`/`_attempted`, `three_pointers_made`/`_attempted`, `free_throws_made`/`_attempted` | integer, not null | |
 | `offensive_rebounds`, `defensive_rebounds`, `rebounds` | integer, not null | |
-| `assists`, `steals`, `blocks`, `turnovers`, `personal_fouls`, `points`, `plus_minus` | integer, not null | percentages are not stored: computed from made/attempted |
+| `assists`, `steals`, `blocks`, `turnovers`, `personal_fouls`, `points` | integer, not null | percentages are not stored: computed from made/attempted |
+| `plus_minus` | integer, **nullable** | **null = not recorded**: the NBA began recording it in 1996-97 (`EVENTS-025`, [[wiki/GeneralContext/Decisions/0058-fanwire-rating-and-history-from-1979\|ADR 0058]]). Never read as 0. |
 | `dnp_reason` | text, nullable | the source's comment on a row without minutes (`"DNP - Coach's Decision"`, `"DND - Injury/Illness"`); null when it gives none |
 
 A DNP row is stored (its stats are the source's zeros) so a box score can list who did not play and why. It is not counted as having played.

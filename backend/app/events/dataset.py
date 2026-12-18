@@ -133,6 +133,18 @@ def whole_number(value: str, what: str) -> int:
     return int(number)
 
 
+# The NBA began recording plus-minus in 1996-97; earlier lines have no value.
+PLUS_MINUS_FIRST_SEASON_START = 1996
+
+
+def plus_minus_value(value: str, season_start: int, what: str) -> int | None:
+    """A box-score line's plus-minus: None before 1996-97 whatever the file
+    holds, None for a blank after, else the whole number."""
+    if season_start < PLUS_MINUS_FIRST_SEASON_START:
+        return None
+    return optional_int(value, what)
+
+
 def optional_int(value: str, what: str) -> int | None:
     return None if not value.strip() else whole_number(value, what)
 

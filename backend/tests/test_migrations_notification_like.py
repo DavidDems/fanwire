@@ -114,10 +114,12 @@ def test_the_revision_exists_with_a_single_parent():
     assert _parent()
 
 
-def test_the_history_has_a_single_head_and_it_is_this_revision():
-    heads = ScriptDirectory.from_config(_config()).get_heads()
+def test_the_history_has_a_single_head_and_this_revision_is_in_it():
+    script = ScriptDirectory.from_config(_config())
+    heads = script.get_heads()
 
-    assert heads == [_revision()]
+    assert len(heads) == 1, heads
+    assert _revision() in {rev.revision for rev in script.walk_revisions("base", heads[0])}
 
 
 def test_upgrade_adds_the_label_and_keeps_the_others(alembic_config, engine):

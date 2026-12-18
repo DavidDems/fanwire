@@ -200,7 +200,7 @@ class BoxScorePlayer(Shooting):
     last_name: str | None
     starter: bool
     starting_position: str | None
-    plus_minus: int
+    plus_minus: int | None
 
 
 @dataclass(frozen=True)
@@ -485,7 +485,7 @@ class PlayerGame:
     turnovers: int
     personal_fouls: int
     points: int
-    plus_minus: int
+    plus_minus: int | None
     dnp_reason: str | None
 
 
@@ -2009,7 +2009,7 @@ class PlayerGamePreview:
     free_throws_made: int
     free_throws_attempted: int
     free_throw_pct: float | None
-    plus_minus: int
+    plus_minus: int | None
     dnp_reason: str | None
 
 
