@@ -391,8 +391,15 @@
           "type": "integer"
         },
         "plus_minus": {
-          "title": "Plus Minus",
-          "type": "integer"
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Plus Minus"
         },
         "points": {
           "title": "Points",

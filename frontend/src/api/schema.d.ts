@@ -1311,7 +1311,7 @@ export interface components {
             /** Player Id */
             player_id: number;
             /** Plus Minus */
-            plus_minus: number;
+            plus_minus: number | null;
             /** Points */
             points: number;
             /** Rebounds */
@@ -2185,7 +2185,7 @@ export interface components {
             /** Personal Fouls */
             personal_fouls: number;
             /** Plus Minus */
-            plus_minus: number;
+            plus_minus: number | null;
             /** Points */
             points: number;
             /** Rebounds */
@@ -2262,7 +2262,7 @@ export interface components {
             /** Player Id */
             player_id: number;
             /** Plus Minus */
-            plus_minus: number;
+            plus_minus: number | null;
             /** Points */
             points: number;
             /** Rebounds */

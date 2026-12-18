@@ -176,7 +176,7 @@ path ([[0x02-events]]). One read, `GET /events/games/{id}`, through
 - **Every figure goes through `src/lib/format.ts`** (shared with stats,
   players and the navigator): `27:04` minutes from
   `seconds_played`, `.462` percentages (null is an en dash), `+12`/`−3`/`0`
-  plus-minus, `8-13` made-attempted (the box score's own `8–13`, en dash,
+  plus-minus (an en dash when it was not recorded, null), `8-13` made-attempted (the box score's own `8–13`, en dash,
   is local to `BoxScore.tsx`), and the line-score headers Q1–Q4, OT,
   2OT, `3OT+` (the seventh stored figure is "third overtime and later",
   [[0x02a-events-schema]] Game, never split or padded).

@@ -153,7 +153,7 @@ class PlayerGamePreviewView(BaseModel):
     free_throws_made: int
     free_throws_attempted: int
     free_throw_pct: float | None
-    plus_minus: int
+    plus_minus: int | None
     dnp_reason: str | None
 
 
