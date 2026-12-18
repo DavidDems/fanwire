@@ -327,6 +327,35 @@ describe("a player's line", () => {
     expect(boucher.MIN).toBe("0:59");
   });
 
+  it("shows an en dash under +/- for a plus-minus that was not recorded, and the figure for a numbered one", async () => {
+    // The generated type still says number until schema.d.ts is regenerated.
+    const notRecorded = null as unknown as number;
+    const detail = game({
+      home_box_score: testTeamBoxScore(
+        withLineIds(
+          HOME_PLAYERS.map((player) =>
+            fullName(player) === "Gradey Dick"
+              ? { ...player, plus_minus: notRecorded }
+              : player,
+          ),
+          BARNES_LINE,
+        ),
+        HOME_DID_NOT_PLAY,
+      ),
+    });
+    const table = await openGame(detail);
+
+    expect(cellsByColumn(table, rowOf(table, "Gradey Dick"))["+/-"]).toBe(
+      EN_DASH,
+    );
+    expect(cellsByColumn(table, rowOf(table, "Scottie Barnes"))["+/-"]).toBe(
+      "+12",
+    );
+    expect(cellsByColumn(table, rowOf(table, "Chris Boucher"))["+/-"]).toBe(
+      "0",
+    );
+  });
+
   it("gives a starter a muted second line with the position only, and a bench player none", async () => {
     const table = await openGame();
 

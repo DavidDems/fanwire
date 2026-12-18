@@ -87,6 +87,10 @@ describe("formatPlusMinus", () => {
   ])("%i is a minus sign and %s", (value, digits) => {
     expect(formatPlusMinus(value)).toMatch(new RegExp(`^[-−]${digits}$`));
   });
+
+  it("is an en dash, U+2013, when it was not recorded (null)", () => {
+    expect(formatPlusMinus(null)).toBe(EN_DASH);
+  });
 });
 
 describe("periodHeaders", () => {
