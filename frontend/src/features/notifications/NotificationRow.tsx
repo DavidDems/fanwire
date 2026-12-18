@@ -32,9 +32,10 @@ import { picksSettledText } from "./picksSettled";
  * indistinguishable from a broken fetch.
  *
  * **A `picks_settled` entry has no actor** (FRONTEND-068). Its actor query is
- * disabled, whatever `actor_user_id` holds, and its text is one link to the
- * recipient's own picks, `/profile/<recipient_user_id>#picks`, worded from its
- * `picks` counts (`picksSettledText`): no read is made for it at all.
+ * disabled, whatever `actor_user_id` holds, and its text is one link, worded
+ * from its `picks` counts (`picksSettledText`): no read is made for it at all.
+ * The link goes to the game day, `/schedule?date=<picks_day>`, or, on a row
+ * from before the day existed, to the recipient's own picks.
  *
  * **Styled as one divided row of the page's list card** (`components-map-posts.md` §5):
  * the actor link is the strongest thing in it, the time is muted and tabular,
@@ -101,12 +102,22 @@ function ActorRow({ notification, onClear }: NotificationRowProps) {
  * only; a row without it still says something and still links.
  */
 function PicksSettledRow({ notification, onClear }: NotificationRowProps) {
-  const { picks, recipient_user_id: recipientId } = notification;
+  const {
+    picks,
+    picks_day: pickDay,
+    recipient_user_id: recipientId,
+  } = notification;
+  // The game day the picks were for, when the row carries it; a row made
+  // before the day existed keeps its link to the recipient's own picks.
+  const to =
+    pickDay === null || pickDay === undefined
+      ? `/profile/${recipientId}#picks`
+      : `/schedule?date=${pickDay}`;
   return (
     <Row
       notification={notification}
       text={
-        <Link to={`/profile/${recipientId}#picks`}>
+        <Link to={to}>
           {picks === null || picks === undefined
             ? "Your picks have settled."
             : picksSettledText(picks)}
