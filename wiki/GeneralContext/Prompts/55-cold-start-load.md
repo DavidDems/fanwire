@@ -23,8 +23,10 @@ Authority: a read-only diagnosis, then a Director spec PR (it writes `.ai/tasks/
 
 Verify, don't trust. Nothing is built.
 
-- `git log origin/main --oneline -5`; `gh pr list` for 0056's units, which edit `feed/routes.py` and `FeedPage.tsx` too.
-- F23's cause is unknown. Telemetry and the Lambda settings are in `infra/lib/app-stack.ts` and the CloudWatch logs; `reference_cloudtrail-lookup-throttle` and the incident runbook cover reading them.
+- `git log origin/main --oneline -5`; `gh pr list` for 0056's units, which edit `feed/routes.py` and `FeedPage.tsx` too. Brief 54 had not started on 2026-12-18; its units are to take `FEED-004` and `FRONTEND-084`.
+- **Deliverable 1 is done**: [cold-start-load-baseline](../Architecture/cold-start-load-baseline.md) has the profile, the before numbers, the causes and the ranked fixes. The measuring scripts were throwaway Playwright scripts; the note's "How it was measured" is what deliverable 6 repeats.
+- **Deliverable 2** is the spec PR on `director/cold-start-load`: `INFRA-013` (authorizer secret at load), `INFRA-014` (Api setup at load), `FEED-005` (unit 3), `FRONTEND-085` (auth chunk preload), `FRONTEND-086` (unit 4), `FRONTEND-087` and `FRONTEND-088` (unit 5). Run order: `INFRA-013`, `INFRA-014` and `FRONTEND-085` any time; `FEED-005` after brief 54's backend unit; `FRONTEND-086` after `FEED-005`, `FRONTEND-085` and brief 54's frontend unit; then `FRONTEND-087`, then `FRONTEND-088`.
+- **The human's answers (2026-12-18):** ADR 0057 item 7, the signed-in feed starts beside the profile, the later stages stay serial; and the three free fixes the diagnosis found are built as units (`INFRA-013`, `INFRA-014`, `FRONTEND-085`). The owner's paid options are in the note's ranked list.
 
 ## Deliverables
 

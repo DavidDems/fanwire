@@ -24,7 +24,7 @@ Authority: a Director spec PR first (it writes `.ai/tasks/`, so name that in the
 Verify, don't trust. Nothing is built.
 
 - `git log origin/main --oneline -5`; `GET /feed` takes `before_id`/`limit` and `strategy_for` picks `FollowsAndPreferredTeamStrategy` or `GuestRecentStrategy`.
-- Task ids: `ls .ai/tasks | grep FEED` (`FEED-003` is the last). Alembic head is irrelevant: no migration is planned.
+- Task ids: use `FEED-004` (backend) and `FRONTEND-084` (frontend); brief 55 took `FEED-005` and `FRONTEND-085` to `FRONTEND-088`, whose start gates name this brief's two units. Alembic head is irrelevant: no migration is planned.
 - Brief 55 ([ADR 0057](../Decisions/0057-cold-start-load-order.md)) also edits `GET /feed` and `FeedPage`: it removes the sports-data previews from the first response and orders the first load. Land this brief's backend unit first; it keeps `data_link_preview` in `PostView` for now.
 
 ## Deliverables

@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "task_id": "FEED-005",
+  "objective": "GET /feed answers without sports data, and a new batched read returns the previews for a page of post ids (ADR 0057 item 8).",
+  "acceptance_criteria": [
+    "Start gate: brief 54's backend unit (the weighted-random sequence on GET /feed, ADR 0056) has merged into main, and `agent/FEED-005` is cut from that main. Mode `hand`.",
+    "Test-first: the failing tests are committed alone, and `git log` shows that commit before the implementation's.",
+    "Shared contract (FEED-005 and FRONTEND-086): the previews read is GET /feed/previews?ids=1,2,3 (1 to 50 integer ids after removing duplicates, else 422), through get_optional_current_user (a guest may call it; a present but invalid token is 401). Response FeedPreviews { items: [ { post_id: int, data_link_preview: DataLinkPreview } ] }, one entry per requested id whose post is visible, carries a data_link, and has a preview; the same DataLinkPreview shapes assemble_post_views builds today. A deleted post, a post whose author is deactivated, an unknown id, a post without a link and a link whose target has no preview row are absent, never an error. The client asks for every post id it renders a link for on that page: the page's posts and their reposted_post and replied_post ids.",
+    "GET /feed returns each post's data_link (and its reposted_post's and replied_post's) with data_link_preview null, and runs no events/ or predictions/ query: a page of posts carrying all four link types issues no statement reading games, player_game_stats, players, teams, picks or scheduled_games (tests/feed/test_data_link_queries.py's recorder).",
+    "assemble_post_views takes a required keyword saying whether to build previews, with no default; GET /feed passes false. Thread, history, profile (GET /feed/user/{id}) and search pass true and keep their inline previews: the existing tests for them pass unchanged.",
+    "GET /feed/previews issues the same number of statements for 2 ids as for 20 carrying all four link types, and fills every preview (equality, not a bound).",
+    "A deleted post, a post whose author is deactivated, an unknown id and a post without a link are absent from items; a guest call answers 200; 0 ids, 51 ids and a non-integer id are 422.",
+    "Proof: CI's backend-test, ruff and mypy are clean; backend/openapi.json is regenerated if the repo keeps one.",
+    "Docs: wiki/CodeContext/Modules/0x06-feed.md (\"View assembly\" and \"Routes\")."
+  ],
+  "allowed_paths": [
+    "backend/app/feed/**",
+    "backend/tests/feed/**",
+    "backend/openapi.json",
+    "wiki/CodeContext/Modules/0x06-feed.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "TODO/**",
+    "AGENTS.md",
+    "docker/**",
+    "docker-compose.yml",
+    "frontend/**",
+    "infra/**",
+    "backend/alembic/**",
+    "backend/app/posts/**",
+    "backend/app/events/**",
+    "backend/app/predictions/**",
+    "backend/pyproject.toml"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x00-architecture.md",
+    "wiki/CodeContext/Modules/0x06-feed.md",
+    "wiki/CodeContext/Standards/design-principles.md",
+    "wiki/CodeContext/Standards/security.md"
+  ],
+  "required_skills": [
+    "backend-testing",
+    "fastapi-module",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

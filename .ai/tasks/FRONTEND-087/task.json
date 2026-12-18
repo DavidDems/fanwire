@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "task_id": "FRONTEND-087",
+  "objective": "Rankings, Stats and Schedule show a skeleton of their real shape while their code or data loads, and the nav pages' code is prefetched when the browser is idle (ADR 0057 items 4, 5 and 11).",
+  "acceptance_criteria": [
+    "Start gate: FRONTEND-086 has merged into main (stage 7 follows its stage 6), and `agent/FRONTEND-087` is cut from that main. Mode `hand`.",
+    "Test-first: the failing tests are committed alone, and `git log` shows that commit before the implementation's.",
+    "Each page's skeleton is the page's own (ADR 0057 items 4 and 5): the same grid, columns, row count and sizes as the loaded page, in static Skeleton blocks (no shimmer, aria-hidden, one role=\"status\" line), used both as the route's Suspense fallback and as the page's pending state, so nothing flashes between them. The heading, tabs and controls render at once; only the data area is skeleton.",
+    "Per page, a test compares the skeleton's rows and columns with the loaded page's for a typical fixture; the browser check confirms them at 360 px, 768 px and 1280 px and measures the swap at zero layout shift (PerformanceObserver layout-shift), light and dark.",
+    "The page component stays in its lazy chunk: routes/lazy-routes.test.ts and the bundle budget tests pass unchanged (a skeleton the route table imports statically lives in its own module, as ProfileLoading does).",
+    "Proof: CI's frontend-test is green; npm run typecheck, lint and build are clean.",
+    "Pages: /rankings, /stats with its seasons, records and players tabs, and /schedule.",
+    "Stage 7: once stage 6 has settled and the browser is idle (requestIdleCallback, with a timeout fallback where it is missing), the nav pages' route chunks are imported once; no page data is fetched. Hovering or focusing a nav link starts that page's first data read through the same query key the page uses, once per key. Tests pin both, and that nothing is fetched before stage 6 settles.",
+    "Docs: FrontendUI/components-map-pages.md (each page's skeleton), 0x08a-frontend-shell.md (stage 7)."
+  ],
+  "allowed_paths": [
+    "frontend/src/features/predictions/RankingsPage.tsx",
+    "frontend/src/features/predictions/RankingsPage.module.css",
+    "frontend/src/features/predictions/RankingsLoading.tsx",
+    "frontend/src/features/predictions/RankingsLoading.module.css",
+    "frontend/src/features/predictions/*.test.tsx",
+    "frontend/src/features/stats/**",
+    "frontend/src/features/schedule/**",
+    "frontend/src/routes/routes.tsx",
+    "frontend/src/routes/AppLayout.tsx",
+    "frontend/src/routes/load-stage.ts",
+    "frontend/src/routes/load-stage.tsx",
+    "frontend/src/routes/prefetch.ts",
+    "frontend/src/routes/*.test.tsx",
+    "frontend/src/routes/*.test.ts",
+    "frontend/src/test/**",
+    "wiki/CodeContext/FrontendUI/components-map-pages.md",
+    "wiki/CodeContext/Modules/0x08a-frontend-shell.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "TODO/**",
+    "AGENTS.md",
+    "docker/**",
+    "docker-compose.yml",
+    "backend/**",
+    "infra/**",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "frontend/src/styles/tokens.css",
+    "frontend/src/api/schema.d.ts"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x08-frontend.md",
+    "wiki/CodeContext/Modules/0x08a-frontend-shell.md",
+    "wiki/CodeContext/Modules/0x08i-frontend-stats.md",
+    "wiki/CodeContext/Modules/0x08l-frontend-predictions.md",
+    "wiki/CodeContext/FrontendUI/components-shared.md",
+    "wiki/CodeContext/FrontendUI/components-map-pages.md",
+    "wiki/CodeContext/FrontendUI/layout.md",
+    "wiki/CodeContext/FrontendUI/verification.md"
+  ],
+  "required_skills": [
+    "frontend-unit",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

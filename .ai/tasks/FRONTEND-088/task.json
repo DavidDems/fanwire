@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "task_id": "FRONTEND-088",
+  "objective": "Every other route that shows only a status line while loading gets a skeleton of its real shape (ADR 0057 item 4).",
+  "acceptance_criteria": [
+    "Start gate: FRONTEND-087 has merged into main, and `agent/FRONTEND-088` is cut from that main. Mode `hand`.",
+    "Test-first: the failing tests are committed alone, and `git log` shows that commit before the implementation's.",
+    "Each page's skeleton is the page's own (ADR 0057 items 4 and 5): the same grid, columns, row count and sizes as the loaded page, in static Skeleton blocks (no shimmer, aria-hidden, one role=\"status\" line), used both as the route's Suspense fallback and as the page's pending state, so nothing flashes between them. The heading, tabs and controls render at once; only the data area is skeleton.",
+    "Per page, a test compares the skeleton's rows and columns with the loaded page's for a typical fixture; the browser check confirms them at 360 px, 768 px and 1280 px and measures the swap at zero layout shift (PerformanceObserver layout-shift), light and dark.",
+    "The page component stays in its lazy chunk: routes/lazy-routes.test.ts and the bundle budget tests pass unchanged (a skeleton the route table imports statically lives in its own module, as ProfileLoading does).",
+    "Proof: CI's frontend-test is green; npm run typecheck, lint and build are clean.",
+    "Pages: the brief lists the route inventory (routes.tsx) and which pages today show only a line; the unit fixes each of those. Sign-in, sign-up, confirm, forgot-password and create-profile are forms that render at once and are out of scope. The profile keeps ProfileLoading unless its shape no longer matches. The unit may split into one PR per two or three pages.",
+    "Docs: FrontendUI/components-map-pages.md, and 0x08a-frontend-shell.md where a route's loading state is described."
+  ],
+  "allowed_paths": [
+    "frontend/src/features/notifications/**",
+    "frontend/src/features/history/**",
+    "frontend/src/features/account/**",
+    "frontend/src/features/profile/**",
+    "frontend/src/features/games/**",
+    "frontend/src/features/players/**",
+    "frontend/src/features/predictions/ModelRecordPage.tsx",
+    "frontend/src/features/predictions/ModelRecordPage.module.css",
+    "frontend/src/features/predictions/ModelRecordLoading.tsx",
+    "frontend/src/features/predictions/ModelRecordLoading.module.css",
+    "frontend/src/features/predictions/*.test.tsx",
+    "frontend/src/features/search/**",
+    "frontend/src/routes/routes.tsx",
+    "frontend/src/routes/*.test.tsx",
+    "frontend/src/routes/*.test.ts",
+    "frontend/src/test/**",
+    "wiki/CodeContext/FrontendUI/components-map-pages.md",
+    "wiki/CodeContext/Modules/0x08a-frontend-shell.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "TODO/**",
+    "AGENTS.md",
+    "docker/**",
+    "docker-compose.yml",
+    "backend/**",
+    "infra/**",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "frontend/src/styles/tokens.css",
+    "frontend/src/api/schema.d.ts"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x08-frontend.md",
+    "wiki/CodeContext/Modules/0x08a-frontend-shell.md",
+    "wiki/CodeContext/FrontendUI/components-shared.md",
+    "wiki/CodeContext/FrontendUI/components-map-pages.md",
+    "wiki/CodeContext/FrontendUI/layout.md",
+    "wiki/CodeContext/FrontendUI/verification.md"
+  ],
+  "required_skills": [
+    "frontend-unit",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "task_id": "INFRA-014",
+  "objective": "The Api function does its per-container setup while it loads, not inside its first request: the settings (and so the database secret), the engine's first connection, the Cognito key set and the AWS clients the request path uses (wiki/GeneralContext/Architecture/cold-start-load-baseline.md cause 2).",
+  "acceptance_criteria": [
+    "Mode `hand`. Test-first: the failing tests are committed alone before the implementation.",
+    "Importing app.main with AWS_LAMBDA_FUNCTION_NAME set runs one warm-up that builds the cached settings, opens and returns one pooled connection, fetches the JWKS through the same cached provider the token verifier uses, and creates the cached boto3 clients; a following request reuses each of them (tests inject fakes and count the calls: each is made once across import plus two requests).",
+    "Without AWS_LAMBDA_FUNCTION_NAME, importing app.main does none of it: the test suite, backend-dev and the Migration and consumer handlers behave as today.",
+    "A warm-up step that raises is logged with its step name and no secret value, the import still succeeds, and the request path builds that piece lazily as today (a test per step: database, JWKS, a client).",
+    "The warm-up adds no route, no environment variable, no IAM permission and no new dependency, and lives in one module that app.main calls; no other module learns about it.",
+    "Proof: CI's backend-test, ruff and mypy are clean.",
+    "Measured by the Director, not the agent: after the human deploys, a cold and a warm run on the baseline's profile (wiki/GeneralContext/Architecture/cold-start-load-baseline.md \"How it was measured\"), the function's REPORT lines quoted in the PR or its follow-up comment. Expected: the Api's first-request Duration falls from a p50 of about 1,600 ms; its Init Duration rises by less than that.",
+    "Docs: wiki/CodeContext/Modules/0x00a-architecture-infra.md (the Api function's cold start) and 0x01b-users-auth.md (when the JWKS is first fetched)."
+  ],
+  "allowed_paths": [
+    "backend/app/main.py",
+    "backend/app/cold_start.py",
+    "backend/app/dependencies.py",
+    "backend/app/users/dependencies.py",
+    "backend/app/users/jwks.py",
+    "backend/tests/test_cold_start.py",
+    "backend/tests/test_cold_start_failures.py",
+    "wiki/CodeContext/Modules/0x00a-architecture-infra.md",
+    "wiki/CodeContext/Modules/0x01b-users-auth.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "TODO/**",
+    "AGENTS.md",
+    "docker/**",
+    "docker-compose.yml",
+    "frontend/**",
+    "infra/**",
+    "backend/alembic/**",
+    "backend/pyproject.toml",
+    "backend/openapi.json"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x00-architecture.md",
+    "wiki/CodeContext/Modules/0x00a-architecture-infra.md",
+    "wiki/CodeContext/Modules/0x01b-users-auth.md",
+    "wiki/CodeContext/Standards/design-principles.md"
+  ],
+  "required_skills": [
+    "backend-testing",
+    "fastapi-module",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}
