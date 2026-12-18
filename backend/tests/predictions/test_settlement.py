@@ -55,6 +55,7 @@ def _empty() -> SettlementResult:
 def _user(user_id: int, **counts) -> UserSettlement:
     values = {
         "season": SEASON,
+        "game_day": GAME_DATE,
         "won": 0,
         "lost": 0,
         "voided": 0,
@@ -500,6 +501,24 @@ def test_one_user_settlement_per_changed_user(world):
             _user(world.other.id, lost=1),
         ],
         key=lambda u: u.user_id,
+    )
+
+
+def test_a_user_with_picks_on_two_days_gets_one_settlement_per_day(world):
+    next_game = GAME + 1
+    next_day = GAME_DATE + timedelta(days=1)
+    _schedule(world)
+    _final(world)
+    _schedule(world, game=next_game, starts=STARTS + timedelta(days=1))
+    _final(world, game=next_game)
+    _pick(world, points=12)  # won, on GAME_DATE
+    _pick(world, game=next_game, side="away", game_date=next_day)  # lost, the next day
+
+    result = _settle(world, AFTER + timedelta(days=1))
+
+    assert result.users == (
+        _user(world.picker.id, won=1, points=12),
+        _user(world.picker.id, game_day=next_day, lost=1),
     )
 
 

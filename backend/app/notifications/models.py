@@ -24,8 +24,10 @@ app.media.models.MediaStatus -- SQLAlchemy's default Enum(...) stores each
 member's *name* (e.g. "FOLLOW"), not its .value ("follow"), matching that
 precedent exactly.
 
-`picks_settled` (ADR 0037) carries its summary in five typed, nullable
-columns, null on every other type: the four counts are all set or all null
+`picks_settled` (ADR 0037) carries its summary in six typed, nullable
+columns (the counts, the void game id and `picks_day`, the game day), null on every other
+type; a unique partial index on (recipient_user_id, picks_day) keeps one row
+per user per day: the four counts are all set or all null
 (CHECK ck_notifications_picks_summary), and void_nba_game_id (no FK: it names
 an nba_games row in predictions/'s world) is set only alongside them. The
 CHECK never names the enum value, because migration e4b7d1a9c3f6 adds that
@@ -36,17 +38,20 @@ from __future__ import annotations
 
 import enum
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     Enum,
     ForeignKey,
     Identity,
+    Index,
     Integer,
+    text,
     true,
 )
 from sqlalchemy.orm import Mapped, mapped_column
@@ -73,6 +78,7 @@ PICKS_SUMMARY_CHECK = (
     " AND (picks_lost IS NULL OR picks_lost >= 0)"
     " AND (picks_voided IS NULL OR picks_voided >= 0)"
     " AND (void_nba_game_id IS NULL OR picks_won IS NOT NULL)"
+    " AND (picks_day IS NULL OR picks_won IS NOT NULL)"
 )
 
 
@@ -94,7 +100,22 @@ class Notification(Base):
     User/Post."""
 
     __tablename__ = "notifications"
-    __table_args__ = (CheckConstraint(PICKS_SUMMARY_CHECK, name="ck_notifications_picks_summary"),)
+    __table_args__ = (
+        CheckConstraint(PICKS_SUMMARY_CHECK, name="ck_notifications_picks_summary"),
+        # One picks_settled row per user per game day: what lets the consumer
+        # upsert, so a re-run of a corrected day cannot add a duplicate. Only
+        # picks rows carry a day, so the predicate need not name the enum label
+        # (a from-scratch upgrade adds it in the same transaction, where it is
+        # unusable, see the module docstring). NULL days (older rows) are not
+        # indexed, so they never clash.
+        Index(
+            "uq_notifications_picks_day",
+            "recipient_user_id",
+            "picks_day",
+            unique=True,
+            postgresql_where=text("picks_day IS NOT NULL"),
+        ),
+    )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
     recipient_user_id: Mapped[int] = mapped_column(
@@ -113,6 +134,9 @@ class Notification(Base):
     picks_voided: Mapped[int | None] = mapped_column(Integer, nullable=True)
     picks_points: Mapped[int | None] = mapped_column(Integer, nullable=True)
     void_nba_game_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    # The US Eastern game day the summary covers; null on rows from before the
+    # column and on every other type.
+    picks_day: Mapped[date | None] = mapped_column(Date, nullable=True)
     # Soft-delete marker for "clear notifications"; NULL = active.
     cleared_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(

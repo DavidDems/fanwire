@@ -275,6 +275,7 @@ def test_committed_event_has_counts_signed_points_latest_season_and_sorted_voids
     assert detail == {
         "user_id": world.picker.id,
         "season": "2027-28",
+        "game_day": "2027-01-15",
         "won": 1,
         "lost": 1,
         "voided": 2,

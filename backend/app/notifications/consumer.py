@@ -46,7 +46,11 @@ rule"). It writes one in-app row for detail["user_id"], who is both recipient
 and actor (actor_user_id is NOT NULL), so the self-notification skip does not
 apply to it, and it never sends email. reference_id is null; the four counts
 are copied, and void_nba_game_id is kept only for a lone void (no win, no
-loss, one void), the case the frontend words around the game.
+loss, one void), the case the frontend words around the game. detail["game_day"]
+(an ISO date) becomes picks_day, and the row is an upsert on (recipient,
+picks_day): a re-run of a corrected day overwrites that row's counts and points
+and clears cleared_at (it shows again), never adds a second. An event published
+before game_day existed has none and becomes a row with picks_day null.
 
 Account deletion (USERS-008) can also remove actors and recipients before an
 already-published event arrives. Missing referenced rows, deleted new posts and
@@ -57,9 +61,11 @@ before committing a notification so an undeliverable event cannot leave a row.
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
 from aws_lambda_powertools import Logger
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.notifications.channels import NotificationFactory
@@ -158,7 +164,10 @@ def handle_domain_event(
         session.rollback()
         return None
 
-    session.add(notification)
+    if in_app_only:
+        notification = _upsert_picks_settled(session, notification)
+    else:
+        session.add(notification)
     session.commit()
 
     factory = NotificationFactory(email_sender)
@@ -195,6 +204,7 @@ def _picks_settled_notification(detail: dict[str, Any]) -> Notification:
     won, lost, voided = detail["won"], detail["lost"], detail["voided"]
     points = detail["points"]
     lone_void = won == 0 and lost == 0 and voided == 1
+    game_day = detail.get("game_day")
     return Notification(
         recipient_user_id=user_id,
         type=NotificationType.PICKS_SETTLED,
@@ -205,7 +215,35 @@ def _picks_settled_notification(detail: dict[str, Any]) -> Notification:
         picks_voided=voided,
         picks_points=points,
         void_nba_game_id=detail["voided_nba_game_ids"][0] if lone_void else None,
+        picks_day=date.fromisoformat(game_day) if game_day else None,
     )
+
+
+def _upsert_picks_settled(session: Session, fresh: Notification) -> Notification:
+    """`fresh`, added to the session; or, when the recipient already has a
+    picks_settled row for the same picks_day, that row with the fresh row's
+    numbers written over it and cleared_at reset. A null picks_day never
+    matches (the unique index treats nulls as distinct)."""
+    if fresh.picks_day is None:
+        session.add(fresh)
+        return fresh
+    existing = session.scalars(
+        select(Notification).where(
+            Notification.recipient_user_id == fresh.recipient_user_id,
+            Notification.type == NotificationType.PICKS_SETTLED,
+            Notification.picks_day == fresh.picks_day,
+        )
+    ).first()
+    if existing is None:
+        session.add(fresh)
+        return fresh
+    existing.picks_won = fresh.picks_won
+    existing.picks_lost = fresh.picks_lost
+    existing.picks_voided = fresh.picks_voided
+    existing.picks_points = fresh.picks_points
+    existing.void_nba_game_id = fresh.void_nba_game_id
+    existing.cleared_at = None
+    return existing
 
 
 def _resolve_post_created(

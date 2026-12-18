@@ -78,10 +78,11 @@ def locked(session: Session) -> Iterator[None]:
 
 @dataclass(frozen=True)
 class UserSettlement:
-    """One user's changed picks in a run: PicksSettled's detail."""
+    """One user's changed picks for one game day in a run: PicksSettled's detail."""
 
     user_id: int
     season: str
+    game_day: date
     won: int
     lost: int
     voided: int
@@ -159,6 +160,7 @@ _PICK_COLUMNS = (
     Pick.user_id,
     Pick.nba_game_id,
     Pick.season,
+    Pick.game_date,
     Pick.picked_side,
     Pick.picked_team_id,
     Pick.points_if_correct,
@@ -245,12 +247,13 @@ _VOID_PREDICTIONS = text(
 def _users(
     changes: Sequence[tuple[Row[Any], str]], deltas: dict[int, int]
 ) -> tuple[UserSettlement, ...]:
-    by_user: dict[int, list[tuple[Row[Any], str]]] = {}
+    by_user_day: dict[tuple[int, date], list[tuple[Row[Any], str]]] = {}
     for pick, status in changes:
-        by_user.setdefault(pick.user_id, []).append((pick, status))
+        by_user_day.setdefault((pick.user_id, pick.game_date), []).append((pick, status))
     return tuple(
         UserSettlement(
             user_id=user_id,
+            game_day=game_day,
             season=max(pick.season for pick, _ in picks),
             won=sum(1 for _, status in picks if status == "won"),
             lost=sum(1 for _, status in picks if status == "lost"),
@@ -260,7 +263,7 @@ def _users(
                 sorted(pick.nba_game_id for pick, status in picks if status == "void")
             ),
         )
-        for user_id, picks in sorted(by_user.items())
+        for (user_id, game_day), picks in sorted(by_user_day.items())
     )
 
 
@@ -370,7 +373,7 @@ def _result(
 
 
 def publish(result: SettlementResult, bus: PostEventBus) -> int:
-    """One PicksSettled per changed user; the number published. A publish
+    """One PicksSettled per changed user per game day; the number published. A publish
     error is logged with the event name and exception type only (the
     message may carry ids or endpoints) and never raised: the settlement is
     already committed."""
@@ -379,6 +382,7 @@ def publish(result: SettlementResult, bus: PostEventBus) -> int:
         detail = {
             "user_id": user.user_id,
             "season": user.season,
+            "game_day": user.game_day.isoformat(),
             "won": user.won,
             "lost": user.lost,
             "voided": user.voided,

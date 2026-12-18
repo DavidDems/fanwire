@@ -1850,6 +1850,8 @@ export interface components {
             /** Id */
             id: number;
             picks?: components["schemas"]["PicksSummaryOut"] | null;
+            /** Picks Day */
+            picks_day?: string | null;
             /** Recipient User Id */
             recipient_user_id: number;
             /** Reference Id */
