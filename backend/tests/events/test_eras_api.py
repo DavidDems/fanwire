@@ -251,7 +251,7 @@ def test_each_team_record_holder_is_named_by_the_season_of_its_game_or_season(
     old, new = by_game[world.games[(OLD, "g1")]], by_game[world.games[(NEW, "g1")]]
     assert (old["name"], old["abbreviation"]) == SEATTLE[OLD]
     assert (new["name"], new["abbreviation"]) == SEATTLE[NEW]
-    by_season = {entry["season"]: entry["team"] for entry in seasons["top"]}
+    by_season = {entry["season"]: entry["team"] for entry in seasons["top"] if entry["rank"] == 1}
     assert (by_season[OLD]["name"], by_season[OLD]["abbreviation"]) == SEATTLE[OLD]
     assert (by_season[NEW]["name"], by_season[NEW]["abbreviation"]) == SEATTLE[NEW]
 
