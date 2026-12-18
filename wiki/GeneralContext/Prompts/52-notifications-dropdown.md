@@ -28,7 +28,7 @@ If a deliverable needs a backend change, the unit's task spec needs `backend/` a
 
 - The bell is `/notifications` in two places: a header icon link on phones, and a nav item in the left sidebar from 40em. Both are gated on `usePredictionsAvailable()`. The header link is `display: none` from 40em and the nav item is `display: none` on phones, "two links, one shown". The avatar `Menu` sits after it in `.headerEnd`.
 - **There is no read state, by decision.** `NotificationOut` has `id, recipient_user_id, type, actor_user_id, reference_id, picks, created_at`. The `Notification` model has only `cleared_at`. `AppLayout.tsx`'s own doc says "There is no unread badge: the API has no read state."
-- **Likes never produce notifications** (business rule, `0x05-notifications.md`; types are `follow | reply | repost | picks_settled`). So "liked post" has nothing to link. Do not invent a type; see Decisions.
+- **Likes now notify, for a post's first 10 likes** (ADR 0055; types `follow | reply | repost | picks_settled | like`), `reference_id` = the post id.
 - `reply` and `repost` rows have `reference_id` = the new reply or repost post id. `NotificationRow` already links "your post" to `/posts/<reference_id>`, which opens the thread modal. Reuse that target. The actor link goes to the profile; `follow` stays as it is.
 - `picks_settled` has no actor and no game date. Its single link goes to `/profile/<recipient>#picks`. The user remembers it landing on History, so check where it actually lands. It carries only counts, plus `void_nba_game_id` for a lone void. Nothing says which day the settled picks were for.
 - `Menu` is an action list; wrong semantics for rich rows with links and Clear buttons.

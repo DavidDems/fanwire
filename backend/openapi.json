@@ -2182,12 +2182,13 @@
         "type": "object"
       },
       "NotificationType": {
-        "description": "Closed set per wiki/CodeContext/Modules/0x05-notifications.md\nbusiness rules -- `like` is explicitly excluded. `picks_settled` is\nin-app only (ADR 0037).",
+        "description": "Closed set per wiki/CodeContext/Modules/0x05-notifications.md\nbusiness rules. `picks_settled` is in-app only (ADR 0037); so is `like`\n(ADR 0055), sent for a post's first 10 likes only.",
         "enum": [
           "follow",
           "reply",
           "repost",
-          "picks_settled"
+          "picks_settled",
+          "like"
         ],
         "title": "NotificationType",
         "type": "string"

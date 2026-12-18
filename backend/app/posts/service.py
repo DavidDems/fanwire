@@ -59,6 +59,12 @@ from app.users.lifecycle import fence_users
 from app.users.models import User
 
 POST_REPORTED = "PostReported"
+POST_LIKED = "PostLiked"
+
+#: Only a post's first likes publish PostLiked (ADR 0055): a like ranked past this
+#: puts nothing on the bus. notifications/ enforces its own cap
+#: (LIKE_NOTIFICATION_LIMIT) because an unlike frees a rank; keep the two equal.
+LIKE_EVENT_LIMIT = 10
 
 HistoryTab = Literal["posts", "replies", "likes", "reposts"]
 
@@ -184,11 +190,16 @@ def report_post(
     return report
 
 
-def like_post(session: Session, *, user_id: int, post_id: int) -> PostLike:
+def like_post(session: Session, event_bus: PostEventBus, *, user_id: int, post_id: int) -> PostLike:
     """Same fail-fast-on-duplicate shape as app.users.service.follow():
     raises AlreadyLikedError (checked first, for a clearer error than a raw
     IntegrityError) if (user_id, post_id) already exists. Raises
-    PostNotFoundError, first, for an unknown or deleted post."""
+    PostNotFoundError, first, for an unknown or deleted post.
+
+    After the commit, publishes PostLiked when this like is among the post's
+    first LIKE_EVENT_LIMIT, ranked by (created_at, user_id) among the likes
+    that exist (so two simultaneous likes get distinct ranks). The author's
+    notification is notifications/'s decision (ADR 0055), made from the event."""
     fence_users(session, [user_id])
     _undeleted_post(session, post_id)
     existing = session.scalar(
@@ -200,6 +211,17 @@ def like_post(session: Session, *, user_id: int, post_id: int) -> PostLike:
     row = PostLike(user_id=user_id, post_id=post_id)
     session.add(row)
     session.commit()
+
+    rank = session.scalar(
+        select(func.count())
+        .select_from(PostLike)
+        .where(
+            PostLike.post_id == post_id,
+            tuple_(PostLike.created_at, PostLike.user_id) <= (row.created_at, row.user_id),
+        )
+    )
+    if rank is not None and rank <= LIKE_EVENT_LIMIT:
+        event_bus.publish(POST_LIKED, {"post_id": post_id, "liker_user_id": user_id})
     return row
 
 
@@ -626,8 +648,11 @@ def delete_post(session: Session, *, user_id: int, post_id: int) -> None:
 
 
 def account_post_ids(session: Session, user_id: int) -> list[int]:
-    return list(session.scalars(select(Post.id).where(Post.author_id == user_id)
-                               .order_by(Post.id).with_for_update()))
+    return list(
+        session.scalars(
+            select(Post.id).where(Post.author_id == user_id).order_by(Post.id).with_for_update()
+        )
+    )
 
 
 def remove_account_posts(session: Session, user_id: int, post_ids: Collection[int]) -> None:

@@ -4,7 +4,7 @@ entry point (infra/lib/app-stack.ts's `Notifications` function, command
 
 Triggered by the notification SQS queue (`NotificationTrigger`, batch size
 10, `reportBatchItemFailures: true`), itself fed by messaging-stack.ts's
-`NotificationRule` (`detailType: ["PostCreated", "UserFollowed"]` on
+`NotificationRule` (`detailType: ["PostCreated", "UserFollowed", "PicksSettled", "PostLiked"]` on
 PostEventBus -- filters on detail-type only, so this works regardless of
 which module published the event). Each record's `body` is that
 EventBridge event, JSON-encoded; this handler unwraps `detail-type` and

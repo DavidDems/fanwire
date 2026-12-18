@@ -52,6 +52,20 @@ picks_day): a re-run of a corrected day overwrites that row's counts and points
 and clears cleared_at (it shows again), never adds a second. An event published
 before game_day existed has none and becomes a row with picks_day null.
 
+PostLiked (ADR 0055) is published by posts/ for a post's first likes. It creates
+one in-app row, never an email: recipient the post's author, actor the liker,
+reference_id the liked post's id. Silent (no row, a successful no-op) for a
+self-like, a missing or deleted post, an author or liker who is gone, a (post,
+liker) pair that already has a like row (an unlike then like again, or a
+redelivered event, cleared rows included), and a post that already has
+LIKE_NOTIFICATION_LIMIT like rows (cleared rows included, so clearing frees no
+slot). The post row is locked FOR NO KEY UPDATE until the commit, so two
+consumers (SQS is at-least-once and Lambda runs concurrently) cannot both pass
+the checks; that lock never blocks a like or a reply, which only take FOR KEY
+SHARE. No unique index backs it: one over (actor, reference_id) would also bind
+follow and repost rows, and one naming the label cannot be created in the
+migration that adds it.
+
 Account deletion (USERS-008) can also remove actors and recipients before an
 already-published event arrives. Missing referenced rows, deleted new posts and
 anonymous parents are successful no-ops with a non-identifying INFO log. Missing
@@ -65,7 +79,7 @@ from datetime import date
 from typing import Any
 
 from aws_lambda_powertools import Logger
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.notifications.channels import NotificationFactory
@@ -79,6 +93,13 @@ from app.users.models import User
 POST_CREATED = "PostCreated"
 USER_FOLLOWED = "UserFollowed"
 PICKS_SETTLED = "PicksSettled"
+POST_LIKED = "PostLiked"
+
+#: A post's like notifications, cleared ones included, never exceed this. The
+#: producer's LIKE_EVENT_LIMIT (app.posts.service) is the same number.
+LIKE_NOTIFICATION_LIMIT = 10
+
+_IN_APP_ONLY = frozenset({NotificationType.PICKS_SETTLED, NotificationType.LIKE})
 
 logger = Logger()
 
@@ -99,8 +120,8 @@ def handle_domain_event(
     session: Session, *, event_name: str, detail: dict[str, Any], email_sender: EmailSender
 ) -> Notification | None:
     """Handle one domain event published on PostEventBus. Only
-    PostCreated (reply/repost only, not a plain post), UserFollowed and
-    PicksSettled are notification triggers, per wiki/CodeContext/Modules/
+    PostCreated (reply/repost only, not a plain post), UserFollowed,
+    PicksSettled and PostLiked are notification triggers, per wiki/CodeContext/Modules/
     0x05-notifications.md business rules; every other event name --
     including PostReported and the retired PostMentionedEvent -- returns None without
     raising.
@@ -111,7 +132,7 @@ def handle_domain_event(
     in_app channel (a no-op, for Factory Method uniformity) and, if the
     recipient's NotificationPreference.email_notifications_enabled is true
     (or no preference row exists yet -- default enabled), via the email
-    channel. picks_settled is in-app only and never reaches the email channel.
+    channel. picks_settled and like are in-app only and never reach the email channel.
 
     Email is a best-effort side channel: the committed Notification row is
     the durable outcome, so any exception from email delivery (e.g. SES
@@ -143,6 +164,12 @@ def handle_domain_event(
             )
         elif event_name == PICKS_SETTLED:
             notification = _picks_settled_notification(detail)
+        elif event_name == POST_LIKED:
+            like = _like_notification(session, detail)
+            if like is None:
+                session.rollback()  # release the post row lock
+                return None
+            notification = like
         else:
             return None
         recipient_id = notification.recipient_user_id
@@ -150,13 +177,15 @@ def handle_domain_event(
         _require(session, User, actor_id)
         recipient = _require(session, User, recipient_id)
     except MissingReferenceError:
+        session.rollback()
         logger.info("notification event names data that no longer exists")
         return None
 
-    in_app_only = notification.type is NotificationType.PICKS_SETTLED
+    in_app_only = notification.type in _IN_APP_ONLY
     # The self-skip is for people's actions; a picks summary is addressed to
     # its own user by design (see the module docstring).
-    if not in_app_only and recipient_id == actor_id:
+    if notification.type is not NotificationType.PICKS_SETTLED and recipient_id == actor_id:
+        session.rollback()
         return None
     try:
         fence_users(session, [actor_id, recipient_id])
@@ -164,7 +193,7 @@ def handle_domain_event(
         session.rollback()
         return None
 
-    if in_app_only:
+    if notification.type is NotificationType.PICKS_SETTLED:
         notification = _upsert_picks_settled(session, notification)
     else:
         session.add(notification)
@@ -195,6 +224,33 @@ def handle_domain_event(
             )
 
     return notification
+
+
+def _like_notification(session: Session, detail: dict[str, Any]) -> Notification | None:
+    """The unsaved like row for a PostLiked detail, or None when nothing is to
+    be sent (see the module docstring). Takes the post row's lock first, so the
+    two existence checks below are exact. A missing post_id or liker_user_id
+    raises KeyError (a malformed event)."""
+    post_id = detail["post_id"]
+    liker_id = detail["liker_user_id"]
+    post = session.get(Post, post_id, with_for_update={"key_share": True})
+    if post is None or post.author_id is None or post.id in deleted_post_ids(session, [post.id]):
+        logger.info("like event names a post that no longer exists")
+        return None
+    if post.author_id == liker_id:
+        return None
+    likes_of_post = select(func.count()).where(
+        Notification.type == NotificationType.LIKE, Notification.reference_id == post.id
+    )
+    already_notified = session.scalar(likes_of_post.where(Notification.actor_user_id == liker_id))
+    if already_notified or (session.scalar(likes_of_post) or 0) >= LIKE_NOTIFICATION_LIMIT:
+        return None
+    return Notification(
+        recipient_user_id=post.author_id,
+        type=NotificationType.LIKE,
+        actor_user_id=liker_id,
+        reference_id=post.id,
+    )
 
 
 def _picks_settled_notification(detail: dict[str, Any]) -> Notification:
