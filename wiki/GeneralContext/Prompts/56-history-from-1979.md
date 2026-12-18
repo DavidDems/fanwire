@@ -25,9 +25,22 @@ Verify, don't trust: `git log origin/main`, `gh pr list`, `python .ai/bin/agentc
 - Data starts at 2003-04 (`FIRST_SEASON_START = 2003`, `app/events/dataset.py`). The daily refresh already uploads the full CSVs to `nba-eoin/`, so the older seasons are in S3 now.
 - `elo-mov-1` replays `final_games(session, "2003-04")` only (`app/predictions/live.py`), so older games never move its ratings. EVENTS-027 pins that with a test.
 
+## Update 2026-12-18: the survey (deliverable 0, done)
+
+Dataset: the Kaggle files in `C:\data\nba` on the second machine, downloaded 2026-10-25 (the copy `0x02b` names). 1979-80…2002-03 is 26,801 stored games (regular season and playoffs), 574,396 box-score rows (about 20 a game to 1995-96, about 24 from 1996-97) and 53,602 team lines.
+
+- **Games.** Prefixes `2` and `4` only (no `5`, `6`, preseason or All-Star ids). No missing score, no 0-0 game, no tie, no duplicate id. 1998-99 has 725 regular-season games (the lockout). Every team id is one of the 30 in `TEAMS`.
+- **Team names are the names of the day**, one name per id per season, so the era check can be a hard test. Every change of name or city since 1979-80 matches EVENTS-026's coverage rules, including Oklahoma City Hornets 2005-07, Charlotte Hornets 1988-2002 and Bobcats 2004-14 (no Charlotte games 2002-04), and the "LA" Clippers city from 2025-26 (nickname unchanged). No amendment.
+- **Plus-minus is 0.0, never blank**, on every line before 1996-97 (all 25,271 lines of 1995-96 are 0). From 1996-97 it is real (about 24,000 non-zero lines a season) and a did-not-play line is 0. EVENTS-025's rule "null for every line before 1996-97 whatever the file holds" is exactly right; the blank branch never fires on this data.
+- **Minutes** are whole minutes ("34.0") through 2002-03 (two lines carry a longer fraction), so decimal and minutes.seconds agree and the loader's format check has nothing to resolve. Blank minutes start in 1996-97 (did-not-play lines, about 4,800 a season); before that every line has minutes and the file lists only players who played, with some 0-minute lines.
+- **Players:** none missing from `Players.csv`. **Blank `playerteamId`** on 14,342 lines (603 games, mostly 2000-01); the loader already takes the team from the home flag, which is never blank here.
+- **Line scores:** 1,194 team lines (597 games) have no quarter points; the loader stores such a game without a line score.
+- **Points:** 387 team-games from 1979-80 to 2002-03 (of 53,602) have player points that miss the team score, by 1 to 47 points, 81 of them in 1979-80. The loader reports these and stores them (`0x02b` "Reported, not corrected"), so the load report grows by that many lines.
+- **One contradiction, amended into EVENTS-027.** Two lines name the home team in `playerteamId` while their home flag, city and nickname name the visitors: Paul Mokeski (77623) in 28200175, Milwaukee 88, Cleveland 78, and Dwight Jones (77182) in 27900365, Houston 102, Chicago 108. Today's loader raises `DatasetError` for a team that contradicts the home flag, so the whole load would abort. EVENTS-027 now names both lines and loads them as the flag says, reported by name.
+
 ## Deliverables, in order
 
-0. **Survey the dataset (this session, nothing committed but the findings).**
+0. **Survey the dataset. Done 2026-12-18: see the Update note above.**
    - Point a short read-only Python script (in a scratch folder, not the repo) at the local Kaggle files. For 1979-80…2002-03, per season, report:
      - games by game-id prefix;
      - games without a score, 0–0 games and scored ties;
