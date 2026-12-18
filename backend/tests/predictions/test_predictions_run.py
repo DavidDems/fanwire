@@ -129,6 +129,7 @@ def test_settle_runs_commits_then_publishes_and_prints_the_result(cli, capsys):
         {
             "user_id": cli.picker.id,
             "season": "2026-27",
+            "game_day": "2027-01-15",
             "won": 1,
             "lost": 0,
             "voided": 0,

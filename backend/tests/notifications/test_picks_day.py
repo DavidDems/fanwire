@@ -35,7 +35,9 @@ def session_factory(postgres_url):
 
 
 def _make_user(session, username: str) -> User:
-    user = User(cognito_sub=f"sub-day-{username}", username=username, date_of_birth=date(1990, 1, 1))
+    user = User(
+        cognito_sub=f"sub-day-{username}", username=username, date_of_birth=date(1990, 1, 1)
+    )
     session.add(user)
     session.commit()
     return user

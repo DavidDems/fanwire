@@ -121,7 +121,10 @@ def test_upgrade_adds_a_nullable_date_the_unique_partial_index_and_the_check(
     assert definition is not None
     assert "UNIQUE" in definition.upper()
     assert "recipient_user_id, picks_day" in definition
-    assert "PICKS_SETTLED" in definition
+    # Not the enum label: a from-scratch upgrade adds that label in the same
+    # transaction, where Postgres refuses to use it (e4b7d1a9c3f6).
+    assert "PICKS_SETTLED" not in definition.upper()
+    assert "picks_day IS NOT NULL" in definition
     with engine.connect() as conn:
         check = conn.execute(
             text("SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = :n"),
@@ -157,15 +160,14 @@ def test_the_check_refuses_a_day_without_counts(alembic_config, engine):
     command.upgrade(alembic_config, _REVISION)
     user_id = _seed_user(engine, "mig_day_check")
 
-    with pytest.raises(IntegrityError, match=_CHECK):
-        with engine.begin() as conn:
-            conn.execute(
-                text(
-                    "INSERT INTO notifications (type, recipient_user_id, actor_user_id, picks_day) "
-                    "VALUES (CAST('FOLLOW' AS notification_type), :u, :u, '2027-01-15')"
-                ),
-                {"u": user_id},
-            )
+    with pytest.raises(IntegrityError, match=_CHECK), engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO notifications (type, recipient_user_id, actor_user_id, picks_day) "
+                "VALUES (CAST('FOLLOW' AS notification_type), :u, :u, '2027-01-15')"
+            ),
+            {"u": user_id},
+        )
 
 
 def test_downgrade_removes_the_column_and_index_and_keeps_the_rows(alembic_config, engine):

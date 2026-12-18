@@ -21,7 +21,16 @@ from app.predictions import settlement
 from app.predictions.settlement import PICKS_SETTLED, SettlementResult, UserSettlement
 from app.settings import Settings
 
-_DETAIL_KEYS = {"user_id", "season", "game_day", "won", "lost", "voided", "points", "voided_nba_game_ids"}
+_DETAIL_KEYS = {
+    "user_id",
+    "season",
+    "game_day",
+    "won",
+    "lost",
+    "voided",
+    "points",
+    "voided_nba_game_ids",
+}
 _SECRET = "diagnostic-that-must-not-be-logged"
 
 
