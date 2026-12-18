@@ -39,6 +39,7 @@ from sqlalchemy.orm import Session
 
 from app.db import Base, make_session_factory
 from app.events.records import record_list
+from tests.events.eras_support import ERAS_READ
 from tests.events.players_support import make_client, make_players_engine
 from tests.events.records_support import build_fixture
 
@@ -97,6 +98,19 @@ def executed(engine: Engine) -> Iterator[Executed]:
         event.remove(engine, "before_cursor_execute", _before)
 
 
+def _last_records_statement(log: Executed) -> tuple[str, Any]:
+    """The last statement that reads the records' own tables: EVENTS-026's
+    eras read (a select from team_eras that touches none of them) may come
+    after it."""
+    own = [
+        (statement, parameters)
+        for statement, parameters in log.statements
+        if "team_eras" not in statement
+        or any(t in statement for t in ("games", "_stats", "_totals"))
+    ]
+    return own[-1]
+
+
 def _plan(session: Session, statement: str, parameters: Any) -> str:
     """EXPLAIN of a captured statement, on the session's connection and in its
     transaction, with _PLANNER_SETTINGS off for that transaction only."""
@@ -132,9 +146,10 @@ def test_the_list_statement_uses_the_records_index(engine, session, record_id, i
     with executed(engine) as log:
         result = record_list(session, record_id, limit=100, offset=0)
     assert result is not None
-    # The data window, then the page with its total.
-    assert len(log.statements) == 2, [s for s, _ in log.statements]
-    statement, parameters = log.statements[-1]
+    # The data window, then the page with its total (EVENTS-026: + the eras read,
+    # unless the page statement joins them).
+    assert 2 <= len(log.statements) <= 2 + ERAS_READ, [s for s, _ in log.statements]
+    statement, parameters = _last_records_statement(log)
 
     plan = _plan(session, statement, parameters)
 
@@ -156,9 +171,10 @@ def test_the_holder_statement_uses_the_records_index(engine, session, client, re
     _get(client, "/events/records/holders", ids=record_id)  # built and warm
     with executed(engine) as log:
         _get(client, "/events/records/holders", ids=record_id)
-    # At most 1 + len(ids) statements; the holder's is the last.
-    assert 1 <= len(log.statements) <= 2, [s for s, _ in log.statements]
-    statement, parameters = log.statements[-1]
+    # At most 1 + len(ids) statements, + the eras read (EVENTS-026); the
+    # holder's is the last that is not the eras read.
+    assert 1 <= len(log.statements) <= 2 + ERAS_READ, [s for s, _ in log.statements]
+    statement, parameters = _last_records_statement(log)
 
     plan = _plan(session, statement, parameters)
 

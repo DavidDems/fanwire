@@ -43,6 +43,7 @@ import pytest
 from app.db import Base, make_session_factory
 from app.events.models import Team
 from app.main import app
+from tests.events.eras_support import ERAS_READ
 from tests.events.players_support import (
     add_line,
     add_player,
@@ -668,7 +669,7 @@ def test_leader_boards_take_at_most_five_statements_whatever_the_size(
     large = statements_for(engine, client, ROUTE.format(season="2025-26"))
 
     assert len(large) == len(small), (small, large)
-    assert len(large) <= 5, large
+    assert len(large) <= 5 + ERAS_READ, large  # EVENTS-026: + the eras read
     assert sum("GROUP BY" in statement.upper() for statement in large) >= 1, large
 
 

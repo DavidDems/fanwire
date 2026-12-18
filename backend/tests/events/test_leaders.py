@@ -31,6 +31,7 @@ from datetime import date
 import pytest
 
 from app.db import Base, make_session_factory
+from tests.events.eras_support import ERAS_READ
 from tests.events.players_support import (
     add_line,
     add_player,
@@ -553,5 +554,5 @@ def test_leaders_is_a_fixed_number_of_grouped_queries(engine, client, session_fa
     large = statements_for(engine, client, "/events/seasons/2016-17/leaders", **params)
 
     assert len(large) == len(small), (small, large)
-    assert 1 <= len(large) <= 6, large
+    assert 1 <= len(large) <= 6 + ERAS_READ, large  # EVENTS-026: + the eras read
     assert any("GROUP BY" in statement.upper() for statement in large), large

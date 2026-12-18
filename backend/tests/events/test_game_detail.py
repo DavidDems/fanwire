@@ -23,6 +23,7 @@ from app.db import Base, make_engine, make_session_factory
 from app.dependencies import get_session
 from app.events.models import Game, Player, PlayerGameStats, Team
 from app.events.routes import router
+from tests.events.eras_support import ERAS_READ
 
 COUNTING_STATS = (
     "field_goals_made",
@@ -585,4 +586,4 @@ def test_detail_is_a_fixed_number_of_queries_whatever_the_box_score(
     large = _count_statements(engine, client, game_id)
 
     assert large == small
-    assert large <= 3
+    assert large <= 3 + ERAS_READ  # EVENTS-026: + the eras read

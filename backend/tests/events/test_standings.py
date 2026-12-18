@@ -32,6 +32,7 @@ from sqlalchemy import select
 from app.db import Base, make_session_factory
 from app.events import nba_history
 from app.events.models import Team
+from tests.events.eras_support import ERAS_READ
 from tests.events.players_support import make_client, make_players_engine
 from tests.events.seasons_support import (
     Calendar,
@@ -390,5 +391,5 @@ def test_standings_is_a_fixed_number_of_grouped_queries(engine, client, session_
     large = statements_for(engine, client, "/events/seasons/2022-23/standings")
 
     assert len(large) == len(small), (small, large)
-    assert 1 <= len(large) <= 6, large
+    assert 1 <= len(large) <= 6 + ERAS_READ, large  # EVENTS-026: + the eras read
     assert any("GROUP BY" in statement.upper() for statement in large), large

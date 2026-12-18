@@ -22,6 +22,7 @@ import pytest
 
 from app.db import Base, make_session_factory
 from app.events.service import TeamRef, player_detail
+from tests.events.eras_support import ERAS_READ
 from tests.events.players_support import (
     add_game,
     add_line,
@@ -606,4 +607,6 @@ def test_previews_cost_the_same_bounded_queries_for_1_and_25(engine, session_fac
     many = _count(engine, session_factory, read, ids)
 
     assert one == many
-    assert 1 <= many <= 2
+    # EVENTS-026: + the eras read, for the two previews that name a team.
+    eras = 0 if name == "player_career_previews" else ERAS_READ
+    assert 1 <= many <= 2 + eras

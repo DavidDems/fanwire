@@ -13,6 +13,7 @@ import pytest
 from app.db import Base, make_session_factory
 from app.events import service
 from app.events.routes import router
+from tests.events.eras_support import ERAS_READ
 from tests.events.players_support import add_game, add_team, make_client, make_players_engine
 from tests.events.seasons_support import statements_for
 
@@ -336,6 +337,6 @@ def test_statement_count_does_not_grow_with_candidates_limits_or_seasons(
     with patch.object(service, "_records", wraps=service._records) as records:
         large = statements_for(engine, client, "/events/games/recent", limit=10)
     assert len(small) == len(large), (small, large)
-    assert 1 <= len(large) <= 6, large
+    assert 1 <= len(large) <= 6 + ERAS_READ, large  # EVENTS-026: + the eras read
     assert any("GROUP BY" in sql.upper() for sql in large)
     assert records.called, "Reuse the events record aggregation for season ranks"

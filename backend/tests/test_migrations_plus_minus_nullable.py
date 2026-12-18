@@ -1,10 +1,10 @@
 """EVENTS-025: the migration that makes player_game_stats.plus_minus nullable
-(ADR 0058), the head when this unit lands.
+(ADR 0058), the head when this unit landed (EVENTS-026 is on top of it now).
 
-Upgrading to head drops NOT NULL and recreates the partial index
+Upgrading to its revision drops NOT NULL and recreates the partial index
 ix_player_game_stats_plus_minus_played with the predicate
 `seconds_played IS NOT NULL AND plus_minus IS NOT NULL`; the model declares
-the same. Downgrading one step (this migration is the head) raises
+the same. Downgrading to its parent raises
 RuntimeError naming how many rows hold a NULL plus_minus and changes nothing;
 with none it restores NOT NULL and the old, played-only index.
 
@@ -28,6 +28,10 @@ from app.events.models import PlayerGameStats
 from tests.events.players_support import add_game, add_line, add_player, add_team
 
 _BACKEND_DIR = Path(__file__).resolve().parents[1]
+# EVENTS-026 put the team_eras migration on top of this one, so it is no longer
+# the head: this file drives it by name, as test_migrations_record_totals does.
+_REVISION = "a1b7c3d9e5f2"
+_PARENT_REVISION = "c5e9a2d7b814"
 _INDEX = "ix_player_game_stats_plus_minus_played"
 _PLAYED = "seconds_playedisnotnull"
 _PLAYED_AND_RECORDED = "seconds_playedisnotnullandplus_minusisnotnull"
@@ -85,18 +89,18 @@ def _add_lines(engine, plus_minuses: list[int | None]) -> None:
 
 
 def test_upgrade_makes_the_column_nullable_and_rewrites_the_index_predicate(alembic_config, engine):
-    command.upgrade(alembic_config, "head")
+    command.upgrade(alembic_config, _REVISION)
 
     assert _is_nullable(engine)
     assert _predicate(engine) == _PLAYED_AND_RECORDED
 
 
 def test_upgrade_changes_no_stored_value(alembic_config, engine):
-    command.upgrade(alembic_config, "head")
-    command.downgrade(alembic_config, "-1")
+    command.upgrade(alembic_config, _REVISION)
+    command.downgrade(alembic_config, _PARENT_REVISION)
     _add_lines(engine, [5, -3, 0])
 
-    command.upgrade(alembic_config, "head")
+    command.upgrade(alembic_config, _REVISION)
 
     with engine.connect() as conn:
         stored = (
@@ -121,11 +125,11 @@ def test_the_model_declares_a_nullable_column_and_the_same_predicate():
 def test_downgrade_refuses_while_a_null_plus_minus_is_stored_and_names_the_count(
     alembic_config, engine
 ):
-    command.upgrade(alembic_config, "head")
+    command.upgrade(alembic_config, _REVISION)
     _add_lines(engine, [5, None, None])
 
     with pytest.raises(RuntimeError) as raised:
-        command.downgrade(alembic_config, "-1")
+        command.downgrade(alembic_config, _PARENT_REVISION)
 
     assert "2" in str(raised.value)
     assert _is_nullable(engine)
@@ -137,14 +141,14 @@ def test_downgrade_refuses_while_a_null_plus_minus_is_stored_and_names_the_count
 def test_downgrade_with_no_nulls_restores_not_null_and_the_played_only_index(
     alembic_config, engine
 ):
-    command.upgrade(alembic_config, "head")
+    command.upgrade(alembic_config, _REVISION)
     assert _is_nullable(engine)
     _add_lines(engine, [5, -3])
 
-    command.downgrade(alembic_config, "-1")
+    command.downgrade(alembic_config, _PARENT_REVISION)
 
     assert not _is_nullable(engine)
     assert _predicate(engine) == _PLAYED
-    command.upgrade(alembic_config, "head")
+    command.upgrade(alembic_config, _REVISION)
     assert _is_nullable(engine)
     assert _predicate(engine) == _PLAYED_AND_RECORDED
