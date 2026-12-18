@@ -25,7 +25,7 @@ Verify, don't trust. Nothing is built.
 
 - `git log origin/main --oneline -5`; `GET /feed` takes `before_id`/`limit` and `strategy_for` picks `FollowsAndPreferredTeamStrategy` or `GuestRecentStrategy`.
 - Task ids: `ls .ai/tasks | grep FEED` (`FEED-003` is the last). Alembic head is irrelevant: no migration is planned.
-- Brief 52 (notifications) is finishing in the same checkout; it touches `features/notifications`, not the feed.
+- Brief 55 ([ADR 0057](../Decisions/0057-cold-start-load-order.md)) also edits `GET /feed` and `FeedPage`: it removes the sports-data previews from the first response and orders the first load. Land this brief's backend unit first; it keeps `data_link_preview` in `PostView` for now.
 
 ## Deliverables
 
