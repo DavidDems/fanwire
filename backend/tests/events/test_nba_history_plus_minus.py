@@ -18,7 +18,7 @@ from sqlalchemy import func, select
 from app.db import Base, make_engine, make_session_factory
 from app.events import nba_history
 from app.events.dataset import DatasetError
-from app.events.models import Game, PlayerGameStats, Team
+from app.events.models import Game, Player, PlayerGameStats, Team
 
 FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "nba_data"
 GAME = "22400001"
@@ -62,8 +62,9 @@ def _plus_minus(session, person: str) -> int | None:
     return session.scalar(
         select(PlayerGameStats.plus_minus)
         .join(Game, Game.id == PlayerGameStats.game_id)
+        .join(Player, Player.id == PlayerGameStats.player_id)
         .where(Game.nba_game_id == int(GAME))
-        .where(PlayerGameStats.player.has(nba_person_id=int(person)))
+        .where(Player.nba_person_id == int(person))
     )
 
 
