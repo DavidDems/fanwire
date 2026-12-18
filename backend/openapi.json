@@ -2121,6 +2121,18 @@
               }
             ]
           },
+          "picks_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Picks Day"
+          },
           "recipient_user_id": {
             "title": "Recipient User Id",
             "type": "integer"

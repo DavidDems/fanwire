@@ -35,7 +35,7 @@ import argparse
 import json
 import time
 from dataclasses import asdict
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from app.db import make_engine, make_session_factory
 from app.dependencies import get_event_bus, get_settings
@@ -73,7 +73,7 @@ def _settle(recheck_season: str | None) -> int:
         return 1
     finally:
         engine.dispose()
-    print(json.dumps(asdict(result)))
+    print(json.dumps(asdict(result), default=date.isoformat))
     return 0
 
 

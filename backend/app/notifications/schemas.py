@@ -15,7 +15,7 @@ it is derived from Settings on every answer, and the request model ignores it.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import BaseModel, ConfigDict
 
@@ -41,6 +41,7 @@ class NotificationOut(BaseModel):
     actor_user_id: int
     reference_id: int | None
     picks: PicksSummaryOut | None = None
+    picks_day: date | None = None
     created_at: datetime
 
 
