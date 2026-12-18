@@ -100,3 +100,18 @@ preference is its own component. Clearing is a soft delete on the backend
   or `5+`, hidden at zero. Every active-account page load now reads that list
   once; its code moved from the lazy `NotificationsPage` chunk into the entry
   (`bundle-budgets/BRIEF-52-D2.ts`).
+
+**The dropdown** (brief 52, deliverable 3): the bell is a button
+  (`aria-haspopup="dialog"`) that opens `NotificationsDropdown` in the shared
+  `Popover`, under it; the bell lazy-loads that file on the first press. Title
+  "<N> Notifications" (`1 Notification`, `99+` above 99, plain `Notifications`
+  at zero), the first five of the list as `NotificationRow`s (each with its own
+  Clear), then **Clear all** and **View all** (`/notifications`). It reads
+  `NOTIFICATIONS_QUERY_KEY`, so opening it revalidates the one entry the bell
+  and the page share. `useClearNotifications` is the page's clear and
+  `POST /notifications/clear` ("Clear all": every uncleared row, not only the
+  five): optimistic, a snapshot rollback, one failure line. A link press, a
+  route change, Escape (focus to the bell), a press or focus outside close it.
+  `components/ui/Popover` is the shared panel (not `Menu`, an action list): a
+  non-modal `dialog` in the top layer under its anchor, 24rem and at most the
+  viewport less `--space-2` each side.

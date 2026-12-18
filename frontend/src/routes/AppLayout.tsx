@@ -155,7 +155,9 @@ function NavItem({
  * and before the Account menu, at every width, for an active account only and
  * whatever predictions say. It carries an unread badge, the count of
  * uncleared notifications (the API has no read state; clearing is the only
- * state), and its accessible name carries the count.
+ * state), and its accessible name carries the count. It is a button that opens
+ * the dropdown of the five newest (`NotificationsDropdown`, lazy-loaded), whose
+ * "View all" is the way to `/notifications`.
  *
  * The account menu is rendered only for an active profile. Its own-profile
  * destination uses the id from the one shared account query; anonymous,

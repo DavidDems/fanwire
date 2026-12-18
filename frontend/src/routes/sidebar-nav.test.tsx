@@ -204,14 +204,14 @@ function availableNavControls(): HTMLElement[] {
   return out === null ? links : [...links, out];
 }
 
-/** The header's own Notifications link: never the nav's. */
+/** The header's own Notifications bell (a button, brief 52): never the nav's. */
 function headerNotifications(): HTMLElement {
   const links = within(header())
-    .getAllByRole("link", { name: "Notifications" })
+    .getAllByRole("button", { name: "Notifications" })
     .filter((link) => link.closest("nav") === null);
   if (links.length !== 1)
     throw new Error(
-      `expected one Notifications link in the header, found ${links.length}`,
+      `expected one Notifications bell in the header, found ${links.length}`,
     );
   return links[0];
 }
@@ -1465,11 +1465,12 @@ describe("the header, predictions available (FRONTEND-065)", () => {
     ]);
   });
 
-  it("holds a Notifications icon link to /notifications: the bell, 24 px and aria-hidden, its label visually hidden, no badge", async () => {
+  it("holds a Notifications bell button that opens the dropdown: 24 px and aria-hidden, its label visually hidden, no badge", async () => {
     await showAvailable("/", "member");
     const link = headerNotifications();
 
-    expect(link).toHaveAttribute("href", "/notifications");
+    expect(link).toHaveAttribute("aria-haspopup", "dialog");
+    expect(link).not.toHaveAttribute("href");
     expect(drawsIcon(link, BellIcon)).toBe(true);
     const svg = link.querySelector("svg") as SVGSVGElement;
     expect(svg).toHaveAttribute("width", "24");
@@ -1480,7 +1481,7 @@ describe("the header, predictions available (FRONTEND-065)", () => {
     // The icon and its hidden label only: no unread count (there is no read state).
     expect(textOf(link)).toBe("Notifications");
     expect(
-      within(header()).getAllByRole("link", { name: "Notifications" }),
+      within(header()).getAllByRole("button", { name: "Notifications" }),
     ).toHaveLength(1);
     expect(nav()).not.toContainElement(link);
   });
@@ -1495,7 +1496,7 @@ describe("the header, predictions available (FRONTEND-065)", () => {
 
   it("is not shown to an anonymous visitor", async () => {
     await showAvailable("/", "anonymous");
-    expect(screen.queryByRole("link", { name: "Notifications" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Notifications" })).toBeNull();
   });
 
   it.each<[string, Visitor, boolean]>([
@@ -1504,15 +1505,11 @@ describe("the header, predictions available (FRONTEND-065)", () => {
     ["/search", "member", false],
     ["/rankings", "member", false],
   ])(
-    "at %s (%s) the header's Notifications is current: %s",
-    async (path, as, current) => {
+    "at %s (%s) the header's bell is a button, never the current page (%s)",
+    async (path, as) => {
       await showAvailable(path, as);
 
-      if (current) {
-        expect(headerNotifications()).toHaveAttribute("aria-current", "page");
-      } else {
-        expect(headerNotifications()).not.toHaveAttribute("aria-current");
-      }
+      expect(headerNotifications()).not.toHaveAttribute("aria-current");
     },
   );
 });
@@ -1574,6 +1571,13 @@ describe("the tab order, predictions available (FRONTEND-065)", () => {
 
 /* ------------------------------ FRONTEND-065: the CSS, predictions available */
 
+/** The header's bell if it is shown at `width` (a button, brief 52). */
+function shownBells(width: number): HTMLElement[] {
+  return within(header())
+    .queryAllByRole("button", { name: /^Notifications/ })
+    .filter((bell) => displayed(bell, width));
+}
+
 /** Every link named `name` in the header and the nav that is shown at `width`. */
 function shownLinks(name: string, width: number): HTMLElement[] {
   return [
@@ -1592,9 +1596,7 @@ describe("one Search link shown at each width, and the one bell always", () => {
       expect(shownLinks("Search", width)).toEqual([
         phone ? headerSearch() : navLink("Search"),
       ]);
-      expect(shownLinks("Notifications", width)).toEqual([
-        headerNotifications(),
-      ]);
+      expect(shownBells(width)).toEqual([headerNotifications()]);
     },
   );
 
@@ -1607,9 +1609,7 @@ describe("one Search link shown at each width, and the one bell always", () => {
       expect(shownLinks("Search", width)).toEqual([
         phone ? headerSearch() : navLink("Search"),
       ]);
-      expect(shownLinks("Notifications", width)).toEqual([
-        headerNotifications(),
-      ]);
+      expect(shownBells(width)).toEqual([headerNotifications()]);
     },
   );
 });

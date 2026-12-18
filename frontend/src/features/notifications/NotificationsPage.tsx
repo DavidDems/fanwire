@@ -1,7 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 
-import type { components } from "../../api/schema";
 import { Card } from "../../components/ui/Card";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { InlineAlert } from "../../components/ui/InlineAlert";
@@ -9,27 +7,15 @@ import { StatusLine } from "../../components/ui/StatusLine";
 import { EmailPreference } from "./EmailPreference";
 import { NotificationRow } from "./NotificationRow";
 import styles from "./Notifications.module.css";
-import {
-  NOTIFICATIONS_QUERY_KEY,
-  clearNotification,
-  fetchNotifications,
-} from "./api";
+import { NOTIFICATIONS_QUERY_KEY, fetchNotifications } from "./api";
+import { useClearNotifications } from "./useClearNotifications";
 
 /**
  * `/notifications` — the list, the clear, and the email preference.
  *
- * **The clear is optimistic, and the rollback is a snapshot.** `onMutate` cancels
- * the in-flight read, keeps the array as it was and writes back the one without
- * the cleared entry; `onError` puts the *snapshot* back. That is the whole reason
- * it is a snapshot rather than a re-insert: restoring an entry as
- * `[...remaining, cleared]` puts it at the end, which is also what a naive
- * refetch-on-error produces, and a notification that reappears somewhere else
- * reads as a second bug rather than as a failure that was undone.
- *
- * **One mutation for the whole list, not one per row.** The row it clears is
- * unmounted the moment the patch lands, so a mutation owned by the row would take
- * its own `onError` and its own failure message down with it, and the user would
- * watch the entry come back with nothing saying why.
+ * **The clear is `useClearNotifications`**, shared with the header dropdown:
+ * optimistic, with a snapshot rollback, and one mutation for the whole list so
+ * a cleared row's own failure message is not unmounted with it.
  *
  * **No session check here.** `/notifications` is behind `RequireAuth` in
  * `routes/routes.tsx` ([[0x08e-frontend-notifications]]), which is the one
@@ -42,59 +28,12 @@ import {
  * dividers keep the list dense.
  */
 
-type NotificationOut = components["schemas"]["NotificationOut"];
-
-/** The list as it was before the optimistic removal — restored verbatim on failure. */
-interface ClearSnapshot {
-  entries: NotificationOut[] | undefined;
-}
-
 export function NotificationsPage() {
-  const queryClient = useQueryClient();
-  const [failure, setFailure] = useState<string | null>(null);
+  const { failure, clearOne } = useClearNotifications();
 
   const notifications = useQuery({
     queryKey: NOTIFICATIONS_QUERY_KEY,
     queryFn: fetchNotifications,
-  });
-
-  const clear = useMutation<void, Error, number, ClearSnapshot>({
-    mutationFn: clearNotification,
-
-    onMutate: async (notificationId: number): Promise<ClearSnapshot> => {
-      // An in-flight read landing after the patch would put the cleared entry
-      // straight back, with the answer it was already carrying.
-      await queryClient.cancelQueries({
-        queryKey: NOTIFICATIONS_QUERY_KEY,
-        exact: true,
-      });
-
-      const entries = queryClient.getQueryData<NotificationOut[]>(
-        NOTIFICATIONS_QUERY_KEY,
-      );
-      queryClient.setQueryData<NotificationOut[]>(
-        NOTIFICATIONS_QUERY_KEY,
-        (current) => current?.filter((entry) => entry.id !== notificationId),
-      );
-
-      return { entries };
-    },
-
-    onError: (_error, _notificationId, snapshot) => {
-      if (snapshot?.entries !== undefined) {
-        queryClient.setQueryData(NOTIFICATIONS_QUERY_KEY, snapshot.entries);
-      }
-      setFailure("We could not clear that notification. Please try again.");
-    },
-
-    onSettled: () => {
-      // The server owns the list: something may have arrived while the clear was
-      // in flight. Exact, so this cannot reach the preference entry beside it.
-      void queryClient.invalidateQueries({
-        queryKey: NOTIFICATIONS_QUERY_KEY,
-        exact: true,
-      });
-    },
   });
 
   function renderList() {
@@ -125,10 +64,7 @@ export function NotificationsPage() {
               // the list around it changes rather than remounting and re-asking.
               key={notification.id}
               notification={notification}
-              onClear={(notificationId) => {
-                setFailure(null);
-                clear.mutate(notificationId);
-              }}
+              onClear={clearOne}
             />
           ))}
         </ul>

@@ -15,7 +15,8 @@ import type { components } from "../../api/schema";
  */
 
 type NotificationOut = components["schemas"]["NotificationOut"];
-type NotificationPreferenceOut = components["schemas"]["NotificationPreferenceOut"];
+type NotificationPreferenceOut =
+  components["schemas"]["NotificationPreferenceOut"];
 type PublicUserOut = components["schemas"]["PublicUserOut"];
 
 /**
@@ -87,28 +88,50 @@ export async function fetchActor(userId: number): Promise<PublicUserOut> {
  * this feature exposes the distinction.
  */
 export async function clearNotification(notificationId: number): Promise<void> {
-  const { response } = await apiClient.POST("/notifications/{notification_id}/clear", {
-    params: { path: { notification_id: notificationId } },
-  });
+  const { response } = await apiClient.POST(
+    "/notifications/{notification_id}/clear",
+    {
+      params: { path: { notification_id: notificationId } },
+    },
+  );
   if (!response.ok) {
-    throw new Error(`POST /notifications/${notificationId}/clear answered ${response.status}`);
+    throw new Error(
+      `POST /notifications/${notificationId}/clear answered ${response.status}`,
+    );
+  }
+}
+
+/**
+ * `POST /notifications/clear`: every uncleared notification of the caller's,
+ * not only the ones the dropdown shows (brief 52). A 204 with no body.
+ */
+export async function clearAllNotifications(): Promise<void> {
+  const { response } = await apiClient.POST("/notifications/clear");
+  if (!response.ok) {
+    throw new Error(`POST /notifications/clear answered ${response.status}`);
   }
 }
 
 export async function fetchEmailPreference(): Promise<NotificationPreferenceOut> {
   const { data, response } = await apiClient.GET("/notifications/preference");
   if (!response.ok || data === undefined) {
-    throw new Error(`GET /notifications/preference answered ${response.status}`);
+    throw new Error(
+      `GET /notifications/preference answered ${response.status}`,
+    );
   }
   return data;
 }
 
-export async function setEmailPreference(enabled: boolean): Promise<NotificationPreferenceOut> {
+export async function setEmailPreference(
+  enabled: boolean,
+): Promise<NotificationPreferenceOut> {
   const { data, response } = await apiClient.PUT("/notifications/preference", {
     body: { email_notifications_enabled: enabled },
   });
   if (!response.ok || data === undefined) {
-    throw new Error(`PUT /notifications/preference answered ${response.status}`);
+    throw new Error(
+      `PUT /notifications/preference answered ${response.status}`,
+    );
   }
   return data;
 }

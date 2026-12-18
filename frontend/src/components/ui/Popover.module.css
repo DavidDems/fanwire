@@ -1,0 +1,23 @@
+/*
+ * The shared popover (brief 52; components-shared.md §2): a non-modal panel
+ * under its anchor. Values come from tokens.css by name only.
+ *
+ * A shown popover is in the top layer, and the UA centres it in the viewport
+ * (inset: 0; margin: auto); Popover.tsx places it under its anchor instead, so
+ * only its look is set here. Unsupported (jsdom), it renders in the flow.
+ * At 360 px the width is the viewport less a margin each side.
+ */
+.popover {
+  inset: auto;
+  box-sizing: border-box;
+  width: 24rem;
+  max-width: calc(100vw - 2 * var(--space-2));
+  margin: 0;
+  padding: var(--space-3);
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-2);
+}

@@ -2,7 +2,8 @@
  * Brief 52, deliverable 2: the bell is one header control, for a signed-in
  * active account only, at every width, with a red unread badge.
  *
- * - **One bell**, a link to `/notifications` in the header after Search and
+ * - **One bell**, a button that opens the dropdown (deliverable 3; its page is
+ *   `View all`) in the header after Search and
  *   before the Account menu. It is not in the primary nav (no "two links, one
  *   shown" pair) and no longer waits on `usePredictionsAvailable()`.
  * - **Unread means not cleared** (decision 1): the count is the length of the
@@ -46,9 +47,9 @@ async function showHome(as: Visitor, count = 0, predictions = false) {
   return { app, stub };
 }
 
-/** The header's bell: a link whose name starts with "Notifications". */
+/** The header's bell: a button whose name starts with "Notifications". */
 function bell(): HTMLElement {
-  return within(header()).getByRole("link", { name: /^Notifications/ });
+  return within(header()).getByRole("button", { name: /^Notifications/ });
 }
 
 describe("who sees the bell", () => {
@@ -58,12 +59,12 @@ describe("who sees the bell", () => {
       await showHome("member", 0, predictions);
       await within(header()).findByRole("button", { name: "Account menu" });
 
-      expect(bell()).toHaveAttribute("href", "/notifications");
+      expect(bell()).toHaveAttribute("aria-haspopup", "dialog");
       expect(
-        within(header()).getAllByRole("link", { name: /^Notifications/ }),
+        within(header()).getAllByRole("button", { name: /^Notifications/ }),
       ).toHaveLength(1);
       expect(
-        within(nav()).queryByRole("link", { name: /^Notifications/ }),
+        within(nav()).queryByRole("button", { name: /^Notifications/ }),
       ).toBeNull();
     },
   );
@@ -75,7 +76,9 @@ describe("who sees the bell", () => {
       await waitFor(() => expect(header()).toBeInTheDocument());
       await new Promise((resolve) => setTimeout(resolve, 50));
 
-      expect(screen.queryByRole("link", { name: /^Notifications/ })).toBeNull();
+      expect(
+        screen.queryByRole("button", { name: /^Notifications/ }),
+      ).toBeNull();
     },
   );
 
@@ -104,7 +107,7 @@ describe("the unread badge", () => {
     await showHome("member", 0);
     await waitFor(() =>
       expect(
-        within(header()).getByRole("link", { name: "Notifications" }),
+        within(header()).getByRole("button", { name: "Notifications" }),
       ).toBeInTheDocument(),
     );
 
@@ -122,7 +125,7 @@ describe("the unread badge", () => {
     async (count, shown) => {
       await showHome("member", count);
 
-      const link = await within(header()).findByRole("link", {
+      const link = await within(header()).findByRole("button", {
         name: `Notifications, ${shown} unread`,
       });
       const badge = link.querySelector("[data-unread-badge]");
@@ -134,7 +137,7 @@ describe("the unread badge", () => {
 
   it("reads the one list the page reads: one cache entry for the shell and the page", async () => {
     const { app } = await showHome("member", 3);
-    await within(header()).findByRole("link", {
+    await within(header()).findByRole("button", {
       name: "Notifications, 3 unread",
     });
 
@@ -148,7 +151,7 @@ describe("the unread badge", () => {
         .findAll({ queryKey: NOTIFICATIONS_QUERY_KEY }),
     ).toHaveLength(1);
     expect(
-      within(header()).getByRole("link", { name: "Notifications, 3 unread" }),
+      within(header()).getByRole("button", { name: "Notifications, 3 unread" }),
     ).toBeInTheDocument();
   });
 });
