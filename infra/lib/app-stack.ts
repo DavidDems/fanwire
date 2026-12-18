@@ -890,8 +890,11 @@ export class AppStack extends cdk.Stack {
    * and this function compares it, in constant time, with the secret
    * CloudFront injects. Results are cached per header value for 5 minutes,
    * so CloudFront traffic almost never invokes it. Runs outside the VPC
-   * (needs only Secrets Manager) and reads the secret at cold start, so the
-   * value is in neither git, the template, nor this function's config.
+   * (needs only Secrets Manager) and reads the secret once while the
+   * function loads (Lambda init), before any call, so the first call after
+   * a cold start does no AWS call; a failed read fails init and Lambda
+   * retries it on the next invocation. The value is in neither git, the
+   * template, nor this function's config.
    */
   private originVerifyAuthorizer(data: DataStack): lambda.Function {
     const logGroup = new logs.LogGroup(this, 'OriginVerifyLogGroup', {
@@ -922,14 +925,11 @@ export class AppStack extends cdk.Stack {
           'import hmac, os',
           'import boto3',
           '',
-          '_expected = None',
+          "_expected = boto3.client('secretsmanager').get_secret_value(",
+          "    SecretId=os.environ['ORIGIN_VERIFY_SECRET_ARN'])['SecretString']",
           '',
           '',
           'def handler(event, context):',
-          '    global _expected',
-          '    if _expected is None:',
-          "        _expected = boto3.client('secretsmanager').get_secret_value(",
-          "            SecretId=os.environ['ORIGIN_VERIFY_SECRET_ARN'])['SecretString']",
           `    got = (event.get('headers') or {}).get('${ORIGIN_VERIFY_HEADER}', '')`,
           "    return {'isAuthorized': hmac.compare_digest(got.encode(), _expected.encode())}",
           '',
