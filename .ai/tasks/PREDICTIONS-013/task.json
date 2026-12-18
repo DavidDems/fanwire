@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "task_id": "PREDICTIONS-013",
+  "objective": "`elo-mov-2`, a new team model version: elo-mov-1 rebuilt on the margin, with the back-to-back term and a rolling home edge, replayed from 1979-80 with franchise continuity rules, registered with status `backtest` and its own stored backtest. It is featured only if the human decides so after it beats elo-mov-1 (ADR 0039 item 6; ADR 0056 item 7).",
+  "acceptance_criteria": [
+    "Start gate: brief 55 is finished (1979-80 onward is in production, its brief retired) and brief 54's \"Where things stand\" says so; RATINGS-002 has merged (its report measured these terms on the full history); `agent/PREDICTIONS-013` is cut from main after that. Mode `hand`.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because registry.MODELS has no \"elo-mov-2\".",
+    "`app/predictions/forecasting/elo2.py`: `EloMov2` (a PredictionModel) with the constants RATINGS-002's report measured best on the fit seasons (cited in comments, with 0x0Ab's section). Rating update on margin minus expected margin; win probability from a normal on the expected margin; a fixed Elo penalty on the second night of a back-to-back (a team's previous game the day before); a home edge from the mean home margin of the last N completed games before the game, neutral floor 0. elo-mov-1's code and constants are unchanged.",
+    "Franchise continuity, by nba team id, from 1979-80: a team whose previous game is more than one season back starts again at the new-franchise rating (the 2004-05 Bobcats); New Orleans (1610612740) takes Charlotte's (1610612766) 2001-02 end rating, with carryover, for its first game in 2002-03. Each case has a test.",
+    "A migration registers elo-mov-2: status `backtest` (not live, not featured), its params, code_ref. The backtest script runs it from 1979-80, scores 2005-06…2025-26 and stores its prediction_backtests row; the model record API lists it beside elo-mov-1 without changing elo-mov-1's row, record or featured flag.",
+    "The PR states elo-mov-2's scores against elo-mov-1 on the same games with the bootstrap interval. Featuring it is a separate human decision (an ADR), not this unit.",
+    "Proof: CI's backend-test is green; ruff check and mypy app are clean; any openapi change is regenerated.",
+    "Docs: 0x09b-predictions-model.md (the model) and 0x09c-predictions-backtest-results.md (its backtest)."
+  ],
+  "allowed_paths": [
+    "backend/app/predictions/**",
+    "backend/alembic/versions/**",
+    "backend/scripts/predictions_backtest.py",
+    "backend/tests/**",
+    "backend/openapi.json",
+    "frontend/src/api/schema.d.ts",
+    "wiki/CodeContext/Modules/0x09b-predictions-model.md",
+    "wiki/CodeContext/Modules/0x09c-predictions-backtest-results.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "AGENTS.md",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml",
+    "backend/pyproject.toml",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "backend/app/events/**",
+    "backend/app/ratings/**"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x09-predictions.md",
+    "wiki/CodeContext/Modules/0x09b-predictions-model.md",
+    "wiki/CodeContext/Modules/0x09c-predictions-backtest-results.md",
+    "wiki/CodeContext/Modules/0x0Ab-ratings-fit-results.md",
+    "wiki/CodeContext/Modules/0x00-architecture.md",
+    "wiki/CodeContext/Standards/design-principles.md",
+    "wiki/CodeContext/Standards/gof-patterns.md"
+  ],
+  "required_skills": [
+    "backend-testing",
+    "fastapi-module",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

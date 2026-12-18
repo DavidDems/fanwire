@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "task_id": "FRONTEND-082",
+  "objective": "The stats pages read well for seasons before 2003-04: the standings' and team page's rating column is hidden for a season with no team ratings (instead of a column of dashes), and every surface shows the era names the API now returns (ADR 0056; brief 55 deliverable 4).",
+  "acceptance_criteria": [
+    "Start gate: EVENTS-025, EVENTS-026 and EVENTS-027 have merged into main, and `agent/FRONTEND-082` is cut from that main. Mode `hand`.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because `SeasonLevel` renders the \"Elo\" column header when GET /predictions/seasons/{season}/ratings answers with an empty team list.",
+    "`components/stats-nav/SeasonLevel.tsx`: the rating column (header and cells) renders only when the ratings read has answered with at least one team. An empty list hides it exactly as a pending or failed read does today; a non-empty list renders exactly as today.",
+    "`components/stats-nav/TeamLevel.tsx`: the rating row renders only when the season's ratings include this team; otherwise it is absent (not \"–\").",
+    "A test renders a 1985-86 season from fixtures (`frontend/src/test/stats.ts`) with era names (\"Seattle SuperSonics\", SEA) and shows the standings, the team level and a game card use the names the API returns, with the neutral `TeamIcon` for SEA. No component maps or rewrites team names.",
+    "`teamShortName` (lib/format.ts) gives each era's one-word nickname, pinned by cases in lib/team-short-name.test.ts: \"Seattle SuperSonics\" → \"SuperSonics\", \"Washington Bullets\" → \"Bullets\", \"Kansas City Kings\" → \"Kings\", \"New Jersey Nets\" → \"Nets\", \"Vancouver Grizzlies\" → \"Grizzlies\". If the eras EVENTS-026 merged hold a two-word nickname, it is added beside \"Trail Blazers\".",
+    "Browser check (FrontendUI/verification.md): the 1985-86 standings, a 1985-86 team page and a 1985-86 box score with null plus-minus, at 375 px and 1280 px, light and dark; screenshots in the PR.",
+    "Proof: CI's frontend-test is green; npm run typecheck and npm run lint are clean.",
+    "Docs: wiki/CodeContext/Modules/0x08i-frontend-stats.md (the rating column's rule)."
+  ],
+  "allowed_paths": [
+    "frontend/src/components/stats-nav/**",
+    "frontend/src/test/stats.ts",
+    "frontend/src/test/games.ts",
+    "frontend/src/features/games/*.test.tsx",
+    "wiki/CodeContext/Modules/0x08i-frontend-stats.md",
+    "frontend/src/lib/format.ts",
+    "frontend/src/lib/team-short-name.test.ts"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "AGENTS.md",
+    "backend/**",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "frontend/src/api/schema.d.ts",
+    "frontend/src/styles/base.css",
+    "frontend/src/styles/tokens.css",
+    "frontend/src/components/ui/**"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x08i-frontend-stats.md",
+    "wiki/CodeContext/FrontendUI/components-shared.md",
+    "wiki/CodeContext/FrontendUI/accessibility.md",
+    "wiki/CodeContext/FrontendUI/verification.md"
+  ],
+  "required_skills": [
+    "frontend-unit",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

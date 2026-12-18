@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "task_id": "RATINGS-001",
+  "objective": "A new `ratings` backend module holds the Fanwire Rating's pure computation: era-normalized performance scores from the box score, anchored to the result, and the Elo update over every game since 1979-80, with every constant an input (ADR 0056; fanwire-rating-design). Nothing is stored or served yet.",
+  "acceptance_criteria": [
+    "Start gate: brief 55 is finished (1979-80 onward is in production, its brief retired) and brief 54's \"Where things stand\" says so; `agent/RATINGS-001` is cut from main after that. Mode `hand`.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because there is no app.ratings package and no `app.events.service.rating_games`.",
+    "`app.events.service.rating_games(session, from_season) -> list[RatingGame]`: every completed game of from_season or later with a box score, by (date, nba_game_id), each with its id, nba_game_id, date, season, game_type, home and away team ids and scores, and its played lines (player id, team id, seconds, FGM, FGA, 3PM, 3PA, FTM, FTA, OREB, DREB, AST, STL, BLK, TOV, PF, PTS, plus_minus or None). A fixed number of SQL statements whatever the number of games (a test counts them). It is the only way app.ratings reads games (the module boundary rule).",
+    "`app/ratings/params.py`: a frozen `RatingParams` with every constant of the design as a field (stat weights by name, K, home edge, R0, carryover, uncertainty b and h, provisional seconds, margin cap or None, spread rescale on/off, projection window N) and `DEFAULT_PARAMS`, the design's starting values, with `FITTED = False` beside them.",
+    "`app/ratings/computation.py`, pure functions, each unit-tested on hand-worked numbers: (1) team possessions FGA − OREB + TOV + 0.44 × FTA and the game's mean of the two teams; (2) a line's rate per 100 on-court possessions per stat, with on-court share = seconds / (the team's total seconds / 5); (3) season baselines, league rates from the season's games before the one rated (the previous season's for the first games of a season), never a later game; (4) the performance score G_box = Σ weight × (rate − baseline), then the team anchor: one shift per team per game so the seconds-weighted mean of its players' G equals the team's actual net points per 100 possessions (margin capped when the cap is set); (5) the expected score from the ratings before the game: the player's rating minus the opponent team's seconds-weighted mean rating, plus the home edge for the home side and minus it for the away side; G converts to Elo at 28.6 Elo per point of margin over the game's possessions; (6) the update Δr = K × u × 5s × (G_elo − expected), s the player's seconds over the team's, u = 1 + b × h / (h + seconds seen before the game).",
+    "`replay(games, params) -> RatingRun`: deterministic in (date, nba_game_id) order. A player first seen in the first replayed season starts at 1500, any later player at R0. Before a player's first game of a new season the rating moves toward 1500 by the carryover, then every rating is shifted so the mean over the previous season's players, weighted by their seconds, is 1500 (and its spread rescaled to the previous season's when the rescale is on). `RatingRun` holds each player's rating, seconds seen and provisional flag after every game, each team's rating after each of its games (the seconds-weighted mean of its lineup's ratings after the game), and per player per season the end and peak rating. Same input, same output, byte for byte (a test replays twice).",
+    "Summed over one team in one game, the players' changes before the uncertainty multiplier equal K × (actual − expected team margin in Elo) (a property test over random small games).",
+    "`lineup_probability(home, away, params)`: p = 1 / (1 + 10^(−(T_home + H − T_away)/400)) from two lineups of (rating, seconds); and `projected_lineup(team_id, before_game, run, params)`: each player's mean seconds for that team over its last N games before the one forecast, 0 for a game missed. Never reads the game forecast.",
+    "A replay of 60,000 synthetic games of 20 lines each (`scripts/generate_scale_fixture.py`'s shape or a generator in the tests) runs under 30 s on CI, measured and written in the module doc.",
+    "Standard library only: no new dependency. Proof: CI's backend-test is green; ruff check and mypy app are clean; backend/openapi.json is unchanged (no routes yet).",
+    "Docs: a new wiki/CodeContext/Modules/0x0A-ratings.md (the module, the formula with each constant's meaning, the replay rules, the timing) and 0x02c-events-routes.md or 0x02-events.md (rating_games as a service read)."
+  ],
+  "allowed_paths": [
+    "backend/app/ratings/**",
+    "backend/app/events/service.py",
+    "backend/tests/**",
+    "wiki/CodeContext/Modules/0x0A-ratings.md",
+    "wiki/CodeContext/Modules/0x02-events.md",
+    "wiki/CodeContext/Modules/0x02c-events-routes.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "AGENTS.md",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml",
+    "backend/pyproject.toml",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "backend/app/predictions/**",
+    "backend/openapi.json",
+    "backend/app/main.py",
+    "frontend/**"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x0A-ratings.md",
+    "wiki/CodeContext/Modules/0x02-events.md",
+    "wiki/CodeContext/Modules/0x09b-predictions-model.md",
+    "wiki/CodeContext/Modules/0x00-architecture.md",
+    "wiki/CodeContext/Standards/design-principles.md",
+    "wiki/CodeContext/Standards/gof-patterns.md"
+  ],
+  "required_skills": [
+    "backend-testing",
+    "fastapi-module",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

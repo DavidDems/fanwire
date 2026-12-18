@@ -15,8 +15,8 @@ What the 2026-12-18 research found about `elo-mov-1`, the gains left in a team E
   - injuries, trades, aging and rookies;
   - 3-minute stints whose margin is the sum of the on-court skills plus noise.
 
-  The simulation tests the method, not the real constants. Real-data numbers come from brief 54's first unit.
-- The scripts were scratch work, not committed. Brief 54 rebuilds them as `backend/scripts/` research commands, with tests.
+  The simulation tests the method, not the real constants. Real-data numbers come from `RATINGS-002`.
+- The scripts were scratch work, not committed. `RATINGS-002` builds the evaluator that replaces them.
 
 ## Finding 1 — `elo-mov-1` is near the ceiling of a team Elo
 
@@ -30,7 +30,7 @@ On 1997-98…2014-15, `elo-mov-1` scores **Brier 0.20649, log loss 0.5990, accur
 | 0.80–0.85 | 2,054 | 0.824 | 0.810 |
 | 0.90–1.00 | 751 | 0.923 | 0.913 |
 
-So the overconfidence in production's stored backtest (0x09c: up to 4.2 points per bin over 2005-06…2025-26) is **not built into the formula**. It comes from the seasons since about 2016. Production's own by-season table agrees: Brier is 0.197–0.213 to 2015-16, and 0.211–0.234 after. That era also has the drop in home-win rate the backlog already records. The 538 file stops in 2015, so the fix for the recent era can only be measured on the full Kaggle load (brief 54, unit 1).
+So the overconfidence in production's stored backtest (0x09c: up to 4.2 points per bin over 2005-06…2025-26) is **not built into the formula**. It comes from the seasons since about 2016. Production's own by-season table agrees: Brier is 0.197–0.213 to 2015-16, and 0.211–0.234 after. That era also has the drop in home-win rate the backlog already records. The 538 file stops in 2015, so the fix for the recent era can only be measured on the full Kaggle load (`RATINGS-002`).
 
 Without the margin-of-victory multiplier, the test Brier is worse, 0.20799. The multiplier earns its place.
 

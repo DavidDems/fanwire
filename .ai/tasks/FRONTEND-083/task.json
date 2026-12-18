@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "task_id": "FRONTEND-083",
+  "objective": "The Fanwire Rating on the site: a ratings page with current, season and all-time leaderboards; the rating on every player page; the team rating column in standings and team pages relabelled \"Fanwire Rating\" and read from /ratings/teams; and the method on the model record page (ADR 0056).",
+  "acceptance_criteria": [
+    "Start gate: RATINGS-004 and EVENTS-028 have merged into main, and `agent/FRONTEND-083` is cut from that main. Mode `hand`. Before the tests, the Director shows the human a layout sketch for the ratings page and the player-page block and records the human's answer in this unit's PR.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because no route matches /ratings and the player page has no rating block.",
+    "Route /ratings (lazy, a nav entry beside Stats as the human's sketch answer says): tabs Current, Season (with the stats navigator's season picker) and All-time, each a ranked table from GET /ratings/players (rank, player, team icon and abbreviation, rating; All-time adds the peak season), 50 per page with next and previous, provisional players hidden by default with a toggle. Whole rows are links to the player (the ui-dev skill's rules).",
+    "Player page: a \"Fanwire Rating\" block with the rating, its current rank, \"Provisional\" when flagged, the peak and its season, and a per-season list of end ratings. A player with no rating shows no block.",
+    "Standings (SeasonLevel) and the team level (TeamLevel): the rating column reads GET /ratings/teams?season= and is labelled \"Fanwire Rating\" (header abbreviation \"FR\" with that title); FRONTEND-082's rule still holds (no column without data). The model record page keeps elo-mov-1's own numbers.",
+    "Model record page: a \"How the Fanwire Rating works\" section from GET /ratings/method (inputs, fitted weights, windows, the comparison with elo-mov-1); every figure comes from the API, none is typed in (0x08l \"The record page\" rule).",
+    "Browser check (FrontendUI/verification.md) of each surface at 375 px and 1280 px, light and dark, screenshots in the PR; the bundle budget tests pass.",
+    "Proof: CI's frontend-test is green; npm run typecheck and npm run lint are clean.",
+    "Docs: a new wiki/CodeContext/Modules/0x08m-frontend-ratings.md, and 0x08i-frontend-stats.md and 0x08l-frontend-predictions.md for the changed surfaces."
+  ],
+  "allowed_paths": [
+    "frontend/src/features/ratings/**",
+    "frontend/src/features/players/**",
+    "frontend/src/features/predictions/ModelRecordPage.tsx",
+    "frontend/src/features/predictions/*.test.tsx",
+    "frontend/src/components/stats-nav/**",
+    "frontend/src/api/ratings.ts",
+    "frontend/src/routes/**",
+    "frontend/src/test/**",
+    "wiki/CodeContext/Modules/0x08m-frontend-ratings.md",
+    "wiki/CodeContext/Modules/0x08i-frontend-stats.md",
+    "wiki/CodeContext/Modules/0x08l-frontend-predictions.md",
+    "wiki/CodeContext/Modules/0x08a-frontend-shell.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "AGENTS.md",
+    "backend/**",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "frontend/src/api/schema.d.ts",
+    "frontend/src/styles/tokens.css"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x0A-ratings.md",
+    "wiki/CodeContext/Modules/0x08i-frontend-stats.md",
+    "wiki/CodeContext/Modules/0x08l-frontend-predictions.md",
+    "wiki/CodeContext/Modules/0x08a-frontend-shell.md",
+    "wiki/CodeContext/FrontendUI/index.md",
+    "wiki/CodeContext/FrontendUI/components-shared.md",
+    "wiki/CodeContext/FrontendUI/accessibility.md",
+    "wiki/CodeContext/FrontendUI/verification.md"
+  ],
+  "required_skills": [
+    "frontend-unit",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

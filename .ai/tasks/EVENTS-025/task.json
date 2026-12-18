@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "task_id": "EVENTS-025",
+  "objective": "A box-score line's plus-minus may be absent: `player_game_stats.plus_minus` is nullable, the loader stores null for every line before 1996-97 (when the NBA began recording it) and for a blank value after, and every reader treats null as \"not recorded\", never as 0 (ADR 0056; brief 55 deliverable 1).",
+  "acceptance_criteria": [
+    "Start gate: PR #365 (ADR 0056, brief 55 and this spec) has merged into main; brief 55 deliverable 0's survey is recorded in brief 55 as an Update note, and any amendment it required to this spec has merged; `agent/EVENTS-025` is cut from that main. Mode `hand`.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because `plus_minus` is NOT NULL and `app.events.dataset.whole_number` raises DatasetError on a blank `plusMinusPoints`.",
+    "Migration (down_revision: the single head on main when the branch is cut): `player_game_stats.plus_minus` becomes nullable; no stored value changes. The partial index `ix_player_game_stats_plus_minus_played` is recreated with the predicate `seconds_played IS NOT NULL AND plus_minus IS NOT NULL`, and the model's `Index` declaration in app/events/models.py says the same. The downgrade raises RuntimeError naming the count while any row's plus_minus is null, and otherwise restores NOT NULL and the old index.",
+    "`app.events.dataset` defines `PLUS_MINUS_FIRST_SEASON_START = 1996` (the 1996-97 season, the start of digitized play-by-play). The loader stores null for a line of any season before it, whatever the file holds (blank, 0 or a number), and from 1996-97 stores null for a blank and the whole number otherwise. Neither case is a DatasetError; a malformed non-blank value still is.",
+    "`PlayerGameStats.plus_minus` is `Mapped[int | None]`. Every service dataclass and API schema field named plus_minus (app/events/service.py, app/events/schemas.py, app/feed/views.py) is `int | None`; `backend/openapi.json` is regenerated and `frontend/src/api/schema.d.ts` is regenerated from it with `npm run gen:api-types`, with no other change.",
+    "Records: `player-plus-minus-game` lists only lines whose plus_minus is not null. A test stores a null line beside numbered ones and shows it never appears in the list and never holds the record (Postgres sorts nulls first in a descending order, so the filter is required). tests/events/test_records_indexes.py still proves the list is served by its index.",
+    "The box score (frontend/src/features/games/BoxScore.tsx) shows an en dash \"–\" for a null plus-minus, through `formatPlusMinus` in frontend/src/lib/format.ts accepting null; a non-null value renders exactly as today.",
+    "Proof: CI's backend-test and frontend-test are green; ruff check, mypy app, npm run typecheck and npm run lint are clean.",
+    "Docs: wiki/CodeContext/Modules/0x02a-events-schema.md (the nullable column and its meaning), 0x02b-events-loading.md (the loader rule and PLUS_MINUS_FIRST_SEASON_START), 0x02d-events-records.md (null lines excluded) and 0x08h-frontend-search-games.md (the dash)."
+  ],
+  "allowed_paths": [
+    "backend/app/events/**",
+    "backend/app/feed/views.py",
+    "backend/alembic/versions/**",
+    "backend/tests/**",
+    "backend/openapi.json",
+    "frontend/src/api/schema.d.ts",
+    "frontend/src/features/games/BoxScore.tsx",
+    "frontend/src/features/games/*.test.tsx",
+    "frontend/src/lib/format.ts",
+    "frontend/src/lib/*.test.ts",
+    "frontend/src/test/**",
+    "wiki/CodeContext/Modules/0x02a-events-schema.md",
+    "wiki/CodeContext/Modules/0x02b-events-loading.md",
+    "wiki/CodeContext/Modules/0x02d-events-records.md",
+    "wiki/CodeContext/Modules/0x08h-frontend-search-games.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "AGENTS.md",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml",
+    "backend/pyproject.toml",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "backend/app/predictions/**"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x02-events.md",
+    "wiki/CodeContext/Modules/0x02a-events-schema.md",
+    "wiki/CodeContext/Modules/0x02b-events-loading.md",
+    "wiki/CodeContext/Modules/0x02d-events-records.md",
+    "wiki/CodeContext/Modules/0x08h-frontend-search-games.md",
+    "wiki/CodeContext/Standards/design-principles.md"
+  ],
+  "required_skills": [
+    "backend-testing",
+    "fastapi-module",
+    "frontend-unit",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

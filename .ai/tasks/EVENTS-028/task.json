@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "task_id": "EVENTS-028",
+  "objective": "A player's profile shows plus-minus as a fact: each season line and the career lines in GET /events/players/{id} carry the plus-minus total over the games that recorded it and how many games that was, null when none did, and the player page shows it (ADR 0056 item 3).",
+  "acceptance_criteria": [
+    "Start gate: brief 55 is finished (1979-80 onward is in production, its brief retired) and brief 54's \"Where things stand\" says so; `agent/EVENTS-028` is cut from main after that. Mode `hand`.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because StatLineOut has no plus_minus field.",
+    "`StatLineOut` (and the service's line) gains `plus_minus: int | None` (the sum over played lines whose plus_minus is recorded) and `plus_minus_games: int` (how many such lines). A line whose games recorded none has null and 0. A 1985-86 fixture season is null; a season spanning recorded and unrecorded lines sums only the recorded ones.",
+    "`player_season_totals` gains the two columns, filled by `rebuild_record_totals` (one migration; the rebuild's tests updated in the test commit), so the player read stays the same number of statements.",
+    "backend/openapi.json and frontend/src/api/schema.d.ts are regenerated. The player page's season table shows a \"+/-\" column: the per-game average to one decimal with its sign (+3.4, −1.2, 0.0), \"–\" when null; it is a fact column, never a sort default or a ranking.",
+    "Proof: CI's backend-test and frontend-test are green; ruff, mypy, typecheck and lint are clean; the browser check of the player page at 375 px and 1280 px for a 1990s and a 2020s player, screenshots in the PR.",
+    "Docs: 0x02a-events-schema.md, 0x02c-events-routes.md, 0x08i-frontend-stats.md."
+  ],
+  "allowed_paths": [
+    "backend/app/events/**",
+    "backend/alembic/versions/**",
+    "backend/tests/**",
+    "backend/openapi.json",
+    "frontend/src/api/schema.d.ts",
+    "frontend/src/features/players/**",
+    "frontend/src/test/stats.ts",
+    "frontend/src/lib/format.ts",
+    "frontend/src/lib/*.test.ts",
+    "wiki/CodeContext/Modules/0x02a-events-schema.md",
+    "wiki/CodeContext/Modules/0x02c-events-routes.md",
+    "wiki/CodeContext/Modules/0x08i-frontend-stats.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "AGENTS.md",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml",
+    "backend/pyproject.toml",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "backend/app/predictions/**",
+    "backend/app/ratings/**"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x02a-events-schema.md",
+    "wiki/CodeContext/Modules/0x02c-events-routes.md",
+    "wiki/CodeContext/Modules/0x02d-events-records.md",
+    "wiki/CodeContext/Modules/0x08i-frontend-stats.md",
+    "wiki/CodeContext/FrontendUI/verification.md",
+    "wiki/CodeContext/Standards/design-principles.md"
+  ],
+  "required_skills": [
+    "backend-testing",
+    "fastapi-module",
+    "frontend-unit",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "task_id": "RATINGS-004",
+  "objective": "Public read API for the Fanwire Rating: player leaderboards (current, by season, all-time peak), one player's rating and history, team ratings by season, and the published method with its fitted weights and windows (ADR 0056 items 1-4).",
+  "acceptance_criteria": [
+    "Start gate: brief 55 is finished (1979-80 onward is in production, its brief retired) and brief 54's \"Where things stand\" says so; RATINGS-003 has merged; `agent/RATINGS-004` is cut from main after that. Mode `hand`.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because no /ratings route exists.",
+    "`app/ratings/routes.py`, a router with prefix `/ratings`, registered in app/main.py, every route public (no auth), read-only, and each a fixed number of SQL statements whatever the data's size (tests count them):",
+    "GET /ratings/players?scope=current|season|all-time&season=YYYY-YY&include_provisional=false&limit=50&offset=0: ranked rows of player id, name, rank, rating (whole number), team id and abbreviation (the season's era; for current, the latest), seconds, provisional. `current` ranks players who played in the current or previous season; `season` ranks a season's end ratings; `all-time` ranks peak ratings with the peak season, counting peaks from 1981-82 only (1979-80 and 1980-81 are burn-in, when every player started at 1500). Limit at most 100. An unknown season or bad scope is 422.",
+    "GET /ratings/players/{player_id}: current rating, provisional, rank among current players, peak and its season, and one row per season played (end rating, peak, team, seconds). 404 for an unknown player; a player with no rated game has a null rating, not 404.",
+    "GET /ratings/teams?season=YYYY-YY: each team's rating for the season (whole number) with the season's era name and abbreviation; the current season when omitted.",
+    "GET /ratings/method: the rating's version, the inputs it uses, the fitted RatingParams from app/ratings/constants.py (weights by stat name), the fit, validation and report windows, the fit's date, and the report window's lineup-forecast scores against elo-mov-1 from 0x0Ab (served from constants.py, not typed into the API).",
+    "Responses carry Cache-Control: public, max-age=300 (the data changes once a night). backend/openapi.json is regenerated and frontend/src/api/schema.d.ts regenerated from it with no other change.",
+    "Proof: CI's backend-test and frontend-test are green; ruff check, mypy app and npm run typecheck are clean. Run the security-abuse-review skill (public reads, query parameters) and put its result in the PR.",
+    "Docs: 0x0A-ratings.md (the routes and shapes)."
+  ],
+  "allowed_paths": [
+    "backend/app/ratings/**",
+    "backend/app/main.py",
+    "backend/tests/**",
+    "backend/openapi.json",
+    "frontend/src/api/schema.d.ts",
+    "wiki/CodeContext/Modules/0x0A-ratings.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "AGENTS.md",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml",
+    "backend/pyproject.toml",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "backend/app/events/**",
+    "backend/app/predictions/**",
+    "backend/alembic/**"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x0A-ratings.md",
+    "wiki/CodeContext/Modules/0x02c-events-routes.md",
+    "wiki/CodeContext/Standards/security.md",
+    "wiki/CodeContext/Modules/0x00-architecture.md",
+    "wiki/CodeContext/Standards/design-principles.md",
+    "wiki/CodeContext/Standards/gof-patterns.md"
+  ],
+  "required_skills": [
+    "backend-testing",
+    "fastapi-module",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}
