@@ -56,8 +56,9 @@ describe("a picks_settled row's link", () => {
   it("keeps the link to the recipient's picks when the row has no day", async () => {
     renderList([picksSettledNotification({}, { picks_day: null })]);
 
-    expect(
-      await screen.findByRole("link", { name: SIX_FOUR }),
-    ).toHaveAttribute("href", `/profile/${RECIPIENT_USER_ID}#picks`);
+    expect(await screen.findByRole("link", { name: SIX_FOUR })).toHaveAttribute(
+      "href",
+      `/profile/${RECIPIENT_USER_ID}#picks`,
+    );
   });
 });
