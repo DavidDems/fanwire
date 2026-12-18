@@ -45,7 +45,7 @@ import { NotificationsPage } from "./NotificationsPage";
 type NotificationOut = components["schemas"]["NotificationOut"];
 
 const PICKS_HREF = `/profile/${RECIPIENT_USER_ID}#picks`;
-const SIX_FOUR = "Your picks: 6 won, 4 lost · +68 points";
+const SIX_FOUR = "Your picks: 6-4";
 const CLEAR_NAME = "Clear this notification about your picks";
 
 function renderList(notifications: NotificationOut[]) {
@@ -91,12 +91,10 @@ describe("a picks_settled row", () => {
     expect((paragraph?.textContent ?? "").trim()).toBe(SIX_FOUR);
   });
 
-  it("appends one not counted", async () => {
+  it("leaves a void out beside won and lost", async () => {
     renderList([picksSettledNotification({ voided: 1 })]);
 
-    const link = await screen.findByRole("link", {
-      name: `${SIX_FOUR} · 1 not counted`,
-    });
+    const link = await screen.findByRole("link", { name: SIX_FOUR });
     expect(link).toHaveAttribute("href", PICKS_HREF);
   });
 

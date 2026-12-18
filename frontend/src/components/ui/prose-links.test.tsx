@@ -122,7 +122,7 @@ function renderNotifications(notifications: NotificationOut[]) {
 }
 
 const ACTOR = usernameForId(ACTOR_USER_ID);
-const SIX_FOUR = "Your picks: 6 won, 4 lost · +68 points";
+const SIX_FOUR = "Your picks: 6-4";
 
 function rowOf(element: HTMLElement): HTMLElement {
   const row = element.closest("li");

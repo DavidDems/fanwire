@@ -27,7 +27,7 @@ import { NotificationsPage } from "./NotificationsPage";
 
 type NotificationOut = components["schemas"]["NotificationOut"];
 
-const SIX_FOUR = "Your picks: 6 won, 4 lost · +68 points";
+const SIX_FOUR = "Your picks: 6-4";
 
 function renderList(notifications: NotificationOut[]) {
   server.use(
