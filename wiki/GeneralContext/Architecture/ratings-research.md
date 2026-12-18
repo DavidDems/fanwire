@@ -4,7 +4,7 @@ type: reference
 
 # Team and player ratings — research findings
 
-What the 2026-12-18 research found about `elo-mov-1`, the gains left in a team Elo, a player Elo, and loading history back to 1979-80. The build plan is [brief 54](../Prompts/54-ratings-player-elo.md). The human's choices from it become an ADR. Measured numbers name their data. Anything not measured is marked **unverified**.
+What the 2026-12-18 research found about `elo-mov-1`, the gains left in a team Elo, a player Elo, and loading history back to 1979-80. The design taken from them is [fanwire-rating-design](fanwire-rating-design.md), and the build plan is [brief 54](../Prompts/54-ratings-player-elo.md). Measured numbers name their data. Anything not measured is marked **unverified**.
 
 ## How it was measured
 
@@ -88,35 +88,11 @@ What it shows:
 2. **Results alone separate players only weakly.** A rank correlation of about 0.5 with true skill means a bench player on a great team is rated above a good player on a bad one. The proposal's intuition, that team strength comes from the players' sum, is right. The credit problem is real.
 3. **A small plus-minus term is the biggest single improvement** to the ratings' meaning: rank correlation about +0.15, and within-team ordering +0.13 to +0.16. **Too much plus-minus is worse** (weight 4). Single-game plus-minus is noisy, so its weight must be tuned, not guessed.
 4. **Every player since 1979-80 gets a rating, with or without plus-minus.** The result part needs only who played and for how long, and box scores have minutes from 1979-80. Stars carry the most minutes, so team results load onto them, and the games they miss (the Bulls of 1993-95, without Jordan) are evidence too. Plus-minus sharpens a rating; it does not decide who has one.
-5. **One method for all seasons, or the all-time list breaks.** A third simulated model used results only for the first half of its history and added plus-minus for the second, as real data would from 1996-97. Its peak ratings spread about 30 % wider once plus-minus starts (sd about 150 → 200), so its all-time top 25 held 0–2 players from the first half. The two models that kept one method throughout drew 11–16 of 25 from it, about what the true skills implied. An all-time ranking across 1979-2026 is fair only if every season is rated the same way. So the rating shown and ranked is results-only, and plus-minus is used only where all compared players have it (brief 54, decision 1).
+5. **One method for all seasons, or the all-time list breaks.** A third simulated model used results only for the first half of its history and added plus-minus for the second, as real data would from 1996-97. Its peak ratings spread about 30 % wider once plus-minus starts (sd about 150 → 200), so its all-time top 25 held 0–2 players from the first half. The two models that kept one method throughout drew 11–16 of 25 from it, about what the true skills implied. An all-time ranking across 1979-2026 is fair only if every season is rated the same way. So plus-minus can never be a per-game input to the ranked rating. It can be a fitting target for weights applied to every season, which is what [fanwire-rating-design](fanwire-rating-design.md) does.
 
-## The draft player rating, `player-elo-1` (a proposal)
+## The rating's design
 
-The scale is Elo, the league mean is 1500, and every number is shown as the replay computes it.
-
-- **Team strength in a game** is the minutes-weighted mean of the ratings of the players who played: `T = Σ secᵢ·rᵢ / Σ secᵢ`. In words, a player rated 1700 is one who, with four teammates at his own level, makes a 1700 team. That puts players and teams on one scale.
-- **Start.** Every player starts at one fixed rating, `R₀`, the same for all, as the proposal asks. `R₀` is tuned (rookies are below average, so it is likely under 1500). In 1979-80 every player starts at 1500, because who is a veteran is unknown. 1979-80 and 1980-81 are burn-in.
-- **Expectation and result** reuse `elo-mov-1`'s formulas on the lineup ratings:
-  - the home team's chance is `p = 1 / (1 + 10^(−(T_home + H − T_away)/400))`;
-  - the game's change is `D = K · M(margin) · (S − p)`.
-- **Each player's change has two parts:**
-  - **result part**: `D · 5·secᵢ/Σsec · uᵢ`. A 48-minute player takes the whole `D`, and a 12-minute player a quarter of it. `uᵢ` is an uncertainty multiplier, `1 + b·h/(h + seconds seen)`, so a new player's rating settles quickly and a veteran's moves slowly. This is the provisional-rating idea from chess.
-  - **plus-minus part**, from 1996-97 only, and not in the all-time rating (Finding 4, point 5): `k_pm · (pmᵢ − fᵢ·margin − fᵢ·Eᵢ)`, where:
-    - `fᵢ` is the share of the game played;
-    - `fᵢ·margin` is the team's margin over the player's minutes;
-    - `Eᵢ` is the expected lift with the player on the floor, `(0.2·rᵢ + 0.8·others − T) / 28.6` points.
-
-    It credits the player for how much better the team did with him on the floor than his rating already expected.
-- **Between seasons** each rating moves toward 1500 (`r ← c·r + (1−c)·1500`, with `c` tuned; the simulation used 0.85). Each season the league's minutes-weighted mean is re-centred on 1500, so "1500" means the league average of that season. A 1985 rating and a 2025 rating are each relative to their own league, and the page says so.
-- **Which games count.** Regular season, playoffs, play-in and the Cup final; not preseason or the All-Star Game. Only players with minutes count.
-- **Provisional.** A player under a minutes threshold (about 1,000 career minutes; tuned) is shown as provisional, as chess does.
-- **Tuning.** `K`, `R₀`, `b`, `h` and `c` are fitted on 1981-82…2004-05, and `k_pm` on 1996-97…2004-05. Everything is scored on 2005-06…2025-26, the same window as `elo-mov-1`'s stored row, so the two compare directly.
-- **Acceptance.**
-  1. The lineup forecast (ratings + projected minutes) must score no worse than `elo-mov-1` on the held-out seasons.
-  2. A named spot-check list of players (MVPs, All-NBA, known role players) is reviewed by the human before any rating is shown.
-  3. The ratings must replay deterministically and fit the batch's time budget.
-
-**Not in v1**, each a later version: box-score stats as a prior (they would sharpen the ratings but bring in hand-chosen weights, so the human decides); an injury-report feed for projected lineups; separate offence and defence ratings; position adjustment.
+The design taken from these findings is [fanwire-rating-design](fanwire-rating-design.md).
 
 ## Loading 1979-80 onward: what must change
 

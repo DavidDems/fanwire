@@ -85,7 +85,7 @@ No module reaches into another module's tables directly — see `wiki/CodeContex
 Live:
 
 - [Production review, track 50](Prompts/50-production-review.md) is parked. Its handoff preserves the release evidence, pending owner decisions and the retired overnight-run record.
-- **[Ratings, track 54](Prompts/54-ratings-player-elo.md)** (2026-12-18): a player Elo from game data since 1979-80, and `elo-mov-2` where it beats `elo-mov-1`; waits on the human's decisions (findings in [ratings-research](Architecture/ratings-research.md)).
+- **[Ratings, track 54](Prompts/54-ratings-player-elo.md)** (2026-12-18): a player Elo from game data since 1979-80, and `elo-mov-2` where it beats `elo-mov-1`; design in [fanwire-rating-design](Architecture/fanwire-rating-design.md), findings in [ratings-research](Architecture/ratings-research.md).
 - **[Ball Knowledge, track 53](Prompts/53-ball-knowledge.md)** (2026-12-14): a daily basketball rarity game beside predictions, not yet built ([ADR 0053](Decisions/0053-ball-knowledge.md); findings in [ball-knowledge-research](Architecture/ball-knowledge-research.md)).
 - **`29-outstanding-work.md`**: the tracks left (`44`, parked; `53`), and the rules every one of those sessions shares. The eight Outstanding-work tracks, the final track (`48`) and the docs graph (`49`) are finished. Account deletion is live since 2026-11-26 (#124, cutover 2026-11-05); how it was switched on and how to roll it back: [account-lifecycle-activation](Architecture/account-lifecycle-activation.md).
 - [Notifications dropdown, track 52](Prompts/52-notifications-dropdown.md) covers the header bell badge and popup, like and per-day picks notifications, and the all-teams standings view; hand-run, test-first.
