@@ -11,3 +11,4 @@ gameId,gameDateTimeEst,hometeamCity,hometeamName,hometeamId,awayteamCity,awaytea
 42400405,2025-06-16 20:30:00,Boston,Celtics,1610612738,Golden State,Warriors,1610612744,110,108,1610612738,Playoffs,,NBA Finals,Game 5,5.0,18000,1000001,TD Garden,,,,2025-06-16 20:30:00
 22500001,2025-11-01 19:30:00,Toronto,Raptors,1610612761,Los Angeles,Lakers,1610612747,124,123,1610612761,Regular Season,,,,,,1000001,,,,,2025-11-01 19:30:00
 42500101,2026-06-03 20:30:00,San Antonio,Spurs,1610612759,New York,Knicks,1610612752,105,100,1610612759,Playoffs,,NBA Finals,Game 1,Game 1,18000,1000001,Frost Bank Center,,,,2026-06-03 20:30:00
+28500123,1985-12-10 20:00:00,Seattle,SuperSonics,1610612760,Los Angeles,Lakers,1610612747,131,127,1610612760,Regular Season,,,,,,1000001,Seattle Center Coliseum,,,,1985-12-10 20:00:00

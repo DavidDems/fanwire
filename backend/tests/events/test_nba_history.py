@@ -32,6 +32,10 @@ invented. Each team's five players score 30/25/20/15/10 % of its points
   neither reading of the team's 315 minutes.
 - 42500101 NBA Finals Game 1 (seriesGameNumber "Game 1"), SAS 105 - NYK 100.
 
+1985-86 (EVENTS-027, era names, blank plus-minus):
+- 28500123 regular, Seattle SuperSonics 131 - Los Angeles Lakers 127, two
+  players a team (9000601-9000604).
+
 Players.csv also holds 9000098, who is in no box score.
 
 Failure cases build modified copies of the fixture in tmp_path.
@@ -263,10 +267,10 @@ def test_an_existing_team_keeps_its_id_and_its_row(session_factory):
 
 
 def test_load_stores_every_player_of_a_loaded_box_score_and_no_other(loaded, session_factory):
-    assert loaded.players_created == 31
+    assert loaded.players_created == 35
 
     with session_factory() as session:
-        assert _count(session, Player) == 31
+        assert _count(session, Player) == 35
         assert _player(session, 9000098) is None  # in no box score
         assert _player(session, 9000099) is None  # only in a preseason game
         assert _player(session, 9000006) is not None  # a DNP is still in the box score
@@ -333,6 +337,7 @@ def test_load_stores_regular_cup_play_in_and_playoff_games(loaded, session_facto
     with session_factory() as session:
         stored = set(session.scalars(select(Game.nba_game_id)).all())
     assert stored == {
+        28500123,
         22400001,
         22400002,
         22400003,
@@ -449,7 +454,7 @@ def test_box_score_holds_one_row_per_player_per_game(loaded, session_factory):
         assert _box_count(session, 22400001) == 11  # 6 TOR (one DNP) + 5 BOS
         assert _box_count(session, 22400002) == 10
         assert _box_count(session, 22500001) == 10
-        assert _count(session, PlayerGameStats) == 71
+        assert _count(session, PlayerGameStats) == 75
 
 
 def test_box_score_row_carries_every_stat(loaded, session_factory):
@@ -609,7 +614,7 @@ _REPORT_FIELDS = (
 
 
 def test_full_season_report(loaded):
-    assert set(loaded.seasons) == {"2024-25", "2025-26"}
+    assert set(loaded.seasons) == {"1985-86", "2024-25", "2025-26"}
     assert _existing_fields(loaded.seasons["2024-25"]) == {
         "season": "2024-25",
         "games_loaded": 6,
@@ -899,7 +904,7 @@ def test_loading_a_second_season_later_adds_only_that_season(session_factory):
     assert report.seasons["2024-25"].games_already_present == 6
     assert report.seasons["2025-26"].games_loaded == 2
     with session_factory() as session:
-        assert _count(session, Game) == 8
+        assert _count(session, Game) == 9
 
 
 @pytest.mark.parametrize("bad_season", ["2019", "2019-2020", "19-20", "abcd-ef", "", "2024-26"])

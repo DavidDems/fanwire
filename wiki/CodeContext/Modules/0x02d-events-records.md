@@ -73,3 +73,16 @@ type: reference
   - **`player-career-triple-doubles`:** 14.4 ms, an Index Only Scan of `ix_player_game_stats_triple_doubles`. It counts distinct `game_id` (the same value: `(game_id, player_id)` is unique), so the aggregate needs its lines in `(player_id, game_id)` order, which only that index gives; with `count(*)`, the test fixture, where every line has the same `seconds_played`, planned it through the minutes index.
   - **Upgrade** from `c7a4e2f9b6d1` to `a8d3e5f1c2b7` with the fixture loaded: 6.35 s (about 0.7 s of it Alembic start-up), 3.31 s before the indexes were added to it.
   - **Totals tables:** `player_season_totals` 14,792 rows (2.53 MB in all), `team_game_totals` 60,516 rows (10.44 MB in all).
+- **The 1979-80 floor (`EVENTS-027`, measured 2026-12-19).** Postgres 18 in Docker on Windows, the app called in process, the median of 15 warm calls. Before: 2003-04 onward, 29,675 games and 746,464 box-score rows. After: 1979-80 onward, 56,476 games and 1,320,860 rows. No index or query changed.
+
+  | Read | Before | After |
+  |---|---|---|
+  | Record lists, first page (`limit=25`), median of the 104 | 23.2 ms | 25.8 ms |
+  | Slowest lists | `player-field-goal-pct-game` 66.7 ms | `team-worst-season` 128.3, `team-best-season` 125.7, `player-field-goal-pct-game` 124.5 ms |
+  | `leaders?stat=points`, an old season / 2025-26 | 62.3 (2003-04) / 67.0 ms | 38.9 (1985-86) / 47.1 ms |
+  | `leader-boards`, an old season / 2025-26 | 78.2 (2003-04) / 78.3 ms | 53.7 (1985-86) / 64.6 ms |
+  | A player's page, games and season ranks (the old season's top scorer) | 37.5, 27.1, 19.4 ms | 28.7, 30.7, 21.5 ms |
+  | `records/holders`, the first 24 ids of the catalog | 461 ms | 831 ms |
+
+  - **Every list and the season and player reads are under 300 ms.** 1985-86 did not exist before, so its before column is 2003-04.
+  - **Over 300 ms: the holders call for many ids**, which costs the sum of its ids: the featured 16 take 392 ms, its first 12 about 315 ms. The slowest holders are `player-field-goal-pct-game` 157 ms, `team-worst-season` 121 ms and `team-best-season` 117 ms (no index, as above). Named for the human's decision, not indexed here.
