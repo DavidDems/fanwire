@@ -23,8 +23,16 @@ from pathlib import Path
 
 from app.events.errors import UnrecognizedTeamError
 
-FIRST_SEASON_START = 2003
+FIRST_SEASON_START = 1979
 _SEASON_STARTS_IN_MONTH = 10
+
+# (game id, person id) of the two box-score lines (brief 56's survey) whose
+# playerteamId names the home team against their home flag, team city and
+# nickname, which name the visitors. The loader takes the team from the home
+# flag for exactly these; any other contradiction is a DatasetError.
+DISPUTED_BOX_SCORE_TEAMS: frozenset[tuple[int, int]] = frozenset(
+    {(28200175, 77623), (27900365, 77182)}
+)
 
 
 @dataclass(frozen=True)
@@ -38,7 +46,7 @@ class TeamRow:
 
 # League reference data, not invented data: the dataset's four files carry no
 # abbreviation, conference or division, and Team requires all three. The 30
-# franchises as they are today, keyed by nba.com team id; every 2003-04+ game
+# franchises as they are today, keyed by nba.com team id; every 1979-80+ game
 # is between two of them. A team missing here is an UnrecognizedTeamError.
 TEAMS: dict[int, TeamRow] = {
     t.nba_team_id: t

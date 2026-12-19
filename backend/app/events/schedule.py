@@ -11,7 +11,7 @@ Rules, and why:
 - **Which files.** For each season the load processes, the file of that
   season from the same directory, when present (2026-27 reads
   LeagueSchedule26_27.csv). With every season (seasons=None), also every
-  such file present for 2003-04 or later, whether or not Games.csv has that
+  such file present for 1979-80 or later, whether or not Games.csv has that
   season yet. A missing file is not an error: the season is reported as
   having no schedule file, and its stored schedule is left as it was.
 - **One header shape.** Only the shape of LeagueSchedule25_26.csv and
@@ -152,7 +152,7 @@ class SeasonSchedule:
 
 
 def _file_season(name: str) -> str | None:
-    """The season a schedule file's name gives, 2003-04 or later, else None."""
+    """The season a schedule file's name gives, 1979-80 or later, else None."""
     match = _FILE_NAME.match(name)
     if match is None:
         return None

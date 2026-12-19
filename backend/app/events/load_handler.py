@@ -11,7 +11,7 @@ still do both by hand and invoke it with `{"seasons": [...]}`
 What it does, in order, and why:
 
 1. **Validates the event before anything else.** `seasons`, a non-empty
-   list of distinct "YYYY-YY" seasons from 2003-04 on
+   list of distinct "YYYY-YY" seasons from 1979-80 on
    (app.events.nba_history.validate_seasons, the loader's own rule).
    Required, by the human's decision (2026-10-14): a full reload is asked
    for on purpose, every season listed. One optional key more, `source`
