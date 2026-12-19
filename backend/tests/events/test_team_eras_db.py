@@ -193,7 +193,6 @@ def test_sync_writes_rows_only_for_the_teams_stored(session):
 
 def test_sync_is_idempotent_and_keeps_the_row_ids(session):
     from app.events.franchises import sync_team_eras
-
     from app.events.models import TeamEra
 
     _team(session, SEATTLE)
@@ -209,7 +208,6 @@ def test_sync_is_idempotent_and_keeps_the_row_ids(session):
 
 def test_sync_updates_a_changed_row_in_place(session):
     from app.events.franchises import sync_team_eras
-
     from app.events.models import TeamEra
 
     team = _team(session, SEATTLE)
@@ -234,7 +232,6 @@ def test_sync_updates_a_changed_row_in_place(session):
 
 def test_sync_deletes_rows_franchise_eras_does_not_have(session):
     from app.events.franchises import sync_team_eras
-
     from app.events.models import TeamEra
 
     team = _team(session, SEATTLE)
@@ -265,7 +262,6 @@ def test_sync_deletes_rows_franchise_eras_does_not_have(session):
 
 def test_sync_inserts_a_row_that_was_deleted(session):
     from app.events.franchises import sync_team_eras
-
     from app.events.models import TeamEra
 
     team = _team(session, SEATTLE)
@@ -301,9 +297,8 @@ def _era_of(nba_team_id: int, season: str):
     "season", ["1979-80", "1985-86", "2007-08", "2008-09", "2025-26", "2026-27"]
 )
 def test_of_returns_the_franchise_era_that_covers_the_season(session, season):
-    from app.events.franchises import FranchiseEra, sync_team_eras
-
     from app.events import service
+    from app.events.franchises import FranchiseEra, sync_team_eras
 
     team = _team(session, SEATTLE)
     sync_team_eras(session)
@@ -316,9 +311,8 @@ def test_of_returns_the_franchise_era_that_covers_the_season(session, season):
 
 
 def test_of_covers_each_era_s_first_and_last_season(session):
-    from app.events.franchises import FRANCHISE_ERAS, sync_team_eras
-
     from app.events import service
+    from app.events.franchises import FRANCHISE_ERAS, sync_team_eras
 
     team = _team(session, SEATTLE)
     sync_team_eras(session)
@@ -332,9 +326,8 @@ def test_of_covers_each_era_s_first_and_last_season(session):
 
 
 def test_of_serves_every_stored_team_from_one_read(session):
-    from app.events.franchises import sync_team_eras
-
     from app.events import service
+    from app.events.franchises import sync_team_eras
 
     seattle = _team(session, SEATTLE)
     charlotte = _team(session, CHARLOTTE)
@@ -348,9 +341,8 @@ def test_of_serves_every_stored_team_from_one_read(session):
 
 
 def test_a_stored_team_with_no_era_covering_the_season_falls_back_to_its_own_identity(session):
-    from app.events.franchises import sync_team_eras
-
     from app.events import service
+    from app.events.franchises import sync_team_eras
 
     stranger = _team(session, UNKNOWN, name="Stored Stars", abbreviation="STA")
     charlotte = _team(
@@ -383,9 +375,8 @@ def test_a_stored_team_with_no_era_covering_the_season_falls_back_to_its_own_ide
 
 
 def test_building_the_eras_and_asking_them_costs_one_statement(engine, session):
-    from app.events.franchises import sync_team_eras
-
     from app.events import service
+    from app.events.franchises import sync_team_eras
 
     seattle = _team(session, SEATTLE)
     stranger = _team(session, UNKNOWN)
