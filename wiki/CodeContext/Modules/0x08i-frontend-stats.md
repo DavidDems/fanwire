@@ -46,9 +46,12 @@ stats reads are `src/api/stats.ts` (below, "The stats navigator").
   GB, Home, Away or Division: a table reads Team, W, L, PCT, Elo from 40rem
   and Team, W–L ("64–18"), Elo below it. Both cell sets are in the markup;
   `StatsNav.module.css`'s `.wideOnly` / `.narrowOnly` hide one with
-  `display: none`. Elo is the team's rating from `api/ratings.ts`, or "–";
-  with predictions off or a failed read the column is absent, and the table
-  never waits for it. Each row is a `StatRow`:
+  `display: none`. Elo is the team's rating from `api/ratings.ts`, or "–"
+  for a team missing from the list. The column is absent unless the read
+  answered with at least one team (`stats-nav/ratings.ts` `hasRatings`,
+  `FRONTEND-082`): predictions off, a failed read and a season with no
+  ratings (before 2003-04, `elo-mov-1` replays from there) all hide it. The
+  table never waits for it. Each row is a `StatRow`:
   the team's `LevelLink` is the row's one control, stretched over it, with
   the chevron last (`FRONTEND-070`, F2 and F3). The leaders are in Records > Seasonal
   (`FRONTEND-019`, [[0x08j-frontend-records]]).
@@ -133,8 +136,10 @@ stats reads are `src/api/stats.ts` (below, "The stats navigator").
   a month is named only 15 % or more of the plot's width after the last
   name. Its accessible name gives the team and season; `FRONTEND-080`
   removed the "Record after each game" table, as the cards list every
-  result. The record list ends with an Elo pair (absent as the standings'
-  column is). The games follow under an `h3` "Games" that labels their list
+  result. The record list ends with an Elo pair, present only when the
+  season's ratings include this team. A team level's name, breadcrumb and
+  icon are the team season's own (the era name, `FRONTEND-082`); the cached
+  teams list, today's names, stands in until that read answers. The games follow under an `h3` "Games" that labels their list
   (none when there are no games), as result cards in API order
   (newest first): one link each to `/games/<id>?season=<level season>`, the
   selected team first ("Celtics vs Knicks" / "at"), short names, a W/L chip
