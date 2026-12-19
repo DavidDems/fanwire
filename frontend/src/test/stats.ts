@@ -1473,3 +1473,33 @@ export function eraTeamSeason(): TeamSeasonOut {
 export function emptyRatings(season = ERA_SEASON): SeasonRatingsOut {
   return { model_key: RATINGS_MODEL_KEY, season, teams: [] };
 }
+
+/**
+ * FRONTEND-082: one team id with two identities. Today's teams list
+ * (`GET /events/teams`) names id 18 "Oklahoma City Thunder" (OKC); the
+ * 1985-86 team season for the same id says "Seattle SuperSonics" (SEA).
+ */
+export const OKC_TODAY = team(
+  18,
+  "Oklahoma City Thunder",
+  "OKC",
+  "Western",
+  "Northwest",
+);
+export const SEATTLE_ERA_ID18 = team(
+  18,
+  "Seattle SuperSonics",
+  "SEA",
+  "Western",
+  "Midwest",
+);
+
+/** The teams list as it stands today: id 18 is the Thunder, with the era's Lakers. */
+export function eraTeamsToday(): TeamOut[] {
+  return [ERA_LAKERS, OKC_TODAY];
+}
+
+/** `eraTeamSeason()` for id 18: its `team` is the era identity, not today's. */
+export function eraTeamSeasonId18(): TeamSeasonOut {
+  return { ...eraTeamSeason(), team: SEATTLE_ERA_ID18 };
+}
