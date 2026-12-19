@@ -10,6 +10,12 @@
  * every other modulepreload is the one Vite already emits for the entry's
  * static closure.
  *
+ * The auth chunk's own static imports are preloaded too (FRONTEND-089): it
+ * imports another chunk (today the one holding `AuthError`) that the browser
+ * otherwise found only once the auth module ran, one more round trip before
+ * any API call. That was found only once FRONTEND-085 ran: PR #375's
+ * after-deploy measurement.
+ *
  * Runs Vite's own `build()` with the project's `vite.config.ts`, writing
  * nothing, as `bundle-budget.test.ts` does.
  */
@@ -88,7 +94,7 @@ beforeAll(async () => {
   }
 }, 180_000);
 
-describe("the auth chunk preload (FRONTEND-085)", () => {
+describe("the auth chunk preload (FRONTEND-085, FRONTEND-089)", () => {
   it("built one auth chunk and an index.html (not vacuously green)", () => {
     expect(authChunks().map((chunk) => chunk.fileName)).toHaveLength(1);
     expect(indexHtml()).toContain("<script");
@@ -101,18 +107,26 @@ describe("the auth chunk preload (FRONTEND-085)", () => {
     expect(closure).not.toContain(authChunks()[0].fileName);
   });
 
-  it("preloads the auth chunk from index.html", () => {
-    expect(modulepreloadHrefs(indexHtml())).toContain(href(authChunks()[0]));
+  it("preloads the auth chunk and its static imports", () => {
+    const authClosure = entryClosure(authChunks()[0], chunks());
+    // Not vacuous: the auth chunk statically imports at least one other
+    // chunk (today the one holding AuthError, `src/auth/AuthService.ts`).
+    expect(authClosure.length).toBeGreaterThan(1);
+    const hrefs = modulepreloadHrefs(indexHtml());
+    for (const chunk of authClosure) expect(hrefs).toContain(href(chunk));
   });
 
   it("adds no other modulepreload and removes none", () => {
     const entry = entryChunk();
     const expected = [
-      ...entryClosure(entry, chunks())
-        .filter((chunk) => chunk !== entry)
-        .map(href),
-      href(authChunks()[0]),
+      ...new Set([
+        ...entryClosure(entry, chunks())
+          .filter((chunk) => chunk !== entry)
+          .map(href),
+        ...entryClosure(authChunks()[0], chunks()).map(href),
+      ]),
     ].sort();
+    // A list, not a Set, on the actual hrefs: a duplicate link fails.
     expect([...modulepreloadHrefs(indexHtml())].sort()).toEqual(expected);
   });
 });
