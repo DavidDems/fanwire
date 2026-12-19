@@ -222,7 +222,7 @@ def test_a_scheduled_run_after_midnight_in_toronto_is_the_new_season(aws):
         {"seasons": [2025]},
         {"seasons": ["2025"]},
         {"seasons": ["2025-27"]},
-        {"seasons": ["2002-03"]},
+        {"seasons": ["1978-79"]},
         {"seasons": ["2025-26"], "data_dir": "/etc"},
         {"Seasons": ["2025-26"]},
         ["2025-26"],

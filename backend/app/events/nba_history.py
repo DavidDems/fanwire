@@ -22,7 +22,7 @@ Rules, and why:
   app.events.errors.UnrecognizedTeamError; a box-score row naming a player
   absent from Players.csv raises UnrecognizedPlayerError. Neither is ever
   invented from a game row.
-- **2003-04 onward, real finished games only.** The game id's first digit is
+- **1979-80 onward, real finished games only.** The game id's first digit is
   the game type and decides it (the gameType column's spellings vary):
   preseason and All-Star games are skipped and counted; regular season
   (NBA Cup group and knockout games included), the NBA Cup final, play-in
@@ -50,8 +50,8 @@ Rules, and why:
   SeasonReport.games_conflicting (EVENTS-008); the rest of the run loads in the
   same transaction. A stored result is never changed silently, and a
   disagreement no longer aborts the load.
-- **Sized for the real dataset** (~31k games and ~745k box-score rows from
-  2003-04): each file is read once, box-score rows are kept only for games
+- **Sized for the real dataset** (~58k games and ~1.3M box-score rows from
+  1979-80): each file is read once, box-score rows are kept only for games
   this run stores, existing-row lookups are batched, and box-score rows are
   streamed with COPY, not inserted as one ORM object each.
 """
@@ -69,11 +69,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.events.dataset import ALL_STAR as _ALL_STAR
+from app.events.dataset import DISPUTED_BOX_SCORE_TEAMS, DatasetError
 from app.events.dataset import FIRST_SEASON_START as _FIRST_SEASON_START
 from app.events.dataset import PRESEASON as _PRESEASON
 from app.events.dataset import STORED_GAME_TYPES as _STORED_GAME_TYPES
 from app.events.dataset import TEAMS as _TEAMS
-from app.events.dataset import DatasetError
 from app.events.dataset import game_datetime as _datetime
 from app.events.dataset import optional_int as _optional_int
 from app.events.dataset import optional_text as _optional_text
@@ -247,6 +247,9 @@ class SeasonReport:
     points_mismatches: tuple[PointsMismatch, ...]
     unclear_minutes: tuple[tuple[int, int], ...]
     games_conflicting: tuple[GameConflict, ...] = ()
+    # (game id, person id) of each line whose team was read from its home flag
+    # because dataset.DISPUTED_BOX_SCORE_TEAMS lists it (EVENTS-027).
+    disputed_box_score_teams: tuple[tuple[int, int], ...] = ()
 
     def line(self) -> str:
         parts = [
@@ -282,6 +285,13 @@ class SeasonReport:
             parts.append(
                 "conflicting with the stored game, left as stored: "
                 + ", ".join(str(c.nba_game_id) for c in self.games_conflicting)
+            )
+        if self.disputed_box_score_teams:
+            parts.append(
+                "lines whose playerteamId contradicts the home flag, read as the flag says: "
+                + ", ".join(
+                    f"{game} player {person}" for game, person in self.disputed_box_score_teams
+                )
             )
         return "; ".join(parts)
 
@@ -324,6 +334,7 @@ class _SeasonCounts:
     points_mismatches: list[PointsMismatch] = field(default_factory=list)
     unclear_minutes: list[tuple[int, int]] = field(default_factory=list)
     games_conflicting: list[GameConflict] = field(default_factory=list)
+    disputed_box_score_teams: list[tuple[int, int]] = field(default_factory=list)
 
     def freeze(self, season: str) -> SeasonReport:
         return SeasonReport(
@@ -345,6 +356,7 @@ class _SeasonCounts:
             ),
             unclear_minutes=tuple(sorted(self.unclear_minutes)),
             games_conflicting=tuple(sorted(self.games_conflicting, key=lambda c: c.nba_game_id)),
+            disputed_box_score_teams=tuple(sorted(self.disputed_box_score_teams)),
         )
 
 
@@ -396,6 +408,7 @@ class _StoredGame:
     box: list[_BoxRow] = field(default_factory=list)
     person_ids: set[int] = field(default_factory=set)
     unclear_minutes_teams: list[int] = field(default_factory=list)
+    disputed_person_ids: list[int] = field(default_factory=list)
 
     @property
     def season(self) -> str:
@@ -454,8 +467,8 @@ def load_nba_history(
     season's LeagueSchedule<YY>_<YY>.csv there when present
     (app.events.schedule, EVENTS-014).
 
-    `seasons` ("YYYY-YY", 2003-04 or later) limits which games are processed
-    and reported; default: every season from 2003-04. Every team is stored
+    `seasons` ("YYYY-YY", 1979-80 or later) limits which games are processed
+    and reported; default: every season from 1979-80. Every team is stored
     regardless; a player only when a loaded box score names them. Rebuilds
     the records library's totals (rebuild_record_totals) after every write.
     Commits once on success; on any exception rolls back the whole run and
@@ -515,7 +528,7 @@ def load_nba_history(
 def validate_seasons(seasons: Collection[str] | None) -> set[str] | None:
     """The requested seasons as a set (None for "every season"), or a
     DatasetError naming the first one that is not a "YYYY-YY" season from
-    2003-04 on. Also the SportsDataLoad handler's check (app.events.load_handler)."""
+    1979-80 on. Also the SportsDataLoad handler's check (app.events.load_handler)."""
     if seasons is None:
         return None
     for season in seasons:
@@ -718,10 +731,14 @@ def _parse_box_row(raw: dict[str, str], game: _StoredGame, nba_person_id: int) -
         nba_team_id = _int(team_text, f"{what} playerteamId")
         _require_team(nba_team_id, f"box score of game {game.row.nba_game_id}")
         if nba_team_id != side_team:
-            raise DatasetError(
-                f"{what}: playerteamId {nba_team_id} contradicts its home flag "
-                f"({home_flag}), which makes it team {side_team}"
-            )
+            if (game.row.nba_game_id, nba_person_id) not in DISPUTED_BOX_SCORE_TEAMS:
+                raise DatasetError(
+                    f"{what}: playerteamId {nba_team_id} contradicts its home flag "
+                    f"({home_flag}), which makes it team {side_team}"
+                )
+            # One of the two surveyed lines: the flag, city and nickname agree.
+            game.disputed_person_ids.append(nba_person_id)
+            nba_team_id = side_team
     else:
         # About 10 % of rows leave the team blank; the home flag never disagrees.
         nba_team_id = side_team
@@ -1037,6 +1054,9 @@ def _report_box_score(game: _StoredGame, season_counts: _SeasonCounts) -> None:
     if not game.box:
         season_counts.missing_box_scores.append(nba_game_id)
         return
+    season_counts.disputed_box_score_teams.extend(
+        (nba_game_id, nba_person_id) for nba_person_id in game.disputed_person_ids
+    )
     season_counts.unclear_minutes.extend(
         (nba_game_id, nba_team_id) for nba_team_id in game.unclear_minutes_teams
     )

@@ -4,8 +4,8 @@ into a dev database: a thin CLI over app.events.nba_history.load_nba_history.
 `--data-dir` is a directory holding the dataset's Games.csv,
 PlayerStatistics.csv, TeamStatistics.csv and Players.csv. The dataset lives
 outside the repository and is never committed. `--season` ("YYYY-YY",
-2003-04 or later, repeatable) limits the load to those seasons; default:
-every season from 2003-04. Every team is stored regardless. Re-runnable: a
+1979-80 or later, repeatable) limits the load to those seasons; default:
+every season from 1979-80. Every team is stored regardless. Re-runnable: a
 game that already has its box score is counted, never rewritten. One
 transaction per run, so a failed run leaves the database as it was (see the
 loader's module docstring and wiki/CodeContext/Modules/0x02b-events-loading.md). Load
@@ -55,7 +55,7 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
         action="append",
         dest="seasons",
         metavar="YYYY-YY",
-        help="load only this season (repeatable); default: every season from 2003-04",
+        help="load only this season (repeatable); default: every season from 1979-80",
     )
     return parser.parse_args(argv)
 
