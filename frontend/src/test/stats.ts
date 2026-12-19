@@ -1379,3 +1379,97 @@ export function noPlayoffsPlayerDetail(): PlayerDetailOut {
     seasons: base.seasons.filter((line) => line.game_type === "regular"),
   };
 }
+
+// ------------------------------------------- an older season (FRONTEND-082)
+
+/** The era's names, as the API returns them for 1985-86 (ADR 0058). */
+export const ERA_SEASON = "1985-86";
+export const SEATTLE = team(
+  7,
+  "Seattle SuperSonics",
+  "SEA",
+  "Western",
+  "Midwest",
+);
+export const ERA_LAKERS = team(
+  8,
+  "Los Angeles Lakers",
+  "LAL",
+  "Western",
+  "Pacific",
+);
+
+/** The 1985-86 teams: Seattle and the Lakers. */
+export function eraTeams(): TeamOut[] {
+  return [ERA_LAKERS, SEATTLE];
+}
+
+/** 1985-86 standings: the Lakers 62-20, Seattle 31-51, both West. */
+export function eraStandings(): StandingsOut {
+  return {
+    season: ERA_SEASON,
+    tie_break: TIE_BREAK,
+    conferences: [
+      {
+        conference: "Western",
+        divisions: [
+          {
+            division: "Pacific",
+            teams: [row(ERA_LAKERS, 62, 20, 0, [36, 5], [26, 15])],
+          },
+          {
+            division: "Midwest",
+            teams: [row(SEATTLE, 31, 51, 31, [21, 20], [10, 31])],
+          },
+        ],
+      },
+    ],
+  };
+}
+
+/** Seattle's 1985-86: two games against the Lakers, newest first. */
+export function eraTeamSeason(): TeamSeasonOut {
+  return {
+    season: ERA_SEASON,
+    team: SEATTLE,
+    record: {
+      wins: 31,
+      losses: 51,
+      home_wins: 21,
+      home_losses: 20,
+      away_wins: 10,
+      away_losses: 31,
+    },
+    games: [
+      {
+        game_id: 8501,
+        date: "1986-03-02T19:30:00",
+        game_type: "regular",
+        label: null,
+        sub_label: null,
+        opponent: ref(ERA_LAKERS),
+        is_home: true,
+        team_score: 104,
+        opponent_score: 99,
+        won: true,
+      },
+      {
+        game_id: 8502,
+        date: "1986-01-10T19:30:00",
+        game_type: "regular",
+        label: null,
+        sub_label: null,
+        opponent: ref(ERA_LAKERS),
+        is_home: false,
+        team_score: 95,
+        opponent_score: 110,
+        won: false,
+      },
+    ],
+  };
+}
+
+/** A season before 2003-04: the ratings read answers 200 with no team. */
+export function emptyRatings(season = ERA_SEASON): SeasonRatingsOut {
+  return { model_key: RATINGS_MODEL_KEY, season, teams: [] };
+}
