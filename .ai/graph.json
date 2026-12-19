@@ -5173,6 +5173,7 @@
     {"source": "wiki/CodeContext/Modules/0x02c-events-routes.md", "target": "wiki/GeneralContext/Architecture/business-rules.md", "kind": "mention"},
     {"source": "wiki/CodeContext/Modules/0x02d-events-records.md", "target": "infra/lib/cdn-stack.ts", "kind": "mention"},
     {"source": "wiki/CodeContext/Modules/0x02d-events-records.md", "target": "wiki/CodeContext/Modules/0x02-events.md", "kind": "wikilink"},
+    {"source": "wiki/CodeContext/Modules/0x02d-events-records.md", "target": "wiki/CodeContext/Modules/0x02b-events-loading.md", "kind": "wikilink"},
     {"source": "wiki/CodeContext/Modules/0x02d-events-records.md", "target": "wiki/CodeContext/Standards/gof-patterns.md", "kind": "wikilink"},
     {"source": "wiki/CodeContext/Modules/0x02e-events-results.md", "target": "backend/pyproject.toml", "kind": "mention"},
     {"source": "wiki/CodeContext/Modules/0x02e-events-results.md", "target": "wiki/CodeContext/Modules/0x02-events.md", "kind": "wikilink"},
