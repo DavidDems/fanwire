@@ -101,10 +101,29 @@ def _default_token_verifier(region: str, user_pool_id: str, app_client_id: str) 
     # instance) so the same Cognito config always resolves to the same
     # JWKSProvider/RefreshingTokenVerifier rather than rebuilding one per
     # call — get_settings() itself is already cached, but this stays
-    # correct even if that ever changes.
-    provider = JWKSProvider(region=region, user_pool_id=user_pool_id)
+    # correct even if that ever changes. The provider is
+    # _jwks_provider's, shared with prefetch_jwks.
+    provider = _jwks_provider(region, user_pool_id)
     issuer = f"https://cognito-idp.{region}.amazonaws.com/{user_pool_id}"
     return RefreshingTokenVerifier(provider, audience=app_client_id, issuer=issuer)
+
+
+@cache
+def _jwks_provider(region: str, user_pool_id: str) -> JWKSProvider:
+    """The one JWKSProvider per Cognito pool, shared by
+    _default_token_verifier and prefetch_jwks, so a JWKS prefetched at cold
+    start is the one a later verify reads."""
+    return JWKSProvider(region=region, user_pool_id=user_pool_id)
+
+
+def prefetch_jwks(settings: Settings) -> None:
+    """Fetches the Cognito pool's JWKS into the cache the token verifier
+    reads (INFRA-014's cold-start warm-up), so the first signed-in request
+    doesn't pay the fetch. Does nothing when settings.perf_jwks_path is set:
+    the perf verifier reads a local file and never fetches."""
+    if settings.perf_jwks_path:
+        return
+    _jwks_provider(settings.cognito_region, settings.cognito_user_pool_id).get_jwks()
 
 
 @cache
