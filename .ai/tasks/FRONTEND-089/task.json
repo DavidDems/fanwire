@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "task_id": "FRONTEND-089",
+  "objective": "The chunks the auth chunk imports statically download beside the entry too, so no auth chunk is found only once another has run (FRONTEND-085's after-deploy measurement, PR #375: the AuthError chunk still costs a round trip).",
+  "acceptance_criteria": [
+    "Mode `hand`. Test-first: the failing test is committed alone before the implementation.",
+    "The built index.html carries a <link rel=\"modulepreload\"> for the auth chunk and for every chunk in its static import closure (the chunk holding src/auth/AuthService.ts today) that index.html does not already preload; frontend/src/test/auth-preload.test.ts derives that set from the Vite output and fails today.",
+    "No other modulepreload is added or removed: the set of modulepreload hrefs equals the entry closure's non-entry chunks plus the auth chunk's static closure, each once.",
+    "CognitoAuthService stays a dynamic import: the auth chunk is outside the entry closure (src/test/bundle-budget.ts entryClosure) and the bundle budget tests pass unchanged.",
+    "Proof: CI's frontend-test is green; npm run typecheck, lint and build are clean.",
+    "Measured by the Director, not the agent: after the human deploys, three warm runs on the baseline's profile (wiki/GeneralContext/Architecture/cold-start-load-baseline.md \"How it was measured\"), quoted in the PR or its follow-up comment. Expected: /api/feed starts about 0.6 s earlier than on PR #375's runs (3.15-3.41 s).",
+    "Docs: wiki/CodeContext/Modules/0x08b-frontend-auth.md (the preload covers the auth chunk's static imports)."
+  ],
+  "allowed_paths": [
+    "frontend/vite.config.ts",
+    "frontend/index.html",
+    "frontend/src/test/auth-preload.test.ts",
+    "wiki/CodeContext/Modules/0x08b-frontend-auth.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "TODO/**",
+    "AGENTS.md",
+    "docker/**",
+    "docker-compose.yml",
+    "backend/**",
+    "infra/**",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "frontend/src/auth/**",
+    "frontend/src/test/bundle-budget*"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x08-frontend.md",
+    "wiki/CodeContext/Modules/0x08b-frontend-auth.md"
+  ],
+  "required_skills": [
+    "frontend-unit",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

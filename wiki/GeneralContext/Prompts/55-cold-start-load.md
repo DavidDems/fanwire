@@ -19,13 +19,14 @@ Authority: a read-only diagnosis, then a Director spec PR (it writes `.ai/tasks/
 5. `frontend/src/routes/routes.tsx`, `features/schedule/SchedulePage.tsx`, `features/predictions/RankingsPage.tsx`, `features/stats/StatsPage.tsx`, `features/profile/ProfileLoading.tsx`: the pages and the one that already has a shaped loading state.
 6. Skills: `fanwire-director`, `ui-dev`, `test-driven-development`, `aws-cost-latency-review`, `verification-before-completion`.
 
-## Where things stand (2026-12-18)
+## Where things stand (2026-12-19)
 
-Verify, don't trust. Nothing is built.
+Verify, don't trust.
 
 - `git log origin/main --oneline -5`; `gh pr list` for 0056's units, which edit `feed/routes.py` and `FeedPage.tsx` too. Brief 54 had not started on 2026-12-18; its units are to take `FEED-004` and `FRONTEND-084`.
 - **Deliverable 1 is done**: [cold-start-load-baseline](../Architecture/cold-start-load-baseline.md) has the profile, the before numbers, the causes and the ranked fixes. The measuring scripts were throwaway Playwright scripts; the note's "How it was measured" is what deliverable 6 repeats.
 - **Deliverable 2** is the spec PR on `director/cold-start-load`: `INFRA-013` (authorizer secret at load), `INFRA-014` (Api setup at load), `FEED-005` (unit 3), `FRONTEND-085` (auth chunk preload), `FRONTEND-086` (unit 4), `FRONTEND-087` and `FRONTEND-088` (unit 5). Run order: `INFRA-013`, `INFRA-014` and `FRONTEND-085` any time; `FEED-005` after brief 54's backend unit; `FRONTEND-086` after `FEED-005`, `FRONTEND-085` and brief 54's frontend unit; then `FRONTEND-087`, then `FRONTEND-088`.
+- **Built and deployed (2026-12-19, deploy of `326d001`):** `INFRA-013` (#371), `INFRA-014` (#372) and `FRONTEND-085` (#375, after the policy PR #374 let `code_agent` write `frontend/vite.config.ts`). Three warm runs found the auth chunk preloaded but `/api/feed` no earlier: the auth chunk's own import, the `AuthError` chunk, still costs a round trip. `FRONTEND-089` (spec PR after #375) preloads it; run it before `FRONTEND-086`. The cold run for `INFRA-013` and `INFRA-014` is still owed: the first post-deploy attempt found the API already warm, and the AWS SSO login had expired, so no REPORT lines were read.
 - **The human's answers (2026-12-18):** ADR 0057 item 7, the signed-in feed starts beside the profile, the later stages stay serial; and the three free fixes the diagnosis found are built as units (`INFRA-013`, `INFRA-014`, `FRONTEND-085`). The owner's paid options are in the note's ranked list.
 
 ## Deliverables
