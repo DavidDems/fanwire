@@ -83,9 +83,15 @@
         "backend/openapi.json",
         "frontend/src/**",
         "frontend/public/**",
+        "frontend/vite.config.ts",
         "infra/lib/**",
         "infra/bin/**",
         "perf/**"
+      ],
+      "_vite_config_note": [
+        "`frontend/vite.config.ts` is build code: its plugins and `define`s shape",
+        "what ships, and a unit's build-level test pins them (FRONTEND-085's auth",
+        "preload). Dependencies stay out: frontend/package.json is denied below."
       ],
       "_perf_note": [
         "`perf/**` is the k6 load test (PERF-001): scripts and the run entry point.",
