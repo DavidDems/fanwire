@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "task_id": "FEED-004",
+  "objective": "GET /feed serves ADR 0056's seeded weighted-random sequence to guests and viewers alike: two lanes in a fixed 2-in-3 slot pattern, an opaque cursor, two end reasons and a reset when the followed set changes, so the home feed is never empty while a visible post exists.",
+  "acceptance_criteria": [
+    "Start gate: the spec PR for brief 54 has merged into main; `agent/FEED-004` is cut from `outstanding-track-54` (the track's integration branch, cut from that main), and its PR targets that branch. Mode `hand`.",
+    "Test-first: the failing tests are committed alone, and `git log` shows that commit before the implementation's.",
+    "Shared contract (FEED-004 and FRONTEND-084): GET /feed?cursor=&limit= through get_optional_current_user (no header is a guest; a valid token personalizes; a present but invalid token is 401; a deactivated account is a guest). `limit` defaults to 4, 1 to 50, else 422. The response is a new schema, HomeFeedPage { items: [PostView], next_cursor: string | null, end: \"exhausted\" | \"capped\" | null, reset: bool }. `next_cursor` is null exactly when `end` is not null. `reset` is true only when the request carried a cursor whose followed-set hash no longer matches, and the page is then a fresh first page under a new seed. No cursor mints a new seed. FeedPage { items, next_before_id } is unchanged and stays the shape of GET /feed/user/{id}. PostView is unchanged, data_link_preview included.",
+    "Pool and lanes (ADR 0056 items 1 and 11): the pool is every post query_feed_posts' visibility admits (top-level posts, reposts, replies with a like; soft-deleted authors and owner-deleted posts out). Lane followed is the viewer's active followed ids plus the viewer; lane other is the rest. A guest, or a viewer following nobody active, has only lane other. Regression: a viewer who follows only an account with no posts gets every post in the pool over the sequence, with no `end` before the last one.",
+    "Order (items 2 and 7): each lane is read in ascending `(key, id)` with key = -ln(u) / w and u in (0, 1) a hash of (seed, post id). The hash is one pinned function computed in SQL (hashtextextended or equal) and a test checks it against fixed numbers. The cursor carries the seed, the position, each lane's last key as text (never a float comparison) and the followed-set hash; it holds no server state and no list of seen posts. The same cursor answers the same page; walking a sequence page by page gives the same posts in the same order as one request of the combined length; a different seed gives a different order on a fixture of at least 20 posts.",
+    "Slot pattern (item 3): position p takes lane other when p % 3 == 2, else lane followed, by global position across pages. While both lanes have posts, every batch of 4 holds two or three followed posts and the followed share over 12 positions is exactly 8. A lane that runs dry is refilled from the other, so no position is skipped while either lane has a post.",
+    "Ends (item 9): the sequence ends `exhausted` when both lanes are empty (a small pool returns all its posts once, then `end` exhausted) and `capped` at position 100 (25 batches of 4 from a pool of more than 100 posts: the 25th page has `end` capped; a page is clipped at the cap). A cursor at or past the cap, with a negative position, or that does not decode is 422, never a 500.",
+    "Reset (item 8): a cursor minted before the viewer followed or unfollowed someone answers 200 with `reset` true and a first page under a new seed; the same cursor with the followed set unchanged answers `reset` false. A guest cursor sent with a token whose viewer follows someone is a mismatch.",
+    "Weights (items 4, 5, 14): w = (1 + ln(1+likes) + 1.5 ln(1+replies) + 1.5 ln(1+reposts)) x recency x team, recency = max(0.1, 0.5^(age_hours/72)) with x1.5 under 24 hours, team = 1.5 when the post links one of the viewer's preferred team's games (a legacy mention, a game_final link or a player_game link, as query_feed_posts' mentioned_game_ids matches them) else 1. A plain repost weighs by its original's counts. Counts leave out soft-deleted authors, as like_counts, reply_counts and repost_counts do. Every constant lives in one feed/ module. A pure unit test pins the weight for fixed inputs; a statistical test over at least 200 seeds on a small fixture shows a heavily liked post, a fresh post and a team-linked post each reach position 0 more often than an otherwise equal plain post, with a wide margin (no flaky thresholds).",
+    "Boundaries (item 11 and the connection rule): the pool read is a new public function in app/posts/service.py next to query_feed_posts, returning one lane's candidates after a given (key, id) with what feed/ needs. posts/ imports nothing from feed/; the weight constants reach it as arguments. feed/ supplies the followed ids (app.users.service.active_followed_user_ids), the team's game ids (app.events.service.game_ids_for_team), the seed, the slot pattern and the cursor codec. query_feed_posts, GET /feed/user/{id}, history, thread and search reads are unchanged.",
+    "Cost (aws-cost-latency-review): GET /feed issues the same number of statements for a page of 2 as for a page of 20, with followed and other lanes both contributing (tests/feed/test_post_view_queries.py's recorder); the PR records the measured statement count and the timing of one page on a seeded set of 5,000 posts.",
+    "Dead code (zero-tech-debt): FeedRankingStrategy, FollowsAndPreferredTeamStrategy, GuestRecentStrategy and strategy_for are deleted with the tests that pinned only them; nothing else in backend/app imports them. Existing GET /feed tests that pinned the chronological order or the before_id cursor are rewritten to the new contract in the test commit, and the visibility they pinned (deactivated and deleted authors, owner-deleted posts, liked replies) still holds through the new route.",
+    "Proof: CI's backend-test, ruff, mypy and openapi-drift are clean; backend/openapi.json and frontend/src/api/schema.d.ts are regenerated. frontend-typecheck is expected to fail on this PR alone, only on the GET /feed type in features/feed and its tests, until FRONTEND-084 merges into the same integration branch; the PR says so.",
+    "Docs: wiki/CodeContext/Modules/0x06-feed.md (\"Read interface\", \"Ranking strategy\" rewritten as current state, \"Routes\", the YAGNI and GoF tie-ins) and 0x00-architecture.md's typed-interfaces line."
+  ],
+  "allowed_paths": [
+    "backend/app/feed/**",
+    "backend/app/posts/service.py",
+    "backend/tests/feed/**",
+    "backend/tests/posts/test_feed_reads.py",
+    "backend/tests/posts/test_feed_pool.py",
+    "backend/tests/posts/test_soft_delete.py",
+    "backend/tests/users/test_account_deactivation.py",
+    "backend/tests/users/test_account_deletion_contract.py",
+    "backend/tests/users/test_email_verified.py",
+    "backend/tests/test_users_data_deletion_route.py",
+    "backend/tests/test_main_routes.py",
+    "backend/openapi.json",
+    "frontend/src/api/schema.d.ts",
+    "wiki/CodeContext/Modules/0x06-feed.md",
+    "wiki/CodeContext/Modules/0x00-architecture.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "TODO/**",
+    "AGENTS.md",
+    "docker/**",
+    "docker-compose.yml",
+    "infra/**",
+    "backend/alembic/**",
+    "backend/app/posts/models.py",
+    "backend/app/users/**",
+    "backend/app/events/**",
+    "backend/app/search/**",
+    "backend/pyproject.toml",
+    "frontend/src/features/**"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x00-architecture.md",
+    "wiki/CodeContext/Modules/0x06-feed.md",
+    "wiki/CodeContext/Modules/0x03a-posts-post.md",
+    "wiki/CodeContext/Modules/0x03c-posts-likes-mentions.md",
+    "wiki/CodeContext/Modules/0x01d-users-follow.md",
+    "wiki/CodeContext/Standards/design-principles.md",
+    "wiki/CodeContext/Standards/security.md"
+  ],
+  "required_skills": [
+    "backend-testing",
+    "fastapi-module",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

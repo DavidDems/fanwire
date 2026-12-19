@@ -19,9 +19,12 @@ Authority: a Director spec PR first (it writes `.ai/tasks/`, so name that in the
 5. `wiki/CodeContext/Modules/0x08f-frontend-feed.md`, `frontend/src/features/feed/api.ts`, `FeedPage.tsx`, and `features/profile/FollowButton.tsx` `onSettled`: the infinite query, the "Load more" control and the follow invalidation.
 6. Skills: `fanwire-director`, `test-driven-development`, `aws-cost-latency-review` (a new per-page query and more requests per visit), `security-abuse-review` (a user-supplied cursor on a public route).
 
-## Where things stand (2026-12-18)
+## Where things stand (2026-12-19)
 
-Verify, don't trust. Nothing is built.
+Verify, don't trust. Nothing is built. The spec PR (`director/feed-054-specs`) adds `.ai/tasks/FEED-004` and `FRONTEND-084` and waits on the human; no unit has started.
+
+- **Integration branch.** CI's `openapi-drift` makes FEED-004 commit the regenerated `frontend/src/api/schema.d.ts`, which fails `frontend-typecheck` until FRONTEND-084 adapts the feed page. So both units run on `outstanding-track-54` (cut from `main` after the spec PR merges), each PR targets it, and the pair lands on `main` together. FEED-004's PR is expected red on `frontend-typecheck` only. Brief 55's start gates ("merged into main") are met by that landing.
+- **Left for the track's closing Director PR:** delete the `TODO/02-backlog.md` "Home feed" row (no role may write `TODO/`), and update `Standards/gof-patterns.md`'s two `FeedRankingStrategy` lines once the strategy classes are gone.
 
 - `git log origin/main --oneline -5`; `GET /feed` takes `before_id`/`limit` and `strategy_for` picks `FollowsAndPreferredTeamStrategy` or `GuestRecentStrategy`.
 - Task ids: use `FEED-004` (backend) and `FRONTEND-084` (frontend); brief 55 took `FEED-005` and `FRONTEND-085` to `FRONTEND-088`, whose start gates name this brief's two units. Alembic head is irrelevant: no migration is planned.

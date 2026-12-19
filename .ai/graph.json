@@ -5920,6 +5920,7 @@
     {"source": "wiki/GeneralContext/Prompts/54-weighted-random-feed.md", "target": "TODO/02-backlog.md", "kind": "mention"},
     {"source": "wiki/GeneralContext/Prompts/54-weighted-random-feed.md", "target": "backend/app/feed/strategies.py", "kind": "mention"},
     {"source": "wiki/GeneralContext/Prompts/54-weighted-random-feed.md", "target": "backend/app/posts/service.py", "kind": "mention"},
+    {"source": "wiki/GeneralContext/Prompts/54-weighted-random-feed.md", "target": "frontend/src/api/schema.d.ts", "kind": "mention"},
     {"source": "wiki/GeneralContext/Prompts/54-weighted-random-feed.md", "target": "frontend/src/features/feed/api.ts", "kind": "mention"},
     {"source": "wiki/GeneralContext/Prompts/54-weighted-random-feed.md", "target": "wiki/CodeContext/Modules/0x06-feed.md", "kind": "mention"},
     {"source": "wiki/GeneralContext/Prompts/54-weighted-random-feed.md", "target": "wiki/CodeContext/Modules/0x08f-frontend-feed.md", "kind": "mention"},
