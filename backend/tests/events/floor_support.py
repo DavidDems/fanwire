@@ -89,3 +89,50 @@ def rename_person(data_dir: Path, old_id: int, new_id: int) -> None:
             lambda row: row.update({"personId": str(new_id)}),
         )
         assert hits, name
+
+
+# EVENTS-029 helpers: Games.csv rows appended to a copy of the fixture.
+
+BOSTON = (1610612738, "Boston", "Celtics")
+HOUSTON = (1610612745, "Houston", "Rockets")
+LAKERS_TEAM = (LAKERS, "Los Angeles", "Lakers")
+SEATTLE_TEAM = (SEATTLE, "Seattle", "SuperSonics")
+
+
+def game_row(
+    game_id: int,
+    when: str,
+    home: tuple[int, str, str],
+    away: tuple[int, str, str],
+    scores: tuple[int | None, int | None] | None,
+    *,
+    game_type: str,
+    label: str = "",
+) -> dict[str, str]:
+    """One Games.csv row; `home`/`away` are (team id, city, nickname);
+    `scores` None writes blank scores."""
+    home_score, away_score = scores if scores is not None else (None, None)
+    return {
+        "gameId": str(game_id),
+        "gameDateTimeEst": when,
+        "hometeamCity": home[1],
+        "hometeamName": home[2],
+        "hometeamId": str(home[0]),
+        "awayteamCity": away[1],
+        "awayteamName": away[2],
+        "awayteamId": str(away[0]),
+        "homeScore": "" if home_score is None else str(home_score),
+        "awayScore": "" if away_score is None else str(away_score),
+        "winner": "",
+        "gameType": game_type,
+        "gameLabel": label,
+        "gameDate": when,
+    }
+
+
+def append_games(data_dir: Path, rows: list[dict[str, str]]) -> None:
+    """Add the rows to Games.csv; columns a row leaves out are blank."""
+    header, existing = read_csv(data_dir / "Games.csv")
+    write_csv(
+        data_dir / "Games.csv", header, existing + [{c: r.get(c, "") for c in header} for r in rows]
+    )
