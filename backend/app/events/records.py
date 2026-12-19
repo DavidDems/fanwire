@@ -81,12 +81,13 @@ from app.events.models import (
     PlayerGameStats,
     PlayerSeasonTotals,
     Team,
+    TeamEra,
     TeamGameTotals,
 )
 
 # Re-exported: records.rebuild_record_totals is the library's one writer.
 from app.events.record_totals import rebuild_record_totals  # noqa: F401
-from app.events.service import REGULAR, TeamRef, _pct, season_champions
+from app.events.service import REGULAR, TeamRef, _pct, era_covers, season_champions
 
 # A list holds at most its top LIST_CAP entries; ties at the cut are cut by
 # the list's order.
@@ -2169,18 +2170,24 @@ def _ordered(source: Subquery | CTE, order: tuple[tuple[str, bool], ...]) -> lis
 
 def _with_refs(source: Subquery | CTE, *extra: ColumnElement[Any]) -> Select[Any]:
     """Every column of `source` with the team, player, game and opponent
-    each names (outer joins: a record without one has nulls)."""
+    each names (outer joins: a record without one has nulls). A team and an
+    opponent are named by their era in the record's season (its own, else
+    its game's: EVENTS-026); a record with neither keeps today's identity."""
     opponent = aliased(Team, name="opponent")
+    team_era, opponent_era = aliased(TeamEra), aliased(TeamEra)
+    season = func.coalesce(source.c.season, Game.season)
     return (
         select(
             source,
-            Team.name.label("team_name"),
-            Team.abbreviation.label("team_abbreviation"),
+            func.coalesce(team_era.name, Team.name).label("team_name"),
+            func.coalesce(team_era.abbreviation, Team.abbreviation).label("team_abbreviation"),
             Player.first_name.label("first_name"),
             Player.last_name.label("last_name"),
             Game.date.label("game_date"),
             Game.game_type.label("game_type"),
-            opponent.abbreviation.label("opponent_abbreviation"),
+            func.coalesce(opponent_era.abbreviation, opponent.abbreviation).label(
+                "opponent_abbreviation"
+            ),
             *extra,
         )
         .select_from(source)
@@ -2188,6 +2195,8 @@ def _with_refs(source: Subquery | CTE, *extra: ColumnElement[Any]) -> Select[Any
         .outerjoin(Player, Player.id == source.c.player_id)
         .outerjoin(Game, Game.id == source.c.game_id)
         .outerjoin(opponent, opponent.id == source.c.opponent_id)
+        .outerjoin(team_era, era_covers(team_era, source.c.team_id, season))
+        .outerjoin(opponent_era, era_covers(opponent_era, source.c.opponent_id, season))
     )
 
 

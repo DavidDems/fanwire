@@ -29,6 +29,7 @@ import pytest
 from app.db import Base, make_session_factory
 from app.events.models import Game, ScheduledGame, Team
 from app.events.service import TeamRef
+from tests.events.eras_support import ERAS_READ
 from tests.events.players_support import (
     add_team,
     make_players_engine,
@@ -783,9 +784,10 @@ def test_game_outcomes_query_counts(engine, session_factory, teams, session):
         return len(statements)
 
     assert count_for([]) == 0
-    assert count_for([ids[0]]) == 2  # a final id: the schedule query still runs
-    assert count_for([ids[10]]) == 2
-    assert count_for(ids) == 2
+    # EVENTS-026: + the eras read, once the batch names a team.
+    assert 2 <= count_for([ids[0]]) <= 2 + ERAS_READ  # a final id: the schedule query still runs
+    assert 2 <= count_for([ids[10]]) <= 2 + ERAS_READ
+    assert 2 <= count_for(ids) <= 2 + ERAS_READ
 
 
 def test_upcoming_games_query_count(engine, session_factory, teams, session):

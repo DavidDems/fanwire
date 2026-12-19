@@ -39,6 +39,7 @@ from pathlib import Path
 import pytest
 
 from app.db import Base, make_session_factory
+from tests.events.eras_support import ERAS_READ
 from tests.events.players_support import (
     AVERAGES,
     COUNTING_STATS,
@@ -616,7 +617,7 @@ def test_detail_is_a_fixed_number_of_queries_whatever_the_career(engine, client,
     large = _detail_statements(engine, client, long_id)
 
     assert len(large) == len(small), (small, large)
-    assert 1 <= len(large) <= 8, large
+    assert 1 <= len(large) <= 8 + ERAS_READ, large  # EVENTS-026: + the eras read
 
 
 def test_career_and_season_lines_are_grouped_in_postgres(engine, client, session_factory):

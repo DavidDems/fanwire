@@ -24,6 +24,7 @@ from datetime import date, datetime, time
 import pytest
 
 from app.db import Base, make_session_factory
+from tests.events.eras_support import ERAS_READ
 from tests.events.players_support import (
     add_game,
     add_player,
@@ -301,4 +302,4 @@ def test_team_season_is_a_fixed_number_of_queries(engine, client, session_factor
     lots = statements_for(engine, client, f"/events/teams/{large_id}/seasons/2021-22")
 
     assert len(lots) == len(few), (few, lots)
-    assert 1 <= len(lots) <= 6, lots
+    assert 1 <= len(lots) <= 6 + ERAS_READ, lots  # EVENTS-026: + the eras read

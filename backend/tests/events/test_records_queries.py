@@ -20,6 +20,7 @@ import pytest
 
 from app.db import Base, make_session_factory
 from app.events import records
+from tests.events.eras_support import ERAS_READ
 from tests.events.players_support import make_client, make_players_engine
 from tests.events.records_library import FEATURED, HOLDERS_CAP, LIBRARY_IDS
 from tests.events.records_support import (
@@ -133,7 +134,7 @@ def test_holders_are_at_most_one_plus_len_ids_queries_at_both_sizes(
     small, large = _at_two_sizes(engine, client, session_factory, _holders(tuple(ids)))
 
     for log in (small[("holders",)], large[("holders",)]):
-        assert 1 <= len(log.statements) <= 1 + len(ids), log.statements
+        assert 1 <= len(log.statements) <= 1 + len(ids) + ERAS_READ, log.statements  # EVENTS-026
     assert len(large[("holders",)].statements) == len(small[("holders",)].statements)
 
 
@@ -154,8 +155,14 @@ def test_each_list_is_at_most_3_queries_for_any_page_at_both_sizes(
 
     for limit, offset in PAGES:
         key = (record_id, limit, offset)
-        assert 1 <= len(small[key].statements) <= LIST_MAX_QUERIES, (key, small[key].statements)
-        assert 1 <= len(large[key].statements) <= LIST_MAX_QUERIES, (key, large[key].statements)
+        assert 1 <= len(small[key].statements) <= LIST_MAX_QUERIES + ERAS_READ, (  # EVENTS-026
+            key,
+            small[key].statements,
+        )
+        assert 1 <= len(large[key].statements) <= LIST_MAX_QUERIES + ERAS_READ, (  # EVENTS-026
+            key,
+            large[key].statements,
+        )
         assert len(large[key].statements) == len(small[key].statements), key
 
 

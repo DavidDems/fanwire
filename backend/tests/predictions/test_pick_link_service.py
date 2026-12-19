@@ -29,6 +29,7 @@ from sqlalchemy import event
 from app.db import make_session_factory
 from app.events.service import TeamRef
 from app.predictions import service
+from tests.events.eras_support import ERAS_READ
 from tests.predictions import support
 
 CREATED = datetime(2026, 11, 20, 12, 0, tzinfo=UTC)
@@ -305,8 +306,8 @@ def test_1_and_20_ids_issue_the_same_number_of_statements(world):
         counts[len(chosen)] = len(statements)
 
     assert counts[20] == counts[1]
-    # One picks query plus game_outcomes' own two.
-    assert counts[20] <= 3, counts
+    # One picks query plus game_outcomes' own two and (EVENTS-026) the eras read.
+    assert counts[20] <= 3 + ERAS_READ, counts
 
 
 def test_previews_read_no_posts_or_users_table(world):

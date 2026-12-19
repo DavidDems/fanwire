@@ -26,6 +26,7 @@ from sqlalchemy import func, select, text
 from app.db import Base, make_session_factory
 from app.events import nba_history
 from app.events.models import Game, Player, Team
+from tests.events.eras_support import ERAS_READ
 from tests.events.players_support import make_client, make_players_engine
 from tests.events.schedule_support import (
     FIXTURE_DIR,
@@ -460,7 +461,7 @@ def test_the_read_is_a_fixed_number_of_statements_without_box_scores(
 
     counts = {name: len(statements) for name, statements in calls.items()}
     assert len(set(counts.values())) == 1, counts
-    assert 1 <= counts["both"] <= 5, calls["both"]
+    assert 1 <= counts["both"] <= 5 + ERAS_READ, calls["both"]  # EVENTS-026: + the eras read
     for name, statements in calls.items():
         assert not any("player_game_stats" in sql.lower() for sql in statements), name
 

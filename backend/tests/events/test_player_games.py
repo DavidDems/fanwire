@@ -25,6 +25,7 @@ from datetime import date, datetime, time, timedelta
 import pytest
 
 from app.db import Base, make_session_factory
+from tests.events.eras_support import ERAS_READ
 from tests.events.players_support import (
     COUNTING_STATS,
     add_game,
@@ -427,4 +428,4 @@ def test_log_is_a_fixed_number_of_queries_whatever_the_career(engine, client, se
 
     assert len(_games(client, long_id, limit=200)) >= 40
     assert len(large) == len(small), (small, large)
-    assert 1 <= len(large) <= 4, large
+    assert 1 <= len(large) <= 4 + ERAS_READ, large  # EVENTS-026: + the eras read

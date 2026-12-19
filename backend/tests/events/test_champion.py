@@ -27,6 +27,7 @@ import pytest
 from app.db import Base, make_session_factory
 from app.events import nba_history
 from app.events.models import Team
+from tests.events.eras_support import ERAS_READ
 from tests.events.players_support import add_line, add_player, make_client, make_players_engine
 from tests.events.seasons_support import Calendar, add_conference_team, add_result, statements_for
 
@@ -279,5 +280,5 @@ def test_champion_is_a_fixed_number_of_queries(engine, client, session_factory, 
     large = statements_for(engine, client, "/events/seasons/2019-20/champion")
 
     assert len(large) == len(small), (small, large)
-    assert 1 <= len(large) <= 6, large
+    assert 1 <= len(large) <= 6 + ERAS_READ, large  # EVENTS-026: + the eras read
     assert _champion(client, "2019-20")["result"] == "4-3"

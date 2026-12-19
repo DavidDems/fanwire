@@ -27,6 +27,7 @@ from typing import Any
 import pytest
 
 from app.db import Base, make_session_factory
+from tests.events.eras_support import ERAS_READ
 from tests.events.players_support import make_client, make_players_engine
 from tests.events.records_support import RECORD_IDS, build_fixture, recorded_queries
 
@@ -208,7 +209,7 @@ def test_at_most_one_statement_per_id_each_fetching_at_most_three_rows(
     with recorded_queries(engine) as log:
         holders = _holders(client, ids)
 
-    assert 1 <= len(log.statements) <= len(ids), log.statements
+    assert 1 <= len(log.statements) <= len(ids) + ERAS_READ, log.statements  # EVENTS-026
     pairs = list(zip(log.statements, log.rows, strict=True))
     assert max(log.rows, default=0) <= TOP, pairs
     for record_id in ids:
