@@ -5930,7 +5930,6 @@
     {"source": "wiki/GeneralContext/Prompts/55-cold-start-load.md", "target": "backend/app/feed/views.py", "kind": "mention"},
     {"source": "wiki/GeneralContext/Prompts/55-cold-start-load.md", "target": "frontend/src/routes/HomeView.tsx", "kind": "mention"},
     {"source": "wiki/GeneralContext/Prompts/55-cold-start-load.md", "target": "frontend/src/routes/routes.tsx", "kind": "mention"},
-    {"source": "wiki/GeneralContext/Prompts/55-cold-start-load.md", "target": "frontend/vite.config.ts", "kind": "mention"},
     {"source": "wiki/GeneralContext/Prompts/55-cold-start-load.md", "target": "wiki/CodeContext/FrontendUI/components-shared.md", "kind": "cites-section", "detail": "\u00a72"},
     {"source": "wiki/GeneralContext/Prompts/55-cold-start-load.md", "target": "wiki/CodeContext/Modules/0x06-feed.md", "kind": "mention"},
     {"source": "wiki/GeneralContext/Prompts/55-cold-start-load.md", "target": "wiki/GeneralContext/Architecture/cold-start-load-baseline.md", "kind": "link"},
