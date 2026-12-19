@@ -1,0 +1,77 @@
+"""The Api Lambda's per-container setup, run while the module loads (INFRA-014).
+
+The Api function's first request after a cold start paid a p50 of 1,618 ms
+building everything lazily inside the handler: the settings (and so the
+database secret), the engine's first connection, Cognito's JWKS and the
+boto3 clients. Lambda's init phase runs before the first request, so
+app.main calls warm_up_if_lambda() at module level and the request path
+then finds each piece already built in its own cached accessor.
+
+It is a warm-up, not a requirement: each step runs in its own try/except, a
+failure is logged (step name and exception type only, never the message,
+which can carry a connect string or the database password) and that piece
+is left to the lazy path, as before. warm_up() never raises.
+"""
+
+from __future__ import annotations
+
+import os
+
+from aws_lambda_powertools import Logger
+
+# _get_session_factory is private to app.dependencies; this module is the
+# same top-level cross-cutting wiring, and the warm-up must fill that exact
+# cache for the request path to find it.
+from app.dependencies import _get_session_factory, get_event_bus, get_settings
+from app.media.dependencies import get_s3_client
+from app.users.dependencies import get_cognito_client, prefetch_jwks
+
+logger = Logger()
+
+
+def _warm_settings() -> None:
+    get_settings()
+
+
+def _warm_database() -> None:
+    # Open one connection and give it back, so the pool holds a live one.
+    session = _get_session_factory()()
+    try:
+        session.connection()
+    finally:
+        session.close()
+
+
+def _warm_jwks() -> None:
+    prefetch_jwks(get_settings())
+
+
+def _warm_clients() -> None:
+    get_event_bus()
+    get_s3_client()
+    get_cognito_client()
+
+
+def warm_up() -> None:
+    """Builds the settings, one pooled database connection, the JWKS and the
+    boto3 clients through their cached accessors. Each later step asks for
+    the settings itself, so a failed settings step doesn't stop them."""
+    for step, warm in (
+        ("settings", _warm_settings),
+        ("database", _warm_database),
+        ("jwks", _warm_jwks),
+        ("clients", _warm_clients),
+    ):
+        try:
+            warm()
+        except Exception as exc:  # noqa: BLE001  # a warm-up step never stops init
+            logger.warning(
+                "cold start warm-up step failed",
+                extra={"step": step, "exception_type": type(exc).__name__},
+            )
+
+
+def warm_up_if_lambda() -> None:
+    """Warms up only on Lambda, where the runtime sets AWS_LAMBDA_FUNCTION_NAME."""
+    if os.environ.get("AWS_LAMBDA_FUNCTION_NAME"):
+        warm_up()
