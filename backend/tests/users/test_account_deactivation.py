@@ -385,10 +385,14 @@ def test_one_unchanged_token_is_refused_while_deactivated_and_works_after_recove
     assert follow.status_code == 403
     assert follow.json() == DEACTIVATED
 
-    # ...and treated as a guest on the public-read path.
-    feed = client.get("/feed", headers=TOKEN)
+    # ...and treated as a guest on the public-read path: a guest's cursor
+    # answers the caller exactly as it answers a guest, with no reset (a
+    # signed-in viewer's followed set would not match it).
+    guest_cursor = client.get("/feed", params={"limit": 1}).json()["next_cursor"]
+    feed = client.get("/feed", params={"cursor": guest_cursor, "limit": 50}, headers=TOKEN)
     assert feed.status_code == 200
-    assert feed.json() == client.get("/feed").json()
+    assert feed.json()["reset"] is False
+    assert feed.json() == client.get("/feed", params={"cursor": guest_cursor, "limit": 50}).json()
     profile = client.get(f"/users/{first_id}", headers=TOKEN)
     assert profile.status_code == 200
     assert profile.json() == client.get(f"/users/{first_id}").json()
@@ -404,7 +408,9 @@ def test_one_unchanged_token_is_refused_while_deactivated_and_works_after_recove
 
 
 def _feed_post_ids(client) -> set[int]:
-    return {item["id"] for item in client.get("/feed").json()["items"]}
+    response = client.get("/feed", params={"limit": 50})
+    assert response.status_code == 200
+    return {item["id"] for item in response.json()["items"]}
 
 
 def _search_post_ids(client, q: str) -> set[int]:
