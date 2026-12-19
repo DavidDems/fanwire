@@ -155,7 +155,7 @@ def test_a_game_already_played_is_also_a_schedule_row(session_factory):
     stored = _schedule(session_factory)
     assert {22500001, 42500101} <= set(stored)
     with session_factory() as session:
-        assert session.scalar(select(func.count()).select_from(Game)) == 8
+        assert session.scalar(select(func.count()).select_from(Game)) == 9
 
 
 def test_undecided_teams_are_null_and_a_midnight_start_is_time_tbd(session_factory):
@@ -264,7 +264,7 @@ def test_every_existing_report_line_is_unchanged(engine, session_factory, tmp_pa
         return [line for line in lines if "schedule" not in line.lower()]
 
     assert existing(after) == existing(before)
-    assert len(existing(after)) == 2
+    assert len(existing(after)) == 3
     assert schedule_lines(after, "2025-26"), "the schedule load reported nothing"
 
 
@@ -291,9 +291,9 @@ def test_seasons_none_reads_every_schedule_file_present(session_factory, tmp_pat
     assert schedule_lines(report.lines(), "2026-27"), report.lines()
 
 
-def test_a_schedule_file_before_2003_04_is_not_read(session_factory, tmp_path):
+def test_a_schedule_file_before_1979_80_is_not_read(session_factory, tmp_path):
     data_dir = copy_fixture(tmp_path)
-    (data_dir / "LeagueSchedule02_03.csv").write_text("not,a,schedule\n1,2,3\n", encoding="utf-8")
+    (data_dir / "LeagueSchedule78_79.csv").write_text("not,a,schedule\n1,2,3\n", encoding="utf-8")
 
     _load(session_factory, data_dir)
 

@@ -32,3 +32,7 @@ personId,firstName,lastName,birthDate,school,country,heightInches,bodyWeightLbs,
 9000505,Gil,Sas,1998-03-14,State U,USA,78,215,14,1,0,0,0,1,1,2019,1,12,2019,2025
 9000098,Nev,Played,1998-03-14,State U,USA,78,215,7,0,1,0,0,1,1,2019,1,12,2019,2025
 9000099,Pre,Season,1998-03-14,State U,USA,78,215,7,0,1,0,0,1,1,2019,1,12,2019,2025
+9000601,Dale,Ellis,1960-08-01,Florida State,Canada,79,237,4,0,1,0,0,1,1,1983,1,4,1983,1992
+9000602,Tom,Chambers,1960-08-01,Florida State,Canada,79,237,4,0,1,0,0,1,1,1983,1,4,1983,1992
+9000603,Magic,Johnson,1960-08-01,Florida State,Canada,79,237,4,0,1,0,0,1,1,1983,1,4,1983,1992
+9000604,James,Worthy,1960-08-01,Florida State,Canada,79,237,4,0,1,0,0,1,1,1983,1,4,1983,1992
