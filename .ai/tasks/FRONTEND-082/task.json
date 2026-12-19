@@ -18,6 +18,7 @@
     "frontend/src/test/stats.ts",
     "frontend/src/test/games.ts",
     "frontend/src/features/games/*.test.tsx",
+    "frontend/src/features/stats/seasons-feedback.test.tsx",
     "wiki/CodeContext/Modules/0x08i-frontend-stats.md",
     "frontend/src/lib/format.ts",
     "frontend/src/lib/team-short-name.test.ts"
