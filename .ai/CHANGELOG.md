@@ -16,3 +16,4 @@ type: changelog
 - 2026-11-27 | 1.8.0 | `docs graph` reads a Markdown path mention relative to the mentioning file's folder when it is not a root path, so skill references count as linked | [graph reference](docs/docgraph.md)
 - 2026-11-28 | 1.9.0 | `agentctl docs graph`: an unfinished task's `allowed_paths` and `required_context` edges to files its unit will create are planned, not graph debt, until the task is COMPLETE; `--orphans` lists them apart | [graph reference](docs/docgraph.md)
 - 2026-11-28 | 1.10.0 | `agent-guard` admits `.ai/graph.json` on an `agent/*` PR as task bookkeeping, since docs-lint holds it to a fresh build; the baselines stay forbidden | [graph reference](docs/docgraph.md)
+- 2026-12-19 | 1.11.0 | `code_agent` may write `frontend/vite.config.ts`, build code a unit's build-level test pins (FRONTEND-085) | [permissions](docs/permissions.md)
