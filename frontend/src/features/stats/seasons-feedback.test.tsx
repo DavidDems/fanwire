@@ -488,13 +488,22 @@ describe("the team level (items 3, 4 and 5)", () => {
     );
   });
 
-  it("shows – for a team with no rating that season", async () => {
-    openSeasons(`/stats/seasons?season=${SEASON}&team=${RAPTORS.id}`);
-    await teamLevel(RAPTORS);
-
-    await waitFor(() =>
-      expect(pairs(recordList()).at(-1)).toEqual(["Elo", EN_DASH]),
+  // FRONTEND-082 changed this: the rating row renders only when the season's
+  // ratings include this team, so a team missing from a non-empty list has no
+  // Elo pair (it used to show "–").
+  it("has no Elo pair for a team with no rating that season", async () => {
+    const { stubs } = openSeasons(
+      `/stats/seasons?season=${SEASON}&team=${RAPTORS.id}`,
     );
+    await teamLevel(RAPTORS);
+    await waitFor(() => expect(stubs.ratings.requests).toHaveLength(1));
+    await settle();
+
+    expect(pairs(recordList()).map(([term]) => term)).toEqual([
+      "Record",
+      "Home",
+      "Away",
+    ]);
   });
 
   it("has no Elo pair with predictions off", async () => {

@@ -27,6 +27,12 @@ describe("teamShortName", () => {
     ["Portland Trail Blazers", "Trail Blazers"],
     ["Philadelphia 76ers", "76ers"],
     ["Los Angeles Lakers", "Lakers"],
+    // FRONTEND-082: the older eras' names (ADR 0058).
+    ["Seattle SuperSonics", "SuperSonics"],
+    ["Washington Bullets", "Bullets"],
+    ["Kansas City Kings", "Kings"],
+    ["New Jersey Nets", "Nets"],
+    ["Vancouver Grizzlies", "Grizzlies"],
   ])("%s → %s", (name, short) => {
     expect(teamShortName(name)).toBe(short);
   });

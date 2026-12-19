@@ -9,6 +9,7 @@ import {
   type StandingRowOut,
   type StandingsOut,
 } from "../../api/stats";
+import { hasRatings } from "./ratings";
 import { EmptyState } from "../ui/EmptyState";
 import { InlineAlert } from "../ui/InlineAlert";
 import { SegmentedTabs } from "../ui/SegmentedTabs";
@@ -36,8 +37,9 @@ const CONFERENCES: { id: Conference; label: string }[] = [
  * All / East / West bar that filters the one standings read on the client.
  * On All, one table ranks every team; East and West rank within the
  * conference. Each table leads with a # rank column, then holds W, L and PCT on a wide screen and W–L on a narrow one (CSS
- * hides the other set at 40rem), then each team's Elo when the ratings read
- * answers (FRONTEND-080).
+ * hides the other set at 40rem), then each team's rating column when the ratings
+ * read answers with at least one team (FRONTEND-080, 082); a team missing from
+ * that list shows "–".
  * While the champion loads its place holds one line; while the All standings
  * load, theirs is held at full height, so nothing below moves when they land.
  */
@@ -208,7 +210,7 @@ function StandingsTables({
                 title="Wins and losses"
                 className={styles.narrowOnly}
               />
-              {ratings === undefined ? null : (
+              {!hasRatings(ratings) ? null : (
                 <ColumnHeader label="Elo" title="Elo rating" />
               )}
               <td />
@@ -245,7 +247,7 @@ function StandingsTables({
                 <td className={styles.narrowOnly}>
                   {`${row.wins}–${row.losses}`}
                 </td>
-                {ratings === undefined ? null : (
+                {!hasRatings(ratings) ? null : (
                   <td>{ratings.get(row.team.id) ?? "–"}</td>
                 )}
               </StatRow>

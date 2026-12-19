@@ -1076,7 +1076,7 @@
     {"path": "frontend/src/test/bundle-budgets/FRONTEND-053.ts", "kind": "missing"},
     {"path": "frontend/src/test/bundle-budgets/FRONTEND-056.ts", "kind": "missing"},
     {"path": "frontend/src/test/bundle-budgets/FRONTEND-060.ts", "kind": "missing"},
-    {"path": "frontend/src/test/bundle-budgets/FRONTEND-082.ts", "kind": "missing"},
+    {"path": "frontend/src/test/bundle-budgets/FRONTEND-082.ts", "kind": "code"},
     {"path": "frontend/src/test/bundle-budgets/USERS-004.ts", "kind": "missing"},
     {"path": "frontend/src/test/bundle-budgets/USERS-005.ts", "kind": "missing"},
     {"path": "frontend/src/test/compose.ts", "kind": "code"},
