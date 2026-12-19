@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "task_id": "FRONTEND-084",
+  "objective": "The home feed pages ADR 0056's sequence by cursor: it loads the next batch on scroll, drops repeats, shows an end card with a Refresh for both ends, resets on follow or unfollow, and keeps the mix in place until the reader asks for a new one.",
+  "acceptance_criteria": [
+    "Start gate: FEED-004 has merged into `outstanding-track-54`; `agent/FRONTEND-084` is cut from that branch and its PR targets it. Mode `hand`.",
+    "Test-first: the failing tests are committed alone, and `git log` shows that commit before the implementation's.",
+    "Shared contract (FEED-004 and FRONTEND-084): GET /feed?cursor=&limit= through get_optional_current_user (no header is a guest; a valid token personalizes; a present but invalid token is 401; a deactivated account is a guest). `limit` defaults to 4, 1 to 50, else 422. The response is a new schema, HomeFeedPage { items: [PostView], next_cursor: string | null, end: \"exhausted\" | \"capped\" | null, reset: bool }. `next_cursor` is null exactly when `end` is not null. `reset` is true only when the request carried a cursor whose followed-set hash no longer matches, and the page is then a fresh first page under a new seed. No cursor mints a new seed. FeedPage { items, next_before_id } is unchanged and stays the shape of GET /feed/user/{id}. PostView is unchanged, data_link_preview included.",
+    "Paging: the home feed's infinite query sends no cursor for the first page and each response's `next_cursor` for the next; only a null `next_cursor` ends it, never a short or empty page (a test serves a page of 1 item with a cursor and expects another request). A post id already shown is not rendered twice (ADR 0056 item 12), and a batch made only of repeats still advances.",
+    "End card (item 9): `end` exhausted shows \"You're all caught up\" and `end` capped shows \"Refresh for a new mix\", each with a Refresh button; Refresh resets the query (resetQueries) so the next request carries no cursor and the old pages are gone. One test per end. An empty pool's first page (`items` empty, `end` exhausted) shows the end card, not a second empty state.",
+    "Scroll (item 13): an IntersectionObserver sentinel after the last card loads the next batch when it intersects; it is absent once the sequence has ended and starts no request while one is in flight. jsdom's stub lives in src/setupTests.ts (or a src/test/ module it installs), installed only when absent. The \"Load more\" button stays as the keyboard and fallback path.",
+    "Reset on follow (item 8): FollowButton resets the home feed query (resetQueries, not invalidateQueries) after a follow or unfollow settles, on success and on rollback. A test with three loaded pages shows that a follow sends exactly one GET /feed with no cursor and none carrying an old cursor.",
+    "Server reset (item 8): a response with `reset` true replaces every loaded page with that one page (no old posts above it), and paging continues from its `next_cursor`.",
+    "The mix stays until asked for (item 15): a like, a repost, a reply, a delete or a new post does not reshuffle the home feed. After each, no GET /feed without a cursor is sent unless the reader pressed Refresh or followed someone, and the visible order is unchanged. Neither does leaving the home page for a profile or a thread and coming back. A page reload and Refresh do start a new sequence. The PR names where the composer takes the author after posting.",
+    "feed-isolation.test.ts still holds: the same responses render the same to a guest and a signed-in visitor, and no feed code branches on signed-in. Profile posts (GET /feed/user/{id}, FeedPage) are unchanged.",
+    "Browser check on backend-dev at 360 px and 1280 px, light and dark, recorded in the PR: scroll through to an end card, Refresh, and a real follow from a profile, then back home to a reset feed (a signed-in row is NOT DONE if no test account is available, and says so).",
+    "Proof: CI's frontend-test and frontend-typecheck are green on the integration branch with FEED-004; npm run typecheck, lint and build are clean; the API types are regenerated (npm run gen:api-types) and match the committed ones.",
+    "Docs: wiki/CodeContext/Modules/0x08f-frontend-feed.md: the cursor paging, the end card, the scroll sentinel (replacing the \"not a scroll sentinel\" record), the reset rules and which actions do not reshuffle."
+  ],
+  "allowed_paths": [
+    "frontend/src/features/feed/**",
+    "frontend/src/features/profile/FollowButton.tsx",
+    "frontend/src/features/profile/*.test.tsx",
+    "frontend/src/features/compose/ComposePage.tsx",
+    "frontend/src/features/compose/*.test.tsx",
+    "frontend/src/features/thread/ThreadModal.tsx",
+    "frontend/src/features/thread/*.test.tsx",
+    "frontend/src/setupTests.ts",
+    "frontend/src/test/**",
+    "frontend/src/App.test.tsx",
+    "frontend/src/auth/*.test.tsx",
+    "frontend/src/routes/*.test.tsx",
+    "frontend/src/api/schema.d.ts",
+    "wiki/CodeContext/Modules/0x08f-frontend-feed.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "TODO/**",
+    "AGENTS.md",
+    "docker/**",
+    "docker-compose.yml",
+    "backend/**",
+    "infra/**",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "frontend/src/styles/tokens.css",
+    "frontend/src/features/search/**",
+    "frontend/src/features/history/**",
+    "frontend/src/features/profile/ProfilePosts.tsx",
+    "frontend/src/routes/HomeView.tsx"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x08-frontend.md",
+    "wiki/CodeContext/Modules/0x08f-frontend-feed.md",
+    "wiki/CodeContext/Modules/0x06-feed.md",
+    "wiki/CodeContext/FrontendUI/components-shared.md",
+    "wiki/CodeContext/FrontendUI/accessibility.md",
+    "wiki/CodeContext/FrontendUI/verification.md"
+  ],
+  "required_skills": [
+    "frontend-unit",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}
