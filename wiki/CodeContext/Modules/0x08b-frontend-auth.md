@@ -27,7 +27,12 @@ reads the tree from disk and enforces both halves, and that no module under
   SDK, its `buffer` polyfill and `@aws-crypto` become a lazy chunk, leaving the
   entry room under ADR 0041's raw cap (554.8 kB raw before, 465.5 kB after).
   The load starts in the constructor, at module load, so session restore is not
-  delayed. Every async method awaits the loaded service and delegates
+  delayed. The chunk also downloads beside the entry (`FRONTEND-085`): a build
+  plugin in `vite.config.ts` names it in a `<link rel="modulepreload">` in the
+  built `index.html`, found by the module it holds, never by a hard-coded hash,
+  and fails the build unless exactly one chunk holds it. Without it the browser
+  found the chunk only once the entry had run, about 0.8 s later on a throttled
+  phone (`cold-start-load-baseline.md` cause 4). Every async method awaits the loaded service and delegates
   unchanged; an `AuthError` reaches the caller as the same object. `signOut()`
   stays synchronous: it runs at once when loaded, otherwise as soon as a load
   succeeds, before any call that waited on it. A failed load rejects its

@@ -1,6 +1,61 @@
 /// <reference types="vitest/config" />
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
+
+// The module `App.tsx` imports dynamically to build the real auth service.
+const AUTH_MODULE = "src/auth/CognitoAuthService.ts";
+
+// Names the auth chunk in a `<link rel="modulepreload">` in the built
+// `index.html`, so the browser fetches it beside the entry. `App.tsx` imports
+// `CognitoAuthService` dynamically, which keeps the Cognito SDK out of the
+// entry's static closure (ADR 0041 entry cap) — but the browser then found the
+// chunk only after the 127 KB entry had downloaded and run: a second serial
+// round trip before any API call, ~0.8 s on the throttled warm load
+// (wiki/GeneralContext/Architecture/cold-start-load-baseline.md, cause 4). A
+// preload costs no entry bytes and leaves the import dynamic. Build only: the
+// dev server serves modules unbundled, so there is no chunk to name. Throws
+// unless exactly one chunk holds the module, so a rename or a split fails the
+// build instead of silently dropping the preload. Pinned by
+// src/test/auth-preload.test.ts.
+function preloadAuthChunk(): Plugin {
+  let base = "/";
+  return {
+    name: "fanwire:preload-auth-chunk",
+    apply: "build",
+    configResolved(config) {
+      base = config.base;
+    },
+    transformIndexHtml: {
+      order: "post",
+      handler(_html, ctx) {
+        const chunks = Object.values(ctx.bundle ?? {}).filter(
+          (file) =>
+            file.type === "chunk" &&
+            file.moduleIds.some((id) =>
+              id.replaceAll("\\", "/").endsWith(AUTH_MODULE),
+            ),
+        );
+        if (chunks.length !== 1) {
+          throw new Error(
+            `preload-auth-chunk: expected one chunk holding ${AUTH_MODULE}, ` +
+              `found ${chunks.length}`,
+          );
+        }
+        return [
+          {
+            tag: "link",
+            attrs: {
+              rel: "modulepreload",
+              crossorigin: true,
+              href: `${base}${chunks[0].fileName}`,
+            },
+            injectTo: "head",
+          },
+        ];
+      },
+    },
+  };
+}
 
 // The `/api` prefix and the strip are the production contract, not a dev
 // convenience: CloudFront's viewer-request function does exactly this rewrite
@@ -9,7 +64,7 @@ import { defineConfig } from "vite";
 // talks to one origin in either environment, so no CORS exists anywhere and
 // none should be added — to this file or to `backend-dev`.
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), preloadAuthChunk()],
   // `amazon-cognito-identity-js` bundles the `buffer` polyfill, which reads
   // Node's `global` at module load. Browsers have no `global`, so without a
   // rewrite the page renders empty (`ReferenceError: global is not defined`).
