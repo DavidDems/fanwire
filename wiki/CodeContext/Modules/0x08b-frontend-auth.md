@@ -30,7 +30,10 @@ reads the tree from disk and enforces both halves, and that no module under
   delayed. The chunk also downloads beside the entry (`FRONTEND-085`): a build
   plugin in `vite.config.ts` names it in a `<link rel="modulepreload">` in the
   built `index.html`, found by the module it holds, never by a hard-coded hash,
-  and fails the build unless exactly one chunk holds it. Without it the browser
+  and fails the build unless exactly one chunk holds it. The chunks it imports
+  statically and the entry does not already load (today the `AuthError` chunk)
+  are preloaded too (`FRONTEND-089`), or the browser finds them only when it
+  runs. Without it the browser
   found the chunk only once the entry had run, about 0.8 s later on a throttled
   phone (`cold-start-load-baseline.md` cause 4). Every async method awaits the loaded service and delegates
   unchanged; an `AuthError` reaches the caller as the same object. `signOut()`
