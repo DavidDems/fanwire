@@ -7,6 +7,7 @@ import { format, parseISO } from "date-fns";
 import { useId, useState } from "react";
 
 import { useTeamRatings } from "../../api/ratings";
+import { hasRatings } from "./ratings";
 import {
   TEAMS_KEY,
   teamSeasonQuery,
@@ -74,7 +75,7 @@ export function TeamNameIcon({
 
 /**
  * The team season level: the team's record, home and away splits and Elo
- * (when the ratings read answers), the cumulative record chart, then under a
+ * (only when the season's ratings include this team), the cumulative record chart, then under a
  * "Games" heading its five most recent played games as result cards from its
  * own side, newest first (the API's order), and "Show all N games" for the
  * whole list in place. Each card is one control: the game's
@@ -160,10 +161,10 @@ function TeamSeason({
           <dt>Away</dt>
           <dd>{formatRecord(record.away_wins, record.away_losses)}</dd>
         </div>
-        {ratings === undefined ? null : (
+        {!hasRatings(ratings) || !ratings.has(team.id) ? null : (
           <div>
             <dt>Elo</dt>
-            <dd>{ratings.get(team.id) ?? "–"}</dd>
+            <dd>{ratings.get(team.id)}</dd>
           </div>
         )}
       </dl>
