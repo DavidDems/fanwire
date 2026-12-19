@@ -1,6 +1,6 @@
 /// <reference types="vitest/config" />
 import react from "@vitejs/plugin-react";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, type Plugin, type Rollup } from "vite";
 
 // The module `App.tsx` imports dynamically to build the real auth service.
 const AUTH_MODULE = "src/auth/CognitoAuthService.ts";
@@ -12,10 +12,13 @@ const AUTH_MODULE = "src/auth/CognitoAuthService.ts";
 // chunk only after the 127 KB entry had downloaded and run: a second serial
 // round trip before any API call, ~0.8 s on the throttled warm load
 // (wiki/GeneralContext/Architecture/cold-start-load-baseline.md, cause 4). A
-// preload costs no entry bytes and leaves the import dynamic. Build only: the
-// dev server serves modules unbundled, so there is no chunk to name. Throws
-// unless exactly one chunk holds the module, so a rename or a split fails the
-// build instead of silently dropping the preload. Pinned by
+// preload costs no entry bytes and leaves the import dynamic. The auth chunk's
+// static imports are preloaded too (FRONTEND-089): today it imports the
+// `AuthError` chunk, which the browser otherwise found only once the auth
+// module ran, one more round trip (PR #375's after-deploy measurement). Build
+// only: the dev server serves modules unbundled, so there is no chunk to name.
+// Throws unless exactly one chunk holds the module, so a rename or a split
+// fails the build instead of silently dropping the preload. Pinned by
 // src/test/auth-preload.test.ts.
 function preloadAuthChunk(): Plugin {
   let base = "/";
@@ -28,30 +31,54 @@ function preloadAuthChunk(): Plugin {
     transformIndexHtml: {
       order: "post",
       handler(_html, ctx) {
-        const chunks = Object.values(ctx.bundle ?? {}).filter(
-          (file) =>
-            file.type === "chunk" &&
-            file.moduleIds.some((id) =>
-              id.replaceAll("\\", "/").endsWith(AUTH_MODULE),
-            ),
+        const bundle = ctx.bundle ?? {};
+        const chunks = Object.values(bundle).filter(
+          (file): file is Rollup.OutputChunk => file.type === "chunk",
         );
-        if (chunks.length !== 1) {
+        const auth = chunks.filter((chunk) =>
+          chunk.moduleIds.some((id) =>
+            id.replaceAll("\\", "/").endsWith(AUTH_MODULE),
+          ),
+        );
+        if (auth.length !== 1) {
           throw new Error(
             `preload-auth-chunk: expected one chunk holding ${AUTH_MODULE}, ` +
-              `found ${chunks.length}`,
+              `found ${auth.length}`,
           );
         }
-        return [
-          {
+        // Static imports only: following `dynamicImports` would preload code
+        // the auth chunk may never load.
+        const staticClosure = (roots: Rollup.OutputChunk[]) => {
+          const seen = new Set<string>();
+          const queue = roots.map((chunk) => chunk.fileName);
+          for (let name = queue.pop(); name !== undefined; name = queue.pop()) {
+            if (seen.has(name)) continue;
+            const chunk = bundle[name];
+            if (chunk?.type !== "chunk") {
+              throw new Error(
+                `preload-auth-chunk: ${name} is imported but not a chunk in the bundle`,
+              );
+            }
+            seen.add(name);
+            queue.push(...chunk.imports);
+          }
+          return seen;
+        };
+        // Vite already loads the entry and preloads its static closure, so
+        // those are subtracted from the bundle's own import graph rather than
+        // parsed back out of the HTML: no dependence on Vite's tag format.
+        const loaded = staticClosure(chunks.filter((chunk) => chunk.isEntry));
+        return [...staticClosure(auth)]
+          .filter((name) => !loaded.has(name))
+          .map((name) => ({
             tag: "link",
             attrs: {
               rel: "modulepreload",
               crossorigin: true,
-              href: `${base}${chunks[0].fileName}`,
+              href: `${base}${name}`,
             },
-            injectTo: "head",
-          },
-        ];
+            injectTo: "head" as const,
+          }));
       },
     },
   };
