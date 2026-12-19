@@ -31,9 +31,11 @@ import type { StatsLevel, StatsNavAdapter } from "./types";
 type TeamLevelData = Extract<StatsLevel, { kind: "team" }>;
 
 /**
- * A team's name for its level: from the teams list when it is already cached
- * (read without asking), else from the team's season (the read its view
- * makes), else "Team".
+ * A team's name for its level: the team season's own (the read its view
+ * makes), the name the team went by that season, so a historical season
+ * says "Seattle SuperSonics", not today's name. Until that read answers, the
+ * teams list's name when it is already cached (read without asking) stands
+ * in, else "Team".
  */
 export function TeamName({
   teamId,
@@ -46,13 +48,14 @@ export function TeamName({
     .getQueryData<TeamOut[]>(TEAMS_KEY)
     ?.find((team) => team.id === teamId)?.name;
   const teamSeason = useQuery(teamSeasonQuery(teamId, season));
-  return <>{cached ?? teamSeason.data?.team.name ?? "Team"}</>;
+  return <>{teamSeason.data?.team.name ?? cached ?? "Team"}</>;
 }
 
 /**
  * The team's icon for its level's heading, beside its name (so hidden):
- * the abbreviation from the same reads as `TeamName`, the neutral form
- * until one has it.
+ * the abbreviation from the same reads as `TeamName`: the season's own,
+ * the cached teams list's as the stand-in before it answers, the neutral
+ * form until one has it.
  */
 export function TeamNameIcon({
   teamId,
@@ -67,7 +70,7 @@ export function TeamNameIcon({
   const teamSeason = useQuery(teamSeasonQuery(teamId, season));
   return (
     <TeamIcon
-      abbreviation={cached ?? teamSeason.data?.team.abbreviation}
+      abbreviation={teamSeason.data?.team.abbreviation ?? cached}
       size="sm"
     />
   );
