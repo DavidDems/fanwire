@@ -17,13 +17,12 @@ type: prompt
 3. `wiki/CodeContext/Modules/0x02b-events-loading.md`; and `wiki/CodeContext/Standards/build-deployment-post-deploy.md` "Load sports data" (the production steps).
 4. The unit specs: `.ai/tasks/EVENTS-025`, `EVENTS-026`, `EVENTS-027` and `FRONTEND-082` (`task.json` is the contract, `brief.md` the prose).
 
-## Where things stand (2026-12-18)
+## Where things stand (2026-12-19)
 
 Verify, don't trust: `git log origin/main`, `gh pr list`, `python .ai/bin/agentctl.py status`.
 
-- PR #365 (this brief, ADR 0058 and the specs) must be merged before any unit starts, because `agent-guard` reads each spec from `main`.
-- Data starts at 2003-04 (`FIRST_SEASON_START = 2003`, `app/events/dataset.py`). The daily refresh already uploads the full CSVs to `nba-eoin/`, so the older seasons are in S3 now.
-- `elo-mov-1` replays `final_games(session, "2003-04")` only (`app/predictions/live.py`), so older games never move its ratings. EVENTS-027 pins that with a test.
+- Merged: deliverables 0 to 4 and the full local load. Open: EVENTS-029, then the production load.
+- `elo-mov-1` replays `final_games(session, "2003-04")` only, so older games never move its ratings (EVENTS-027's test pins it).
 
 ## Update 2026-12-18: the survey (deliverable 0, done)
 
@@ -56,6 +55,7 @@ Dataset: the Kaggle files in `C:\data\nba` on the second machine, downloaded 202
 2. **`EVENTS-026`: franchise eras.** A reference table of each franchise's name, abbreviation, conference and division by season, checked against every game the loader reads. Every game and season response names teams as they were. Standings group by that season's divisions.
 3. **`EVENTS-027`: the floor moves to 1979-80.** It includes a test proving `elo-mov-1`'s replay and stored ratings are unchanged by older games, and timings of the records and stats endpoints on a full 1979-2026 local load.
 4. **`FRONTEND-082`: pages for the older seasons.** Era names come from the API, plus-minus shows "–" when null, and a season without team ratings shows no rating column.
+4a. **`EVENTS-029`: the Finals for 13 unlabelled seasons** (1982-83, 1983-84, 1985-86 to 1995-96; found by FRONTEND-082's browser check). Their playoff labels are blank, so they have no champion. The loader labels the Finals as the games between the two teams of the last playoff game. Merge it before deliverable 6.
 5. **The full local load.** On a throwaway Postgres (port 5433, `0x09c` "The full local load"), load 1979-80…2026-27 in batches and run every backend suite against it once. Record the run's time, peak memory and the database's size in `0x02b`. The production load is sized from them.
 6. **The production load (the human runs it).** After the units have merged and `deploy.yml` has deployed them:
    - follow "Load sports data" steps 3–5, with the events below, one at a time;

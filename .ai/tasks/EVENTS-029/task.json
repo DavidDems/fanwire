@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "task_id": "EVENTS-029",
+  "objective": "Every season since 1979-80 has its NBA Finals labelled, so every season has a champion: the loader labels the Finals games of a season whose playoff games carry no label at all (brief 56's survey: 1982-83, 1983-84, 1985-86 to 1995-96), by the last-series rule, and the champion rule, the records and the title counts are unchanged and now cover those 13 seasons (brief 56 deliverable 3a, found by FRONTEND-082's browser check).",
+  "acceptance_criteria": [
+    "Start gate: EVENTS-027 and FRONTEND-082 have merged into main; `agent/EVENTS-029` is cut from that main. Mode `hand`. Production does not hold any 1979-2002 season yet (brief 56 deliverable 6 has not run), so no stored row needs correcting.",
+    "Test-first: commit the failing tests alone before the implementation. They fail today because a load of a season whose Games.csv playoff rows have a blank gameLabel stores every playoff game with a null label.",
+    "The rule, in `app/events/nba_history.py` and nowhere else: for a season in which no `Playoffs` game row has a gameLabel, the Finals are the playoff games between the two teams of the season's last playoff game (latest gameDateTimeEst, then the highest game id), and each of those games stored takes label `models.FINALS_LABEL`. Two teams meet in one playoff series a season, so the pair identifies the series. A season with any labelled playoff game keeps the dataset's labels untouched, and no game outside the Finals pair is labelled. A season with no playoff games is unaffected. Only games the loader stores count (a skipped game does not decide the last game).",
+    "The season's report line gains a count of the games labelled by the rule (new field on `SeasonReport`, named on its line like the disputed box-score count), 0 when the dataset labelled the season, so a human reading the production batch's report sees which seasons the rule filled in.",
+    "Fixture: backend/tests/fixtures/nba_data gains a three-team 1985-86-style playoff set with blank labels: an early-round series between two teams and a Finals of two other teams, the Finals' last game the season's last by date. A load stores the Finals' games labelled `NBA Finals` and the early series' games with a null label; `GET /events/seasons/1985-86/champion` names the Finals winner with its series result. A second fixture season with one labelled playoff game proves the rule leaves it alone. Every existing test that counts fixture games or Finals rows is updated in the test commit.",
+    "The champion rule (`service.champion`, `season_champions`), the Finals index and the schema are unchanged, with no migration; `backend/openapi.json` is unchanged. A load of the real dataset (brief 56 deliverable 5's throwaway Postgres) gives these champions, which the PR lists with the Finals result: 1982-83 76ers 4-0, 1983-84 Celtics 4-3, 1985-86 Celtics 4-2, 1986-87 Lakers 4-2, 1987-88 Lakers 4-3, 1988-89 Pistons 4-0, 1989-90 Pistons 4-1, 1990-91 Bulls 4-1, 1991-92 Bulls 4-2, 1992-93 Bulls 4-2, 1993-94 Rockets 4-3, 1994-95 Rockets 4-0, 1995-96 Bulls 4-2 (era names as stored).",
+    "elo-mov-1 is unaffected: tests pass unchanged and the full-load backtest replays the same games with the same accuracy, Brier and log loss.",
+    "Proof: CI's backend-test is green; ruff check and mypy app are clean; the PR reports the 13 champions read from the throwaway database through GET /events/seasons/{season}/champion, and the title counts of one franchise (Bulls) before and after.",
+    "Docs: 0x02b-events-loading.md (the rule and its report count), 0x02d-events-records.md (the champion rule's note that the Finals label comes from the dataset or this rule)."
+  ],
+  "allowed_paths": [
+    "backend/app/events/**",
+    "backend/tests/**",
+    "wiki/CodeContext/Modules/0x02b-events-loading.md",
+    "wiki/CodeContext/Modules/0x02d-events-records.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "wiki/CodeContext/FrontendUI/**",
+    "TODO/**",
+    "AGENTS.md",
+    "infra/**",
+    "docker/**",
+    "docker-compose.yml",
+    "backend/pyproject.toml",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "backend/app/predictions/**",
+    "backend/openapi.json",
+    "frontend/**",
+    "backend/scripts/generate_scale_fixture.py"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x02-events.md",
+    "wiki/CodeContext/Modules/0x02b-events-loading.md",
+    "wiki/CodeContext/Modules/0x02d-events-records.md",
+    "wiki/CodeContext/Modules/0x09b-predictions-model.md",
+    "wiki/CodeContext/Standards/design-principles.md"
+  ],
+  "required_skills": [
+    "backend-testing",
+    "fastapi-module",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}
