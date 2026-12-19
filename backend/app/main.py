@@ -4,6 +4,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from mangum import Mangum
 
+from app.cold_start import warm_up_if_lambda
 from app.events.routes import router as events_router
 from app.feed.routes import router as feed_router
 from app.media.routes import router as media_router
@@ -54,3 +55,7 @@ def health_version() -> dict[str, str]:
 
 
 handler = Mangum(app)
+
+# Build the per-container pieces during Lambda's init phase, not inside the
+# first request (INFRA-014, app.cold_start).
+warm_up_if_lambda()

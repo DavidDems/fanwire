@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "task_id": "INFRA-013",
+  "objective": "The origin-verify authorizer reads its secret while the function loads, not inside its first call, so a cold API call stops waiting about 2 s on a 128 MB handler building a boto3 client (wiki/GeneralContext/Architecture/cold-start-load-baseline.md cause 1).",
+  "acceptance_criteria": [
+    "Mode `hand`. Test-first: the failing test is committed alone before the implementation.",
+    "The synthesized OriginVerifyAuthorizer's inline code creates the Secrets Manager client and calls get_secret_value at module level, before `def handler`; the handler does no AWS call. A Jest test over the synthesized template pins this, and fails on today's code.",
+    "Unchanged, and pinned by the same test file: the comparison is hmac.compare_digest against the header named by ORIGIN_VERIFY_HEADER; memory 128 MB, timeout 5 s, Python runtime, outside the VPC; the authorizer's identity source, SIMPLE response type and 5-minute results cache.",
+    "No new IAM action or resource: test/iam-policy.test.ts and test/cfn-exec-policy.test.ts pass unchanged.",
+    "Proof: npm run build, npm run lint, npm test and npm run synth in infra/ are clean.",
+    "Measured by the Director, not the agent: after the human deploys, a cold and a warm run on the baseline's profile (wiki/GeneralContext/Architecture/cold-start-load-baseline.md \"How it was measured\"), the function's REPORT lines quoted in the PR or its follow-up comment. Expected: the authorizer's first-call Duration falls from a p50 of about 2,000 ms; its Init Duration may rise.",
+    "Docs: wiki/CodeContext/Modules/0x00a-architecture-infra.md says where the authorizer reads its secret."
+  ],
+  "allowed_paths": [
+    "infra/lib/app-stack.ts",
+    "infra/test/origin-verify-authorizer.test.ts",
+    "wiki/CodeContext/Modules/0x00a-architecture-infra.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "TODO/**",
+    "AGENTS.md",
+    "docker/**",
+    "docker-compose.yml",
+    "backend/**",
+    "frontend/**",
+    "infra/iam/**",
+    "infra/bin/**"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x00a-architecture-infra.md",
+    "wiki/CodeContext/Standards/aws-stack.md"
+  ],
+  "required_skills": [
+    "infra-cdk",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "task_id": "FRONTEND-085",
+  "objective": "The auth chunk downloads beside the entry script instead of after it has run (wiki/GeneralContext/Architecture/cold-start-load-baseline.md cause 4).",
+  "acceptance_criteria": [
+    "Mode `hand`. Test-first: the failing test is committed alone before the implementation.",
+    "The built index.html carries a <link rel=\"modulepreload\"> for the chunk that holds CognitoAuthService, with the chunk's hashed file name; a build-level test reads the Vite output and fails today.",
+    "CognitoAuthService stays a dynamic import from App: the entry closure (src/test/bundle-budget.ts entryClosure) does not contain it and the bundle budget tests pass unchanged. DeferredAuthService is unchanged.",
+    "No `<link rel=\"modulepreload\">` for any other chunk is added to or removed from the built `index.html`.",
+    "Proof: CI's frontend-test is green; npm run typecheck, lint and build are clean.",
+    "Measured by the Director, not the agent: after the human deploys, a cold and a warm run on the baseline's profile (wiki/GeneralContext/Architecture/cold-start-load-baseline.md \"How it was measured\"), the function's REPORT lines quoted in the PR or its follow-up comment. Expected: the API calls start about 0.8 s earlier on a warm load.",
+    "Docs: wiki/CodeContext/Modules/0x08b-frontend-auth.md (how the SDK chunk loads)."
+  ],
+  "allowed_paths": [
+    "frontend/vite.config.ts",
+    "frontend/index.html",
+    "frontend/src/test/auth-preload.test.ts",
+    "wiki/CodeContext/Modules/0x08b-frontend-auth.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "TODO/**",
+    "AGENTS.md",
+    "docker/**",
+    "docker-compose.yml",
+    "backend/**",
+    "infra/**",
+    "frontend/package.json",
+    "frontend/package-lock.json",
+    "frontend/src/auth/**",
+    "frontend/src/test/bundle-budget*"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x08-frontend.md",
+    "wiki/CodeContext/Modules/0x08b-frontend-auth.md"
+  ],
+  "required_skills": [
+    "frontend-unit",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": true
+  }
+}
