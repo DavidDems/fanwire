@@ -2923,6 +2923,10 @@ export interface components {
             offensive_rebounds: number;
             /** Personal Fouls */
             personal_fouls: number;
+            /** Plus Minus */
+            plus_minus: number | null;
+            /** Plus Minus Games */
+            plus_minus_games: number;
             /** Points */
             points: number;
             /** Points Per Game */
@@ -3086,6 +3090,10 @@ export interface components {
             offensive_rebounds: number;
             /** Personal Fouls */
             personal_fouls: number;
+            /** Plus Minus */
+            plus_minus: number | null;
+            /** Plus Minus Games */
+            plus_minus_games: number;
             /** Points */
             points: number;
             /** Points Per Game */

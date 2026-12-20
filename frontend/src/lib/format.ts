@@ -53,6 +53,22 @@ export function formatPlusMinus(value: number | null): string {
   return "0";
 }
 
+/**
+ * A plus-minus total as a per-game average over the games that recorded it,
+ * one place and signed: `+3.4`, `−1.2`, and `0.0` with no sign (also for an
+ * average that rounds to zero). An en dash when none was recorded (null).
+ */
+export function formatPlusMinusAverage(
+  total: number | null,
+  games: number,
+): string {
+  if (total === null || games === 0) return "\u2013";
+  const average = Math.round((total / games) * 10) / 10;
+  if (average > 0) return `+${average.toFixed(1)}`;
+  if (average < 0) return `${MINUS_SIGN}${Math.abs(average).toFixed(1)}`;
+  return "0.0";
+}
+
 /** Made and attempted, as `8-13`. */
 export function formatMadeAttempted(made: number, attempted: number): string {
   return `${made}-${attempted}`;
