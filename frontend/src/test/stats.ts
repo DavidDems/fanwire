@@ -508,6 +508,8 @@ export function testStatLine(
     turnovers_per_game: null,
     three_pointers_made_per_game: null,
     minutes_per_game: null,
+    plus_minus: null,
+    plus_minus_games: 0,
     ...overrides,
   };
 }
