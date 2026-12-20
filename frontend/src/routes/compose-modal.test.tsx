@@ -24,10 +24,12 @@
  * - **The +** is on every page for an active account, absent otherwise; the
  *   Compose nav item is gone and nothing else in the nav changed; it stays
  *   outside the dialog, which is shown modally, so it leaves the tab order.
- * - **After a post** the dialog closes as Close does and the feed is read
- *   again; a failed post keeps the draft and the dialog.
+ * - **After a post** the dialog closes and the home feed is *not* read again
+ *   (FRONTEND-084, ADR 0056 item 15: a new post does not reshuffle the mix;
+ *   where the author is taken to find it is the composer's choice); a failed
+ *   post keeps the draft and the dialog.
  * - **Requests**: opening it reads nothing; publishing from the feed with two
- *   pages loaded is one POST /posts and two GET /feed, nothing else.
+ *   pages loaded is one POST /posts and no GET /feed.
  * - **History state is read by `routes/modal-flow.tsx` alone.**
  */
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
@@ -65,11 +67,11 @@ import {
 } from "../test/compose";
 import { drawsIcon, textOf } from "../test/compose-modal";
 import {
-  feedPage,
+  homeFeedPage,
+  type HomeFeedPageBody,
+  type PostView,
   testAuthor,
   testPostView,
-  type FeedPageBody,
-  type PostView,
 } from "../test/feed";
 import { predictionsOn, rankingsShown } from "../test/predictions";
 import { gameFinalPreview, postWithPreview } from "../test/previews";
@@ -121,7 +123,7 @@ afterEach(() => {
 
 interface PagedFeed {
   handler: RequestHandler;
-  /** `before_id` of every GET /feed, `null` for the first page. */
+  /** `cursor` of every GET /feed, `null` for the first page. */
   readonly reads: (string | null)[];
   /** Put `post` at the top of the first page from now on. */
   publish(post: PostView): void;
@@ -136,11 +138,13 @@ function pagedFeed(): PagedFeed {
   let top: PostView[] = [FIRST];
   return {
     handler: http.get("*/feed", ({ request }) => {
-      const before = new URL(request.url).searchParams.get("before_id");
-      reads.push(before);
-      const body: FeedPageBody =
-        before === null ? feedPage(top, 100) : feedPage([OLDER], null);
-      return HttpResponse.json<FeedPageBody>(body);
+      const cursor = new URL(request.url).searchParams.get("cursor");
+      reads.push(cursor);
+      const body: HomeFeedPageBody =
+        cursor === null
+          ? homeFeedPage(top, { nextCursor: "c100" })
+          : homeFeedPage([OLDER]);
+      return HttpResponse.json<HomeFeedPageBody>(body);
     }),
     reads,
     publish(post: PostView): void {
@@ -492,7 +496,7 @@ describe("from inside the detail modal: one dialog, and Close returns to the det
   async function gameDetailFromFeed() {
     const user = userEvent.setup();
     const feed = http.get("*/feed", () =>
-      HttpResponse.json<FeedPageBody>(feedPage([GAME_POST], null)),
+      HttpResponse.json<HomeFeedPageBody>(homeFeedPage([GAME_POST])),
     );
     const app = renderAppAt("/", "member", [feed, ...attachServer().handlers]);
     await screen.findByText(FIRST_TEXT);
@@ -772,7 +776,7 @@ describe("the + button", () => {
 });
 
 describe("after a post", () => {
-  it("closes as Close does, and the feed shows the new post: 1 POST /posts and 2 GET /feed, nothing else", async () => {
+  it("closes, and the home feed is not read again: 1 POST /posts and no GET /feed", async () => {
     const bodies: CreatePostRequest[] = [];
     const loaded = await feedLoaded((feed) => [
       createPost({
@@ -787,10 +791,9 @@ describe("after a post", () => {
     const { user, app } = loaded;
     await user.click(plus());
     const dialog = await findComposeDialog();
-    // The app's own staleTime (30 s, App.tsx), so the new card's controls read
-    // the cached profile as they do in the app; with the test client's 0 they
-    // would refetch it, which is not one of compose's requests. Nothing is
-    // filtered out of the count, so compose reading the profile would fail it.
+    // The app's own staleTime (30 s, App.tsx), so the page underneath reads
+    // the cached profile as it does in the app; with the test client's 0 it
+    // would refetch it, which is not one of compose's requests.
     app.queryClient.setDefaultOptions({
       ...app.queryClient.getDefaultOptions(),
       queries: {
@@ -807,19 +810,18 @@ describe("after a post", () => {
     await user.click(within(dialog).getByRole("button", { name: /^post$/i }));
 
     await waitFor(() => expect(composeDialog()).toBeNull());
-    expect(app.router.state.location.pathname).toBe("/");
-    expect(app.router.state.location.key).toBe(loaded.origin.key);
-    await waitFor(() => expect(cardUnderneath(NEW_TEXT)).toBeInTheDocument());
     await new Promise((resolve) => setTimeout(resolve, 100));
 
-    // The recorder sees the client's `/api` base.
+    // The recorder sees the client's `/api` base. Where the author lands (the
+    // feed, their profile or the thread) may read what that page needs; what
+    // it may not do is read the home feed again, which would be a new mix.
     const calls = recorder.calls.map(
       (call) => `${call.method} ${call.pathname.replace(/^\/api/, "")}`,
     );
     expect(calls.filter((call) => call === "POST /posts")).toHaveLength(1);
-    expect(calls.filter((call) => call === "GET /feed")).toHaveLength(2);
-    expect(calls).toHaveLength(3);
-    await waitFor(() => expect(plus()).toHaveFocus());
+    expect(calls.filter((call) => call === "GET /feed")).toHaveLength(0);
+    expect(loaded.feed.reads).toHaveLength(loaded.feedReads);
+    expect(app.router.state.location.pathname).not.toBe("/compose");
   });
 
   it("a failed post keeps the draft and the dialog open", async () => {

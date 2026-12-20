@@ -30,11 +30,11 @@ import skeletonStyles from "../../components/ui/Skeleton.module.css";
 import { renderWithAuth } from "../../test/auth";
 import { stubImages, stubIntersectionObserver } from "../../test/card-ready";
 import {
-  feedPage,
-  feedStub,
+  homeFeedPage,
+  homeFeedStub,
+  type PostView,
   testMediaItem,
   testPostView,
-  type PostView,
 } from "../../test/feed";
 import { createTestQueryClient } from "../../test/render";
 import { server } from "../../test/server";
@@ -143,7 +143,7 @@ describe("each card is revealed on its own, whole (criterion 1)", () => {
   it("keeps every image card a skeleton until its own picture is ready", async () => {
     const images = stubImages();
     stubIntersectionObserver({ intersectAll: true });
-    server.use(feedStub([feedPage([A, B], null)]).handler);
+    server.use(homeFeedStub([homeFeedPage([A, B])]).handler);
 
     renderFeed();
     const [first, second] = await feedItems(2);
@@ -163,7 +163,7 @@ describe("each card is revealed on its own, whole (criterion 1)", () => {
   it("gives every skeleton the same post class", async () => {
     stubImages();
     stubIntersectionObserver({ intersectAll: true });
-    server.use(feedStub([feedPage([A, B, C], null)]).handler);
+    server.use(homeFeedStub([homeFeedPage([A, B, C])]).handler);
 
     renderFeed();
     const items = await feedItems(3);
@@ -177,7 +177,7 @@ describe("each card is revealed on its own, whole (criterion 1)", () => {
   it("shows a card without pictures at once, beside image cards still preparing", async () => {
     stubImages();
     stubIntersectionObserver();
-    server.use(feedStub([feedPage([PLAIN, A], null)]).handler);
+    server.use(homeFeedStub([homeFeedPage([PLAIN, A])]).handler);
 
     renderFeed();
     const [plain, image] = await feedItems(2);
@@ -191,7 +191,7 @@ describe("only the window prepares (criterion 5)", () => {
   it("asks for no picture of a card outside the window, and keeps it a skeleton", async () => {
     const images = stubImages();
     const io = stubIntersectionObserver();
-    server.use(feedStub([feedPage([A, B, C], null)]).handler);
+    server.use(homeFeedStub([homeFeedPage([A, B, C])]).handler);
 
     renderFeed();
     const [first, second, third] = await feedItems(3);
@@ -224,7 +224,7 @@ describe("only the window prepares (criterion 5)", () => {
     )) as { PREPARE_WINDOW_ROOT_MARGIN: string };
     stubImages();
     const io = stubIntersectionObserver();
-    server.use(feedStub([feedPage([A, B], null)]).handler);
+    server.use(homeFeedStub([homeFeedPage([A, B])]).handler);
 
     renderFeed();
     await feedItems(2);
@@ -244,7 +244,7 @@ describe("a refetch keeps what is on screen (criterion 6)", () => {
   it("never returns a revealed card to a skeleton, nor prepares it again, when only its counts change", async () => {
     const images = stubImages();
     stubIntersectionObserver({ intersectAll: true });
-    const feed = feedStub([feedPage([A], null)]);
+    const feed = homeFeedStub([homeFeedPage([A])]);
     server.use(feed.handler);
 
     const { container, queryClient } = renderFeed();
@@ -255,7 +255,7 @@ describe("a refetch keeps what is on screen (criterion 6)", () => {
     const watcher = watchForSkeletons(container);
 
     feed.answerWith(
-      feedPage([{ ...A, like_count: 9, liked_by_viewer: true }], null),
+      homeFeedPage([{ ...A, like_count: 9, liked_by_viewer: true }]),
     );
     await act(() =>
       queryClient.invalidateQueries({ queryKey: FEED_PAGES_KEY }),
@@ -274,7 +274,7 @@ describe("a refetch keeps what is on screen (criterion 6)", () => {
   it("prepares a post again when its picture changed, without taking its card back", async () => {
     const images = stubImages();
     stubIntersectionObserver({ intersectAll: true });
-    const feed = feedStub([feedPage([A, B], null)]);
+    const feed = homeFeedStub([homeFeedPage([A, B])]);
     server.use(feed.handler);
 
     const { container, queryClient } = renderFeed();
@@ -285,7 +285,7 @@ describe("a refetch keeps what is on screen (criterion 6)", () => {
     const watcher = watchForSkeletons(container);
 
     const changed = imagePost(A.id, TEXT_A, KEY_A2);
-    feed.answerWith(feedPage([changed, B], null));
+    feed.answerWith(homeFeedPage([changed, B]));
     await act(() =>
       queryClient.invalidateQueries({ queryKey: FEED_PAGES_KEY }),
     );
@@ -308,7 +308,12 @@ describe("a refetch keeps what is on screen (criterion 6)", () => {
     const user = userEvent.setup();
     const images = stubImages();
     stubIntersectionObserver({ intersectAll: true });
-    server.use(feedStub([feedPage([A], A.id), feedPage([B], null)]).handler);
+    server.use(
+      homeFeedStub([
+        homeFeedPage([A], { nextCursor: `c${A.id}` }),
+        homeFeedPage([B]),
+      ]).handler,
+    );
 
     const { container } = renderFeed();
     const [first] = await feedItems(1);
@@ -336,7 +341,7 @@ describe("the feed is aria-busy only while its first cards are prepared (criteri
   it("is busy until the first visible cards are ready, then not", async () => {
     const images = stubImages();
     stubIntersectionObserver({ intersectAll: true });
-    server.use(feedStub([feedPage([A, B], null)]).handler);
+    server.use(homeFeedStub([homeFeedPage([A, B])]).handler);
 
     renderFeed();
     const [first] = await feedItems(2);
@@ -358,7 +363,7 @@ describe("the feed is aria-busy only while its first cards are prepared (criteri
   it("is never busy for a first screen with no pictures", async () => {
     stubImages();
     stubIntersectionObserver({ intersectAll: true });
-    server.use(feedStub([feedPage([PLAIN], null)]).handler);
+    server.use(homeFeedStub([homeFeedPage([PLAIN])]).handler);
 
     renderFeed();
     await screen.findByText(TEXT_PLAIN);
@@ -370,7 +375,12 @@ describe("the feed is aria-busy only while its first cards are prepared (criteri
     const user = userEvent.setup();
     const images = stubImages();
     stubIntersectionObserver({ intersectAll: true });
-    server.use(feedStub([feedPage([A], A.id), feedPage([B], null)]).handler);
+    server.use(
+      homeFeedStub([
+        homeFeedPage([A], { nextCursor: `c${A.id}` }),
+        homeFeedPage([B]),
+      ]).handler,
+    );
 
     renderFeed();
     await feedItems(1);

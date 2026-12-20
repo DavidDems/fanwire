@@ -33,17 +33,17 @@ import {
 } from "../../test/auth";
 import { stubImages, stubIntersectionObserver } from "../../test/card-ready";
 import {
-  TEST_PUBLIC_MEDIA_KEY,
-  feedPage,
-  feedStub,
+  homeFeedPage,
+  homeFeedStub,
   likeStub,
+  type PostView,
   repostStub,
+  TEST_PUBLIC_MEDIA_KEY,
   testAuthor,
   testMediaItem,
   testPlainRepost,
   testPostView,
   testQuoteRepost,
-  type PostView,
 } from "../../test/feed";
 import { server } from "../../test/server";
 import { FeedPage } from "./FeedPage";
@@ -238,7 +238,7 @@ describe("a plain repost renders as the post it reposts (criterion 7)", () => {
 describe("a plain repost's controls act on the original (criterion 7)", () => {
   it("likes reposted_post.id", async () => {
     const user = userEvent.setup();
-    const feed = feedStub([feedPage([PLAIN], null)]);
+    const feed = homeFeedStub([homeFeedPage([PLAIN])]);
     const like = likeStub();
     server.use(feed.handler, ...like.handlers, profileFound());
 
@@ -256,7 +256,7 @@ describe("a plain repost's controls act on the original (criterion 7)", () => {
 
   it("reposts reposted_post.id", async () => {
     const user = userEvent.setup();
-    const feed = feedStub([feedPage([PLAIN], null)]);
+    const feed = homeFeedStub([homeFeedPage([PLAIN])]);
     const repost = repostStub();
     server.use(feed.handler, ...repost.handlers, profileFound());
 
@@ -334,7 +334,7 @@ describe("a quote repost shows its own post with the original inside (criterion 
 
   it("likes its own id, not the original's", async () => {
     const user = userEvent.setup();
-    const feed = feedStub([feedPage([QUOTE], null)]);
+    const feed = homeFeedStub([homeFeedPage([QUOTE])]);
     const like = likeStub();
     server.use(feed.handler, ...like.handlers, profileFound());
 
@@ -383,7 +383,7 @@ describe("a plain repost of a quote repost", () => {
 describe("every cached copy of a post agrees (criterion 4)", () => {
   it("liking through the repost card moves the original's own card too, at once", async () => {
     const user = userEvent.setup();
-    const feed = feedStub([feedPage([ORIGINAL, PLAIN], null)]);
+    const feed = homeFeedStub([homeFeedPage([ORIGINAL, PLAIN])]);
     const like = likeStub();
     server.use(feed.handler, ...like.handlers, profileFound());
 
@@ -392,9 +392,7 @@ describe("every cached copy of a post agrees (criterion 4)", () => {
     expect(within(originalCard()).getByText("5 likes")).toBeInTheDocument();
     expect(within(repostCard()).getByText("5 likes")).toBeInTheDocument();
     const liked = { ...ORIGINAL, like_count: 6, liked_by_viewer: true };
-    feed.answerWith(
-      feedPage([liked, { ...PLAIN, reposted_post: liked }], null),
-    );
+    feed.answerWith(homeFeedPage([liked, { ...PLAIN, reposted_post: liked }]));
     const release = like.hold();
 
     await user.click(
@@ -420,7 +418,7 @@ describe("every cached copy of a post agrees (criterion 4)", () => {
 
   it("liking the original's own card moves the copy inside the repost", async () => {
     const user = userEvent.setup();
-    const feed = feedStub([feedPage([ORIGINAL, PLAIN], null)]);
+    const feed = homeFeedStub([homeFeedPage([ORIGINAL, PLAIN])]);
     const like = likeStub();
     server.use(feed.handler, ...like.handlers, profileFound());
 
@@ -440,7 +438,7 @@ describe("every cached copy of a post agrees (criterion 4)", () => {
 
   it("reposting through the repost card moves the original's own card too, at once", async () => {
     const user = userEvent.setup();
-    const feed = feedStub([feedPage([ORIGINAL, PLAIN], null)]);
+    const feed = homeFeedStub([homeFeedPage([ORIGINAL, PLAIN])]);
     const repost = repostStub();
     server.use(feed.handler, ...repost.handlers, profileFound());
 
@@ -449,7 +447,7 @@ describe("every cached copy of a post agrees (criterion 4)", () => {
     expect(within(originalCard()).getByText("1 repost")).toBeInTheDocument();
     const reposted = { ...ORIGINAL, repost_count: 2, reposted_by_viewer: true };
     feed.answerWith(
-      feedPage([reposted, { ...PLAIN, reposted_post: reposted }], null),
+      homeFeedPage([reposted, { ...PLAIN, reposted_post: reposted }]),
     );
     const release = repost.hold();
 
@@ -473,7 +471,7 @@ describe("every cached copy of a post agrees (criterion 4)", () => {
 
   it("a failed like through the repost card puts both cards back", async () => {
     const user = userEvent.setup();
-    const feed = feedStub([feedPage([ORIGINAL, PLAIN], null)]);
+    const feed = homeFeedStub([homeFeedPage([ORIGINAL, PLAIN])]);
     const like = likeStub();
     like.fail();
     server.use(feed.handler, ...like.handlers, profileFound());

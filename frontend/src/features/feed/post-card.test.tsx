@@ -32,12 +32,12 @@ import {
   testSession,
 } from "../../test/auth";
 import {
-  feedPage,
-  feedStub,
+  homeFeedPage,
+  homeFeedStub,
   likeStub,
+  type PostView,
   repostStub,
   testPostView,
-  type PostView,
 } from "../../test/feed";
 import { server } from "../../test/server";
 import { FeedPage } from "./FeedPage";
@@ -324,13 +324,13 @@ describe("liking is optimistic (criterion 3)", () => {
 
   it("presses the control, fills the heart and raises the count before the server answers", async () => {
     const user = userEvent.setup();
-    const feed = feedStub([feedPage([POST], null)]);
+    const feed = homeFeedStub([homeFeedPage([POST])]);
     const like = likeStub();
     server.use(feed.handler, ...like.handlers, profileFound());
 
     renderFeed(memberAuth());
     await screen.findByText("3 likes");
-    feed.answerWith(feedPage([LIKED], null));
+    feed.answerWith(homeFeedPage([LIKED]));
     const release = like.hold();
 
     await user.click(likeButton());
@@ -350,13 +350,13 @@ describe("liking is optimistic (criterion 3)", () => {
 
   it("unpresses and lowers the count before the server answers an unlike", async () => {
     const user = userEvent.setup();
-    const feed = feedStub([feedPage([LIKED], null)]);
+    const feed = homeFeedStub([homeFeedPage([LIKED])]);
     const like = likeStub();
     server.use(feed.handler, ...like.handlers, profileFound());
 
     renderFeed(memberAuth());
     await screen.findByText("4 likes");
-    feed.answerWith(feedPage([POST], null));
+    feed.answerWith(homeFeedPage([POST]));
     const release = like.hold();
 
     await user.click(likeButton());
@@ -374,7 +374,7 @@ describe("liking is optimistic (criterion 3)", () => {
 
   it("puts both back and shows an InlineAlert when the like fails", async () => {
     const user = userEvent.setup();
-    const feed = feedStub([feedPage([POST], null)]);
+    const feed = homeFeedStub([homeFeedPage([POST])]);
     const like = likeStub();
     like.fail();
     server.use(feed.handler, ...like.handlers, profileFound());
@@ -405,13 +405,13 @@ describe("reposting is a one-click optimistic toggle (criterion 3)", () => {
 
   it("calls POST /posts/{id}/repost, pressing the control and raising the count first", async () => {
     const user = userEvent.setup();
-    const feed = feedStub([feedPage([POST], null)]);
+    const feed = homeFeedStub([homeFeedPage([POST])]);
     const repost = repostStub();
     server.use(feed.handler, ...repost.handlers, profileFound());
 
     renderFeed(memberAuth());
     await screen.findByText("0 reposts");
-    feed.answerWith(feedPage([REPOSTED], null));
+    feed.answerWith(homeFeedPage([REPOSTED]));
     const release = repost.hold();
 
     await user.click(repostButton());
@@ -431,13 +431,15 @@ describe("reposting is a one-click optimistic toggle (criterion 3)", () => {
 
   it("calls DELETE /posts/{id}/repost for a post the viewer already reposted", async () => {
     const user = userEvent.setup();
-    const feed = feedStub([feedPage([{ ...REPOSTED, repost_count: 2 }], null)]);
+    const feed = homeFeedStub([
+      homeFeedPage([{ ...REPOSTED, repost_count: 2 }]),
+    ]);
     const repost = repostStub();
     server.use(feed.handler, ...repost.handlers, profileFound());
 
     renderFeed(memberAuth());
     await screen.findByText("2 reposts");
-    feed.answerWith(feedPage([{ ...POST, repost_count: 1 }], null));
+    feed.answerWith(homeFeedPage([{ ...POST, repost_count: 1 }]));
     const release = repost.hold();
 
     await user.click(repostButton());
@@ -456,7 +458,7 @@ describe("reposting is a one-click optimistic toggle (criterion 3)", () => {
 
   it("puts both back and shows an InlineAlert when the repost fails", async () => {
     const user = userEvent.setup();
-    const feed = feedStub([feedPage([POST], null)]);
+    const feed = homeFeedStub([homeFeedPage([POST])]);
     const repost = repostStub();
     repost.fail();
     server.use(feed.handler, ...repost.handlers, profileFound());
@@ -476,7 +478,7 @@ describe("reposting is a one-click optimistic toggle (criterion 3)", () => {
 
   it("puts both back when the undo is refused with 409", async () => {
     const user = userEvent.setup();
-    const feed = feedStub([feedPage([REPOSTED], null)]);
+    const feed = homeFeedStub([homeFeedPage([REPOSTED])]);
     const repost = repostStub();
     repost.fail(409);
     server.use(feed.handler, ...repost.handlers, profileFound());
@@ -502,8 +504,8 @@ describe("a signed-out viewer is sent to sign-in and nothing is called (criterio
     "pressing %s goes to /sign-in carrying where they were",
     async (_name, find) => {
       const user = userEvent.setup();
-      const feed = feedStub([
-        feedPage([testPostView({ id: 101, text: TEXT })], null),
+      const feed = homeFeedStub([
+        homeFeedPage([testPostView({ id: 101, text: TEXT })]),
       ]);
       const like = likeStub();
       const repost = repostStub();
@@ -526,8 +528,8 @@ describe("a signed-out viewer is sent to sign-in and nothing is called (criterio
 describe("pressing reply does not change the reply count (criterion 6)", () => {
   it("goes to /posts/<id>?reply=1 and leaves the count as it was", async () => {
     const user = userEvent.setup();
-    const feed = feedStub([
-      feedPage([testPostView({ id: 101, text: TEXT, reply_count: 2 })], null),
+    const feed = homeFeedStub([
+      homeFeedPage([testPostView({ id: 101, text: TEXT, reply_count: 2 })]),
     ]);
     const like = likeStub();
     const repost = repostStub();
