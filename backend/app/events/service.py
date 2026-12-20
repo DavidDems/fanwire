@@ -2463,3 +2463,20 @@ def rating_games(session: Session, from_season: str) -> list[RatingGame]:
         )
         for game in games
     ]
+
+
+def player_names(session: Session, player_ids: Collection[int]) -> dict[int, str]:
+    """Each known player's display name, "First Last", for the given ids. A
+    player with no name, and an unknown id, are absent. One statement, none
+    for no ids."""
+    if not player_ids:
+        return {}
+    rows = session.execute(
+        select(Player.id, Player.first_name, Player.last_name).where(Player.id.in_(player_ids))
+    )
+    names = {}
+    for player_id, first, last in rows:
+        name = " ".join(part for part in (first, last) if part)
+        if name:
+            names[player_id] = name
+    return names

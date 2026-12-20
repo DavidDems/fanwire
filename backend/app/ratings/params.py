@@ -7,6 +7,7 @@ them with fitted ones (wiki/CodeContext/Modules/0x0A-ratings.md "Fitting").
 
 from __future__ import annotations
 
+import importlib.util
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
@@ -77,7 +78,18 @@ class RatingParams:
     projection_games: int = 10
 
 
-DEFAULT_PARAMS = RatingParams()
+# The design's starting values: what a fit begins from and shrinks toward.
+STARTING_PARAMS = RatingParams()
 
-# True only when `DEFAULT_PARAMS` came from RATINGS-002's fit.
-FITTED = False
+# `DEFAULT_PARAMS` is the fitted set once RATINGS-002's `scripts/ratings_fit.py`
+# has written `app/ratings/constants.py`, and the starting values until then.
+# `FITTED` says which. Nothing is stored or shown from unfitted values
+# (`app.ratings.refresh` refuses to run while it is False).
+if importlib.util.find_spec("app.ratings.constants") is not None:
+    _fitted = importlib.import_module("app.ratings.constants")
+
+    DEFAULT_PARAMS = RatingParams(**_fitted.PARAMS)
+    FITTED = bool(_fitted.FITTED)
+else:
+    DEFAULT_PARAMS = STARTING_PARAMS
+    FITTED = False
