@@ -5,6 +5,7 @@ from __future__ import annotations
 import dataclasses
 
 import pytest
+
 from app.ratings import params
 from app.ratings.params import DEFAULT_PARAMS, STAT_NAMES, RatingParams
 

@@ -5,10 +5,10 @@ from __future__ import annotations
 import dataclasses
 
 import pytest
+
 from app.ratings.forecast import lineup_probability, projected_lineup
 from app.ratings.params import DEFAULT_PARAMS
 from app.ratings.replay import Replayer, replay
-
 from tests.ratings.support import game, line
 
 PARAMS = dataclasses.replace(

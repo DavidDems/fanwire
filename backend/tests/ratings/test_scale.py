@@ -6,10 +6,9 @@ import random
 import time
 from datetime import datetime, timedelta
 
+from app.events.service import RatingGame, RatingLine
 from app.ratings.params import DEFAULT_PARAMS
 from app.ratings.replay import replay
-
-from app.events.service import RatingGame, RatingLine
 
 GAMES = 60_000
 TEAMS = 30

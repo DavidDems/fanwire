@@ -6,10 +6,10 @@ import dataclasses
 import random
 
 import pytest
+
 from app.ratings import computation as c
 from app.ratings.params import DEFAULT_PARAMS
 from app.ratings.replay import RatingRun, Replayer, replay
-
 from tests.ratings.support import five, game, random_game
 
 PARAMS = dataclasses.replace(DEFAULT_PARAMS, weights={"pts": 0.1}, k=20.0, uncertainty_b=0.0)

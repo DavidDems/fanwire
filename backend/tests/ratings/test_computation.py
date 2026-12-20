@@ -9,9 +9,9 @@ import dataclasses
 import random
 
 import pytest
+
 from app.ratings import computation as c
 from app.ratings.params import DEFAULT_PARAMS
-
 from tests.ratings.support import five, game, line, random_game
 
 
