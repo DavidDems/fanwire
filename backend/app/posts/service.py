@@ -62,7 +62,6 @@ from sqlalchemy import (
     literal,
     or_,
     select,
-    true,
     tuple_,
     update,
 )
@@ -387,7 +386,8 @@ def query_feed_lane(
 
     The key leaves SQL as text and `after`'s key is cast back to float8 in
     SQL, so a continuation compares exactly what the previous read ranked
-    by. One statement; every pool row's counts are read by index probes."""
+    by. One statement; the counts are grouped aggregates hash-joined to the
+    pool, one pass over each table."""
     if author_ids is not None and not author_ids:
         return []
 
@@ -402,25 +402,26 @@ def query_feed_lane(
         ),
         else_=Post.id,
     )
+    # Counts as three grouped aggregates, hash-joined on counted_id: one pass
+    # over each table per read. Per-row LATERAL probes were ~10x slower on a
+    # 20k-post pool, mostly from JIT compiling the probe plan.
     response = aliased(Post)
-    likes = select(func.count().label("n")).where(PostLike.post_id == counted_id).lateral("likes")
+    likes = (
+        select(PostLike.post_id.label("pid"), func.count().label("n"))
+        .group_by(PostLike.post_id)
+        .subquery("likes")
+    )
     replies = (
-        select(func.count().label("n"))
-        .where(
-            response.parent_post_id == counted_id,
-            response.is_reply.is_(True),
-            _visible(response),
-        )
-        .lateral("replies")
+        select(response.parent_post_id.label("pid"), func.count().label("n"))
+        .where(response.is_reply.is_(True), _visible(response))
+        .group_by(response.parent_post_id)
+        .subquery("replies")
     )
     reposts = (
-        select(func.count().label("n"))
-        .where(
-            response.original_post_id == counted_id,
-            response.is_repost.is_(True),
-            _visible(response),
-        )
-        .lateral("reposts")
+        select(response.original_post_id.label("pid"), func.count().label("n"))
+        .where(response.is_repost.is_(True), _visible(response))
+        .group_by(response.original_post_id)
+        .subquery("reposts")
     )
     team_linked = or_(*_relevant_to_games(boosted_game_ids)) if boosted_game_ids else false()
 
@@ -428,15 +429,15 @@ def query_feed_lane(
         select(
             Post.id.label("id"),
             Post.created_at.label("created_at"),
-            likes.c.n.label("likes"),
-            replies.c.n.label("replies"),
-            reposts.c.n.label("reposts"),
+            func.coalesce(likes.c.n, 0).label("likes"),
+            func.coalesce(replies.c.n, 0).label("replies"),
+            func.coalesce(reposts.c.n, 0).label("reposts"),
             team_linked.label("team_linked"),
         )
         .select_from(Post)
-        .join(likes, true())
-        .join(replies, true())
-        .join(reposts, true())
+        .outerjoin(likes, likes.c.pid == counted_id)
+        .outerjoin(replies, replies.c.pid == counted_id)
+        .outerjoin(reposts, reposts.c.pid == counted_id)
         .where(_in_feed_pool())
     )
     if author_ids is not None:
