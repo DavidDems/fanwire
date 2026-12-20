@@ -124,7 +124,7 @@ stats reads are `src/api/stats.ts` (below, "The stats navigator").
   Averages: SEASON, TEAM, GP, GS, MIN, FG, FG%, 3PT, 3P%, FT, FT%, OR, DR,
   REB, AST, BLK, STL, PF, TO, PTS, +/-; made–attempted per game from totals over
   games ("8.5–19.8"), the API's per-game figure where it sends one, else the
-  total over games, to one place. `+/-` (`EVENTS-028`) is the plus-minus total over `plus_minus_games`, one place and signed (`+3.4`, `−1.2`, `0.0`), "–" when none was recorded; a fact column, never sorted or ranked, and only in the averages. Totals: the same without GP, GS, MIN and +/-,
+  total over games, to one place. `+/-` (`EVENTS-028`): per-game plus-minus, signed (`+3.4`), "–" when none. Totals: the same without GP, GS, MIN and +/-,
   whole numbers ("397–835"). Percentages to one place, null "–". Styles:
   `PlayerStatsPage.module.css`.
 - **The team level** (`FRONTEND-037`) charts the cumulative record over played games in date order: per
