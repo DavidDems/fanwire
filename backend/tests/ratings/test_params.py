@@ -7,7 +7,7 @@ import dataclasses
 import pytest
 
 from app.ratings import params
-from app.ratings.params import DEFAULT_PARAMS, STAT_NAMES, RatingParams
+from app.ratings.params import DEFAULT_PARAMS, STARTING_PARAMS, STAT_NAMES, RatingParams
 
 DESIGN_FIELDS = {
     "weights",
@@ -40,7 +40,7 @@ def test_there_is_a_weight_for_every_box_score_stat_and_only_those():
     assert set(DEFAULT_PARAMS.weights) == set(STAT_NAMES)
 
 
-def test_the_defaults_are_marked_unfitted_until_a_fit_replaces_them():
-    assert params.FITTED is False
-    assert DEFAULT_PARAMS.margin_cap is None
-    assert DEFAULT_PARAMS.spread_rescale is False
+def test_the_starting_values_are_the_designs_and_never_fitted():
+    assert STARTING_PARAMS.margin_cap is None
+    assert STARTING_PARAMS.spread_rescale is False
+    assert params.STARTING_PARAMS == RatingParams()
