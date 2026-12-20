@@ -92,8 +92,8 @@ def seeded(postgres_url, monkeypatch):
                     away_team_id=away.id,
                     date=datetime(1981 + s, 11, 1) + timedelta(days=g),
                     season=season,
-                    home_score=rng.randint(95, 120),
-                    away_score=rng.randint(90, 115),
+                    home_score=100 + rng.choice([-9, -5, -2, 1, 3, 6, 11]),
+                    away_score=100,
                     game_type="regular",
                 )
                 session.add(game)
@@ -195,7 +195,7 @@ def test_the_script_writes_the_report_file_when_asked_and_nothing_to_the_databas
 
 
 def test_a_database_it_cannot_read_exits_1_without_printing_the_url(tmp_path, monkeypatch, capsys):
-    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://nobody:secret@127.0.0.1:1/none")
+    monkeypatch.setenv("DATABASE_URL", "postgresql+nosuchdriver://nobody:secret@127.0.0.1:1/none")
     get_settings.cache_clear()
     try:
         assert _main(_argv(tmp_path / "constants.py")) == 1
