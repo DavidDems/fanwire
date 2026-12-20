@@ -10,7 +10,7 @@ import pytest
 from app.ratings import computation as c
 from app.ratings.params import DEFAULT_PARAMS
 from app.ratings.replay import RatingRun, Replayer, replay
-from tests.ratings.support import five, game, random_game
+from tests.ratings.support import five, game, line, random_game
 
 PARAMS = dataclasses.replace(DEFAULT_PARAMS, weights={"pts": 0.1}, k=20.0, uncertainty_b=0.0)
 
@@ -132,3 +132,32 @@ def test_the_replayers_rating_for_a_returning_player_applies_the_boundary():
     # asking never changes the state
     assert replayer.rating_of(100, "1979-80") == pytest.approx(last)
     assert replayer.run.players[100][-1].rating == last
+
+
+def test_a_replay_without_detail_keeps_each_players_last_point_and_every_aggregate():
+    rng = random.Random(21)
+    games = [
+        random_game(rng, n, "1979-80" if n < 20 else "1980-81", (10, 20)) for n in range(1, 41)
+    ]
+    full = replay(games, PARAMS)
+    light = replay(games, PARAMS, detail=False)
+
+    assert set(light.players) == set(full.players)
+    for player_id, points in full.players.items():
+        assert light.players[player_id] == [points[-1]]
+    assert light.seasons == full.seasons
+    assert light.teams == full.teams
+    assert light.lineups == {}
+
+
+def test_a_season_rating_holds_the_seconds_played_and_the_team_of_the_last_game():
+    traded = [
+        game(1, (10, [line(1, 10, 1200, fga=20)]), (20, [line(2, 20, 2400, fga=20)])),
+        game(2, (10, [line(1, 10, 600, fga=20)]), (20, [line(2, 20, 2400, fga=20)])),
+        game(3, (30, [line(1, 30, 900, fga=20)]), (20, [line(2, 20, 2400, fga=20)])),
+    ]
+    run = replay(traded, PARAMS)
+
+    season = run.seasons[(1, "1979-80")]
+    assert season.seconds == 1200 + 600 + 900
+    assert season.team_id == 30
