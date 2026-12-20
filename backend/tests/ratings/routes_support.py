@@ -5,7 +5,6 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from app.ratings.routes import router
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session, sessionmaker
@@ -13,6 +12,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.dependencies import get_session
 from app.events.models import TeamEra
 from app.ratings.models import PlayerRating, PlayerSeasonRating, TeamSeasonRating
+from app.ratings.routes import router
 from tests.events.players_support import add_player, add_team
 
 

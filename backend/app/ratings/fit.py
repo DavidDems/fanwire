@@ -306,7 +306,12 @@ def fit(
 
 
 def render_constants(
-    result: FitResult, windows: Windows, *, dataset_downloaded: str, fitted_on: str
+    result: FitResult,
+    windows: Windows,
+    *,
+    dataset_downloaded: str,
+    fitted_on: str,
+    report_scores: Mapping[str, object] | None = None,
 ) -> str:
     """The text of `app/ratings/constants.py`: plain literals, no imports, so
     `app.ratings.params` can read it without a cycle."""
@@ -339,6 +344,7 @@ def render_constants(
         f"PM_WEIGHT = {result.pm_weight!r}",
         f"OBJECTIVE = {pprint.pformat(objective_dict, sort_dicts=False)}",
         f"PARAMS = {pprint.pformat(body, sort_dicts=False)}",
+        f"REPORT_SCORES = {pprint.pformat(report_scores, sort_dicts=False)}",
         "",
     ]
     return "\n".join(lines)

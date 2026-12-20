@@ -12,13 +12,13 @@ from __future__ import annotations
 from datetime import datetime
 
 import pytest
-from app.ratings.service import refresh_ratings
 from sqlalchemy import create_engine, make_url, text
 from sqlalchemy.orm import Session
 
 from app import migrate
 from app.events.models import Game, Player, PlayerGameStats, Team
 from app.ratings.params import STARTING_PARAMS
+from app.ratings.service import refresh_ratings
 
 STATS = [
     "field_goals_made",

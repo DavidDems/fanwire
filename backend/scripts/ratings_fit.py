@@ -37,6 +37,7 @@ from app.ratings.evaluate import (
     LineupCandidate,
     Windows,
     evaluate,
+    report_scores,
     season_range,
 )
 from app.ratings.fit import DEFAULT_PM_WEIGHTS, fit, render_constants
@@ -101,14 +102,19 @@ def main(argv: list[str] | None = None) -> int:
     pm_weights = tuple(float(w) for w in args.pm_weights.split(","))
     result = fit(games, windows, pm_weights=pm_weights, sweeps=args.sweeps, parameters=parameters)
     today = date.today().isoformat()
-    args.out.write_text(
-        render_constants(result, windows, dataset_downloaded=args.downloaded, fitted_on=today),
-        encoding="utf-8",
-    )
-
     elo = EloMov1Candidate()
     lineup = evaluate(LineupCandidate(result.params), games, windows, baseline=elo)
     elo_report = evaluate(elo, games, windows)
+    args.out.write_text(
+        render_constants(
+            result,
+            windows,
+            dataset_downloaded=args.downloaded,
+            fitted_on=today,
+            report_scores=report_scores(lineup, elo_report),
+        ),
+        encoding="utf-8",
+    )
     variants = {
         "margin rating": TeamEloCandidate(margin=True),
         "back-to-back 30": TeamEloCandidate(back_to_back=True),

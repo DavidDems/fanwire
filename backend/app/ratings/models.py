@@ -67,6 +67,7 @@ class PlayerSeasonRating(Base):
     end_rating: Mapped[Decimal] = mapped_column(RATING, nullable=False)
     peak_rating: Mapped[Decimal] = mapped_column(RATING, nullable=False)
     seconds: Mapped[int] = mapped_column(Integer, nullable=False)
+    provisional: Mapped[bool] = mapped_column(Boolean, nullable=False)
 
     __table_args__ = (
         UniqueConstraint("player_id", "season", name="uq_player_season_ratings_player_season"),

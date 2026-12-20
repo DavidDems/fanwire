@@ -111,6 +111,7 @@ _PLAYER_SEASONS = _Table(
         ("end_rating", "numeric"),
         ("peak_rating", "numeric"),
         ("seconds", "integer"),
+        ("provisional", "boolean"),
     ),
 )
 _TEAM_SEASONS = _Table(
@@ -149,6 +150,7 @@ def _desired(run: RatingRun) -> tuple[dict[Row, Row], dict[Row, Row], dict[Row, 
             _money(rating.end),
             _money(rating.peak),
             rating.seconds,
+            rating.provisional,
         )
         for (player_id, season), rating in run.seasons.items()
     }

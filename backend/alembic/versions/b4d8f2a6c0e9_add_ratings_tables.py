@@ -48,6 +48,7 @@ def upgrade() -> None:
         sa.Column("end_rating", sa.Numeric(7, 2), nullable=False),
         sa.Column("peak_rating", sa.Numeric(7, 2), nullable=False),
         sa.Column("seconds", sa.Integer(), nullable=False),
+        sa.Column("provisional", sa.Boolean(), nullable=False),
         sa.ForeignKeyConstraint(["player_id"], ["players.id"], ondelete="CASCADE"),
         sa.ForeignKeyConstraint(["team_id"], ["teams.id"]),
         sa.PrimaryKeyConstraint("id"),

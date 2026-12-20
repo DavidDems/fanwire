@@ -6,6 +6,7 @@ import dataclasses
 import random
 
 import pytest
+
 from app.ratings.evaluate import Windows, season_range
 from app.ratings.fit import (
     FitData,
@@ -16,7 +17,6 @@ from app.ratings.fit import (
     pm_per_100,
     render_constants,
 )
-
 from app.ratings.params import STARTING_PARAMS, RatingParams
 from app.ratings.replay import replay
 from tests.ratings.support import five, game
@@ -130,3 +130,20 @@ def test_constants_render_to_python_that_parses_and_replays():
     params = RatingParams(**namespace["PARAMS"])
     assert params.k == pytest.approx(result.params.k)
     assert replay(games[:20], params).teams
+
+
+def test_constants_carry_the_report_scores_when_given_and_none_otherwise():
+    games = _season_games()
+    result = fit(games, WINDOWS, pm_weights=(0.0,), sweeps=1, parameters=("k",))
+    scores = {"games": 12, "lineup": {"brier": 0.2}, "delta_brier": -0.01}
+
+    def read(**kwargs):
+        source = render_constants(
+            result, WINDOWS, dataset_downloaded="2026-12-19", fitted_on="2026-12-21", **kwargs
+        )
+        namespace: dict = {}
+        exec(compile(source, "constants.py", "exec"), namespace)  # noqa: S102 -- our own output
+        return namespace["REPORT_SCORES"]
+
+    assert read(report_scores=scores) == scores
+    assert read() is None

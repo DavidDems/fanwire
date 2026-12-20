@@ -105,6 +105,25 @@ class EvaluationReport:
     comparison: Comparison | None = field(default=None)
 
 
+def report_scores(lineup: EvaluationReport, elo: EvaluationReport) -> dict[str, object]:
+    """The report window's lineup forecast against elo-mov-1, as the plain
+    numbers `/ratings/method` publishes (written into constants.py)."""
+    report, base = lineup.windows["report"], elo.windows["report"]
+    comparison = lineup.comparison
+
+    def of(m: Metrics) -> dict[str, float | None]:
+        return {"log_loss": m.log_loss, "brier": m.brier, "accuracy": m.accuracy}
+
+    return {
+        "games": report.n,
+        "lineup": of(report),
+        "elo_mov_1": of(base),
+        "delta_brier": None if comparison is None else comparison.delta_brier,
+        "ci_low": None if comparison is None else comparison.ci_low,
+        "ci_high": None if comparison is None else comparison.ci_high,
+    }
+
+
 def evaluate(
     candidate: Candidate,
     games: Iterable[RatingGame],

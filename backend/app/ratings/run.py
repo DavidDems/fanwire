@@ -37,12 +37,14 @@ class TeamPoint(NamedTuple):
 @dataclass(frozen=True, slots=True)
 class SeasonRating:
     """A player's season: his rating at its end, its peak over it, the seconds
-    he played and the team of his last game in it."""
+    he played, the team of his last game in it and whether his rating was
+    still provisional at its end."""
 
     end: float
     peak: float
     seconds: int
     team_id: int
+    provisional: bool
 
 
 # A team's game for projected lineups: (date, nba_game_id, ((player, seconds), ...)).

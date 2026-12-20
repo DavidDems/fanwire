@@ -994,6 +994,53 @@
         "title": "FeedPage",
         "type": "object"
       },
+      "FitOut": {
+        "properties": {
+          "dataset_downloaded": {
+            "title": "Dataset Downloaded",
+            "type": "string"
+          },
+          "fit_window": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Fit Window",
+            "type": "array"
+          },
+          "fitted_on": {
+            "title": "Fitted On",
+            "type": "string"
+          },
+          "plus_minus_weight": {
+            "title": "Plus Minus Weight",
+            "type": "number"
+          },
+          "report_window": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Report Window",
+            "type": "array"
+          },
+          "validation_window": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Validation Window",
+            "type": "array"
+          }
+        },
+        "required": [
+          "fit_window",
+          "validation_window",
+          "report_window",
+          "fitted_on",
+          "dataset_downloaded",
+          "plus_minus_weight"
+        ],
+        "title": "FitOut",
+        "type": "object"
+      },
       "GameDetailOut": {
         "description": "GET /events/games/{id}: a read model built by\napp.events.service.game_detail, not the ORM row.",
         "properties": {
@@ -1968,6 +2015,60 @@
         "title": "MediaStatus",
         "type": "string"
       },
+      "MethodOut": {
+        "properties": {
+          "fit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FitOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fitted": {
+            "title": "Fitted",
+            "type": "boolean"
+          },
+          "inputs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Inputs",
+            "type": "array"
+          },
+          "params": {
+            "$ref": "#/components/schemas/ParamsOut"
+          },
+          "scores": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scores"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "fitted",
+          "inputs",
+          "params",
+          "fit",
+          "scores"
+        ],
+        "title": "MethodOut",
+        "type": "object"
+      },
       "MyPickOut": {
         "properties": {
           "game_date": {
@@ -2227,6 +2328,79 @@
           "computed_at"
         ],
         "title": "OurPredictionOut",
+        "type": "object"
+      },
+      "ParamsOut": {
+        "properties": {
+          "carryover": {
+            "title": "Carryover",
+            "type": "number"
+          },
+          "home_edge": {
+            "title": "Home Edge",
+            "type": "number"
+          },
+          "k": {
+            "title": "K",
+            "type": "number"
+          },
+          "margin_cap": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Cap"
+          },
+          "projection_games": {
+            "title": "Projection Games",
+            "type": "integer"
+          },
+          "provisional_seconds": {
+            "title": "Provisional Seconds",
+            "type": "integer"
+          },
+          "r0": {
+            "title": "R0",
+            "type": "number"
+          },
+          "spread_rescale": {
+            "title": "Spread Rescale",
+            "type": "boolean"
+          },
+          "uncertainty_b": {
+            "title": "Uncertainty B",
+            "type": "number"
+          },
+          "uncertainty_h": {
+            "title": "Uncertainty H",
+            "type": "number"
+          },
+          "weights": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Weights",
+            "type": "object"
+          }
+        },
+        "required": [
+          "weights",
+          "k",
+          "home_edge",
+          "r0",
+          "carryover",
+          "uncertainty_b",
+          "uncertainty_h",
+          "provisional_seconds",
+          "margin_cap",
+          "spread_rescale",
+          "projection_games"
+        ],
+        "title": "ParamsOut",
         "type": "object"
       },
       "PickIn": {
@@ -3558,6 +3732,193 @@
         "title": "PlayerListItemOut",
         "type": "object"
       },
+      "PlayerRatingDetailOut": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "peak": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peak"
+          },
+          "peak_season": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peak Season"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "integer"
+          },
+          "provisional": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provisional"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "seasons": {
+            "items": {
+              "$ref": "#/components/schemas/PlayerSeasonRatingOut"
+            },
+            "title": "Seasons",
+            "type": "array"
+          },
+          "seconds": {
+            "title": "Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "player_id",
+          "name",
+          "rating",
+          "provisional",
+          "rank",
+          "peak",
+          "peak_season",
+          "seconds",
+          "seasons"
+        ],
+        "title": "PlayerRatingDetailOut",
+        "type": "object"
+      },
+      "PlayerRatingRowOut": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "integer"
+          },
+          "provisional": {
+            "title": "Provisional",
+            "type": "boolean"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          },
+          "rating": {
+            "title": "Rating",
+            "type": "integer"
+          },
+          "season": {
+            "title": "Season",
+            "type": "string"
+          },
+          "seconds": {
+            "title": "Seconds",
+            "type": "integer"
+          },
+          "team_abbreviation": {
+            "title": "Team Abbreviation",
+            "type": "string"
+          },
+          "team_id": {
+            "title": "Team Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rank",
+          "player_id",
+          "name",
+          "rating",
+          "team_id",
+          "team_abbreviation",
+          "season",
+          "seconds",
+          "provisional"
+        ],
+        "title": "PlayerRatingRowOut",
+        "type": "object"
+      },
+      "PlayerRatingsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PlayerRatingRowOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "scope": {
+            "enum": [
+              "current",
+              "season",
+              "all-time"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "season": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Season"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "scope",
+          "season",
+          "total",
+          "items"
+        ],
+        "title": "PlayerRatingsOut",
+        "type": "object"
+      },
       "PlayerSeasonRanksOut": {
         "description": "GET /events/players/{player_id}/seasons/{season}/ranks: the\nplayer's regular-season line, ranked.",
         "properties": {
@@ -3586,6 +3947,49 @@
           "field_goal_pct"
         ],
         "title": "PlayerSeasonRanksOut",
+        "type": "object"
+      },
+      "PlayerSeasonRatingOut": {
+        "properties": {
+          "end_rating": {
+            "title": "End Rating",
+            "type": "integer"
+          },
+          "peak_rating": {
+            "title": "Peak Rating",
+            "type": "integer"
+          },
+          "provisional": {
+            "title": "Provisional",
+            "type": "boolean"
+          },
+          "season": {
+            "title": "Season",
+            "type": "string"
+          },
+          "seconds": {
+            "title": "Seconds",
+            "type": "integer"
+          },
+          "team_abbreviation": {
+            "title": "Team Abbreviation",
+            "type": "string"
+          },
+          "team_id": {
+            "title": "Team Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "season",
+          "team_id",
+          "team_abbreviation",
+          "end_rating",
+          "peak_rating",
+          "seconds",
+          "provisional"
+        ],
+        "title": "PlayerSeasonRatingOut",
         "type": "object"
       },
       "PostOut": {
@@ -6245,6 +6649,72 @@
           "rating"
         ],
         "title": "TeamRatingOut",
+        "type": "object"
+      },
+      "TeamRatingRowOut": {
+        "properties": {
+          "abbreviation": {
+            "title": "Abbreviation",
+            "type": "string"
+          },
+          "games": {
+            "title": "Games",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          },
+          "rating": {
+            "title": "Rating",
+            "type": "integer"
+          },
+          "team_id": {
+            "title": "Team Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rank",
+          "team_id",
+          "name",
+          "abbreviation",
+          "rating",
+          "games"
+        ],
+        "title": "TeamRatingRowOut",
+        "type": "object"
+      },
+      "TeamRatingsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TeamRatingRowOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "season": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Season"
+          }
+        },
+        "required": [
+          "season",
+          "items"
+        ],
+        "title": "TeamRatingsOut",
         "type": "object"
       },
       "TeamRefOut": {
@@ -9193,6 +9663,221 @@
         "summary": "Get User Record",
         "tags": [
           "predictions"
+        ]
+      }
+    },
+    "/ratings/method": {
+      "get": {
+        "description": "The rating's published method: its inputs, the fitted constants (read\nat call time from `app.ratings.params`), the windows they were fitted and\nreported on, and the report window's scores against elo-mov-1. All served\nfrom constants.py, none typed here.",
+        "operationId": "get_method_ratings_method_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MethodOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Method",
+        "tags": [
+          "ratings"
+        ]
+      }
+    },
+    "/ratings/players": {
+      "get": {
+        "operationId": "list_players_ratings_players_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "scope",
+            "required": false,
+            "schema": {
+              "default": "current",
+              "enum": [
+                "current",
+                "season",
+                "all-time"
+              ],
+              "title": "Scope",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "season",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^\\d{4}-\\d{2}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Season"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_provisional",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Provisional",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 100000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerRatingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Players",
+        "tags": [
+          "ratings"
+        ]
+      }
+    },
+    "/ratings/players/{player_id}": {
+      "get": {
+        "operationId": "get_player_ratings_players__player_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "player_id",
+            "required": true,
+            "schema": {
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Player Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerRatingDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Player",
+        "tags": [
+          "ratings"
+        ]
+      }
+    },
+    "/ratings/teams": {
+      "get": {
+        "operationId": "list_teams_ratings_teams_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "season",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^\\d{4}-\\d{2}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Season"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamRatingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Teams",
+        "tags": [
+          "ratings"
         ]
       }
     },

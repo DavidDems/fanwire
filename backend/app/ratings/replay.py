@@ -141,6 +141,7 @@ class Replayer:
                     peak=rating if old is None else max(old.peak, rating),
                     seconds=line.seconds if old is None else old.seconds + line.seconds,
                     team_id=team_id,
+                    provisional=seen < params.provisional_seconds,
                 )
             run.teams.setdefault(team_id, []).append(
                 TeamPoint(game.nba_game_id, game.season, weighted / team_seconds)
