@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from app.ratings.evaluate import EvaluationReport, Windows
 from app.ratings.fit import FitResult
 from app.ratings.params import STAT_NAMES
-from app.ratings.run import RatingRun
+from app.ratings.run import FIRST_RANKED_SEASON, RatingRun
 
 # A player counts for a season's lists once he has played this many seconds
 # in it (about 200 minutes): below that his rating is mostly his start value.
@@ -23,8 +23,6 @@ TOP_PEAKS = 50
 TOP_PER_SPOT_SEASON = 20
 SPOT_SEASONS = ("1985-86", "1995-96", "2005-06", "2015-16", "2025-26")
 TOP_ALL_TIME = 100
-# The first two seasons are burn-in: all-time peaks count from here.
-FIRST_RANKED_SEASON = "1981-82"
 
 
 @dataclass(frozen=True)

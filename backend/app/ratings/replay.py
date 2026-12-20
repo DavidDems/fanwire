@@ -21,8 +21,11 @@ __all__ = ["RatingRun", "Replayer", "replay"]
 
 
 class Replayer:
-    def __init__(self, params: RatingParams = DEFAULT_PARAMS) -> None:
+    def __init__(self, params: RatingParams = DEFAULT_PARAMS, *, detail: bool = True) -> None:
+        """`detail=False` keeps only each player's last point and no lineups:
+        enough for the stored ratings, a third of the memory, no forecasts."""
         self.params = params
+        self.detail = detail
         self.run = RatingRun()
         self._ratings: dict[int, float] = {}
         self._seen: dict[int, int] = {}
@@ -116,7 +119,10 @@ class Replayer:
                     self._season_seconds.get(player_id, 0) + line.seconds
                 )
                 seen = self._seen[player_id]
-                run.players.setdefault(player_id, []).append(
+                points = run.players.setdefault(player_id, [])
+                if not self.detail:
+                    points.clear()
+                points.append(
                     PlayerPoint(
                         game.nba_game_id,
                         game.season,
@@ -131,18 +137,22 @@ class Replayer:
                 key = (player_id, game.season)
                 old = run.seasons.get(key)
                 run.seasons[key] = SeasonRating(
-                    end=rating, peak=rating if old is None else max(old.peak, rating)
+                    end=rating,
+                    peak=rating if old is None else max(old.peak, rating),
+                    seconds=line.seconds if old is None else old.seconds + line.seconds,
+                    team_id=team_id,
                 )
             run.teams.setdefault(team_id, []).append(
                 TeamPoint(game.nba_game_id, game.season, weighted / team_seconds)
             )
-            run.lineups.setdefault(team_id, []).append(
-                (
-                    game.date,
-                    game.nba_game_id,
-                    tuple((x.player_id, x.seconds) for x in lines),
+            if self.detail:
+                run.lineups.setdefault(team_id, []).append(
+                    (
+                        game.date,
+                        game.nba_game_id,
+                        tuple((x.player_id, x.seconds) for x in lines),
+                    )
                 )
-            )
 
     def forecast(self, game: RatingGame) -> float | None:
         """P(home wins) from the projected lineups and the ratings now, or None
@@ -160,9 +170,11 @@ class Replayer:
         )
 
 
-def replay(games: Iterable[RatingGame], params: RatingParams = DEFAULT_PARAMS) -> RatingRun:
+def replay(
+    games: Iterable[RatingGame], params: RatingParams = DEFAULT_PARAMS, *, detail: bool = True
+) -> RatingRun:
     """Every game in (date, nba_game_id) order, whatever the input order."""
-    replayer = Replayer(params)
+    replayer = Replayer(params, detail=detail)
     for game in sorted(games, key=lambda g: (g.date, g.nba_game_id)):
         replayer.step(game)
     return replayer.run

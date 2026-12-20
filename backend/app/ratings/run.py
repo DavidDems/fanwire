@@ -6,6 +6,10 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import NamedTuple
 
+# The first two replayed seasons (1979-80, 1980-81) are burn-in: all-time
+# peaks count from this season on.
+FIRST_RANKED_SEASON = "1981-82"
+
 
 class PlayerPoint(NamedTuple):
     """A player's state after one of his games: his rating, the seconds he has
@@ -32,10 +36,13 @@ class TeamPoint(NamedTuple):
 
 @dataclass(frozen=True, slots=True)
 class SeasonRating:
-    """A player's rating at the end of a season and its peak over the season."""
+    """A player's season: his rating at its end, its peak over it, the seconds
+    he played and the team of his last game in it."""
 
     end: float
     peak: float
+    seconds: int
+    team_id: int
 
 
 # A team's game for projected lineups: (date, nba_game_id, ((player, seconds), ...)).
