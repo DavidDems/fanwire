@@ -1076,21 +1076,17 @@ export function statsDefaults(): RequestHandler[] {
   ];
 }
 
-// ------------------------------------------------------- ratings (FRONTEND-080)
+// ------------------------------------------------------- ratings (FRONTEND-080, 083)
 
 /**
- * `GET /predictions/seasons/{season}/ratings`'s body: the featured model's
- * latest Elo per team in the season, rounded (`PREDICTIONS` reads, FRONTEND-080).
+ * `GET /ratings/teams?season=`'s body (RATINGS-004): each team's Fanwire
+ * Rating after the season, whole numbers, ranked.
  */
-export type SeasonRatingsOut =
-  GetResponseBody<"/predictions/seasons/{season}/ratings">;
-
-/** The model key the ratings fixtures carry (`test/predictions.ts`'s `MODEL_KEY`). */
-export const RATINGS_MODEL_KEY = "elo-mov-v1";
+export type SeasonRatingsOut = GetResponseBody<"/ratings/teams">;
 
 /**
- * Each team's Elo in the fixture seasons, by team id. Toronto has none: a
- * team with no rating in the season, whose Elo cell reads "–".
+ * Each team's rating in the fixture seasons, by team id. Toronto has none: a
+ * team with no rating in the season, whose rating cell reads "–".
  */
 export const TEST_RATINGS: Record<number, number> = {
   [CELTICS.id]: 1712,
@@ -1100,33 +1096,43 @@ export const TEST_RATINGS: Record<number, number> = {
   [SUNS.id]: 1547,
 };
 
-/** The ratings body for `season`, from `ratings` (by team id). */
+/** The ratings body for `season`, from `ratings` (by team id), best first. */
 export function testRatings(
   season = "2023-24",
   ratings: Record<number, number> = TEST_RATINGS,
 ): SeasonRatingsOut {
+  const teams = new Map(statsTeams().map((t) => [t.id, t]));
   return {
-    model_key: RATINGS_MODEL_KEY,
     season,
-    teams: Object.entries(ratings).map(([teamId, rating]) => ({
-      team_id: Number(teamId),
-      rating,
-    })),
+    items: Object.entries(ratings)
+      .map(([teamId, rating]) => ({ teamId: Number(teamId), rating }))
+      .sort((a, b) => b.rating - a.rating)
+      .map(({ teamId, rating }, index) => ({
+        rank: index + 1,
+        team_id: teamId,
+        name: teams.get(teamId)?.name ?? `Team ${teamId}`,
+        abbreviation: teams.get(teamId)?.abbreviation ?? "TBD",
+        rating,
+        games: 82,
+      })),
   };
 }
 
 /**
- * `GET /predictions/seasons/{season}/ratings` → `testRatings` for any season.
- * Only answered when a test installs it: every other test meets the server's
- * default predictions 404 (`./server`).
+ * `GET /ratings/teams?season=` → `testRatings` for any season. Its recorded
+ * requests carry the season as `path.season`, as the old route's did, so a
+ * test reads which season was asked. An unknown season is the real route's
+ * 422, which the app reads as "no ratings": return `null` for a 404.
  */
 export function ratingsStub(
   answer: (season: string) => SeasonRatingsOut | null = (season) =>
     testRatings(season),
 ): Stub {
-  return stub("*/predictions/seasons/:season/ratings", ({ path }) =>
-    answer(path.season),
-  );
+  return stub("*/ratings/teams", (request) => {
+    const season = request.query.get("season") ?? "";
+    request.path = { season };
+    return answer(season);
+  });
 }
 
 // ------------------------------------ the player's stats page (FRONTEND-081)
@@ -1471,9 +1477,9 @@ export function eraTeamSeason(): TeamSeasonOut {
   };
 }
 
-/** A season before 2003-04: the ratings read answers 200 with no team. */
+/** A season with no team rated: the ratings read answers 200 with no team. */
 export function emptyRatings(season = ERA_SEASON): SeasonRatingsOut {
-  return { model_key: RATINGS_MODEL_KEY, season, teams: [] };
+  return { season, items: [] };
 }
 
 /**
