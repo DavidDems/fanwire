@@ -347,6 +347,31 @@ describe("the end card (ADR 0056 item 9)", () => {
     },
   );
 
+  it.each<HomeFeedEnd>(["exhausted", "capped"])(
+    "Refresh (%s) takes the reader to the top of the new mix: the feed's heading has focus",
+    async (end) => {
+      // The Refresh button leaves with the old pages, so focus would fall to
+      // the body and the window would stay at the bottom, where the new
+      // sequence's sentinel is at once in view and loads batch after batch.
+      // Focusing the heading moves both to the top (a browser scrolls a
+      // focused element into view; the browser check measures that half).
+      const user = userEvent.setup();
+      const feed = homeFeedStub([homeFeedPage([A, B], { end })]);
+      renderFeed(feed);
+      await screen.findByText(A.text ?? "");
+      feed.answerWith(homeFeedPage([C, D], { nextCursor: "n1" }));
+
+      await user.click(
+        await screen.findByRole("button", { name: /^refresh$/i }),
+      );
+
+      const heading = screen.getByRole("heading", { name: "Feed" });
+      await waitFor(() => expect(heading).toHaveFocus());
+      await screen.findByText(C.text ?? "");
+      expect(heading).toHaveFocus();
+    },
+  );
+
   it("shows the end card for an empty pool, not a second empty state", async () => {
     const feed = homeFeedStub([homeFeedPage([], { end: "exhausted" })]);
     renderFeed(feed);
