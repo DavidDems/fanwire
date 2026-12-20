@@ -307,7 +307,9 @@ describe("a refetch keeps what is on screen (criterion 6)", () => {
   it("keeps the previous page on screen while Load more prepares the next", async () => {
     const user = userEvent.setup();
     const images = stubImages();
-    stubIntersectionObserver({ intersectAll: true });
+    // Cards enter the window by hand: `intersectAll` would also fire the
+    // scroll sentinel (FRONTEND-084) and load page two before the click.
+    const io = stubIntersectionObserver();
     server.use(
       homeFeedStub([
         homeFeedPage([A], { nextCursor: `c${A.id}` }),
@@ -317,6 +319,7 @@ describe("a refetch keeps what is on screen (criterion 6)", () => {
 
     const { container } = renderFeed();
     const [first] = await feedItems(1);
+    await io.enter(first);
     await images.load(mediaUrl(KEY_A));
     expect(isRevealed(first, TEXT_A)).toBe(true);
     const watcher = watchForSkeletons(first);
@@ -328,6 +331,7 @@ describe("a refetch keeps what is on screen (criterion 6)", () => {
     expect(isRevealed(kept, TEXT_A)).toBe(true);
     expect(isSkeleton(next)).toBe(true);
 
+    await io.enter(next);
     await images.load(mediaUrl(KEY_B));
     expect(isRevealed(next, TEXT_B)).toBe(true);
     expect(watcher.seen(), "the first page went back to a skeleton").toBe(
@@ -374,7 +378,8 @@ describe("the feed is aria-busy only while its first cards are prepared (criteri
   it("is not busy again while Load more prepares the next page", async () => {
     const user = userEvent.setup();
     const images = stubImages();
-    stubIntersectionObserver({ intersectAll: true });
+    // By hand, as above: `intersectAll` would fire the scroll sentinel.
+    const io = stubIntersectionObserver();
     server.use(
       homeFeedStub([
         homeFeedPage([A], { nextCursor: `c${A.id}` }),
@@ -383,12 +388,18 @@ describe("the feed is aria-busy only while its first cards are prepared (criteri
     );
 
     renderFeed();
-    await feedItems(1);
+    const [first] = await feedItems(1);
+    await io.enter(first);
     await images.load(mediaUrl(KEY_A));
     expect(busy()).toBeNull();
 
     await user.click(screen.getByRole("button", { name: /load more/i }));
     const [, next] = await feedItems(2);
+    await io.enter(next);
+    // The second page's card is preparing: its picture has been asked for.
+    await waitFor(() =>
+      expect(images.wasRequested(mediaUrl(KEY_B))).toBe(true),
+    );
     expect(isSkeleton(next)).toBe(true);
 
     expect(busy()).toBeNull();
