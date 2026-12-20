@@ -157,6 +157,16 @@ export function FeedPage() {
   const end = pages.at(-1)?.end ?? null;
   const firstPageIds = new Set((pages[0]?.items ?? []).map((post) => post.id));
 
+  // Refresh starts the new mix from its top: the button leaves with the old
+  // pages, so focus goes to the heading (which a browser scrolls into view),
+  // not to the body with the window still at the bottom, where the new
+  // sequence's sentinel would be in view at once and load batch after batch.
+  const heading = useRef<HTMLHeadingElement>(null);
+  const startOver = useCallback(() => {
+    heading.current?.focus();
+    void resetHomeFeed(queryClient);
+  }, [queryClient]);
+
   const { fetchNextPage } = feed;
   const loadNext = useCallback(() => {
     // A batch already in flight is left to land, not cancelled and re-asked.
@@ -180,7 +190,9 @@ export function FeedPage() {
 
   return (
     <section className={styles.page}>
-      <h1>Feed</h1>
+      <h1 ref={heading} tabIndex={-1}>
+        Feed
+      </h1>
 
       {feed.isPending ? (
         <div className={styles.loading}>
@@ -249,7 +261,7 @@ export function FeedPage() {
               type="button"
               variant="secondary"
               size="md"
-              onClick={() => void resetHomeFeed(queryClient)}
+              onClick={startOver}
             >
               Refresh
             </Button>
