@@ -16,7 +16,7 @@ One shared module beside `api/stats.ts` (the stats navigator may import nothing 
 
 ## `/ratings` (`features/ratings/RatingsPage.tsx`)
 
-Public, lazy, in the sidebar after Stats and not in the phone bar (`sidebarOnly`; the player page's block and the page's own link reach it on a phone). An `h1` "Fanwire Rating", a tablist "Leaderboard" (Current, Season, All-time) with a "Show provisional ratings" checkbox, and one table per tab (`ScrollTable`, `StatRow`: the player's name is the one stretched link): rank, player, team icon and abbreviation, rating (All-time adds the peak season; a provisional row says so). 50 a page with Previous and Next. The Season tab has the stats season picker (`GET /events/seasons`, 1981-82 on: 1979-80 and 1980-81 are burn-in). **The address is the state**: `?tab=`, `?season=`, `?page=`, `?provisional=1`; defaults are not written and every control replaces the entry.
+Public, lazy, reached from the Stats page's tab bar (its last link, "Ratings", a sibling route, so never the current tab) and the player page's block; the primary nav is unchanged. An `h1` "Fanwire Rating", a tablist "Leaderboard" (Current, Season, All-time) with a "Show provisional ratings" checkbox, and one table per tab (`ScrollTable`, `StatRow`: the player's name is the one stretched link): rank, player, team icon and abbreviation, rating (All-time adds the peak season; a provisional row says so). 50 a page with Previous and Next. The Season tab has the stats season picker (`GET /events/seasons`, 1981-82 on: 1979-80 and 1980-81 are burn-in). **The address is the state**: `?tab=`, `?season=`, `?page=`, `?provisional=1`; defaults are not written and every control replaces the entry.
 
 ## The player page (`features/players/RatingBlock.tsx`)
 
@@ -24,4 +24,4 @@ After the Stats table, before Recent games: "Fanwire Rating" with the rating, "R
 
 ## Decisions made without the human (to review)
 
-The layout sketch FRONTEND-083 asks for was not shown (the human was away): the nav entry is sidebar-only, the block sits after Stats, and the Ratings item reuses the Stats chart icon.
+The layout sketch FRONTEND-083 asks for was not shown (the human was away): the page is a link in the Stats tab bar, not a primary-nav item (the nav's five tests pin its order), and the block sits after the Stats table.

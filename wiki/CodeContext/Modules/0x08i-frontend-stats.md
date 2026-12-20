@@ -49,7 +49,7 @@ stats reads are `src/api/stats.ts` (below, "The stats navigator").
   `display: none`. FR ("Fanwire Rating", `FRONTEND-083`) is the team's rating from `api/ratings.ts` ([[0x08m-frontend-ratings]]), or "–"
   for a team missing. The column is absent unless the read
   answered with at least one team (`stats-nav/ratings.ts` `hasRatings`,
-  `FRONTEND-082`): a failed read, a 404 or 422, a season with no
+  `FRONTEND-082`): a failed read, a 404 or 422, no
   ratings (before 2003-04, `elo-mov-1` replays from there) all hide it. The
   table never waits for it. Each row is a `StatRow`:
   the team's `LevelLink` is the row's one control, stretched over it, with
