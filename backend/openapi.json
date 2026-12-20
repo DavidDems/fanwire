@@ -967,6 +967,7 @@
         "type": "object"
       },
       "FeedPage": {
+        "description": "GET /feed/user/{id}: one author's posts, newest first.",
         "properties": {
           "items": {
             "items": {
@@ -1453,6 +1454,56 @@
           "next_cursor"
         ],
         "title": "HistoryPage",
+        "type": "object"
+      },
+      "HomeFeedPage": {
+        "description": "GET /feed: one batch of the seeded weighted-random sequence (ADR\n0056). `next_cursor` is null exactly when `end` is set; `reset` is true\nwhen the cursor's followed set no longer matched, so this is a fresh\nfirst page under a new seed.",
+        "properties": {
+          "end": {
+            "anyOf": [
+              {
+                "enum": [
+                  "exhausted",
+                  "capped"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PostView"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "reset": {
+            "title": "Reset",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "end",
+          "reset"
+        ],
+        "title": "HomeFeedPage",
         "type": "object"
       },
       "LeaderBoardOut": {
@@ -7714,22 +7765,23 @@
     },
     "/feed": {
       "get": {
+        "description": "The home feed's seeded weighted-random sequence (ADR 0056,\napp.feed.sequence), for guests and viewers alike. No cursor starts a\nnew sequence; a cursor that does not decode, or names a position\noutside 0..99, is 422.",
         "operationId": "get_feed_feed_get",
         "parameters": [
           {
             "in": "query",
-            "name": "before_id",
+            "name": "cursor",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "title": "Before Id"
+              "title": "Cursor"
             }
           },
           {
@@ -7737,7 +7789,7 @@
             "name": "limit",
             "required": false,
             "schema": {
-              "default": 20,
+              "default": 4,
               "maximum": 50,
               "minimum": 1,
               "title": "Limit",
@@ -7750,7 +7802,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FeedPage"
+                  "$ref": "#/components/schemas/HomeFeedPage"
                 }
               }
             },

@@ -5,12 +5,17 @@ each, skipping a call whose set is empty. So:
 
 - a page of 2 and a page of 20 that between them carry all three link
   types, plus reposts of linked originals, issue the same number of
-  statements, on GET /feed, GET /search/posts and GET /feed/thread/{id};
+  statements, on GET /search/posts and GET /feed/thread/{id}, and in
+  assemble_post_views itself, the builder GET /feed shares. Since FEED-004
+  (ADR 0056) GET /feed's page is a seeded shuffle, so a page of 2 of it
+  cannot be made to carry every link type; its own statement count is
+  tests/feed/test_post_view_queries.py's;
 - a page with no links issues no preview statement at all (none reads
   games, player_game_stats, players or teams, nor POSTS-011's picks);
 - POSTS-011: a page of 2 and a page of 20 carrying pick links, plus plain
-  reposts of pick-linked originals, issue the same number of statements
-  (app.predictions.service.pick_previews is one batched call).
+  reposts of pick-linked originals, issue the same number of statements in
+  assemble_post_views (app.predictions.service.pick_previews is one batched
+  call).
 
 Counted with tests/feed/test_post_view_queries.py's statement recorder, and
 equality, not an upper bound (task brief "Traps"). Each count also asserts
@@ -26,7 +31,9 @@ from datetime import date
 import pytest
 
 from app.db import Base, make_session_factory
+from app.feed.views import assemble_post_views
 from app.posts.data_link import DataLink
+from app.posts.service import query_feed_posts
 from app.predictions.models import Pick
 from tests.events.players_support import (
     add_game,
@@ -155,6 +162,22 @@ def _carried_types(items: list[dict]) -> set[str]:
     return found
 
 
+def _count_assemble(engine, session_factory, limit: int) -> tuple[int, list[dict]]:
+    """assemble_post_views over the newest `limit` posts of query_feed_posts'
+    selection (the old GET /feed page), counted; the views as JSON-shaped
+    dicts."""
+    with session_factory() as session:
+        posts = query_feed_posts(
+            session, author_ids=None, mentioned_game_ids=None, before_id=None, limit=limit
+        )
+        statements, stop = _record_statements(engine)
+        try:
+            views = assemble_post_views(session, posts, viewer_id=None)
+        finally:
+            stop()
+    return len(statements), [view.model_dump(mode="json") for view in views]
+
+
 def _count(engine, client, path: str, params: dict) -> tuple[int, dict, list[str]]:
     statements, stop = _record_statements(engine)
     try:
@@ -165,17 +188,15 @@ def _count(engine, client, path: str, params: dict) -> tuple[int, dict, list[str
     return len(statements), response.json(), statements
 
 
-@pytest.mark.parametrize("path", ["/feed", "/search/posts"])
-def test_a_linked_page_of_2_and_of_20_issue_the_same_number_of_statements(
-    engine, session_factory, client, path
+def test_a_linked_search_page_of_2_and_of_20_issue_the_same_number_of_statements(
+    engine, session_factory, client
 ):
     with session_factory() as session:
         _seed_linked_page(session)
-    extra = {"q": _WORD} if path == "/search/posts" else {}
 
     counts = {}
     for limit in (2, 20):
-        n, body, _ = _count(engine, client, path, {"limit": limit, **extra})
+        n, body, _ = _count(engine, client, "/search/posts", {"limit": limit, "q": _WORD})
         assert len(body["items"]) == limit
         assert _carried_types(body["items"]) == _TYPES, limit
         if limit == 20:
@@ -183,6 +204,22 @@ def test_a_linked_page_of_2_and_of_20_issue_the_same_number_of_statements(
                 item["reposted_post"] is not None and item["reposted_post"]["data_link"]
                 for item in body["items"]
             )
+        counts[limit] = n
+
+    assert counts[20] == counts[2]
+
+
+def test_assembling_a_linked_page_of_2_and_of_20_issue_the_same_number_of_statements(
+    engine, session_factory
+):
+    with session_factory() as session:
+        _seed_linked_page(session)
+
+    counts = {}
+    for limit in (2, 20):
+        n, items = _count_assemble(engine, session_factory, limit)
+        assert len(items) == limit
+        assert _carried_types(items) == _TYPES, limit
         counts[limit] = n
 
     assert counts[20] == counts[2]
@@ -311,17 +348,17 @@ def _seed_pick_page(session) -> None:
 
 
 def test_a_pick_linked_page_of_2_and_of_20_issue_the_same_number_of_statements(
-    engine, session_factory, client
+    engine, session_factory
 ):
     with session_factory() as session:
         _seed_pick_page(session)
 
     counts = {}
     for limit in (2, 20):
-        n, body, _ = _count(engine, client, "/feed", {"limit": limit})
-        assert len(body["items"]) == limit
-        assert _carried_types(body["items"]) == {"pick"}, limit
-        assert any(item["reposted_post"] is not None for item in body["items"]), limit
+        n, items = _count_assemble(engine, session_factory, limit)
+        assert len(items) == limit
+        assert _carried_types(items) == {"pick"}, limit
+        assert any(item["reposted_post"] is not None for item in items), limit
         counts[limit] = n
 
     assert counts[20] == counts[2]
