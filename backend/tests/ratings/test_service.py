@@ -257,7 +257,9 @@ def test_it_does_not_commit(engine, session):
     assert session.scalars(select(PlayerRating)).all() == []
 
 
-def test_the_report_logs_one_line_starting_fanwire_rating(session, caplog):
+def test_the_report_logs_one_line_starting_fanwire_rating(session, caplog, monkeypatch):
+    # Alembic's fileConfig, run by an earlier migration test, disables existing loggers.
+    monkeypatch.setattr(logging.getLogger("app.ratings.service"), "disabled", False)
     _world(session)
     with caplog.at_level(logging.INFO, logger="app.ratings.service"):
         report = refresh_ratings(session, params=STARTING_PARAMS)

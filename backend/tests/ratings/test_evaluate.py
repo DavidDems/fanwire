@@ -153,7 +153,9 @@ def test_the_candidate_never_sees_games_after_the_last_scored_season():
     assert max(recorder.seen) == "2005-06"
 
 
-def test_scoring_a_sealed_season_raises_unless_it_is_opened_and_the_opening_is_logged(caplog):
+def test_scoring_a_sealed_season_raises_unless_it_is_opened_and_the_opening_is_logged(caplog, monkeypatch):
+    # Alembic's fileConfig, run by an earlier migration test, disables existing loggers.
+    monkeypatch.setattr(logging.getLogger("app.ratings.evaluate"), "disabled", False)
     sealed = Windows(
         fit=WINDOWS.fit,
         validation=WINDOWS.validation,
