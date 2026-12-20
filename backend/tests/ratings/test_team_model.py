@@ -7,9 +7,9 @@ import random
 from datetime import datetime, timedelta
 
 import pytest
+
 from app.ratings.evaluate import EloMov1Candidate
 from app.ratings.team_model import TeamEloCandidate
-
 from tests.ratings.support import five, game
 
 

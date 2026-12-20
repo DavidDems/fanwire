@@ -7,6 +7,8 @@ import math
 import random
 
 import pytest
+
+from app.events.service import RatingGame
 from app.ratings.evaluate import (
     EloMov1Candidate,
     LineupCandidate,
@@ -15,8 +17,6 @@ from app.ratings.evaluate import (
     evaluate,
     season_range,
 )
-
-from app.events.service import RatingGame
 from app.ratings.params import DEFAULT_PARAMS
 from app.ratings.replay import Replayer
 from tests.ratings.support import five, game
