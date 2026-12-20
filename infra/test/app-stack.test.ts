@@ -802,17 +802,21 @@ describe('App stack: sports data load (EVENTS-002)', () => {
   // INFRA-008: four, with the ENI self-deny beside the ENI allow.
   // INFRA-010 (deliberate change): 6 -> 7, ReadScraperResults after ReadSportsDataset.
   // INFRA-011 (deliberate change): 7 -> 8, PublishDomainEvents (asserted by Sid).
-  test('its policy is the five every database function has plus ReadSportsDataset, ReadScraperResults and PublishDomainEvents', () => {
+  // Brief 56 (deliberate change): 8 -> 9, ListSportsDatasetKeys after ReadScraperResults: without
+  // s3:ListBucket S3 answers 403, not 404, for a schedule file that does not exist, and the
+  // load's "no schedule file for that season" path never ran in production.
+  test('its policy is the five every database function has plus ReadSportsDataset, ReadScraperResults, ListSportsDatasetKeys and PublishDomainEvents', () => {
     const statements = statementsForRole(roleOf(load()));
     const common = statementsForRole(roleOf(fn('migration')[1]));
     // ADR 0045: the four, plus reading the database secret.
     expect(common).toHaveLength(5);
-    expect(statements).toHaveLength(8);
+    expect(statements).toHaveLength(9);
     expect(statements.filter((st) => st.Sid === 'PublishDomainEvents')).toEqual([publishDomainEvents()]);
     expect(statements.map((st) => st.Sid).filter((sid) => sid !== 'PublishDomainEvents')).toEqual([
       ...common.map((st) => st.Sid),
       'ReadSportsDataset',
       'ReadScraperResults',
+      'ListSportsDatasetKeys',
     ]);
 
     const extra = statements.find((st) => st.Sid === 'ReadSportsDataset')!;
@@ -826,9 +830,9 @@ describe('App stack: sports data load (EVENTS-002)', () => {
 
   // INFRA-010 (deliberate change): two statements now carry s3:GetObject, and
   // actionsForRole flattens without deduplicating, so compare the set.
-  test('it cannot list, write or delete anything', () => {
+  test('it can read objects and list keys, and cannot write or delete anything', () => {
     const actions = actionsForRole(roleOf(load()));
-    expect(new Set(actions.filter((a) => a.startsWith('s3:')))).toEqual(new Set(['s3:GetObject']));
+    expect(new Set(actions.filter((a) => a.startsWith('s3:')))).toEqual(new Set(['s3:GetObject', 's3:ListBucket']));
     expect(actions.filter((a) => a.includes('*'))).toEqual([]);
   });
 
@@ -842,6 +846,20 @@ describe('App stack: sports data load (EVENTS-002)', () => {
     const resource = JSON.stringify(st!.Resource);
     expect(resource).toContain('SportsDataBucket');
     expect(resource).toContain('/nba-scraper/*');
+    expect(st!.Condition).toBeUndefined();
+  });
+
+  // Brief 56: S3 returns 404 for a missing key only to a caller that may list the bucket.
+  // No s3:prefix condition: HeadObject carries no prefix, so a condition would leave the 403.
+  test('ListSportsDatasetKeys: s3:ListBucket on the sports data bucket itself, no condition', () => {
+    const st = statementsForRole(roleOf(load())).find((s) => s.Sid === 'ListSportsDatasetKeys');
+    expect(st).toBeDefined();
+    expect(st!.Effect).toBe('Allow');
+    expect(st!.Action).toBe('s3:ListBucket');
+    expect(Array.isArray(st!.Resource)).toBe(false);
+    const resource = JSON.stringify(st!.Resource);
+    expect(resource).toContain('SportsDataBucket');
+    expect(resource).not.toContain('/*');
     expect(st!.Condition).toBeUndefined();
   });
 
