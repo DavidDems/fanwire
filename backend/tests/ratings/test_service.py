@@ -13,16 +13,16 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-from app.ratings.models import PlayerRating, PlayerSeasonRating, TeamSeasonRating
-from app.ratings.service import RatingsNotFittedError, refresh_ratings
 from sqlalchemy import event, select
 
 from app.db import Base, make_engine, make_session_factory
 from app.events.models import Game, PlayerGameStats
 from app.events.service import rating_games
 from app.ratings import params as params_module
+from app.ratings.models import PlayerRating, PlayerSeasonRating, TeamSeasonRating
 from app.ratings.params import STARTING_PARAMS
 from app.ratings.replay import replay
+from app.ratings.service import RatingsNotFittedError, refresh_ratings
 from tests.events.players_support import add_game, add_line, add_player, add_team
 
 SEASONS = ("1979-80", "1981-82", "1982-83")
@@ -130,6 +130,8 @@ def test_a_players_season_row_holds_the_team_of_his_last_game_and_the_end_and_pe
     assert row.team_id == world["home"].id
     assert (row.end_rating, row.peak_rating) == (_money(season.end), _money(season.peak))
     assert row.seconds == 4 * 1800
+    last = [p for p in run.players[player.id] if p.season == "1981-82"][-1]
+    assert row.provisional is last.provisional
 
 
 def test_all_time_peaks_count_from_1981_82_and_are_null_for_burn_in_only_players(session):

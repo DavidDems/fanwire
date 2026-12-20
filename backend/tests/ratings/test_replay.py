@@ -161,3 +161,7 @@ def test_a_season_rating_holds_the_seconds_played_and_the_team_of_the_last_game(
     season = run.seasons[(1, "1979-80")]
     assert season.seconds == 1200 + 600 + 900
     assert season.team_id == 30
+    # provisional: his seconds seen after his last game that season are still short
+    assert season.provisional is True
+    long = replay(traded, dataclasses.replace(PARAMS, provisional_seconds=100))
+    assert long.seasons[(1, "1979-80")].provisional is False
