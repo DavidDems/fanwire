@@ -60,7 +60,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Collection, Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any, cast
@@ -86,7 +86,7 @@ from app.events.dataset import series_game_number as _series_game_number
 from app.events.dataset import whole_number as _int
 from app.events.errors import UnrecognizedPlayerError
 from app.events.franchises import era_of, sync_team_eras
-from app.events.models import Game, Player, PlayerGameStats, Team
+from app.events.models import FINALS_LABEL, Game, Player, PlayerGameStats, Team
 from app.events.record_totals import rebuild_record_totals
 from app.events.schedule import (
     ScheduleReport,
@@ -250,6 +250,8 @@ class SeasonReport:
     # (game id, person id) of each line whose team was read from its home flag
     # because dataset.DISPUTED_BOX_SCORE_TEAMS lists it (EVENTS-027).
     disputed_box_score_teams: tuple[tuple[int, int], ...] = ()
+    # Games labelled FINALS_LABEL by _label_unlabelled_finals (EVENTS-029).
+    finals_labelled: int = 0
 
     def line(self) -> str:
         parts = [
@@ -293,6 +295,8 @@ class SeasonReport:
                     f"{game} player {person}" for game, person in self.disputed_box_score_teams
                 )
             )
+        if self.finals_labelled:
+            parts.append(f"NBA Finals labelled by the last-series rule: {self.finals_labelled}")
         return "; ".join(parts)
 
 
@@ -335,6 +339,7 @@ class _SeasonCounts:
     unclear_minutes: list[tuple[int, int]] = field(default_factory=list)
     games_conflicting: list[GameConflict] = field(default_factory=list)
     disputed_box_score_teams: list[tuple[int, int]] = field(default_factory=list)
+    finals_labelled: int = 0
 
     def freeze(self, season: str) -> SeasonReport:
         return SeasonReport(
@@ -357,6 +362,7 @@ class _SeasonCounts:
             unclear_minutes=tuple(sorted(self.unclear_minutes)),
             games_conflicting=tuple(sorted(self.games_conflicting, key=lambda c: c.nba_game_id)),
             disputed_box_score_teams=tuple(sorted(self.disputed_box_score_teams)),
+            finals_labelled=self.finals_labelled,
         )
 
 
@@ -491,6 +497,7 @@ def load_nba_history(
 
         counts: dict[str, _SeasonCounts] = {season: _SeasonCounts() for season in wanted or ()}
         stored = _read_games(paths[_GAMES_FILE], wanted, counts)
+        _label_unlabelled_finals(stored, counts)
         _read_team_stats(paths[_TEAM_STATS_FILE], stored)
         _read_box_scores(paths[_BOX_FILE], stored, counts)
         players = _read_players(paths[_PLAYERS_FILE], stored)
@@ -612,6 +619,33 @@ def _read_games(
             row=game, game_type=game_type, home_score=game.home_score, away_score=game.away_score
         )
     return stored
+
+
+def _label_unlabelled_finals(
+    stored: dict[int, _StoredGame], counts: dict[str, _SeasonCounts]
+) -> None:
+    """Label the Finals of a season whose playoff rows are all unlabelled.
+
+    Games.csv leaves `gameLabel` blank on every playoff row of 13 seasons, so
+    the champion rule would find no "NBA Finals". For such a season the last
+    stored playoff game (latest date, then highest game id) is a Finals game,
+    and every stored playoff game between its two teams gets FINALS_LABEL. A
+    season with any labelled playoff row is left as the dataset has it. The
+    rule runs before the write, so a reload computes the same labels and
+    finds no difference."""
+    playoffs: dict[str, list[_StoredGame]] = {}
+    for game in stored.values():
+        if game.game_type == "playoffs":
+            playoffs.setdefault(game.season, []).append(game)
+    for season, games in playoffs.items():
+        if any(game.row.label is not None for game in games):
+            continue
+        last = max(games, key=lambda game: (game.row.date, game.row.nba_game_id)).row
+        pair = {last.home_nba_team_id, last.away_nba_team_id}
+        for game in games:
+            if {game.row.home_nba_team_id, game.row.away_nba_team_id} == pair:
+                game.row = replace(game.row, label=FINALS_LABEL)
+                counts[season].finals_labelled += 1
 
 
 def _check_era_names(game: _GameRow) -> None:
