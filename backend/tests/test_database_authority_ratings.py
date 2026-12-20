@@ -136,8 +136,8 @@ def test_the_runtime_login_inserts_updates_and_deletes_the_ratings(engines):
         assert conn.execute(text("SELECT count(*) FROM player_ratings")).scalar_one() == 3
 
 
-def test_the_runtime_login_cannot_write_the_events_tables(engines):
+def test_the_runtime_login_cannot_update_players_so_the_ratings_grant_is_specific(engines):
     _, runtime = engines
     migrate.handler({}, None)
     with Session(runtime) as session, pytest.raises(Exception, match="permission denied"):
-        session.execute(text("UPDATE games SET home_score = 1"))
+        session.execute(text("UPDATE players SET first_name = 'x'"))
