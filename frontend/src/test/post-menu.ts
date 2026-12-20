@@ -247,9 +247,10 @@ export interface FeedServer {
 }
 
 /**
- * `GET /feed` → one page, changeable and holdable. `./feed`'s `feedStub` cannot
- * be held, and "the card leaves at once" is only observable while the refetch
- * after the deletion has not answered yet.
+ * `GET /feed` → one page in the pre-FEED-004 `FeedPage` shape, changeable and
+ * holdable. Superseded by `./feed`'s `homeFeedStub` (FRONTEND-084), which
+ * holds too; still used by `features/search/search-menu.test.tsx`, outside
+ * FRONTEND-084's paths — move it and delete this.
  */
 export function feedServer(page: FeedPageBody = feedPage()): FeedServer {
   const requests: string[] = [];

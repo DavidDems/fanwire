@@ -24,11 +24,11 @@ import {
 } from "../../test/auth";
 import { stubImages, stubIntersectionObserver } from "../../test/card-ready";
 import {
-  feedPage,
-  feedStub,
+  homeFeedPage,
+  homeFeedStub,
+  type PostView,
   testPlainRepost,
   testPostView,
-  type PostView,
 } from "../../test/feed";
 import { RATE_LIMITED_MESSAGE } from "../../lib/messages";
 import { server } from "../../test/server";
@@ -57,7 +57,7 @@ const refusedWith = (status: number) => () =>
 async function feedShowing(post: PostView) {
   stubImages({ autoLoad: true });
   stubIntersectionObserver({ intersectAll: true });
-  server.use(feedStub([feedPage([post], null)]).handler, profileFound());
+  server.use(homeFeedStub([homeFeedPage([post])]).handler, profileFound());
   renderWithAuth(
     <Routes>
       <Route path="/" element={<FeedPage />} />
