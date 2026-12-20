@@ -5349,7 +5349,6 @@
     {"source": "wiki/CodeContext/Modules/0x08f-frontend-feed.md", "target": "wiki/CodeContext/Modules/0x03b-posts-actions.md", "kind": "wikilink"},
     {"source": "wiki/CodeContext/Modules/0x08f-frontend-feed.md", "target": "wiki/CodeContext/Modules/0x06-feed.md", "kind": "wikilink"},
     {"source": "wiki/CodeContext/Modules/0x08f-frontend-feed.md", "target": "wiki/CodeContext/Modules/0x08-frontend.md", "kind": "wikilink"},
-    {"source": "wiki/CodeContext/Modules/0x08f-frontend-feed.md", "target": "wiki/CodeContext/Modules/0x08c-frontend-compose.md", "kind": "wikilink"},
     {"source": "wiki/CodeContext/Modules/0x08f-frontend-feed.md", "target": "wiki/CodeContext/Modules/0x08g-frontend-thread.md", "kind": "wikilink"},
     {"source": "wiki/CodeContext/Modules/0x08f-frontend-feed.md", "target": "wiki/CodeContext/Standards/gof-patterns.md", "kind": "wikilink"},
     {"source": "wiki/CodeContext/Modules/0x08g-frontend-thread.md", "target": "wiki/CodeContext/Modules/0x08-frontend.md", "kind": "wikilink"},
