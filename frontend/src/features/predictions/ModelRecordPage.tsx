@@ -9,6 +9,7 @@ import type { components } from "../../api/schema";
 import { NotFoundView } from "../../routes/views";
 import { modelRecordQuery, type ModelRecord } from "./api";
 import { percentText, wholePercent } from "./figures";
+import { MethodSection } from "./MethodSection";
 import styles from "./ModelRecordPage.module.css";
 
 type BacktestOut = components["schemas"]["BacktestOut"];
@@ -126,6 +127,7 @@ function Record({ record }: { record: ModelRecord }) {
       </header>
       <BacktestSection backtest={record.backtest} />
       <LiveSection live={record.live} />
+      <MethodSection />
     </div>
   );
 }

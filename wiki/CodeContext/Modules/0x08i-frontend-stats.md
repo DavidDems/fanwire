@@ -43,13 +43,13 @@ stats reads are `src/api/stats.ts` (below, "The stats navigator").
   art (`FRONTEND-070`, UI review F4); one standings table per conference,
   sorted across divisions by the API's rule (win fraction, wins, name) with
   the API's `tie_break` note. Since `FRONTEND-080` there is no toggle and no
-  GB, Home, Away or Division: a table reads Team, W, L, PCT, Elo from 40rem
-  and Team, W–L ("64–18"), Elo below it. Both cell sets are in the markup;
+  GB, Home, Away or Division: a table reads Team, W, L, PCT, FR from 40rem
+  and Team, W–L ("64–18"), FR below it. Both cell sets are in the markup;
   `StatsNav.module.css`'s `.wideOnly` / `.narrowOnly` hide one with
-  `display: none`. Elo is the team's rating from `api/ratings.ts`, or "–"
-  for a team missing from the list. The column is absent unless the read
+  `display: none`. FR ("Fanwire Rating", `FRONTEND-083`) is the team's rating from `api/ratings.ts` ([[0x08m-frontend-ratings]]), or "–"
+  for a team missing. The column is absent unless the read
   answered with at least one team (`stats-nav/ratings.ts` `hasRatings`,
-  `FRONTEND-082`): predictions off, a failed read and a season with no
+  `FRONTEND-082`): a failed read, a 404 or 422, no
   ratings (before 2003-04, `elo-mov-1` replays from there) all hide it. The
   table never waits for it. Each row is a `StatRow`:
   the team's `LevelLink` is the row's one control, stretched over it, with
@@ -122,9 +122,9 @@ stats reads are `src/api/stats.ts` (below, "The stats navigator").
   team's `TeamIcon` and abbreviation in the order played, and a bold Career
   row (`career_regular` / `career_playoffs`, TEAM empty) in the `tfoot`.
   Averages: SEASON, TEAM, GP, GS, MIN, FG, FG%, 3PT, 3P%, FT, FT%, OR, DR,
-  REB, AST, BLK, STL, PF, TO, PTS; made–attempted per game from totals over
+  REB, AST, BLK, STL, PF, TO, PTS, +/-; made–attempted per game from totals over
   games ("8.5–19.8"), the API's per-game figure where it sends one, else the
-  total over games, to one place. Totals: the same without GP, GS and MIN,
+  total over games, to one place. `+/-` (`EVENTS-028`): per-game plus-minus, signed (`+3.4`), "–" when none. Totals: the same without GP, GS, MIN and +/-,
   whole numbers ("397–835"). Percentages to one place, null "–". Styles:
   `PlayerStatsPage.module.css`.
 - **The team level** (`FRONTEND-037`) charts the cumulative record over played games in date order: per
@@ -136,7 +136,7 @@ stats reads are `src/api/stats.ts` (below, "The stats navigator").
   a month is named only 15 % or more of the plot's width after the last
   name. Its accessible name gives the team and season; `FRONTEND-080`
   removed the "Record after each game" table, as the cards list every
-  result. The record list ends with an Elo pair, present only when the
+  result. The record list ends with a Fanwire Rating pair, present only when the
   season's ratings include this team. A team level's name, breadcrumb and
   icon are the team season's own (the era name, `FRONTEND-082`); the cached
   teams list, today's names, stands in until that read answers. The games follow under an `h3` "Games" that labels their list

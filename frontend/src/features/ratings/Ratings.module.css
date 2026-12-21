@@ -1,0 +1,47 @@
+/*
+ * The Fanwire Rating page (/ratings): the controls above one ranked table.
+ * The table itself is drawn by ScrollTable with the stats navigator's
+ * stylesheet (components/stats-nav/StatsNav.module.css), so no table rule
+ * lives here. Values come from tokens.css by name only.
+ */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.page h1 {
+  margin: 0;
+}
+
+.lede {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-4);
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.pageNumber {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.provisional {
+  margin-left: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

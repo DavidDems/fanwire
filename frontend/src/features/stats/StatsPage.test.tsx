@@ -81,7 +81,10 @@ describe.each<Visitor>(["anonymous", "member"])(
           "Seasons",
           "Records",
           "Players",
+          // FRONTEND-083: a fourth link, to the Fanwire Rating's own page.
+          "Ratings",
         ]);
+        expect(links[3]).toHaveAttribute("href", "/ratings");
         expect(links[0]).toHaveAttribute("href", "/stats/seasons");
         expect(links[1]).toHaveAttribute("href", "/stats/records");
         expect(links[2]).toHaveAttribute("href", "/stats/players");

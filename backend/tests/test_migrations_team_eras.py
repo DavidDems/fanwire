@@ -1,7 +1,7 @@
 """EVENTS-026: the migration that creates `team_eras` and fills it from
 `app.events.franchises.FRANCHISE_ERAS` for the teams already stored.
 
-It is the single head, and its parent is the plus-minus migration
+Its parent is the plus-minus migration
 (a1b7c3d9e5f2), the head before this unit. Upgrading creates the table with
 a bigint identity key, a foreign key to teams.id and a unique
 (team_id, first_season); a team stored before the upgrade gets its eras, a
@@ -48,11 +48,15 @@ def engine(postgres_url):
     engine.dispose()
 
 
+# This unit's revision; later migrations sit on top of it, so every upgrade
+# below stops here rather than at "head".
+_TEAM_ERAS_REVISION = "e3b9d5a7c1f4"
+
+
 def _head_parent(config: Config) -> str:
     script = ScriptDirectory.from_config(config)
-    (head,) = script.get_heads()
-    parent = script.get_revision(head).down_revision
-    assert isinstance(parent, str), f"head {head} has parents {parent!r}"
+    parent = script.get_revision(_TEAM_ERAS_REVISION).down_revision
+    assert isinstance(parent, str), f"{_TEAM_ERAS_REVISION} has parents {parent!r}"
     return parent
 
 
@@ -103,12 +107,12 @@ def _expected(nba_team_id: int) -> list[tuple]:
     )
 
 
-def test_the_head_is_the_team_eras_migration_on_top_of_the_plus_minus_one(alembic_config):
+def test_the_team_eras_migration_sits_on_top_of_the_plus_minus_one(alembic_config):
     assert _head_parent(alembic_config) == _PLUS_MINUS_REVISION
 
 
 def test_upgrade_creates_the_table_with_its_key_and_unique_constraint(alembic_config, engine):
-    command.upgrade(alembic_config, "head")
+    command.upgrade(alembic_config, _TEAM_ERAS_REVISION)
 
     assert "team_eras" in _tables(engine)
     inspector = inspect(engine)
@@ -142,7 +146,7 @@ def test_upgrade_fills_a_team_stored_before_it_from_the_franchise_eras(alembic_c
     seattle = _insert_team(engine, SEATTLE)
     stranger = _insert_team(engine, UNKNOWN)
 
-    command.upgrade(alembic_config, "head")
+    command.upgrade(alembic_config, _TEAM_ERAS_REVISION)
 
     assert _rows(engine, seattle) == _expected(SEATTLE)
     assert len(_rows(engine, seattle)) >= 2
@@ -150,7 +154,7 @@ def test_upgrade_fills_a_team_stored_before_it_from_the_franchise_eras(alembic_c
 
 
 def test_upgrade_with_no_teams_leaves_the_table_empty(alembic_config, engine):
-    command.upgrade(alembic_config, "head")
+    command.upgrade(alembic_config, _TEAM_ERAS_REVISION)
 
     with engine.connect() as conn:
         assert conn.execute(text("SELECT count(*) FROM team_eras")).scalar_one() == 0
@@ -162,11 +166,11 @@ def test_downgrade_to_the_parent_drops_the_table_and_upgrade_restores_and_refill
     parent = _head_parent(alembic_config)
     command.upgrade(alembic_config, parent)
     seattle = _insert_team(engine, SEATTLE)
-    command.upgrade(alembic_config, "head")
+    command.upgrade(alembic_config, _TEAM_ERAS_REVISION)
 
     command.downgrade(alembic_config, parent)
 
     assert "team_eras" not in _tables(engine)
     assert "teams" in _tables(engine)
-    command.upgrade(alembic_config, "head")
+    command.upgrade(alembic_config, _TEAM_ERAS_REVISION)
     assert _rows(engine, seattle) == _expected(SEATTLE)
