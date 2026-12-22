@@ -36,12 +36,13 @@ import { describe, expect, it } from "vitest";
 import { renderAppAt, type Visitor } from "../../test/app-route";
 import { gamesAre } from "../../test/compose";
 import {
-  feedPage,
-  feedStub,
+  homeFeedPage,
+  type HomeFeedStub,
+  homeFeedStub,
+  type PostView,
   testAuthor,
   testPostView,
   threadView,
-  type PostView,
 } from "../../test/feed";
 import {
   backgroundOf,
@@ -95,7 +96,7 @@ function reply(
 }
 
 function arrange(extra: RequestHandler[] = []) {
-  const feed = feedStub([feedPage([ROOT], null)]);
+  const feed = homeFeedStub([homeFeedPage([ROOT])]);
   const thread = threadServer([
     threadView(ROOT, [EARLY, LATE]),
     threadView(EARLY, [DEEP]),
@@ -373,11 +374,11 @@ describe("the reply composer (criteria 6 and 7)", () => {
 
 describe("posting a reply (criterion 8)", () => {
   function serverAfterReply(
-    feed: ReturnType<typeof feedStub>,
+    feed: HomeFeedStub,
     thread: ReturnType<typeof threadServer>,
   ): void {
     const updated = { ...ROOT, reply_count: 3 };
-    feed.answerWith(feedPage([updated], null));
+    feed.answerWith(homeFeedPage([updated]));
     thread.set(threadView(updated, [EARLY, LATE, NEW_REPLY]));
   }
 
@@ -400,7 +401,7 @@ describe("posting a reply (criterion 8)", () => {
   });
 
   it("disables the submit while the reply is in flight, and moves no count before the server answers", async () => {
-    let feed: ReturnType<typeof feedStub> | null = null;
+    let feed: HomeFeedStub | null = null;
     let thread: ReturnType<typeof threadServer> | null = null;
     const replies = replyStub({
       onCreated: () => {
@@ -428,13 +429,13 @@ describe("posting a reply (criterion 8)", () => {
     release();
     await waitFor(() =>
       expect(
-        within(cardUnderneath(ROOT_TEXT)).getByText("3 replies"),
+        within(cardIn(dialog, ROOT_TEXT)).getByText("3 replies"),
       ).toBeInTheDocument(),
     );
   });
 
-  it("on success clears the box, lists the new reply and refreshes the count underneath from the server", async () => {
-    let feed: ReturnType<typeof feedStub> | null = null;
+  it("on success clears the box, lists the new reply and refreshes the thread's count from the server, without reading the home feed again", async () => {
+    let feed: HomeFeedStub | null = null;
     let thread: ReturnType<typeof threadServer> | null = null;
     const replies = replyStub({
       onCreated: () => {
@@ -457,18 +458,17 @@ describe("posting a reply (criterion 8)", () => {
     expect(precedes(cardIn(dialog, LATE_TEXT), cardIn(dialog, NEW_TEXT))).toBe(
       true,
     );
-    await waitFor(() =>
-      expect(
-        within(cardUnderneath(ROOT_TEXT)).getByText("3 replies"),
-      ).toBeInTheDocument(),
-    );
-    // The count came back in a fresh read of the feed, not from a local guess.
-    expect(feed.requests.length).toBeGreaterThan(feedReads);
+    // The count came back in a fresh read of the thread, not from a local
+    // guess…
     await waitFor(() =>
       expect(
         within(cardIn(dialog, ROOT_TEXT)).getByText("3 replies"),
       ).toBeInTheDocument(),
     );
+    // …and the home feed underneath was not read again: a reply does not
+    // start a new mix (FRONTEND-084, ADR 0056 item 15).
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(feed.requests).toHaveLength(feedReads);
   });
 
   it("on failure keeps the draft and explains with an InlineAlert", async () => {
@@ -527,7 +527,7 @@ describe("a signed-out reader (criterion 9)", () => {
  */
 describe("a thread whose root was deleted (POSTS-004)", () => {
   async function openDeleted(as: Visitor) {
-    const feed = feedStub([feedPage([], null)]);
+    const feed = homeFeedStub([homeFeedPage([])]);
     const thread = threadServer([threadView(null, [EARLY, LATE])]);
     renderAppAt("/posts/101", as, [feed.handler, thread.handler, gamesAre()]);
     const dialog = await threadDialog();
@@ -607,7 +607,7 @@ describe("a reply's parent in the thread modal (FRONTEND-034)", () => {
   });
 
   async function openAt(path: string) {
-    const feed = feedStub([feedPage([], null)]);
+    const feed = homeFeedStub([homeFeedPage([])]);
     const thread = threadServer([
       threadView(PARENT, [REPLY]),
       threadView(REPLY, [UNDER]),

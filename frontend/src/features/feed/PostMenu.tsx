@@ -11,8 +11,11 @@ import {
   PostRequestError,
   cacheHolds,
   deletePost,
+  mapCachedPosts,
+  refreshFeedCaches,
   reportPost,
   threadKey,
+  withReplyCount,
   withoutPost,
   type FeedCacheValue,
   type PostView,
@@ -266,14 +269,17 @@ async function forgetDeletedPost(
     )
     .map(([key]) => key);
 
+  // The parent's reply count moves in the same edit: the home feed's copy is
+  // not read again (`refreshFeedCaches`), so this is the count its card keeps.
   queryClient.setQueriesData<FeedCacheValue>(
     { queryKey: FEED_KEY_ROOT },
-    (value) => withoutPost(value, post.id),
+    (value) =>
+      mapCachedPosts(withoutPost(value, post.id), (candidate) =>
+        candidate.id === parentId ? withReplyCount(candidate, -1) : candidate,
+      ),
   );
 
-  for (const key of [...stale, threadKey(post.id)]) {
-    void queryClient.invalidateQueries({ queryKey: key, exact: true });
-  }
+  refreshFeedCaches(queryClient, [...stale, threadKey(post.id)]);
 }
 
 /** A card's own "More options" button: a quote's original box has none. */

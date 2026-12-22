@@ -40,12 +40,12 @@ import {
   type CssBlock,
 } from "../../test/css";
 import {
-  feedPage,
-  feedStub,
+  type HomeFeedPageBody,
+  homeFeedPage,
+  homeFeedStub,
+  type PostView,
   testAuthor,
   testPostView,
-  type FeedPageBody,
-  type PostView,
 } from "../../test/feed";
 import { declared, moduleCssViolations } from "../../test/module-css";
 import { server } from "../../test/server";
@@ -117,7 +117,7 @@ function holdFeed(): void {
   server.use(
     http.get("*/feed", async () => {
       await gate;
-      return HttpResponse.json<FeedPageBody>(feedPage());
+      return HttpResponse.json<HomeFeedPageBody>(homeFeedPage());
     }),
   );
 }
@@ -182,23 +182,21 @@ describe("the feed's loading, failed and empty states (criterion 3)", () => {
     expect(textOf(alert)).toBe(LOAD_FAILED);
   });
 
-  it("shows an empty feed through EmptyState, with the same words", async () => {
-    const feed = feedStub([feedPage([], null)]);
+  it("shows an empty pool through the end card, not a second empty state", async () => {
+    // FRONTEND-084 (ADR 0056 item 9): an empty pool's first page ends the
+    // sequence (`end` exhausted), so what it shows is the end card, and the
+    // old "nothing here yet" EmptyState is not shown beside it.
+    const feed = homeFeedStub([homeFeedPage([])]);
     server.use(feed.handler);
     const { container } = renderFeed();
 
-    const message = await screen.findByText(NOTHING_HERE);
-    expect(message).toHaveClass(emptyStyles.message);
-    const empties = withClass(container, emptyStyles.empty);
-    expect(empties).toHaveLength(1);
-    expect(empties[0].contains(message)).toBe(true);
-    const artwork = empties[0].querySelector("svg[aria-hidden='true']");
-    expect(artwork).not.toBeNull();
     expect(
-      artwork?.querySelectorAll(
-        "a, button, input, select, textarea, [tabindex]",
-      ),
-    ).toHaveLength(0);
+      await screen.findByText(/you[’']re all caught up/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(NOTHING_HERE)).toBeNull();
+    expect(withClass(container, emptyStyles.empty).length).toBeLessThanOrEqual(
+      1,
+    );
     expect(feed.requests).toHaveLength(1);
   });
 });
@@ -233,7 +231,12 @@ describe("the like control (criterion 5)", () => {
 
 describe("Load more (criterion 7)", () => {
   it("is a secondary Button with the same name", async () => {
-    server.use(feedStub([feedPage([ROOT], 300), feedPage([], null)]).handler);
+    server.use(
+      homeFeedStub([
+        homeFeedPage([ROOT], { nextCursor: "c300" }),
+        homeFeedPage([]),
+      ]).handler,
+    );
     renderFeed();
 
     const button = await screen.findByRole("button", { name: "Load more" });
@@ -241,7 +244,7 @@ describe("Load more (criterion 7)", () => {
   });
 
   it("is absent once the feed has no further page", async () => {
-    server.use(feedStub([feedPage([ROOT], null)]).handler);
+    server.use(homeFeedStub([homeFeedPage([ROOT])]).handler);
     renderFeed();
 
     await screen.findByText(ROOT_TEXT);

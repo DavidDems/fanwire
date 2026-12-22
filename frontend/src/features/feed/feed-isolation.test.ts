@@ -303,3 +303,18 @@ describe("the feed composes nothing", () => {
     }
   });
 });
+
+describe("the home feed never branches on who is signed in (FRONTEND-084)", () => {
+  // ADR 0056: the server builds one sequence for a guest and for a viewer, and
+  // the cursor, the end card, the reset and the dedupe are the same for both.
+  // So the page and its reads have no reason to know who is reading.
+  const SESSION = /(^|\/)auth(\/|$)/;
+
+  it.each(["FeedPage.tsx", "api.ts"])("%s imports nothing from auth/", (module) => {
+    const offenders = importSpecifiers(read(join(FEED_DIR, module))).filter((specifier) =>
+      SESSION.test(specifier),
+    );
+
+    expect(offenders, "the feed renders what GET /feed answered, whoever asked").toEqual([]);
+  });
+});

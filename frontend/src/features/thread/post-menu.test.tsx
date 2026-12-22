@@ -25,7 +25,8 @@ import { describe, expect, it } from "vitest";
 import { renderAppAt } from "../../test/app-route";
 import { gamesAre } from "../../test/compose";
 import {
-  feedPage,
+  homeFeedPage,
+  homeFeedStub,
   testAuthor,
   testPostView,
   threadView,
@@ -34,7 +35,6 @@ import { signedInShown } from "../../test/post-about";
 import {
   MORE_OPTIONS,
   deletePostStub,
-  feedServer,
   itemNames,
   menuButton,
   openMenu,
@@ -65,17 +65,17 @@ const THEIR_REPLY = testPostView({
 
 async function openThread() {
   const user = userEvent.setup();
-  const feed = feedServer(feedPage([ROOT], null));
+  const feed = homeFeedStub([homeFeedPage([ROOT])]);
   const thread = threadServer([threadView(ROOT, [MY_REPLY, THEIR_REPLY])]);
   const deletion = deletePostStub({
     onDeleted: (postId) => {
       if (postId === ROOT.id) {
         thread.set(threadView(null, [MY_REPLY, THEIR_REPLY]));
-        feed.answerWith(feedPage([], null));
+        feed.answerWith(homeFeedPage([]));
       }
       if (postId === MY_REPLY.id) {
         thread.set(threadView({ ...ROOT, reply_count: 1 }, [THEIR_REPLY]));
-        feed.answerWith(feedPage([{ ...ROOT, reply_count: 1 }], null));
+        feed.answerWith(homeFeedPage([{ ...ROOT, reply_count: 1 }]));
       }
     },
   });

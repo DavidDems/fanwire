@@ -1,19 +1,13 @@
 /**
  * FRONTEND-005 acceptance criteria 1, 2, 6, 7 and 8 — the feed page itself.
  *
- * `GET /feed` answers a `FeedPage { items, next_before_id }` ([[0x06-feed]]
- * Routes). The cursor is keyed off the underlying query page, so `next_before_id`
- * is `null` exactly when there is no further page — which is the whole of
- * "stopping cleanly", and is why nothing here counts items to decide.
- *
- * **Paging is an explicit control, not a scroll sentinel.** jsdom implements no
- * `IntersectionObserver`, and `src/setupTests.ts` — the only place a polyfill
- * could live — is outside this unit's permitted paths, so a scroll-triggered
- * implementation would be untestable from inside the unit. Criterion 1 asks only
- * that the next page is loaded *using `next_before_id`* and that it stops when
- * the response says there is no further page; both are properties of the
- * request, not of the gesture. Same shape as the recorded `URL.createObjectURL`
- * decision in [[0x08c-frontend-compose]].
+ * Since FEED-004 (ADR 0056) `GET /feed` answers a `HomeFeedPage { items,
+ * next_cursor, end, reset }` ([[0x06-feed]] Routes): `next_cursor` is `null`
+ * exactly when there is no further batch — which is the whole of "stopping
+ * cleanly", and is why nothing here counts items to decide. The sequence's own
+ * behaviour (the end card, the scroll sentinel, repeats, the server's reset) is
+ * pinned in `home-feed-sequence.test.tsx`; this file keeps the Load more path,
+ * which stays as the keyboard and fallback way to the next batch.
  *
  * **What criterion 2 is pinned to mean here.** A guest and a signed-in visitor
  * are rendered by the same component from the same request: the backend chooses
@@ -59,10 +53,10 @@ import {
 } from "../../test/auth";
 import { stubImages, stubIntersectionObserver } from "../../test/card-ready";
 import {
-  TEST_PUBLIC_MEDIA_KEY,
-  feedPage,
-  feedStub,
+  homeFeedPage,
+  homeFeedStub,
   likeStub,
+  TEST_PUBLIC_MEDIA_KEY,
   testAuthor,
   testMediaItem,
   testPostView,
@@ -160,20 +154,22 @@ function loadMore(): HTMLElement | null {
 
 describe("the feed renders from GET /feed", () => {
   it("shows the first page, and asks for it with no cursor", async () => {
-    const feed = feedStub([feedPage([FIRST, SECOND], 102)]);
+    const feed = homeFeedStub([
+      homeFeedPage([FIRST, SECOND], { nextCursor: "c102" }),
+    ]);
     server.use(feed.handler);
 
     renderFeed();
 
     expect(await screen.findByText(FIRST_TEXT)).toBeInTheDocument();
     expect(screen.getByText(SECOND_TEXT)).toBeInTheDocument();
-    // The first page is the newest posts; a `before_id` on it would silently
-    // skip everything after whatever id the component invented.
-    expect(feed.requests.map((request) => request.beforeId)).toEqual([null]);
+    // No cursor is a new sequence; a cursor on the first request would resume
+    // some sequence the component invented.
+    expect(feed.cursors()).toEqual([null]);
   });
 
   it("renders under the heading the route table pins", async () => {
-    const feed = feedStub([feedPage([FIRST], null)]);
+    const feed = homeFeedStub([homeFeedPage([FIRST])]);
     server.use(feed.handler);
 
     renderFeed();
@@ -183,11 +179,11 @@ describe("the feed renders from GET /feed", () => {
     ).toBeInTheDocument();
   });
 
-  it("loads the next page using next_before_id from the previous response", async () => {
+  it("loads the next page using next_cursor from the previous response", async () => {
     const user = userEvent.setup();
-    const feed = feedStub([
-      feedPage([FIRST, SECOND], 102),
-      feedPage([THIRD, FOURTH], null),
+    const feed = homeFeedStub([
+      homeFeedPage([FIRST, SECOND], { nextCursor: "c102" }),
+      homeFeedPage([THIRD, FOURTH]),
     ]);
     server.use(feed.handler);
 
@@ -198,20 +194,16 @@ describe("the feed renders from GET /feed", () => {
 
     expect(await screen.findByText(THIRD_TEXT)).toBeInTheDocument();
     expect(screen.getByText(FOURTH_TEXT)).toBeInTheDocument();
-    // 102 is the cursor the *first response* carried, not the last id on screen
-    // and not a count — those agree here by luck and diverge the moment view
-    // assembly drops a post whose author was soft-deleted ([[0x06-feed]]).
-    expect(feed.requests.map((request) => request.beforeId)).toEqual([
-      null,
-      "102",
-    ]);
+    // The cursor the *first response* carried, verbatim: it is opaque, and
+    // nothing on screen could be turned into it.
+    expect(feed.cursors()).toEqual([null, "c102"]);
   });
 
   it("keeps the pages it already has when the next one arrives", async () => {
     const user = userEvent.setup();
-    const feed = feedStub([
-      feedPage([FIRST, SECOND], 102),
-      feedPage([THIRD, FOURTH], null),
+    const feed = homeFeedStub([
+      homeFeedPage([FIRST, SECOND], { nextCursor: "c102" }),
+      homeFeedPage([THIRD, FOURTH]),
     ]);
     server.use(feed.handler);
 
@@ -227,9 +219,9 @@ describe("the feed renders from GET /feed", () => {
 
   it("stops cleanly once a response reports no further page", async () => {
     const user = userEvent.setup();
-    const feed = feedStub([
-      feedPage([FIRST, SECOND], 102),
-      feedPage([THIRD, FOURTH], null),
+    const feed = homeFeedStub([
+      homeFeedPage([FIRST, SECOND], { nextCursor: "c102" }),
+      homeFeedPage([THIRD, FOURTH]),
     ]);
     server.use(feed.handler);
 
@@ -243,7 +235,7 @@ describe("the feed renders from GET /feed", () => {
   });
 
   it("offers no further page when the first response already reports none", async () => {
-    const feed = feedStub([feedPage([FIRST], null)]);
+    const feed = homeFeedStub([homeFeedPage([FIRST])]);
     server.use(feed.handler);
 
     renderFeed();
@@ -257,7 +249,7 @@ describe("a guest and a signed-in visitor render through the same component", ()
   it("issues the same GET /feed and renders the same cards for both", async () => {
     // `profileFound` is installed for the signed-in half only because the
     // session context may read it; the feed itself asks for neither profile.
-    const feed = feedStub([feedPage([FIRST, SECOND], null)]);
+    const feed = homeFeedStub([homeFeedPage([FIRST, SECOND])]);
     server.use(feed.handler, profileFound());
 
     renderFeed(new FakeAuthService());
@@ -284,7 +276,7 @@ describe("a guest and a signed-in visitor render through the same component", ()
     // The guest feed is a read path by decision ([[0x06-feed]] Security). A feed
     // that greeted an anonymous visitor with a sign-in prompt would be a
     // regression, and it is the shape a strategy branch takes when it is wrong.
-    const feed = feedStub([feedPage([FIRST], null)]);
+    const feed = homeFeedStub([homeFeedPage([FIRST])]);
     server.use(feed.handler);
 
     renderFeed(new FakeAuthService());
@@ -299,13 +291,13 @@ describe("a guest and a signed-in visitor render through the same component", ()
 describe("liking a post", () => {
   it("issues POST /posts/{post_id}/like for the post that was liked", async () => {
     const user = userEvent.setup();
-    const feed = feedStub([feedPage([FIRST, SECOND], null)]);
+    const feed = homeFeedStub([homeFeedPage([FIRST, SECOND])]);
     const like = likeStub();
     server.use(feed.handler, ...like.handlers, profileFound());
 
     renderFeed(memberAuth());
     await screen.findByText(FIRST_TEXT);
-    feed.answerWith(feedPage([FIRST_LIKED, SECOND], null));
+    feed.answerWith(homeFeedPage([FIRST_LIKED, SECOND]));
 
     await user.click(likeIn(postCard(FIRST_TEXT)));
 
@@ -316,13 +308,13 @@ describe("liking a post", () => {
 
   it("issues DELETE /posts/{post_id}/like for a post the viewer already liked", async () => {
     const user = userEvent.setup();
-    const feed = feedStub([feedPage([FIRST_LIKED], null)]);
+    const feed = homeFeedStub([homeFeedPage([FIRST_LIKED])]);
     const like = likeStub();
     server.use(feed.handler, ...like.handlers, profileFound());
 
     renderFeed(memberAuth());
     await screen.findByText(FIRST_TEXT);
-    feed.answerWith(feedPage([FIRST], null));
+    feed.answerWith(homeFeedPage([FIRST]));
 
     await user.click(likeIn(postCard(FIRST_TEXT)));
 
@@ -333,7 +325,7 @@ describe("liking a post", () => {
 
   it("flips the control and raises the count before the like returns", async () => {
     const user = userEvent.setup();
-    const feed = feedStub([feedPage([FIRST], null)]);
+    const feed = homeFeedStub([homeFeedPage([FIRST])]);
     const like = likeStub();
     server.use(feed.handler, ...like.handlers, profileFound());
 
@@ -342,7 +334,7 @@ describe("liking a post", () => {
     // What the server's own view becomes once the like lands, installed before
     // the click so that a component which re-derives from the server after the
     // request settles agrees with the optimistic guess instead of flipping back.
-    feed.answerWith(feedPage([FIRST_LIKED], null));
+    feed.answerWith(homeFeedPage([FIRST_LIKED]));
     const release = like.hold();
 
     await user.click(likeIn(postCard(FIRST_TEXT)));
@@ -369,13 +361,13 @@ describe("liking a post", () => {
 
   it("flips the control and lowers the count before the unlike returns", async () => {
     const user = userEvent.setup();
-    const feed = feedStub([feedPage([FIRST_LIKED], null)]);
+    const feed = homeFeedStub([homeFeedPage([FIRST_LIKED])]);
     const like = likeStub();
     server.use(feed.handler, ...like.handlers, profileFound());
 
     renderFeed(memberAuth());
     await screen.findByText("4 likes");
-    feed.answerWith(feedPage([FIRST], null));
+    feed.answerWith(homeFeedPage([FIRST]));
     const release = like.hold();
 
     await user.click(likeIn(postCard(FIRST_TEXT)));
@@ -402,7 +394,7 @@ describe("liking a post", () => {
 
   it("restores the control and the count when the like fails, and says so", async () => {
     const user = userEvent.setup();
-    const feed = feedStub([feedPage([FIRST], null)]);
+    const feed = homeFeedStub([homeFeedPage([FIRST])]);
     const like = likeStub();
     like.fail();
     server.use(feed.handler, ...like.handlers, profileFound());
@@ -425,7 +417,7 @@ describe("liking a post", () => {
 
   it("restores both after a failed unlike", async () => {
     const user = userEvent.setup();
-    const feed = feedStub([feedPage([FIRST_LIKED], null)]);
+    const feed = homeFeedStub([homeFeedPage([FIRST_LIKED])]);
     const like = likeStub();
     like.fail();
     server.use(feed.handler, ...like.handlers, profileFound());
@@ -459,7 +451,7 @@ describe("media on a post", () => {
     // so the stubs answer them (`src/test/card-ready.ts`).
     stubImages({ autoLoad: true });
     stubIntersectionObserver({ intersectAll: true });
-    const feed = feedStub([feedPage([WITH_MEDIA], null)]);
+    const feed = homeFeedStub([homeFeedPage([WITH_MEDIA])]);
     server.use(feed.handler);
 
     renderFeed();
@@ -476,7 +468,7 @@ describe("media on a post", () => {
     // layout shift, so the frame stays and holds a neutral line instead.
     const images = stubImages();
     stubIntersectionObserver({ intersectAll: true });
-    const feed = feedStub([feedPage([WITH_MEDIA], null)]);
+    const feed = homeFeedStub([homeFeedPage([WITH_MEDIA])]);
     server.use(feed.handler);
 
     renderFeed();
@@ -497,7 +489,7 @@ describe("media on a post", () => {
 describe("reply opens the thread to reply by address; repost does not", () => {
   it("sends a reply to /posts/<post id>?reply=1", async () => {
     const user = userEvent.setup();
-    const feed = feedStub([feedPage([FIRST, SECOND], null)]);
+    const feed = homeFeedStub([homeFeedPage([FIRST, SECOND])]);
     server.use(feed.handler, profileFound());
 
     renderFeed(memberAuth());
@@ -511,7 +503,7 @@ describe("reply opens the thread to reply by address; repost does not", () => {
   });
 
   it("offers no repost by address: no link on the card goes to /compose?repost_of=", async () => {
-    const feed = feedStub([feedPage([FIRST, SECOND], null)]);
+    const feed = homeFeedStub([homeFeedPage([FIRST, SECOND])]);
     server.use(feed.handler, profileFound());
 
     renderFeed(memberAuth());
@@ -533,7 +525,7 @@ describe("reply opens the thread to reply by address; repost does not", () => {
     // The feed offers the two entry points and nothing else: no text box, no
     // submit, no media control. `features/compose/**` is in this unit's
     // `forbidden_paths`, and `feed-isolation.test.ts` checks the import side.
-    const feed = feedStub([feedPage([FIRST], null)]);
+    const feed = homeFeedStub([homeFeedPage([FIRST])]);
     server.use(feed.handler, profileFound());
 
     renderFeed(memberAuth());

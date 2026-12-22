@@ -3,6 +3,9 @@ import { File as NodeFile } from "node:buffer";
 import "@testing-library/jest-dom/vitest";
 // First, before msw: see the file for why the order matters.
 import "./test/form-data-file-names";
+// jsdom has no IntersectionObserver; the home feed's scroll sentinel needs one.
+// Installed only when absent: see the file.
+import "./test/intersection-observer";
 
 import { cleanup } from "@testing-library/react";
 import { afterAll, afterEach } from "vitest";

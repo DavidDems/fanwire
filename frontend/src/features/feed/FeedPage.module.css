@@ -30,3 +30,9 @@
 .more {
   width: 100%;
 }
+
+/* The scroll sentinel and Load more, stacked with no gap between them. */
+.next {
+  display: flex;
+  flex-direction: column;
+}

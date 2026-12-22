@@ -7,6 +7,7 @@ import { useAccount } from "../../auth/account";
 import { useAuth } from "../../auth/AuthContext";
 import { Button } from "../../components/ui/Button";
 import { InlineAlert } from "../../components/ui/InlineAlert";
+import { resetHomeFeed } from "../feed/api";
 import { FOLLOWING_QUERY_KEY, setFollowing, viewedUserKey } from "./api";
 
 /**
@@ -23,6 +24,12 @@ import { FOLLOWING_QUERY_KEY, setFollowing, viewedUserKey } from "./api";
  * `onSettled` invalidates **exact** keys. `invalidateQueries({ queryKey:
  * ["users"] })` is a prefix match, and it would refetch every other profile the
  * session has looked at as collateral for following one person.
+ *
+ * **It starts the home feed over** once the follow settles, on success and on
+ * rollback alike (ADR 0056 item 8): the follow set is part of what the home
+ * feed's sequence is drawn from. A reset (`resetHomeFeed`), not an
+ * invalidation, so the one request that follows is a first batch with no
+ * cursor rather than every loaded batch again.
  *
  * **Anonymous visitors.** A public profile is a read path and stays readable
  * signed out ([[0x01-users]]), so the control still renders — but using it sends
@@ -130,6 +137,7 @@ export function FollowButton({ userId, isFollowing }: FollowButtonProps) {
         queryKey: FOLLOWING_QUERY_KEY,
         exact: true,
       });
+      void resetHomeFeed(queryClient);
     },
   });
 

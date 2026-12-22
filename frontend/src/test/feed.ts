@@ -150,7 +150,11 @@ export function testQuoteRepost(
   });
 }
 
-/** `GET /feed`'s body: the items, and the cursor for the page after them. */
+/**
+ * The `FeedPage` body: the items, and the cursor for the page after them. Since
+ * FEED-004 only `GET /feed/user/{id}` answers this shape; `GET /feed` answers
+ * `homeFeedPage()`.
+ */
 export function feedPage(
   items: PostView[] = [],
   nextBeforeId: number | null = null,
@@ -215,7 +219,12 @@ export interface FeedStub {
 }
 
 /**
- * `GET /feed` → 200.
+ * `GET /feed` → 200, in the pre-FEED-004 `FeedPage` shape.
+ *
+ * Superseded by `homeFeedStub` (FRONTEND-084). Still used by
+ * `components/ui/standalone-links.test.tsx` and
+ * `features/games/no-matchup-artwork.test.tsx`, which are outside FRONTEND-084's
+ * paths; move them to `homeFeedStub` and delete this.
  *
  * `pages` are answered in order and the last one repeats forever, so a single
  * page is a constant and two pages are a feed that ends on the second. The
@@ -454,13 +463,131 @@ export function repostStub(): RepostStub {
 }
 
 /**
- * `GET /feed` → an empty first page, for a test that renders the app somewhere
- * else and only needs the feed not to be an unhandled request.
+ * `GET /feed` → an empty first page (an empty pool: no items, `end`
+ * exhausted), for a test that renders the app somewhere else and only needs
+ * the feed not to be an unhandled request.
  */
 export function emptyFeed(): RequestHandler {
   return http.get("*/feed", () =>
-    HttpResponse.json<FeedPageBody>(feedPage([], null)),
+    HttpResponse.json<HomeFeedPageBody>(homeFeedPage([])),
   );
+}
+
+/**
+ * `GET /feed`'s body since FEED-004 (ADR 0056): one batch of the home feed's
+ * seeded sequence. `GET /feed/user/{id}` keeps `FeedPageBody`, so profile
+ * fixtures still use `feedPage()`.
+ */
+export type HomeFeedPageBody = components["schemas"]["HomeFeedPage"];
+
+/** Why a home-feed sequence ended: the pool ran out, or the cap was reached. */
+export type HomeFeedEnd = NonNullable<HomeFeedPageBody["end"]>;
+
+export interface HomeFeedPageOptions {
+  /** The opaque cursor for the next batch; `null` (the default) ends the sequence. */
+  nextCursor?: string | null;
+  /**
+   * Why the sequence ended. Defaults to the contract's own rule: `exhausted`
+   * when there is no `nextCursor`, `null` when there is one (`next_cursor` is
+   * null exactly when `end` is set).
+   */
+  end?: HomeFeedPageBody["end"];
+  /** The server restarted the sequence: the cursor's followed set no longer matched. */
+  reset?: boolean;
+}
+
+/** One `GET /feed` batch. With no options it is the last batch of an exhausted pool. */
+export function homeFeedPage(
+  items: PostView[] = [],
+  { nextCursor = null, end, reset = false }: HomeFeedPageOptions = {},
+): HomeFeedPageBody {
+  return {
+    items,
+    next_cursor: nextCursor,
+    end: end === undefined ? (nextCursor === null ? "exhausted" : null) : end,
+    reset,
+  };
+}
+
+export interface HomeFeedRequest {
+  /** `cursor` exactly as it appeared in the query string, or `null` if absent. */
+  cursor: string | null;
+  /** `limit` as it appeared in the query string, or `null` if absent. */
+  limit: string | null;
+  /** The whole query string, for comparing two visitors' requests whole. */
+  search: string;
+  /** Whatever `api/client.ts`'s middleware attached; recorded, never asserted as a token. */
+  authorization: string | null;
+}
+
+export interface HomeFeedStub {
+  handler: RequestHandler;
+  /** Every `GET /feed` issued, in order. */
+  readonly requests: HomeFeedRequest[];
+  /** The `cursor` of every request so far, `null` for one that carried none. */
+  cursors(): (string | null)[];
+  /**
+   * Answer every later read from this schedule instead (in order, the last one
+   * repeating), discarding what was left of the old one.
+   */
+  answerWith(...pages: HomeFeedPageBody[]): void;
+  /**
+   * Hold every read open until the returned function is called, so a test can
+   * see what the page does while a batch is in flight. The request is recorded
+   * before it is held. Always release before the test ends.
+   */
+  hold(): () => void;
+}
+
+/**
+ * `GET /feed` → 200 `HomeFeedPage`.
+ *
+ * `pages` are answered in the order the requests arrive, and the last one
+ * repeats, whatever the cursor says. The cursor is not simulated: the *test*
+ * asserts which cursor each request carried, and a stub that derived the batch
+ * from it would answer correctly even for a batch the page asked for wrongly.
+ */
+export function homeFeedStub(
+  pages: HomeFeedPageBody[] = [homeFeedPage()],
+): HomeFeedStub {
+  const requests: HomeFeedRequest[] = [];
+  let schedule = pages;
+  let served = 0;
+  let gate: Promise<void> | null = null;
+
+  return {
+    handler: http.get("*/feed", async ({ request }) => {
+      const url = new URL(request.url);
+      requests.push({
+        cursor: url.searchParams.get("cursor"),
+        limit: url.searchParams.get("limit"),
+        search: url.search,
+        authorization: request.headers.get("Authorization"),
+      });
+      const page = schedule[Math.min(served, schedule.length - 1)];
+      served += 1;
+      if (gate !== null) await gate;
+      return HttpResponse.json<HomeFeedPageBody>(page);
+    }),
+    requests,
+    cursors(): (string | null)[] {
+      return requests.map((request) => request.cursor);
+    },
+    answerWith(...next: HomeFeedPageBody[]): void {
+      schedule = next;
+      served = 0;
+    },
+    hold(): () => void {
+      let open = (): void => {};
+      gate = new Promise<void>((resolve) => {
+        open = resolve;
+      });
+      return () => {
+        open();
+        gate = null;
+      };
+    },
+  };
 }
 
 /** The `{post_id}` a like/unlike was for, read from the path the handler matched. */

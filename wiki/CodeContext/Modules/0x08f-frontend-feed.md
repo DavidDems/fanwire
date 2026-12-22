@@ -22,8 +22,9 @@ by decision ([[0x06-feed]] Security), and a guard on `/` is a regression.
   not match the file performing it. **Do not re-add it** without a column that
   makes it mean something.
 - **One request, and the UI never learns which ranking it got.** A guest and a
-  signed-in visitor both issue the same `GET /feed`; the backend picks between
-  `GuestRecentStrategy` and `FollowsAndPreferredTeamStrategy` ([[0x06-feed]]).
+  signed-in visitor both issue the same `GET /feed`; the backend deals both the
+  same seeded sequence, with a followed lane only a viewer has ([[0x06-feed]]
+  "Home feed sequence").
   An `if (isSignedIn) renderPersonalized()` duplicates a decision the backend
   already made and drifts the moment the ranking changes. This is pinned twice,
   because neither half is sufficient: behaviourally, the same response is
@@ -34,24 +35,40 @@ by decision ([[0x06-feed]] Security), and a guard on `/` is a regression.
   free to explain that the backend chose. It is a lexical proxy for the
   property, not the property: a branch spelled `if (session)` is caught only by
   the behavioural half.
-- **Paging is an explicit "Load more" control, not a scroll sentinel**, and that
-  is a harness constraint rather than a UX preference. **jsdom implements no
-  `IntersectionObserver`**, and `src/setupTests.ts` — the only place a polyfill
-  could live — is outside this unit's `allowed_paths`, so a scroll-triggered
-  implementation would have been untestable from inside the unit. Acceptance
-  criterion 1 asks that the next page be loaded *using `next_before_id`* and that
-  it stop when the response reports none; both are properties of the request, not
-  of the gesture. Same shape as the `URL.createObjectURL` decision ([[0x08c-frontend-compose]]), and the
-  second time this class of thing has decided a unit's design.
-- **`getNextPageParam` returns `next_before_id` straight through.** react-query
-  already reads `null` as "no further page", so "stopping cleanly" needed no code
-  of its own — and the cursor is the one the *response* carried, never the last
-  id on screen. Those agree until view assembly silently drops a post whose
-  author was soft-deleted, which [[0x06-feed]] says it does.
+- **The home feed pages by the server's cursor (`FRONTEND-084`, ADR 0056).**
+  `fetchHomeFeedPage` sends no cursor for the first batch (a new sequence) and
+  no `limit` (the server's batch of 4); `getNextPageParam` returns
+  `next_cursor`, and only a `null` one ends it, never a short or empty batch.
+  Posts render once, at their first occurrence across batches (the sequence
+  may deal one again). A batch with `reset` (the follow set changed elsewhere)
+  replaces every batch before it, in the query's `select`, so the cached
+  cursors stay as the server sent them.
+- **The end card.** `end` is `exhausted` ("You're all caught up") or `capped`
+  ("Refresh for a new mix"): an `EmptyState` with a Refresh button. An empty
+  pool is the same card. Refresh moves focus to the feed's heading, which
+  scrolls the window to the top, then calls `resetHomeFeed`
+  (`resetQueries`): otherwise the new sequence's sentinel would be in view at
+  once and load batch after batch.
+- **The next batch loads on scroll**, through an `IntersectionObserver`
+  sentinel after the last card, mounted while there is a next batch, none is
+  in flight and the last one did not fail; Load more stays as the keyboard and
+  fallback path. `setupTests.ts` installs a recording stub
+  (`src/test/intersection-observer.ts`) for every test; nothing intersects
+  until a test says so.
+- **The mix stays put (ADR 0056 item 15).** The home query is never stale, so
+  a remount reads the cache, and `refreshFeedCaches` (the one refresh after a
+  like, repost, delete, reply or new post) invalidates threads, search and
+  profiles but passes the home feed by: a refetch would start with a
+  cursor-less batch, a new mix. Only a page load, Refresh and a follow change
+  start one. `FollowButton` calls `resetHomeFeed` when a follow or unfollow
+  settles, on success and on rollback (`resetQueries`: invalidating an
+  infinite query refetches its pages). The composer still closes over the page
+  it opened on; a new post is found on the author's profile, and joins a
+  sequence only after Refresh.
 - **Feed pages are not keyed by cursor.** `["feed", "pages"]` is the whole
   infinite query; `["feed", "thread", <postId>]` is one thread, as the modal
   reads it (a 404 is cached as `null`, `FRONTEND-010`). A key
-  carrying `before_id` would make page two an entry that page one could never
+  carrying the cursor would make page two an entry that page one could never
   extend.
 - **The optimistic like's snapshot is not in the button.** A post is not owned by
   one cache entry: it is in whichever feed page it arrived on, in every open
@@ -136,9 +153,10 @@ A card's surface opens its thread, so `.post` and the quoted box show `cursor: p
   disabled while its request is in flight. `cacheHolds` and `mapCachedPosts`
   also look inside a post's `reposted_post`, so liking an original through a
   repost card moves the original's own card in the same render.
-- **Reply does not move the reply count.** The count changes when the post is
-  read again after a reply exists (the thread modal invalidates every cached
-  copy of the parent once its reply is posted).
+- **A reply moves the reply count in place.** Once a reply is posted, the
+  thread modal raises the parent's `reply_count` in every cached copy
+  (`withReplyCount`), and a delete lowers its parent's; the other caches are
+  then refreshed through `refreshFeedCaches`, the home feed patched only.
 - **A plain repost is the original.** Plain means `is_repost` with no text
   and no media, the same rule as [[0x03b-posts-actions]] "The repost toggle". It
   renders as a line "↻ <name> reposted" (the name links to the reposter's

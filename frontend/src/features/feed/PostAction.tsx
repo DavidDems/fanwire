@@ -18,6 +18,7 @@ import {
   RepostRateLimited,
   cacheHolds,
   mapCachedPosts,
+  refreshFeedCaches,
   type FeedCacheValue,
   type PostView,
 } from "./api";
@@ -139,7 +140,9 @@ export function PostAction({
  * hold the post. `invalidateQueries({ queryKey: ["feed"] })` is a prefix match:
  * liking one post would refetch the feed and every thread the reader had opened,
  * as collateral. The exact keys are known because `onMutate` already had to find
- * them in order to patch them.
+ * them in order to patch them. The home feed's entry is among them and is not
+ * read again (`refreshFeedCaches`): its patched copy stands, because a refetch
+ * would be a new mix (ADR 0056 item 15).
  *
  * **An anonymous visitor sees the control and is sent to sign-in by it**, the
  * way `FollowButton` does and carrying `state.from` the way `routes/guards.tsx`
@@ -227,9 +230,10 @@ export function TogglePostAction({
     onSettled: (_data, _error, _next, snapshot) => {
       // The server decides the count, not the guess above: somebody else may
       // have liked or reposted the same post while this request was in flight.
-      for (const [key] of snapshot?.patched ?? []) {
-        void queryClient.invalidateQueries({ queryKey: key, exact: true });
-      }
+      refreshFeedCaches(
+        queryClient,
+        (snapshot?.patched ?? []).map(([key]) => key),
+      );
     },
   });
 
