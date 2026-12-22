@@ -23,7 +23,7 @@ DESIGN_FIELDS = {
     "projection_games",
 }
 # Track 57's experiments: rule variants, off at their defaults (the committed rule).
-EXPERIMENT_FIELDS = {"anchor", "deviation_scale", "reliability_minutes"}
+EXPERIMENT_FIELDS = {"anchor", "deviation_scale", "reliability_minutes", "forecast_temperature"}
 
 
 def test_every_constant_of_the_design_is_a_field():
