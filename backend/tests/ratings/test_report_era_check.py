@@ -17,7 +17,7 @@ def _spreads(first: int = 1981, last: int = 2025) -> dict[str, float]:
 def test_the_era_check_is_a_summary_and_a_handful_of_rows_not_one_per_season():
     lines = era_check_lines(_spreads())
 
-    rows = [line for line in lines if line.startswith("| 19") or line.startswith("| 20")]
+    rows = [line for line in lines if line.startswith(("| 19", "| 20"))]
     assert 0 < len(rows) <= 12
     assert len(lines) <= 18
 
