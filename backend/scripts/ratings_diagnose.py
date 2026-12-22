@@ -21,12 +21,12 @@ BACKEND_ROOT = Path(__file__).resolve().parents[1]
 if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
-from app.db import make_engine, make_session_factory  # noqa: E402
-from app.dependencies import get_settings  # noqa: E402
-from app.events.service import rating_games  # noqa: E402
-from app.ratings import computation as c  # noqa: E402
-from app.ratings.params import DEFAULT_PARAMS  # noqa: E402
-from app.ratings.replay import Replayer  # noqa: E402
+from app.db import make_engine, make_session_factory
+from app.dependencies import get_settings
+from app.events.service import rating_games
+from app.ratings import computation as c
+from app.ratings.params import DEFAULT_PARAMS
+from app.ratings.replay import Replayer
 
 
 class Probe(Replayer):

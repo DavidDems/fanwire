@@ -24,18 +24,18 @@ BACKEND_ROOT = Path(__file__).resolve().parents[1]
 if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
-from sqlalchemy import select  # noqa: E402
+from sqlalchemy import select
 
-from app.db import make_engine, make_session_factory  # noqa: E402
-from app.dependencies import get_settings  # noqa: E402
-from app.events.models import Player  # noqa: E402
-from app.events.service import RatingGame, player_names, rating_games  # noqa: E402
-from app.ratings import computation as c  # noqa: E402
-from app.ratings.evaluate import EloMov1Candidate, LineupCandidate, Windows, evaluate, season_range  # noqa: E402
-from app.ratings.fit import SPECS, FitData, ParamSpec, coordinate_search, objective  # noqa: E402
-from app.ratings.params import DEFAULT_PARAMS, STAT_NAMES, RatingParams  # noqa: E402
-from app.ratings.replay import replay  # noqa: E402
-from scripts.ratings_yardstick import (  # noqa: E402
+from app.db import make_engine, make_session_factory
+from app.dependencies import get_settings
+from app.events.models import Player
+from app.events.service import RatingGame, player_names, rating_games
+from app.ratings import computation as c
+from app.ratings.evaluate import EloMov1Candidate, LineupCandidate, Windows, evaluate, season_range
+from app.ratings.fit import SPECS, FitData, ParamSpec, coordinate_search, objective
+from app.ratings.params import DEFAULT_PARAMS, STAT_NAMES, RatingParams
+from app.ratings.replay import replay
+from scripts.ratings_yardstick import (
     MINUTE,
     award_percentile,
     decade_shares,
@@ -88,11 +88,18 @@ def spec_for(name: str, params: RatingParams) -> ParamSpec:
     return dataclasses.replace(spec, start=current_value(params, name))
 
 
-def tune(games, base: RatingParams, names: list[str], sweeps: int, pm_weight: float):
+def tune(
+    games,
+    base: RatingParams,
+    names: list[str],
+    sweeps: int,
+    pm_weight: float,
+    fit_seasons=FIT_SEASONS,
+):
     """Coordinate search of `names` on the tuning seasons' log loss, from `base`."""
     if not names:
         return base, 0
-    data = FitData(games, FIT_SEASONS, ())
+    data = FitData(games, fit_seasons, ())
     specs = [spec_for(n, base) for n in names]
     count = [0]
 
@@ -183,8 +190,19 @@ def yardsticks(run, awards, person_to_db):
         for pid in ids:
             careers.setdefault(pid, {}).setdefault(award, 0)
             careers[pid][award] += 1
+    seasonal_z: dict[int, list[tuple[float, str]]] = {}
+    for season in SCORED_SEASONS:
+        spread = spreads.get(season)
+        for pid, (_, peak, seconds) in table.get(season, {}).items():
+            if seconds >= MIN_SECONDS and spread:
+                seasonal_z.setdefault(pid, []).append(((peak - c.MEAN_RATING) / spread, season))
+    best_career: dict[int, tuple[float, str]] = {}
+    for pid, rows in seasonal_z.items():
+        if len(rows) >= 3:
+            top5 = sorted(rows, reverse=True)[:5]
+            best_career[pid] = (sum(z for z, _ in top5) / len(top5), top5[0][1])
     lists = {}
-    for label, best in (("raw", best_raw), ("z", best_z)):
+    for label, best in (("raw", best_raw), ("z", best_z), ("career5", best_career)):
         top = sorted(best, key=lambda p: -best[p][0])
         top100, top50 = top[:100], top[:50]
         shares = decade_shares(
@@ -212,12 +230,20 @@ def run_config(config, games, awards, person_to_db, names_for, elo_cache, out_di
         return
     started = time.perf_counter()
     base = dataclasses.replace(DEFAULT_PARAMS, **config.get("set", {}))
+    fit_seasons = season_range("1981-82", config.get("fit_to", "2014-15"))
+    report_seasons = season_range(config.get("report_from", "2015-16"), "2024-25")
+    windows = Windows(fit=fit_seasons, validation=VALIDATION, report=report_seasons, sealed=SEALED)
     tuned, evaluations = tune(
-        games, base, config.get("fit", []), config.get("sweeps", 3), config.get("pm_weight", 0.0)
+        games,
+        base,
+        config.get("fit", []),
+        config.get("sweeps", 3),
+        config.get("pm_weight", 0.0),
+        fit_seasons,
     )
     fit_seconds = time.perf_counter() - started
     elo = elo_cache
-    lineup = evaluate(LineupCandidate(tuned), games, WINDOWS, baseline=elo)
+    lineup = evaluate(LineupCandidate(tuned), games, windows, baseline=elo)
     report = lineup.windows["report"]
     cmp = lineup.comparison
     bins = [b for b in report.calibration if b.n]
@@ -253,8 +279,39 @@ def run_config(config, games, awards, person_to_db, names_for, elo_cache, out_di
             else getattr(DEFAULT_PARAMS, k)
         )
     }
+    by_season = {}
+    for season, m in lineup.by_season.items():
+        if season in report_seasons:
+            season_bins = [b for b in m.calibration if b.n]
+            by_season[season] = {
+                "brier": m.brier,
+                "overconfidence": sum(b.n * (b.mean_forecast - b.observed) for b in season_bins)
+                / sum(b.n for b in season_bins),
+            }
+    sealed_result = None
+    if config.get("open_sealed"):
+        sealed_windows = Windows(
+            fit=fit_seasons,
+            validation=VALIDATION,
+            report=tuple(sorted(SEALED)),
+            sealed=SEALED,
+        )
+        sealed_eval = evaluate(
+            LineupCandidate(tuned), games, sealed_windows, baseline=elo, open_sealed=True
+        )
+        sc = sealed_eval.comparison
+        sealed_result = {
+            "opened": sorted(SEALED),
+            "games": sealed_eval.windows["report"].n,
+            "brier": sealed_eval.windows["report"].brier,
+            "delta_brier_vs_elo_mov_1": None if sc is None else sc.delta_brier,
+            "ci": None if sc is None else [sc.ci_low, sc.ci_high],
+            "seasons_better": None if sc is None else [sc.seasons_better, sc.seasons],
+        }
     result = {
         "name": name,
+        "by_season": by_season,
+        "sealed": sealed_result,
         "config": config,
         "changed_from_committed": changed,
         "fit_evaluations": evaluations,
