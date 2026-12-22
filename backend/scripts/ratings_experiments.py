@@ -60,6 +60,7 @@ EXTRA_SPECS = {
     "anchor": ParamSpec("anchor", 1.0, 0.0, 1.0, 0.25),
     "deviation_scale": ParamSpec("deviation_scale", 1.0, 0.5, 4.0, 0.5),
     "reliability_minutes": ParamSpec("reliability_minutes", 0.0, 0.0, 2.0, 0.2),
+    "forecast_temperature": ParamSpec("forecast_temperature", 1.0, 0.4, 1.2, 0.1),
 }
 
 
