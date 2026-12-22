@@ -22,10 +22,12 @@ DESIGN_FIELDS = {
     "spread_rescale",
     "projection_games",
 }
+# Track 57's experiments: rule variants, off at their defaults (the committed rule).
+EXPERIMENT_FIELDS = {"anchor", "deviation_scale", "reliability_minutes"}
 
 
 def test_every_constant_of_the_design_is_a_field():
-    assert {f.name for f in dataclasses.fields(RatingParams)} == DESIGN_FIELDS
+    assert {f.name for f in dataclasses.fields(RatingParams)} == DESIGN_FIELDS | EXPERIMENT_FIELDS
 
 
 def test_the_params_are_frozen():
