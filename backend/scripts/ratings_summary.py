@@ -59,11 +59,15 @@ def main(argv=None) -> int:
 
     ranked = [r for r in rows if r["ranked"]]
     unranked = [r for r in rows if not r["ranked"]]
-    table("CURRENT track, ranked (beats elo-mov-1 with the interval below 0)", ranked, current_score)
+    table(
+        "CURRENT track, ranked (beats elo-mov-1 with the interval below 0)", ranked, current_score
+    )
     if unranked:
         table("CURRENT track, not ranked (forecast floor failed)", unranked, current_score)
     out.append("## ALL-TIME track (era-normalised peaks)\n")
-    out.append("| Rule | Max decade share | Top-50 with 6+ All-Star | Top-50 mean All-NBA | Top 10 |")
+    out.append(
+        "| Rule | Max decade share | Top-50 with 6+ All-Star | Top-50 mean All-NBA | Top 10 |"
+    )
     out.append("|---|---|---|---|---|")
     for r in sorted(rows, key=alltime_score, reverse=True):
         y = r["yardstick"]

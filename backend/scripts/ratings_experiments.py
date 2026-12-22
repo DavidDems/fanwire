@@ -160,7 +160,9 @@ def yardsticks(run, awards, person_to_db):
     out["spread_early"] = mean(spreads.get(s) for s in EARLY)
     out["spread_late"] = mean(spreads.get(s) for s in LATE)
     out["spread_ratio"] = (
-        out["spread_late"] / out["spread_early"] if out["spread_early"] and out["spread_late"] else None
+        out["spread_late"] / out["spread_early"]
+        if out["spread_early"] and out["spread_late"]
+        else None
     )
     # All-time: each player's best season, raw and era-normalised (peak above 1500 in that season's spreads).
     best_raw: dict[int, tuple[float, str]] = {}
@@ -185,14 +187,19 @@ def yardsticks(run, awards, person_to_db):
         top = sorted(best, key=lambda p: -best[p][0])
         top100, top50 = top[:100], top[:50]
         shares = decade_shares(
-            {d: sum(1 for p in top100 if decade_of(best[p][1]) == d) for d in {decade_of(best[p][1]) for p in top100}}
+            {
+                d: sum(1 for p in top100 if decade_of(best[p][1]) == d)
+                for d in {decade_of(best[p][1]) for p in top100}
+            }
         )
         out[f"alltime_{label}_max_decade_share"] = max(shares.values()) if shares else None
         out[f"alltime_{label}_decades"] = shares
         out[f"alltime_{label}_allstar6_top50"] = mean(
             1.0 if careers.get(p, {}).get("All-Star", 0) >= 6 else 0.0 for p in top50
         )
-        out[f"alltime_{label}_allnba_mean_top50"] = mean(careers.get(p, {}).get("All-NBA", 0) for p in top50)
+        out[f"alltime_{label}_allnba_mean_top50"] = mean(
+            careers.get(p, {}).get("All-NBA", 0) for p in top50
+        )
         lists[label] = [(p, best[p][0], best[p][1]) for p in top[:40]]
     return out, lists, table, spreads
 
@@ -204,7 +211,9 @@ def run_config(config, games, awards, person_to_db, names_for, elo_cache, out_di
         return
     started = time.perf_counter()
     base = dataclasses.replace(DEFAULT_PARAMS, **config.get("set", {}))
-    tuned, evaluations = tune(games, base, config.get("fit", []), config.get("sweeps", 3), config.get("pm_weight", 0.0))
+    tuned, evaluations = tune(
+        games, base, config.get("fit", []), config.get("sweeps", 3), config.get("pm_weight", 0.0)
+    )
     fit_seconds = time.perf_counter() - started
     elo = elo_cache
     lineup = evaluate(LineupCandidate(tuned), games, WINDOWS, baseline=elo)
@@ -228,8 +237,20 @@ def run_config(config, games, awards, person_to_db, names_for, elo_cache, out_di
     names = names_for(ids)
     changed = {
         k: v
-        for k, v in {**{f"weights.{n}": tuned.weights.get(n) for n in STAT_NAMES}, **{f.name: getattr(tuned, f.name) for f in dataclasses.fields(tuned) if f.name != "weights"}}.items()
-        if v != (DEFAULT_PARAMS.weights.get(k.removeprefix("weights.")) if k.startswith("weights.") else getattr(DEFAULT_PARAMS, k))
+        for k, v in {
+            **{f"weights.{n}": tuned.weights.get(n) for n in STAT_NAMES},
+            **{
+                f.name: getattr(tuned, f.name)
+                for f in dataclasses.fields(tuned)
+                if f.name != "weights"
+            },
+        }.items()
+        if v
+        != (
+            DEFAULT_PARAMS.weights.get(k.removeprefix("weights."))
+            if k.startswith("weights.")
+            else getattr(DEFAULT_PARAMS, k)
+        )
     }
     result = {
         "name": name,
@@ -257,7 +278,10 @@ def run_config(config, games, awards, person_to_db, names_for, elo_cache, out_di
         "final_season_top20_unscored": [[names.get(p, str(p)), round(r, 0)] for p, r in final_top],
     }
     target.write_text(json.dumps(result, indent=1), encoding="utf-8")
-    print(f"{name}: done in {result['total_seconds']}s ranked={result['ranked']} brier_delta={result['delta_brier_vs_elo_mov_1']}", flush=True)
+    print(
+        f"{name}: done in {result['total_seconds']}s ranked={result['ranked']} brier_delta={result['delta_brier_vs_elo_mov_1']}",
+        flush=True,
+    )
 
 
 def main(argv=None) -> int:
@@ -288,7 +312,9 @@ def main(argv=None) -> int:
         try:
             run_config(config, games, awards, person_to_db, names_for, elo, args.out)
         except Exception:  # noqa: BLE001 -- recorded, the next config still runs
-            (args.out / f"{config['name']}.error.txt").write_text(traceback.format_exc(), encoding="utf-8")
+            (args.out / f"{config['name']}.error.txt").write_text(
+                traceback.format_exc(), encoding="utf-8"
+            )
             print(f"{config['name']}: FAILED (see .error.txt)", flush=True)
     return 0
 
