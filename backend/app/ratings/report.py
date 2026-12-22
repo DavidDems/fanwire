@@ -108,6 +108,37 @@ def _calibration(report: EvaluationReport) -> str:
     return "\n".join(rows)
 
 
+def era_check_lines(spreads: Mapping[str, float]) -> list[str]:
+    """The era check: the seconds-weighted spread of end-of-season ratings.
+
+    It should not jump at 1996-97 (plus-minus starts) or at a rule change. A row
+    for every season overran the reference-doc budget, so this shows the range,
+    the step across 1996-97 and every fifth season.
+    """
+    if not spreads:
+        return ["No seasons were rated."]
+    seasons = list(spreads)
+    low = min(seasons, key=spreads.__getitem__)
+    high = max(seasons, key=spreads.__getitem__)
+    lines = [
+        (
+            "The seconds-weighted spread of end-of-season ratings, in Elo, should not jump "
+            f"where plus-minus starts or at a rule change. Smallest {spreads[low]:.1f} "
+            f"({low}), largest {spreads[high]:.1f} ({high})."
+        ),
+    ]
+    if "1995-96" in spreads and "1996-97" in spreads:
+        step = spreads["1996-97"] - spreads["1995-96"]
+        lines.append(
+            f"Plus-minus starts in 1996-97: 1995-96 {spreads['1995-96']:.1f}, "
+            f"1996-97 {spreads['1996-97']:.1f} ({step:+.1f})."
+        )
+    shown = {seasons[0], seasons[-1], *seasons[::5]}
+    lines += ["", "| Season | Spread (Elo) |", "|---|---|"]
+    lines += [f"| {s} | {spreads[s]:.1f} |" for s in seasons if s in shown]
+    return lines
+
+
 def render_report(
     *,
     result: FitResult,
@@ -168,9 +199,7 @@ def render_report(
         *(_metrics_row(label, report) for label, report in team_terms.items()),
         "",
         "## Era check\n",
-        "The seconds-weighted spread of end-of-season ratings should not jump at 1996-97 (plus-minus starts) or at a rule change:\n",
-        "| Season | Spread (Elo) |\n|---|---|",
-        *(f"| {s} | {v:.1f} |" for s, v in season_spreads(rows).items()),
+        *era_check_lines(season_spreads(rows)),
         "",
         f"Decade of each player's best season among the all-time top {TOP_ALL_TIME} peaks (from {FIRST_RANKED_SEASON}):\n",
         "| Decade | Players |\n|---|---|",
