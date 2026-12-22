@@ -7,7 +7,7 @@ shows the range, the 1996-97 step and every fifth season.
 
 from __future__ import annotations
 
-from app.ratings.report import era_check_lines
+from app.ratings.report import era_check_lines, split_spot_check
 
 
 def _spreads(first: int = 1981, last: int = 2025) -> dict[str, float]:
@@ -36,3 +36,31 @@ def test_a_run_without_1996_97_still_renders():
 
     assert lines
     assert not any("1996-97" in line for line in lines)
+
+
+# ------------------------------------------------------------------ the split
+
+_REPORT = (
+    "---\ntype: reference\n---\n\n# 0x0Ab — Ratings: fit results\n\n"
+    "**Agent-facing.** Intro.\n\n## Fitted constants\n\n| a | b |\n\n"
+    "## Spot-check list\n\nFor the human.\n\n### Top 50 by all-time peak\n\n| 1 | X |\n"
+)
+
+
+def test_the_spot_check_lists_move_to_their_own_reference_doc():
+    results, spot = split_spot_check(_REPORT)
+
+    assert "## Fitted constants" in results
+    assert "Top 50 by all-time peak" not in results
+    assert "[[0x0Ac-ratings-spot-check]]" in results
+    assert spot.startswith("---\ntype: reference\n---")
+    assert "# 0x0Ac — Ratings: spot-check lists" in spot
+    assert "### Top 50 by all-time peak" in spot
+    assert "[[0x0Ab-ratings-fit-results]]" in spot
+
+
+def test_nothing_is_lost_in_the_split():
+    results, spot = split_spot_check(_REPORT)
+
+    for kept in ("For the human.", "| 1 | X |", "| a | b |", "Intro."):
+        assert kept in results + spot

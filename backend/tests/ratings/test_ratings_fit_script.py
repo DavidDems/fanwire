@@ -194,6 +194,18 @@ def test_the_script_writes_the_report_file_when_asked_and_nothing_to_the_databas
         assert conn.execute(text("SELECT count(*) FROM games")).scalar_one() == 24 * len(SEASONS)
 
 
+def test_the_spot_check_lists_are_written_beside_the_report_as_their_own_doc(seeded, tmp_path):
+    report = tmp_path / "0x0Ab-ratings-fit-results.md"
+    assert _main(_argv(tmp_path / "constants.py", "--report-out", str(report))) in (0, None)
+
+    spot = (tmp_path / "0x0Ac-ratings-spot-check.md").read_text(encoding="utf-8")
+    results = report.read_text(encoding="utf-8")
+    assert spot.startswith("---\ntype: reference\n---")
+    assert "### Top 50 by all-time peak" in spot
+    assert "### Top 50 by all-time peak" not in results
+    assert "[[0x0Ac-ratings-spot-check]]" in results
+
+
 def test_a_database_it_cannot_read_exits_1_without_printing_the_url(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("DATABASE_URL", "postgresql+nosuchdriver://nobody:secret@127.0.0.1:1/none")
     get_settings.cache_clear()
