@@ -77,7 +77,7 @@ export function TeamNameIcon({
 }
 
 /**
- * The team season level: the team's record, home and away splits and Elo
+ * The team season level: the team's record, home and away splits and Fanwire Rating
  * (only when the season's ratings include this team), the cumulative record chart, then under a
  * "Games" heading its five most recent played games as result cards from its
  * own side, newest first (the API's order), and "Show all N games" for the
@@ -166,7 +166,7 @@ function TeamSeason({
         </div>
         {!hasRatings(ratings) || !ratings.has(team.id) ? null : (
           <div>
-            <dt>Elo</dt>
+            <dt>Fanwire Rating</dt>
             <dd>{ratings.get(team.id)}</dd>
           </div>
         )}

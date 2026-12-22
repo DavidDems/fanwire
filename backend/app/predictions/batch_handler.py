@@ -13,6 +13,8 @@ from app.eventbus import PostEventBus
 from app.migrate import redact
 from app.predictions import live, settlement
 from app.predictions.settlement import Session
+from app.ratings import params as ratings_params
+from app.ratings import service as ratings_service
 
 DAILY_RUN = "PredictionsDailyRun"
 ACCEPTED_DETAIL_TYPES = frozenset({"SportsDataLoaded", DAILY_RUN})
@@ -40,6 +42,23 @@ def run_model_step(session: Session) -> None:
     for report in reports:
         logger.info("%s", report.line())
     logger.info("forecast step took %.1fs", elapsed)
+
+
+def run_ratings_step(session: Session) -> None:
+    """The Fanwire Rating's refresh (RATINGS-003), after the forecast step
+    committed: app.ratings.service.refresh_ratings in its own transaction,
+    still under the run's lock. An error rolls back only this transaction
+    (settlement and the forecasts stay committed) and fails the run like a
+    forecast error. Skipped, logged and not an error, while the constants are
+    not the human-approved fit, so an unfitted deploy cannot loop a record."""
+    if not ratings_params.FITTED:
+        logger.info("fanwire-rating: skipped, the constants are not fitted")
+        return
+    started = time.perf_counter()
+    report = ratings_service.refresh_ratings(session)
+    session.commit()
+    logger.info("%s", report.line())
+    logger.info("ratings step took %.1fs", time.perf_counter() - started)
 
 
 def _is_trigger(record: dict[str, Any]) -> bool:
@@ -89,6 +108,7 @@ def _run() -> bool:
                     session.commit()
                     _publish(result)
                     run_model_step(session)
+                    run_ratings_step(session)
                 except Exception:
                     session.rollback()
                     raise

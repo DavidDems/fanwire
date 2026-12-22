@@ -605,6 +605,14 @@ export class AppStack extends cdk.Stack {
           actions: ['s3:GetObject'],
           resources: [bucket.arnForObjects(`${StorageStack.SCRAPER_PREFIX}*`)],
         }),
+        // Without s3:ListBucket, S3 answers 403 (not 404) for a key that does not exist, so a
+        // season with no LeagueSchedule file failed the load instead of being skipped (brief 56).
+        // No s3:prefix condition: HeadObject carries no prefix, so a condition would keep the 403.
+        new iam.PolicyStatement({
+          sid: 'ListSportsDatasetKeys',
+          actions: ['s3:ListBucket'],
+          resources: [bucket.bucketArn],
+        }),
         this.putEventsStatement(),
       ],
     });

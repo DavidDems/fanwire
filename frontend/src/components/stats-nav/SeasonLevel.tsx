@@ -58,7 +58,7 @@ export function SeasonLevel({
   const { season, conf } = level;
   const champion = useQuery(championQuery(season));
   const standings = useQuery(standingsQuery(season));
-  // Elo: filled in when it lands, never holding back the standings.
+  // Fanwire Rating: filled in when it lands, never holding back the standings.
   const ratings = useTeamRatings(season);
 
   return (
@@ -211,7 +211,7 @@ function StandingsTables({
                 className={styles.narrowOnly}
               />
               {!hasRatings(ratings) ? null : (
-                <ColumnHeader label="Elo" title="Elo rating" />
+                <ColumnHeader label="FR" title="Fanwire Rating" />
               )}
               <td />
             </tr>

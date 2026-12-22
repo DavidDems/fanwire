@@ -80,12 +80,12 @@ off, and a failed forecast must not break the schedule. Two exceptions:
   `InlineAlert` with Retry on a failure (`FRONTEND-063`);
 - the pick control shows its own write failures inline (`FRONTEND-064`).
 
-**Stats' Elo** (`FRONTEND-080`) reads `GET /predictions/seasons/{season}/ratings`
-through `api/ratings.ts` (`useTeamRatings`, key `["predictions", "ratings",
-season]`), not this feature: `components/stats-nav/` may import nothing under
-`features/`. It follows the switch (404 → `null` → no Elo column) but does
-not wait on the availability read, so with predictions off a season level
-sends one request that answers 404.
+**Stats' rating column** is the Fanwire Rating, no longer this feature's Elo
+([[0x08m-frontend-ratings]]). The record page ends with `MethodSection`
+(`FRONTEND-083`): "How the Fanwire Rating works" from `GET /ratings/method` —
+inputs, fitted weights, windows, fit date, lineup-versus-elo-mov-1 Brier from
+`scores`, every figure the API's, "not published yet" while unfitted, nothing
+on a 404 or a failed read.
 
 ## Writes and their refusals
 

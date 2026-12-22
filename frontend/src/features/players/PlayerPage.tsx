@@ -36,6 +36,7 @@ import {
   playerIdParam,
 } from "./PlayerShared";
 import styles from "./Players.module.css";
+import { RatingBlock } from "./RatingBlock";
 import { postAboutCareerHref } from "./postLinks";
 
 /**
@@ -50,7 +51,8 @@ import { postAboutCareerHref } from "./postLinks";
  *    schedule`);
  * 4. the Stats table: this season's regular line (active only) and the
  *    career regular line;
- * 5. for an active player, the six newest played games as cards, from the
+ * 5. the Fanwire Rating block (`FRONTEND-083`), when the player has a rating;
+ * 6. for an active player, the six newest played games as cards, from the
  *    first page of `GET /events/players/{id}/games`.
  *
  * Active (on a roster now) means the newest regular-season line is today's
@@ -205,6 +207,8 @@ function Player({
       )}
 
       <StatsTable player={player} name={name} current={current} />
+
+      <RatingBlock playerId={player.id} />
 
       {current === null || games === undefined ? null : (
         <RecentGames games={games} />

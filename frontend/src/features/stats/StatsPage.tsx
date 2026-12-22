@@ -7,6 +7,9 @@ const TABS = [
   { to: "/stats/seasons", label: "Seasons" },
   { to: "/stats/records", label: "Records" },
   { to: "/stats/players", label: "Players" },
+  // FRONTEND-083: the Fanwire Rating's page, a sibling route rather than a
+  // child, so it is never the current tab here; it is how a phone reaches it.
+  { to: "/ratings", label: "Ratings" },
 ];
 
 /**

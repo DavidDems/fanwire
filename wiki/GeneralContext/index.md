@@ -46,6 +46,7 @@ Track 50 is parked while feature development resumes. The reviewed remediations 
 | `posts/` | `Post`, `PostLike`, `EventMention`, `Report` | `users/`, `events/`, `media/` (via IDs/interfaces only) | `wiki/CodeContext/Modules/0x03-posts.md` |
 | `media/` | `Media` | S3, GuardDuty Malware Protection, Pillow | `wiki/CodeContext/Modules/0x04-media.md` |
 | `notifications/` | `Notification`, `NotificationPreference` | `PostEventBus`, SES | `wiki/CodeContext/Modules/0x05-notifications.md` |
+| `ratings/` | `PlayerRating`, `PlayerSeasonRating`, `TeamSeasonRating` | `events/` (its reads `rating_games`, `player_names`, `team_eras`); refreshed by the predictions batch | `wiki/CodeContext/Modules/0x0A-ratings.md` |
 | `feed/` | nothing (computes over `posts/`, `users/`) | — | `wiki/CodeContext/Modules/0x06-feed.md` |
 | `search/` | nothing (indexes `users/`, `posts/`, `events/`) | Postgres `tsvector` | `wiki/CodeContext/Modules/0x07-search.md` |
 
@@ -85,8 +86,7 @@ No module reaches into another module's tables directly — see `wiki/CodeContex
 Live:
 
 - [Production review, track 50](Prompts/50-production-review.md) is parked. Its handoff preserves the release evidence, pending owner decisions and the retired overnight-run record.
-- **[History from 1979-80, track 56](Prompts/56-history-from-1979.md)** (2026-12-18): games, box scores and era team names back to 1979-80, into production first ([ADR 0058](Decisions/0058-fanwire-rating-and-history-from-1979.md)); run on the human's second machine.
-- **[The Fanwire Rating, track 57](Prompts/57-fanwire-rating.md)** (2026-12-18): Fanwire's own player and team power rating since 1979-80; waits on track 56. Design in [fanwire-rating-design](Architecture/fanwire-rating-design.md), findings in [ratings-research](Architecture/ratings-research.md).
+- **[The Fanwire Rating, track 57](Prompts/57-fanwire-rating.md)** (2026-12-18): Fanwire's own player and team power rating since 1979-80; the code for `RATINGS-001…004`, `EVENTS-028` and `FRONTEND-083` is on one review branch (PR #392) and stores nothing until the fit is approved; `RATINGS-002`'s real fit, `PREDICTIONS-013` and `PREDICTIONS-014` remain. Design in [fanwire-rating-design](Architecture/fanwire-rating-design.md), findings in [ratings-research](Architecture/ratings-research.md).
 - **[Ball Knowledge, track 53](Prompts/53-ball-knowledge.md)** (2026-12-14): a daily basketball rarity game beside predictions, not yet built ([ADR 0053](Decisions/0053-ball-knowledge.md); findings in [ball-knowledge-research](Architecture/ball-knowledge-research.md)).
 - **[Weighted random home feed, 54](Prompts/54-weighted-random-feed.md)** (2026-12-18): replaces the follows-only feed with a seeded, engagement-and-recency-weighted sequence that favours followed authors two to one and resets on a follow change; not yet built ([ADR 0056](Decisions/0056-weighted-random-feed.md)).
 - **[Cold-start load, 55](Prompts/55-cold-start-load.md)** (2026-12-18): a fixed first-load order (user, text-only feed, images and linked stats, then notifications, games, picks), a loading wheel, and skeleton-grid navigation pages; diagnosis first, not yet built ([ADR 0057](Decisions/0057-cold-start-load-order.md)).
