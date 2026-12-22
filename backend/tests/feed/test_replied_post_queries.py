@@ -12,12 +12,17 @@ repost (parents, and the plain repost's original behind them). The page of
 to hidden parents, quotes, and a reply whose parent is on the page. Each
 check also asserts the fields are filled, so an equal count cannot come
 from `replied_post` being absent.
+
+Since FEED-004 (ADR 0056) GET /feed's page is a seeded shuffle, so a page of
+2 from it cannot be chosen to fire every conditional read: the count is
+pinned on assemble_post_views here, and the route's own count is
+tests/feed/test_post_view_queries.py's. Through GET /feed this file checks
+that every reply still carries the right `replied_post`.
 """
 
 from __future__ import annotations
 
 import pytest
-from fastapi.testclient import TestClient
 from sqlalchemy import event
 
 from app.db import Base, make_engine, make_session_factory
@@ -170,28 +175,13 @@ def test_assemble_post_views_statement_count_is_the_same_for_2_and_20_with_repli
     assert large == small
 
 
-def _count_feed(engine, client: TestClient, limit, expectations, expected_ids) -> int:
-    statements, stop = _record_statements(engine)
-    try:
-        response = client.get("/feed", params={"limit": limit})
-    finally:
-        stop()
-    assert response.status_code == 200, response.text
-    items = response.json()["items"]
-    assert [item["id"] for item in items] == expected_ids[:limit]
-    _check(items, expectations)
-    return len(statements)
-
-
 @pytest.mark.parametrize("signed_in", [False, True], ids=["guest", "signed_in"])
-def test_get_feed_statement_count_is_the_same_for_a_page_of_2_and_of_20_with_replies(
-    engine, factory, signed_in
-):
+def test_get_feed_carries_every_replied_post_through_the_route(factory, signed_in):
     with factory() as session:
         viewer, ids, expectations = _seed(session)
     reads = ReadClient(factory).as_viewer(viewer if signed_in else None)
 
-    small = _count_feed(engine, reads.http, 2, expectations, ids)
-    large = _count_feed(engine, reads.http, 20, expectations, ids)
+    items = reads.feed(limit=50)["items"]
 
-    assert large == small
+    assert sorted(item["id"] for item in items) == sorted(ids)
+    _check(items, expectations)

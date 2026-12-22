@@ -90,6 +90,37 @@ def test_openapi_schema_includes_feed_routes():
     assert "/feed/user/{user_id}" in paths
 
 
+def test_openapi_get_feed_answers_home_feed_page_through_a_cursor():
+    """FEED-004 (ADR 0056): GET /feed takes `cursor` and `limit` (default 4,
+    1 to 50) and answers HomeFeedPage; GET /feed/user/{user_id} keeps
+    FeedPage and before_id. The frontend's generated types read this."""
+    schema = TestClient(app).get("/openapi.json").json()
+    feed = schema["paths"]["/feed"]["get"]
+    params = {param["name"]: param for param in feed["parameters"]}
+
+    assert set(params) == {"cursor", "limit"}
+    assert params["limit"]["schema"]["default"] == 4
+    assert params["limit"]["schema"]["minimum"] == 1
+    assert params["limit"]["schema"]["maximum"] == 50
+    ok = feed["responses"]["200"]["content"]["application/json"]["schema"]
+    assert ok == {"$ref": "#/components/schemas/HomeFeedPage"}
+
+    page = schema["components"]["schemas"]["HomeFeedPage"]
+    assert set(page["properties"]) == {"items", "next_cursor", "end", "reset"}
+    assert set(page["required"]) == {"items", "next_cursor", "end", "reset"}
+    end_values = {
+        value
+        for variant in page["properties"]["end"].get("anyOf", [page["properties"]["end"]])
+        for value in variant.get("enum", [])
+    }
+    assert end_values == {"exhausted", "capped"}
+
+    user_feed = schema["paths"]["/feed/user/{user_id}"]["get"]
+    user_ok = user_feed["responses"]["200"]["content"]["application/json"]["schema"]
+    assert user_ok == {"$ref": "#/components/schemas/FeedPage"}
+    assert "before_id" in {param["name"] for param in user_feed["parameters"]}
+
+
 def test_openapi_schema_includes_search_routes():
     client = TestClient(app)
     schema = client.get("/openapi.json").json()

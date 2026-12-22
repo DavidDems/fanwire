@@ -1,10 +1,15 @@
-"""POSTS-006: preferred-team relevance counts a post's attachment. For a
-viewer with preferred_team_id, GET /feed includes an unfollowed author's
-post whose linked_game_id -- or, for a player_game link, the stored
-linked_line_game_id -- is a game of that team, alongside a legacy
-EventMention of one as before. A player_career link never counts (a career
-isn't a fact about one team), nor does a link to another team's game. Each
-post appears once. Written before relevance reads either column.
+"""POSTS-006, as ADR 0056 (FEED-004) reshapes it: preferred-team relevance
+counts a post's attachment. A post is linked to the viewer's preferred team
+when its linked_game_id -- or, for a player_game link, the stored
+linked_line_game_id -- is a game of that team, as a legacy EventMention of
+one is. A player_career link never counts (a career isn't a fact about one
+team), nor does a link to another team's game.
+
+Relevance used to filter GET /feed; since ADR 0056 it only boosts a post's
+weight (app.posts.service.query_feed_lane's `team_linked`, fed
+app.events.service.game_ids_for_team), and the feed shows every post, each
+once. The boost's effect on the order is tests/posts/test_feed_pool.py's
+statistical test and tests/feed/test_home_sequence.py's route-level one.
 
 Linked posts are created through PublishPostFacade, so the line's game is
 stored the way POST /posts stores it.
@@ -12,11 +17,12 @@ stored the way POST /posts stores it.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import UTC, date, datetime
 
 import pytest
 
 from app.db import Base, make_session_factory
+from app.events.service import game_ids_for_team
 from app.posts.models import EventMention, Post
 from app.users.models import Follow
 from tests.events.players_support import (
@@ -137,6 +143,26 @@ def _feed_ids(session_factory, viewer) -> list[int]:
     return [item["id"] for item in response.json()["items"]]
 
 
+def _team_linked(session_factory, viewer) -> dict[int, bool]:
+    """Each pool post's `team_linked` under the viewer's preferred team."""
+    from app.feed.weights import FEED_WEIGHTS
+    from app.posts.service import query_feed_lane
+
+    with session_factory() as session:
+        candidates = query_feed_lane(
+            session,
+            seed=1,
+            author_ids=None,
+            exclude_author_ids=None,
+            boosted_game_ids=game_ids_for_team(session, viewer.preferred_team_id),
+            weights=FEED_WEIGHTS,
+            now=datetime.now(UTC),
+            after=None,
+            limit=100,
+        )
+    return {c.post.id: c.team_linked for c in candidates}
+
+
 @pytest.mark.parametrize(
     "name",
     [
@@ -149,12 +175,10 @@ def _feed_ids(session_factory, viewer) -> list[int]:
         "friend_game_final_of_team",
     ],
 )
-def test_the_preferred_team_feed_includes_a_link_to_a_game_of_that_team(
-    session_factory, seeded, name
-):
+def test_a_link_to_a_game_of_the_preferred_team_is_team_linked(session_factory, seeded, name):
     viewer, included, _ = seeded
 
-    assert included[name] in _feed_ids(session_factory, viewer)
+    assert _team_linked(session_factory, viewer)[included[name]] is True
 
 
 @pytest.mark.parametrize(
@@ -167,21 +191,21 @@ def test_the_preferred_team_feed_includes_a_link_to_a_game_of_that_team(
         "no_link",
     ],
 )
-def test_the_preferred_team_feed_excludes_careers_and_other_teams_games(
-    session_factory, seeded, name
-):
+def test_careers_and_other_teams_games_are_not_team_linked(session_factory, seeded, name):
     viewer, _, excluded = seeded
 
-    assert excluded[name] not in _feed_ids(session_factory, viewer)
+    assert _team_linked(session_factory, viewer)[excluded[name]] is False
 
 
-def test_the_preferred_team_feed_is_exactly_the_relevant_posts_each_once(session_factory, seeded):
-    viewer, included, _ = seeded
+def test_the_preferred_team_feed_shows_every_post_each_once(session_factory, seeded):
+    """The preferred team no longer filters: unrelated posts are in too."""
+    viewer, included, excluded = seeded
 
     ids = _feed_ids(session_factory, viewer)
 
     assert len(ids) == len(set(ids))
-    assert set(ids) == set(included.values())
+    # The two originals behind the quote are in the pool as well.
+    assert set(included.values()) | set(excluded.values()) <= set(ids)
 
 
 def test_a_post_with_both_a_link_and_a_legacy_mention_of_the_team_appears_once(
@@ -199,3 +223,4 @@ def test_a_post_with_both_a_link_and_a_legacy_mention_of_the_team_appears_once(
     ids = _feed_ids(session_factory, viewer)
 
     assert ids.count(post_id) == 1
+    assert _team_linked(session_factory, viewer)[post_id] is True
