@@ -31,6 +31,15 @@ ba` on the first machine is the 2026-10-25 copy.
 - `elo-mov-1` is the one `live`, `featured` model (stored backtest Brier 0.2134 over 2005-06…2025-26). The standings show its team Elo.
 - The specs below are written and valid (`agentctl task validate`); `0x0A-ratings.md` holds the formula as a planned module.
 
+### Overnight status (2026-12-21): one review branch
+
+Because the human was away, units 1-6 were built test-first by one Director on one branch, `director/track57-ratings` (PR #392), for CI to check them together. **Nothing is stored or shown until the fit is approved**: `params.FITTED` is False until `RATINGS-002`'s `constants.py` is committed, the batch's ratings step is skipped (logged, not an error) while it is, `refresh_ratings()` refuses unfitted constants, and `GET /ratings/method` says "not published yet". Still to do, in order:
+
+1. **`RATINGS-002`'s real fit**, on the second machine (the commands are in PR #392's description): it writes `app/ratings/constants.py` and the report `0x0Ab-ratings-fit-results.md`. **The human reviews the spot-check list before anything is made live.** Then `scripts/ratings_refresh.py` measures the refresh's real cost on the full load.
+2. **`PREDICTIONS-013` and `PREDICTIONS-014`**: not started. Their gates need the fit's measured constants and the report (`TeamEloCandidate`'s terms); build them after step 1, each with the stored backtest, and never live or featured without the human.
+3. **`FRONTEND-083`'s browser check** (375 px and 1280 px, light and dark) and `EVENTS-028`'s were not run; the layout questions were decided without the human (see PR #392's decision list).
+4. Then the hand-over: retire this brief.
+
 ## Decisions (ADR 0058)
 
 - **Fanwire's own rating, and only it is ranked.** Plus-minus is shown on the profile as a fact.

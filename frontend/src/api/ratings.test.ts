@@ -1,23 +1,21 @@
 /**
- * FRONTEND-080: `api/ratings.ts`, each team's Elo for a season, a shared read
- * beside `api/stats.ts` for the stats navigator's standings and team level
- * (`components/` may import nothing under `features/`).
+ * FRONTEND-080, repointed by FRONTEND-083: `api/ratings.ts`, each team's
+ * Fanwire Rating for a season, a shared read beside `api/stats.ts` for the
+ * stats navigator's standings and team level (`components/` may import
+ * nothing under `features/`). The Fanwire Rating replaced the Elo the column
+ * first showed (ADR 0058).
  *
  * The interface this file pins:
  *
  * - `useTeamRatings(season: string): Map<number, number> | undefined`: a map
- *   from team id to its rating (the rounded number the route sends, shown as
- *   it is), or `undefined` while loading, on a failed read, and on a 404
- *   (predictions off). A season with no ratings (`teams: []`) is an empty
- *   map, not `undefined`.
- * - It reads `GET /predictions/seasons/{season}/ratings` once, through
- *   `apiClient`, with the season in the path and no query. It does not wait
- *   on the predictions availability read: with predictions off it sends its
- *   one request, which answers 404.
- * - **The key** is `["predictions", "ratings", season]`, with the season
- *   reads' `staleTime` (`SEASON_STALE_TIME`), so a second mount for the same
- *   season sends nothing and the standings and the team level share one
- *   request.
+ *   from team id to its rating (the whole number the route sends), or
+ *   `undefined` while loading, on a failed read, and on a 404 or 422 (the
+ *   route's answer for a season it has no ratings for). A season whose list is
+ *   empty is an empty map, not `undefined`.
+ * - It reads `GET /ratings/teams?season=` once, through `apiClient`.
+ * - **The key** is `["ratings", "teams", season]`, with the season reads'
+ *   `staleTime` (`SEASON_STALE_TIME`), so a second mount for the same season
+ *   sends nothing and the standings and the team level share one request.
  *
  * The network is mocked with msw, never the client (`src/test/server.ts`).
  */
@@ -37,6 +35,11 @@ import {
   ratingsStub,
   testRatings,
 } from "../test/stats";
+import {
+  methodStub,
+  playerRatingStub,
+  testPlayerRating,
+} from "../test/ratings";
 import { useTeamRatings } from "./ratings";
 import { SEASON_STALE_TIME } from "./stats";
 
@@ -62,7 +65,7 @@ async function settle(): Promise<void> {
 }
 
 describe("useTeamRatings", () => {
-  it("sends one GET /predictions/seasons/{season}/ratings, the season in the path", async () => {
+  it("sends one GET /ratings/teams, the season in the query", async () => {
     const ratings = ratingsStub();
     server.use(ratings.handler);
 
@@ -71,8 +74,8 @@ describe("useTeamRatings", () => {
     await waitFor(() => expect(result.current).toBeInstanceOf(Map));
     await settle();
     expect(ratings.requests).toHaveLength(1);
-    expect(ratings.requests[0].path).toEqual({ season: SEASON });
-    expect([...ratings.requests[0].query.keys()]).toEqual([]);
+    expect(ratings.requests[0].query.get("season")).toBe(SEASON);
+    expect([...ratings.requests[0].query.keys()]).toEqual(["season"]);
   });
 
   it("answers a map from team id to rating, the numbers as sent", async () => {
@@ -104,11 +107,8 @@ describe("useTeamRatings", () => {
     await waitFor(() => expect(result.current).toBeInstanceOf(Map));
   });
 
-  it("answers an empty map for a season with no ratings (teams: [])", async () => {
-    server.use(
-      ratingsStub((season) => ({ ...testRatings(season, {}), model_key: null }))
-        .handler,
-    );
+  it("answers an empty map for a season with no ratings (items: [])", async () => {
+    server.use(ratingsStub((season) => testRatings(season, {})).handler);
 
     const { result } = renderRatings();
 
@@ -116,7 +116,7 @@ describe("useTeamRatings", () => {
     expect((result.current as Map<number, number>).size).toBe(0);
   });
 
-  it("is undefined on a 404 (predictions off), after sending its one request", async () => {
+  it("is undefined on a 404, after sending its one request", async () => {
     const ratings = ratingsStub(() => null);
     server.use(ratings.handler);
 
@@ -128,7 +128,7 @@ describe("useTeamRatings", () => {
     expect(ratings.requests).toHaveLength(1);
   });
 
-  it("sends its request with no stub installed: the server's default predictions 404, and undefined", async () => {
+  it("sends its request with no stub installed: the server's default ratings 404, and undefined", async () => {
     const seen: string[] = [];
     const record = ({ request }: { request: Request }) => {
       seen.push(new URL(request.url).pathname);
@@ -137,14 +137,10 @@ describe("useTeamRatings", () => {
     try {
       const { result } = renderRatings();
 
-      await waitFor(() =>
-        expect(seen).toContain(`/api/predictions/seasons/${SEASON}/ratings`),
-      );
+      await waitFor(() => expect(seen).toContain("/api/ratings/teams"));
       await settle();
       expect(result.current).toBeUndefined();
-      expect(
-        seen.filter((path) => path.includes("/predictions/model")),
-      ).toEqual([]);
+      expect(seen.filter((path) => path.includes("/predictions"))).toEqual([]);
     } finally {
       server.events.removeListener("request:start", record);
     }
@@ -197,7 +193,7 @@ describe("useTeamRatings", () => {
   });
 
   it("keeps a 404 like a reading: a second mount for the same season sends nothing", async () => {
-    // Predictions off: the standings and the team level share one 404.
+    // A season with no ratings: the standings and the team level share one 404.
     const ratings = ratingsStub(() => null);
     server.use(ratings.handler);
 
@@ -214,7 +210,7 @@ describe("useTeamRatings", () => {
 });
 
 describe("the ratings key", () => {
-  it("is ['predictions', 'ratings', season], with the season reads' staleTime", async () => {
+  it("is ['ratings', 'teams', season], with the season reads' staleTime", async () => {
     server.use(ratingsStub().handler);
 
     const { result, client } = renderRatings();
@@ -222,13 +218,34 @@ describe("the ratings key", () => {
 
     const queries = client.getQueryCache().findAll();
     expect(queries.map((query) => query.queryKey)).toEqual([
-      ["predictions", "ratings", SEASON],
+      ["ratings", "teams", SEASON],
     ]);
     const [query] = queries;
     expect(
       (query.options as { staleTime?: unknown }).staleTime,
       "the season reads' staleTime",
     ).toBe(SEASON_STALE_TIME);
+  });
+});
+
+describe("the other Fanwire Rating reads", () => {
+  it("send each one request and answer null on a 404", async () => {
+    const { usePlayerRating, useRatingsMethod } = await import("./ratings");
+    const player = playerRatingStub(() => testPlayerRating());
+    const method = methodStub(() => null);
+    server.use(player.handler, method.handler);
+    const client = createTestQueryClient();
+    const hook = renderHook(
+      () => ({ rating: usePlayerRating(1), method: useRatingsMethod() }),
+      { wrapper: wrapperFor(client) },
+    );
+
+    await waitFor(() =>
+      expect(hook.result.current.rating.data?.rating).toBe(1842),
+    );
+    await waitFor(() => expect(hook.result.current.method.data).toBeNull());
+    expect(player.requests).toHaveLength(1);
+    expect(method.requests).toHaveLength(1);
   });
 });
 

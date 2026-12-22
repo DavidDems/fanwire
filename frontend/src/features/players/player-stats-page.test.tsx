@@ -65,6 +65,7 @@ import {
   playerDetailStub,
   playerGamesStub,
   statsPagePlayerDetail,
+  testStatLine,
   type PlayerDetailOut,
 } from "../../test/stats";
 import { openDialog } from "../../test/thread";
@@ -134,6 +135,7 @@ const AVERAGES_HEADERS = [
   "PF",
   "TO",
   "PTS",
+  "+/-",
 ];
 const TOTALS_HEADERS = [
   "SEASON",
@@ -438,6 +440,7 @@ describe("Regular Season Averages", { timeout: WHOLE_APP_TIMEOUT }, () => {
       PF: "1.1",
       TO: "3.2",
       PTS: "23.5",
+      "+/-": "–",
     });
   });
 
@@ -500,6 +503,7 @@ describe("Regular Season Averages", { timeout: WHOLE_APP_TIMEOUT }, () => {
       PF: "1.6",
       TO: "3.3",
       PTS: "21.6",
+      "+/-": "–",
     });
     expect(iconsIn(cells(t, career).TEAM)).toEqual([]);
   });
@@ -796,5 +800,66 @@ describe("PlayerStatsPage.module.css", () => {
           declaresValue(rule, "text-decoration-line", /underline/),
         selectors(rule).join(", "),
       ).toBe(false);
+  });
+});
+
+// EVENTS-028: plus-minus is a fact column, the per-game average over the
+// games that recorded it (ADR 0058 item 3). Never sorted or ranked.
+describe("the +/- column", () => {
+  const WITH_PLUS_MINUS = statsPagePlayerDetail({
+    career_regular: testStatLine({
+      ...LEBRON.career_regular,
+      plus_minus: 1234,
+      plus_minus_games: 400,
+    }),
+    seasons: LEBRON.seasons.map((line) => {
+      if (line.game_type !== "regular") return line;
+      if (line.season === "2023-24")
+        return { ...line, plus_minus: 213, plus_minus_games: 71 };
+      if (line.season === "2004-05")
+        return { ...line, plus_minus: -50, plus_minus_games: 80 };
+      return line;
+    }),
+  });
+
+  it("is the last of the averages' columns, headed +/-", async () => {
+    openStatsPage(WITH_PLUS_MINUS);
+    await loaded();
+
+    expect(columnHeaders(table(AVERAGES)).at(-1)).toBe("+/-");
+  });
+
+  it("shows a season's average with its sign, a true minus, and a dash when none was recorded", async () => {
+    openStatsPage(WITH_PLUS_MINUS);
+    await loaded();
+    const t = table(AVERAGES);
+
+    expect(figures(t, seasonRow(t, "2023-24"), ["+/-"])).toEqual({
+      "+/-": "+3.0",
+    });
+    expect(figures(t, seasonRow(t, "2004-05"), ["+/-"])["+/-"]).toMatch(
+      /^[-−]0\.6$/,
+    );
+    expect(figures(t, seasonRow(t, "2003-04"), ["+/-"])).toEqual({
+      "+/-": "–",
+    });
+  });
+
+  it("shows the career average on the Career row", async () => {
+    openStatsPage(WITH_PLUS_MINUS);
+    await loaded();
+
+    expect(
+      figures(table(AVERAGES), careerRow(table(AVERAGES)), ["+/-"]),
+    ).toEqual({
+      "+/-": "+3.1",
+    });
+  });
+
+  it("is not in the totals table", async () => {
+    openStatsPage(WITH_PLUS_MINUS);
+    await loaded();
+
+    expect(columnHeaders(table(TOTALS))).not.toContain("+/-");
   });
 });
