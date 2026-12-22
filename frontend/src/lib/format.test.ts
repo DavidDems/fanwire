@@ -27,6 +27,7 @@ import {
   formatMinutes,
   formatPercentage,
   formatPlusMinus,
+  formatPlusMinusAverage,
   periodHeaders,
 } from "./format";
 
@@ -90,6 +91,36 @@ describe("formatPlusMinus", () => {
 
   it("is an en dash, U+2013, when it was not recorded (null)", () => {
     expect(formatPlusMinus(null)).toBe(EN_DASH);
+  });
+});
+
+describe("formatPlusMinusAverage", () => {
+  it.each([
+    [34, 10, "+3.4"],
+    [1, 3, "+0.3"],
+    [7, 1, "+7.0"],
+  ])("%i over %i games is %s", (total, games, shown) => {
+    expect(formatPlusMinusAverage(total, games)).toBe(shown);
+  });
+
+  it.each([
+    [-12, 10, "1.2"],
+    [-1, 3, "0.3"],
+  ])("%i over %i games is a minus sign and %s", (total, games, digits) => {
+    expect(formatPlusMinusAverage(total, games)).toMatch(
+      new RegExp(`^[-−]${digits}$`),
+    );
+  });
+
+  it("is 0.0 with no sign when the average rounds to zero", () => {
+    expect(formatPlusMinusAverage(0, 5)).toBe("0.0");
+    expect(formatPlusMinusAverage(-1, 40)).toBe("0.0");
+    expect(formatPlusMinusAverage(1, 40)).toBe("0.0");
+  });
+
+  it("is an en dash when no game recorded it (null total or no games)", () => {
+    expect(formatPlusMinusAverage(null, 0)).toBe(EN_DASH);
+    expect(formatPlusMinusAverage(null, 12)).toBe(EN_DASH);
   });
 });
 

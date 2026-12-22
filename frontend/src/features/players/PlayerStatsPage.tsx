@@ -4,7 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import { LinkChevron } from "../../components/ui/LinkChevron";
 import { ColumnHeader, ScrollTable } from "../../components/ui/ScrollTable";
 import { TeamIcon } from "../../components/ui/TeamIcon";
-import { formatAverage } from "../../lib/format";
+import { formatAverage, formatPlusMinusAverage } from "../../lib/format";
 import type { PlayerDetailOut, SeasonLineOut, StatLineOut } from "./api";
 import {
   formatPercent,
@@ -204,7 +204,18 @@ function figureColumns(averages: boolean): Column[] {
         },
       ]
     : [];
-  return [...games, ...shooting, ...counting];
+  // Plus-minus is a fact, not a ranking: an averages-only column, last.
+  const plusMinus: Column[] = averages
+    ? [
+        {
+          label: "+/-",
+          title: "Plus-minus per game, over the games that recorded it",
+          value: (line) =>
+            formatPlusMinusAverage(line.plus_minus, line.plus_minus_games),
+        },
+      ]
+    : [];
+  return [...games, ...shooting, ...counting, ...plusMinus];
 }
 
 const AVERAGES_COLUMNS = figureColumns(true);

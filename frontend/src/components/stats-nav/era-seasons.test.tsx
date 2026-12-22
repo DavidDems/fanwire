@@ -111,13 +111,13 @@ describe("the standings' rating column (SeasonLevel)", () => {
     await waitFor(() => expect(ratings.requests).toHaveLength(1));
     await new Promise((resolve) => setTimeout(resolve, 80));
 
-    // Today the empty Map is "present": an Elo header and a "–" per row.
-    expect(standings.querySelector('abbr[title="Elo rating"]')).toBeNull();
-    expect(standings.textContent ?? "").not.toMatch(/\bElo\b/);
+    // Today the empty Map is "present": a rating header and a "–" per row.
+    expect(standings.querySelector('abbr[title="Fanwire Rating"]')).toBeNull();
+    expect(standings.textContent ?? "").not.toMatch(/\bFR\b/);
     const headers = [...standings.querySelectorAll("thead th")].map((th) =>
       (th.textContent ?? "").trim(),
     );
-    expect(headers).not.toContain("Elo");
+    expect(headers).not.toContain("FR");
     const cells = [...standings.querySelectorAll("tbody td")].map((td) =>
       (td.textContent ?? "").trim(),
     );
@@ -132,7 +132,7 @@ describe("the standings' rating column (SeasonLevel)", () => {
     const standings = await standingsRegion();
     await waitFor(() =>
       expect(
-        standings.querySelector('abbr[title="Elo rating"]'),
+        standings.querySelector('abbr[title="Fanwire Rating"]'),
       ).not.toBeNull(),
     );
     const rows = [...standings.querySelectorAll("tbody tr")];
@@ -165,14 +165,19 @@ describe("the team level's rating row (TeamLevel)", () => {
     expect(termsOfRecordList()).toEqual(["Record", "Home", "Away"]);
   });
 
-  it("shows the Elo pair when the list includes this team", async () => {
+  it("shows the Fanwire Rating pair when the list includes this team", async () => {
     renderEra(
       [SEASON_LEVEL, TEAM_LEVEL],
       ratingsStub((season) => testRatings(season, { [SEATTLE.id]: 1480 })),
     );
     await screen.findByText("Record", { selector: "dt" });
     await waitFor(() =>
-      expect(termsOfRecordList()).toEqual(["Record", "Home", "Away", "Elo"]),
+      expect(termsOfRecordList()).toEqual([
+        "Record",
+        "Home",
+        "Away",
+        "Fanwire Rating",
+      ]),
     );
     expect(CELTICS.id).not.toBe(SEATTLE.id);
   });

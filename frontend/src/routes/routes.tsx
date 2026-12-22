@@ -71,6 +71,11 @@ const PlayersTab = lazy(() =>
     default: m.PlayersTab,
   })),
 );
+const RatingsPage = lazy(() =>
+  import("../features/ratings/RatingsPage").then((m) => ({
+    default: m.RatingsPage,
+  })),
+);
 const SchedulePage = lazy(() =>
   import("../features/schedule/SchedulePage").then((m) => ({
     default: m.SchedulePage,
@@ -187,6 +192,10 @@ const pages: RouteObject[] = [
       { path: "players", element: <PlayersTab /> },
     ],
   },
+  // FRONTEND-083's page, the Fanwire Rating's leaderboards. Public: the
+  // rating is a read path. The tab, season, page and provisional toggle are
+  // its address (`?tab=`, `?season=`, `?page=`, `?provisional=`).
+  { path: "ratings", element: <RatingsPage /> },
   { path: "players/:playerId", element: <PlayerPage /> },
   // FRONTEND-081's page, the player page's "See all". Public, and a page
   // only: no modal-flow variant, so its link leaves any dialog.

@@ -18,11 +18,15 @@ import { describe, expect, it } from "vitest";
 
 import { renderAppAt } from "../../test/app-route";
 import { gamesAre } from "../../test/compose";
-import { feedPage, testPostView, type PostView } from "../../test/feed";
+import {
+  homeFeedPage,
+  homeFeedStub,
+  type PostView,
+  testPostView,
+} from "../../test/feed";
 import { signedInShown } from "../../test/post-about";
 import {
   deletePostStub,
-  feedServer,
   menuButton,
   openMenu,
   ownPost,
@@ -39,18 +43,13 @@ const LAST = testPostView({ id: 102, text: LAST_TEXT });
 
 async function openDelete(posts: PostView[]) {
   const user = userEvent.setup();
-  const feed = feedServer(feedPage(posts, null));
+  const feed = homeFeedStub([homeFeedPage(posts)]);
   const deletion = deletePostStub();
   renderAppAt("/", "member", [feed.handler, deletion.handler, gamesAre()]);
   await signedInShown();
   await screen.findByText(MINE_TEXT);
   // The server's next answer has it gone too, so the refetch keeps it gone.
-  feed.answerWith(
-    feedPage(
-      posts.filter((post) => post.id !== MINE.id),
-      null,
-    ),
-  );
+  feed.answerWith(homeFeedPage(posts.filter((post) => post.id !== MINE.id)));
 
   const menu = await openMenu(user, cardUnderneath(MINE_TEXT));
   await user.click(within(menu).getByRole("menuitem", { name: "Delete" }));

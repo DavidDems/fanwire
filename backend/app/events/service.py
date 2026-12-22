@@ -499,6 +499,10 @@ class StatLine(Shooting):
     turnovers_per_game: float | None
     three_pointers_made_per_game: float | None
     minutes_per_game: float | None
+    # The sum over the played lines that recorded a plus-minus and how many
+    # they were; None and 0 when none did (before 1996-97). A fact, never ranked.
+    plus_minus: int | None
+    plus_minus_games: int
 
 
 @dataclass(frozen=True)
@@ -580,6 +584,7 @@ _LINE_KEYS: tuple[str, ...] = (
     "games_played",
     "games_started",
     "seconds_played",
+    "plus_minus_games",
     *_COUNTING_STATS,
 )
 
@@ -683,6 +688,9 @@ def _line_columns() -> list[ColumnElement[int] | ColumnElement[int | None]]:
         func.count().filter(PlayerGameStats.starter).label("games_started"),
         func.sum(PlayerGameStats.seconds_played).label("seconds_played"),
         *(func.sum(getattr(PlayerGameStats, stat)).label(stat) for stat in _COUNTING_STATS),
+        # SUM and COUNT both skip nulls: a null sum means no line recorded one.
+        func.sum(PlayerGameStats.plus_minus).label("plus_minus"),
+        func.count(PlayerGameStats.plus_minus).label("plus_minus_games"),
     ]
 
 
@@ -696,11 +704,17 @@ def _line_values(row: RowMapping) -> dict[str, int]:
     return {key: int(row[key]) for key in _LINE_KEYS}
 
 
+def _line_plus_minus(row: RowMapping) -> int | None:
+    """The line's plus-minus total: null when no played line recorded one."""
+    total = row["plus_minus"]
+    return None if total is None else int(total)
+
+
 # A line with no game: zeros, so null averages and percentages.
 _NO_GAMES: dict[str, int] = dict.fromkeys(_LINE_KEYS, 0)
 
 
-def _stat_line(values: Mapping[str, int]) -> StatLine:
+def _stat_line(values: Mapping[str, int], plus_minus: int | None) -> StatLine:
     """A StatLine from summed values keyed by _LINE_KEYS. Percentages are
     the box score's (_shooting_from_totals, _pct); averages one place."""
     games = values["games_played"]
@@ -709,6 +723,8 @@ def _stat_line(values: Mapping[str, int]) -> StatLine:
         **asdict(_shooting_from_totals(values["seconds_played"], totals)),
         games_played=games,
         games_started=values["games_started"],
+        plus_minus=plus_minus,
+        plus_minus_games=values["plus_minus_games"],
         points_per_game=_per_game(totals["points"], games),
         rebounds_per_game=_per_game(totals["rebounds"], games),
         assists_per_game=_per_game(totals["assists"], games),
@@ -738,7 +754,7 @@ def player_detail(session: Session, player_id: int) -> PlayerDetail | None:
     joined = select().select_from(PlayerGameStats).join(Game, Game.id == PlayerGameStats.game_id)
 
     careers = {
-        row.game_type: _stat_line(_line_values(row._mapping))
+        row.game_type: _stat_line(_line_values(row._mapping), _line_plus_minus(row._mapping))
         for row in session.execute(
             joined.add_columns(Game.game_type, *_line_columns())
             .where(*counted)
@@ -759,7 +775,7 @@ def player_detail(session: Session, player_id: int) -> PlayerDetail | None:
 
     seasons = [
         SeasonLine(
-            **asdict(_stat_line(_line_values(row._mapping))),
+            **asdict(_stat_line(_line_values(row._mapping), _line_plus_minus(row._mapping))),
             season=row.season,
             game_type=row.game_type,
             teams=teams[(row.season, row.game_type)],
@@ -789,8 +805,8 @@ def player_detail(session: Session, player_id: int) -> PlayerDetail | None:
         draft_number=player.draft_number,
         first_season=player.first_season,
         last_season=player.last_season,
-        career_regular=careers.get("regular") or _stat_line(_NO_GAMES),
-        career_playoffs=careers.get("playoffs") or _stat_line(_NO_GAMES),
+        career_regular=careers.get("regular") or _stat_line(_NO_GAMES, None),
+        career_playoffs=careers.get("playoffs") or _stat_line(_NO_GAMES, None),
         seasons=seasons,
     )
 
@@ -2324,7 +2340,9 @@ def player_career_previews(
         return {}
 
     lines = {
-        (row.player_id, row.game_type): _stat_line(_line_values(row._mapping))
+        (row.player_id, row.game_type): _stat_line(
+            _line_values(row._mapping), _line_plus_minus(row._mapping)
+        )
         for row in session.execute(
             select(PlayerGameStats.player_id, Game.game_type, *_line_columns())
             .join(Game, Game.id == PlayerGameStats.game_id)
@@ -2342,7 +2360,7 @@ def player_career_previews(
         player = players.get(player_id)
         if player is None:
             continue
-        line = lines.get((player_id, scope)) or _stat_line(_NO_GAMES)
+        line = lines.get((player_id, scope)) or _stat_line(_NO_GAMES, None)
         previews[(player_id, scope)] = PlayerCareerPreview(
             **{figure: getattr(line, figure) for figure in _CAREER_FIGURES},
             player_id=player.id,
@@ -2354,3 +2372,129 @@ def player_career_previews(
             scope=scope,
         )
     return previews
+
+
+@dataclass(frozen=True, slots=True)
+class RatingLine:
+    """One played line of a game for the Fanwire Rating (`app.ratings`):
+    who, for which team, how long, and the box-score counts. `plus_minus` is
+    None before 1996-97 (not recorded); the rating uses it only to fit."""
+
+    player_id: int
+    team_id: int
+    seconds: int
+    fgm: int
+    fga: int
+    tpm: int
+    tpa: int
+    ftm: int
+    fta: int
+    oreb: int
+    dreb: int
+    ast: int
+    stl: int
+    blk: int
+    tov: int
+    pf: int
+    pts: int
+    plus_minus: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class RatingGame:
+    """A completed game with its played lines, the unit `app.ratings` replays."""
+
+    id: int
+    nba_game_id: int
+    date: datetime
+    season: str
+    game_type: str | None
+    home_team_id: int
+    away_team_id: int
+    home_score: int
+    away_score: int
+    lines: tuple[RatingLine, ...]
+
+
+def rating_games(session: Session, from_season: str) -> list[RatingGame]:
+    """Every completed game of `from_season` or later that has a played line
+    (a line with seconds), by (date, nba_game_id), each with its played
+    lines. Two statements whatever the number of games. The only way
+    `app.ratings` reads games (0x0A-ratings.md). A season that isn't
+    `YYYY-YY` with consecutive years is `ValueError`."""
+    _require_season(from_season)
+    played = (
+        PlayerGameStats.seconds_played.is_not(None),
+        PlayerGameStats.seconds_played > 0,
+    )
+    games = (
+        session.execute(
+            select(Game)
+            .where(Game.completed, Game.season >= from_season)
+            .where(exists().where(PlayerGameStats.game_id == Game.id, *played))
+            .order_by(Game.date, Game.nba_game_id)
+        )
+        .scalars()
+        .all()
+    )
+    lines: dict[int, list[RatingLine]] = {}
+    rows = session.execute(
+        select(
+            PlayerGameStats.game_id,
+            PlayerGameStats.player_id,
+            PlayerGameStats.team_id,
+            PlayerGameStats.seconds_played,
+            PlayerGameStats.field_goals_made,
+            PlayerGameStats.field_goals_attempted,
+            PlayerGameStats.three_pointers_made,
+            PlayerGameStats.three_pointers_attempted,
+            PlayerGameStats.free_throws_made,
+            PlayerGameStats.free_throws_attempted,
+            PlayerGameStats.offensive_rebounds,
+            PlayerGameStats.defensive_rebounds,
+            PlayerGameStats.assists,
+            PlayerGameStats.steals,
+            PlayerGameStats.blocks,
+            PlayerGameStats.turnovers,
+            PlayerGameStats.personal_fouls,
+            PlayerGameStats.points,
+            PlayerGameStats.plus_minus,
+        )
+        .join(Game, Game.id == PlayerGameStats.game_id)
+        .where(Game.completed, Game.season >= from_season, *played)
+        .order_by(PlayerGameStats.game_id, PlayerGameStats.player_id)
+    )
+    for game_id, *values in rows:
+        lines.setdefault(game_id, []).append(RatingLine(*values))
+    return [
+        RatingGame(
+            id=game.id,
+            nba_game_id=game.nba_game_id,
+            date=game.date,
+            season=game.season,
+            game_type=game.game_type,
+            home_team_id=game.home_team_id,
+            away_team_id=game.away_team_id,
+            home_score=game.home_score,
+            away_score=game.away_score,
+            lines=tuple(lines[game.id]),
+        )
+        for game in games
+    ]
+
+
+def player_names(session: Session, player_ids: Collection[int]) -> dict[int, str]:
+    """Each known player's display name, "First Last", for the given ids. A
+    player with no name, and an unknown id, are absent. One statement, none
+    for no ids."""
+    if not player_ids:
+        return {}
+    rows = session.execute(
+        select(Player.id, Player.first_name, Player.last_name).where(Player.id.in_(player_ids))
+    )
+    names = {}
+    for player_id, first, last in rows:
+        name = " ".join(part for part in (first, last) if part)
+        if name:
+            names[player_id] = name
+    return names

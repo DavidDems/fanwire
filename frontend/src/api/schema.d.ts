@@ -473,7 +473,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Feed */
+        /**
+         * Get Feed
+         * @description The home feed's seeded weighted-random sequence (ADR 0056,
+         *     app.feed.sequence), for guests and viewers alike. No cursor starts a
+         *     new sequence; a cursor that does not decode, or names a position
+         *     outside 0..99, is 422.
+         */
         get: operations["get_feed_feed_get"];
         put?: never;
         post?: never;
@@ -953,6 +959,80 @@ export interface paths {
         };
         /** Get User Record */
         get: operations["get_user_record_predictions_users__user_id__record_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ratings/method": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Method
+         * @description The rating's published method: its inputs, the fitted constants (read
+         *     at call time from `app.ratings.params`), the windows they were fitted and
+         *     reported on, and the report window's scores against elo-mov-1. All served
+         *     from constants.py, none typed here.
+         */
+        get: operations["get_method_ratings_method_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ratings/players": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Players */
+        get: operations["list_players_ratings_players_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ratings/players/{player_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Player */
+        get: operations["get_player_ratings_players__player_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ratings/teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Teams */
+        get: operations["list_teams_ratings_teams_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1472,12 +1552,30 @@ export interface components {
             /** Teams */
             teams: components["schemas"]["StandingRowOut"][];
         };
-        /** FeedPage */
+        /**
+         * FeedPage
+         * @description GET /feed/user/{id}: one author's posts, newest first.
+         */
         FeedPage: {
             /** Items */
             items: components["schemas"]["PostView"][];
             /** Next Before Id */
             next_before_id: number | null;
+        };
+        /** FitOut */
+        FitOut: {
+            /** Dataset Downloaded */
+            dataset_downloaded: string;
+            /** Fit Window */
+            fit_window: string[];
+            /** Fitted On */
+            fitted_on: string;
+            /** Plus Minus Weight */
+            plus_minus_weight: number;
+            /** Report Window */
+            report_window: string[];
+            /** Validation Window */
+            validation_window: string[];
         };
         /**
          * GameDetailOut
@@ -1622,6 +1720,23 @@ export interface components {
             items: components["schemas"]["PostView"][];
             /** Next Cursor */
             next_cursor: string | null;
+        };
+        /**
+         * HomeFeedPage
+         * @description GET /feed: one batch of the seeded weighted-random sequence (ADR
+         *     0056). `next_cursor` is null exactly when `end` is set; `reset` is true
+         *     when the cursor's followed set no longer matched, so this is a fresh
+         *     first page under a new seed.
+         */
+        HomeFeedPage: {
+            /** End */
+            end: ("exhausted" | "capped") | null;
+            /** Items */
+            items: components["schemas"]["PostView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Reset */
+            reset: boolean;
         };
         /**
          * LeaderBoardOut
@@ -1794,6 +1909,21 @@ export interface components {
          * @enum {string}
          */
         MediaStatus: "uploaded" | "scanning" | "processed" | "rejected";
+        /** MethodOut */
+        MethodOut: {
+            fit: components["schemas"]["FitOut"] | null;
+            /** Fitted */
+            fitted: boolean;
+            /** Inputs */
+            inputs: string[];
+            params: components["schemas"]["ParamsOut"];
+            /** Scores */
+            scores: {
+                [key: string]: unknown;
+            } | null;
+            /** Version */
+            version: number;
+        };
         /** MyPickOut */
         MyPickOut: {
             /**
@@ -1886,6 +2016,33 @@ export interface components {
             home_win_prob: number;
             /** Model Key */
             model_key: string;
+        };
+        /** ParamsOut */
+        ParamsOut: {
+            /** Carryover */
+            carryover: number;
+            /** Home Edge */
+            home_edge: number;
+            /** K */
+            k: number;
+            /** Margin Cap */
+            margin_cap: number | null;
+            /** Projection Games */
+            projection_games: number;
+            /** Provisional Seconds */
+            provisional_seconds: number;
+            /** R0 */
+            r0: number;
+            /** Spread Rescale */
+            spread_rescale: boolean;
+            /** Uncertainty B */
+            uncertainty_b: number;
+            /** Uncertainty H */
+            uncertainty_h: number;
+            /** Weights */
+            weights: {
+                [key: string]: number;
+            };
         };
         /** PickIn */
         PickIn: {
@@ -2314,6 +2471,62 @@ export interface components {
             /** Position */
             position: string | null;
         };
+        /** PlayerRatingDetailOut */
+        PlayerRatingDetailOut: {
+            /** Name */
+            name: string;
+            /** Peak */
+            peak: number | null;
+            /** Peak Season */
+            peak_season: string | null;
+            /** Player Id */
+            player_id: number;
+            /** Provisional */
+            provisional: boolean | null;
+            /** Rank */
+            rank: number | null;
+            /** Rating */
+            rating: number | null;
+            /** Seasons */
+            seasons: components["schemas"]["PlayerSeasonRatingOut"][];
+            /** Seconds */
+            seconds: number;
+        };
+        /** PlayerRatingRowOut */
+        PlayerRatingRowOut: {
+            /** Name */
+            name: string;
+            /** Player Id */
+            player_id: number;
+            /** Provisional */
+            provisional: boolean;
+            /** Rank */
+            rank: number;
+            /** Rating */
+            rating: number;
+            /** Season */
+            season: string;
+            /** Seconds */
+            seconds: number;
+            /** Team Abbreviation */
+            team_abbreviation: string;
+            /** Team Id */
+            team_id: number;
+        };
+        /** PlayerRatingsOut */
+        PlayerRatingsOut: {
+            /** Items */
+            items: components["schemas"]["PlayerRatingRowOut"][];
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "current" | "season" | "all-time";
+            /** Season */
+            season: string | null;
+            /** Total */
+            total: number;
+        };
         /**
          * PlayerSeasonRanksOut
          * @description GET /events/players/{player_id}/seasons/{season}/ranks: the
@@ -2326,6 +2539,23 @@ export interface components {
             rebounds: components["schemas"]["StatRankOut"];
             /** Season */
             season: string;
+        };
+        /** PlayerSeasonRatingOut */
+        PlayerSeasonRatingOut: {
+            /** End Rating */
+            end_rating: number;
+            /** Peak Rating */
+            peak_rating: number;
+            /** Provisional */
+            provisional: boolean;
+            /** Season */
+            season: string;
+            /** Seconds */
+            seconds: number;
+            /** Team Abbreviation */
+            team_abbreviation: string;
+            /** Team Id */
+            team_id: number;
         };
         /** PostOut */
         PostOut: {
@@ -2923,6 +3153,10 @@ export interface components {
             offensive_rebounds: number;
             /** Personal Fouls */
             personal_fouls: number;
+            /** Plus Minus */
+            plus_minus: number | null;
+            /** Plus Minus Games */
+            plus_minus_games: number;
             /** Points */
             points: number;
             /** Points Per Game */
@@ -3086,6 +3320,10 @@ export interface components {
             offensive_rebounds: number;
             /** Personal Fouls */
             personal_fouls: number;
+            /** Plus Minus */
+            plus_minus: number | null;
+            /** Plus Minus Games */
+            plus_minus_games: number;
             /** Points */
             points: number;
             /** Points Per Game */
@@ -3162,6 +3400,28 @@ export interface components {
             rating: number;
             /** Team Id */
             team_id: number;
+        };
+        /** TeamRatingRowOut */
+        TeamRatingRowOut: {
+            /** Abbreviation */
+            abbreviation: string;
+            /** Games */
+            games: number;
+            /** Name */
+            name: string;
+            /** Rank */
+            rank: number;
+            /** Rating */
+            rating: number;
+            /** Team Id */
+            team_id: number;
+        };
+        /** TeamRatingsOut */
+        TeamRatingsOut: {
+            /** Items */
+            items: components["schemas"]["TeamRatingRowOut"][];
+            /** Season */
+            season: string | null;
         };
         /**
          * TeamRefOut
@@ -3886,7 +4146,7 @@ export interface operations {
     get_feed_feed_get: {
         parameters: {
             query?: {
-                before_id?: number | null;
+                cursor?: string | null;
                 limit?: number;
             };
             header?: never;
@@ -3901,7 +4161,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FeedPage"];
+                    "application/json": components["schemas"]["HomeFeedPage"];
                 };
             };
             /** @description Validation Error */
@@ -4909,6 +5169,123 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_method_ratings_method_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MethodOut"];
+                };
+            };
+        };
+    };
+    list_players_ratings_players_get: {
+        parameters: {
+            query?: {
+                scope?: "current" | "season" | "all-time";
+                season?: string | null;
+                include_provisional?: boolean;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerRatingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_player_ratings_players__player_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                player_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerRatingDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_teams_ratings_teams_get: {
+        parameters: {
+            query?: {
+                season?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamRatingsOut"];
+                };
             };
             /** @description Validation Error */
             422: {

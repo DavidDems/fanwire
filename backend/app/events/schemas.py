@@ -204,6 +204,11 @@ class StatLineOut(ShootingOut):
     turnovers_per_game: float | None
     three_pointers_made_per_game: float | None
     minutes_per_game: float | None
+    # The sum of the plus-minus over the played games that recorded one, and
+    # how many those are; null and 0 when none did (before 1996-97). A fact:
+    # no list ranks it (ADR 0058 item 3).
+    plus_minus: int | None
+    plus_minus_games: int
 
 
 CareerGameType = Literal["regular", "playoffs"]

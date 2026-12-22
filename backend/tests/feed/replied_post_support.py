@@ -130,14 +130,17 @@ class ReadClient:
         return response.json()
 
     def feed(self, **params: Any) -> dict[str, Any]:
+        """One GET /feed page; limit 50 unless given, so a small fixture's
+        whole pool is one page (ADR 0056: the order is a seeded shuffle)."""
+        params.setdefault("limit", 50)
         return self.get("/feed", **params)
 
     def feed_ids(self, **params: Any) -> list[int]:
         return [item["id"] for item in self.feed(**params)["items"]]
 
     def walk_feed(self, *, limit: int) -> tuple[list[int], list[dict[str, Any]]]:
-        """Every page of GET /feed through before_id: the ids in order, and
-        each page's body."""
+        """Every page of one GET /feed sequence through next_cursor, to the
+        page carrying `end`: the ids in order, and each page's body."""
         ids: list[int] = []
         pages: list[dict[str, Any]] = []
         params: dict[str, Any] = {"limit": limit}
@@ -145,10 +148,11 @@ class ReadClient:
             body = self.feed(**params)
             pages.append(body)
             ids.extend(item["id"] for item in body["items"])
-            if body["next_before_id"] is None:
+            if body["end"] is not None:
+                assert body["next_cursor"] is None
                 return ids, pages
-            params = {"limit": limit, "before_id": body["next_before_id"]}
-        raise AssertionError("GET /feed never returned a null next_before_id")
+            params = {"limit": limit, "cursor": body["next_cursor"]}
+        raise AssertionError("GET /feed never set `end`")
 
 
 def items_by_id(items: list[dict[str, Any]]) -> dict[int, dict[str, Any]]:

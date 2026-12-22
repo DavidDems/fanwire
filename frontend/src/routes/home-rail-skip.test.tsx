@@ -20,7 +20,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { renderAppAt } from "../test/app-route";
-import { feedPage, feedStub, testPostView } from "../test/feed";
+import { homeFeedPage, homeFeedStub, testPostView } from "../test/feed";
 import { recentGamesAre } from "../test/games";
 import { stubViewport, type ViewportStub } from "../test/search";
 import { server } from "../test/server";
@@ -48,11 +48,8 @@ afterEach(() => {
 
 /** The feed with one post, so it holds a control after the link. */
 function feedHandlers() {
-  const feed = feedStub([
-    feedPage(
-      [testPostView({ id: 901, text: "Tip-off at the baseline" })],
-      null,
-    ),
+  const feed = homeFeedStub([
+    homeFeedPage([testPostView({ id: 901, text: "Tip-off at the baseline" })]),
   ]);
   return [feed.handler, recentGamesAre([])];
 }

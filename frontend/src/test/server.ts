@@ -42,6 +42,12 @@ export const handlers: RequestHandler[] = [
   // (`onUnhandledFrame: "error"`). A test that wants data installs a stub from
   // `./predictions` with `server.use`, which wins over this default.
   http.all("*/predictions/*", () => HttpResponse.json({ detail: "Not Found" }, { status: 404 })),
+  // FRONTEND-083: the player page, the standings and the model record page
+  // read the Fanwire Rating (`/ratings/*`); a test about something else sees
+  // "no rating" (a 404, which every reader treats as none) rather than an
+  // unhandled request. A test about ratings installs a stub from
+  // `./ratings` (or `ratingsStub` in `./stats`) with `server.use`, which wins.
+  http.all("*/ratings/*", () => HttpResponse.json({ detail: "Not Found" }, { status: 404 })),
   // FRONTEND-079: `/search?q=` reads `GET /events/players` for its Players
   // section, so every existing test that renders the page sees no players
   // rather than an unhandled request. A test about players installs

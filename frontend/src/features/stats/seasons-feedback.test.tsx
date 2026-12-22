@@ -17,7 +17,7 @@
  *   `seasons-feedback-css.test.ts`'s.
  * - No GB, Home, Away or Division anywhere, and no "More stats" / "Fewer
  *   stats" control (no button at all in the Standings section).
- * - **Elo**: the header is "Elo" with the title "Elo rating"; a cell is the
+ * - **Elo**: the header is "FR" with the title "Elo rating"; a cell is the
  *   team's rating from `GET /predictions/seasons/{season}/ratings` as sent,
  *   or "–" when the team has none that season. With predictions off (the
  *   ratings read answers 404: `api/ratings.ts` does not wait on the
@@ -26,7 +26,7 @@
  *   rest of the table is unchanged. The standings never wait for the
  *   ratings. One ratings request per season, whatever All / East / West, and
  *   shared with the team level.
- * - **Team level**: the record list (`dl`) ends with an "Elo" pair, the
+ * - **Team level**: the record list (`dl`) ends with an "FR" pair, the
  *   team's rating (or "–"), absent when the column would be. No
  *   "Record after each game" (`details`, summary or table); the chart and
  *   its accessible name stay. An `h3` "Games" sits after the chart and
@@ -82,8 +82,8 @@ const SEASON = "2023-24";
 const EN_DASH = String.fromCodePoint(0x2013);
 const W_L = `W${EN_DASH}L`;
 
-const WIDE = ["#", "Team", "W", "L", "PCT", "Elo"];
-const NARROW = ["#", "Team", W_L, "Elo"];
+const WIDE = ["#", "Team", "W", "L", "PCT", "FR"];
+const NARROW = ["#", "Team", W_L, "FR"];
 const WIDE_NO_ELO = ["#", "Team", "W", "L", "PCT"];
 const NARROW_NO_ELO = ["#", "Team", W_L];
 
@@ -187,7 +187,7 @@ function cellUnder(
 async function eloShown(standings: HTMLElement): Promise<void> {
   await waitFor(() => {
     const east = tableCaptioned(standings, /^All teams$/);
-    expect(text(cellUnder(east, rowFor(east, CELTICS), "Elo"))).toBe("1712");
+    expect(text(cellUnder(east, rowFor(east, CELTICS), "FR"))).toBe("1712");
   });
 }
 
@@ -256,7 +256,7 @@ describe("the standings' columns, by width (items 1, 2 and 3)", () => {
       expect(wl, "a W–L header").toBeDefined();
       expect(isNarrow(wl as Element)).toBe(true);
       expect(isWide(wl as Element)).toBe(false);
-      for (const label of ["Team", "Elo"]) {
+      for (const label of ["Team", "FR"]) {
         const cell = byLabel.get(label) as Element;
         expect(
           isWide(cell) || isNarrow(cell),
@@ -273,14 +273,14 @@ describe("the standings' columns, by width (items 1, 2 and 3)", () => {
     }
   });
 
-  it("titles the Elo header 'Elo rating'", async () => {
+  it("titles the FR header 'Fanwire Rating'", async () => {
     openSeasons();
     const standings = await standingsRegion();
     await eloShown(standings);
 
     for (const table of standingsTables(standings)) {
-      const elo = headerCells(table).find((cell) => text(cell) === "Elo");
-      expect(elo?.querySelector('abbr[title="Elo rating"]')).not.toBeNull();
+      const elo = headerCells(table).find((cell) => text(cell) === "FR");
+      expect(elo?.querySelector('abbr[title="Fanwire Rating"]')).not.toBeNull();
     }
   });
 
@@ -296,9 +296,9 @@ describe("the standings' columns, by width (items 1, 2 and 3)", () => {
     expect(text(cellUnder(east, boston, "L"))).toBe("18");
     expect(text(cellUnder(east, boston, "PCT"))).toBe(".780");
     expect(text(cellUnder(east, boston, W_L))).toBe(`64${EN_DASH}18`);
-    expect(text(cellUnder(east, boston, "Elo"))).toBe("1712");
-    expect(text(cellUnder(east, rowFor(east, NETS), "Elo"))).toBe("1438");
-    expect(text(cellUnder(west, rowFor(west, NUGGETS), "Elo"))).toBe("1655");
+    expect(text(cellUnder(east, boston, "FR"))).toBe("1712");
+    expect(text(cellUnder(east, rowFor(east, NETS), "FR"))).toBe("1438");
+    expect(text(cellUnder(west, rowFor(west, NUGGETS), "FR"))).toBe("1655");
   });
 
   it("shows – for a team with no rating that season", async () => {
@@ -307,7 +307,7 @@ describe("the standings' columns, by width (items 1, 2 and 3)", () => {
     await eloShown(standings);
     const east = tableCaptioned(standings, /^All teams$/);
 
-    expect(text(cellUnder(east, rowFor(east, RAPTORS), "Elo"))).toBe(EN_DASH);
+    expect(text(cellUnder(east, rowFor(east, RAPTORS), "FR"))).toBe(EN_DASH);
   });
 
   it("has no GB, Home, Away or Division, and no More stats / Fewer stats control", async () => {
@@ -362,8 +362,8 @@ describe("the Elo column when there are no ratings", () => {
       });
       expectColumnsAgree(table);
     }
-    expect(standings.querySelector('abbr[title="Elo rating"]')).toBeNull();
-    expect(text(standings)).not.toMatch(/\bElo\b/);
+    expect(standings.querySelector('abbr[title="Fanwire Rating"]')).toBeNull();
+    expect(text(standings)).not.toMatch(/\bFR\b/);
     expect(screen.queryByRole("alert")).toBeNull();
     expect(stubs.ratings.requests.map((request) => request.path)).toEqual([
       { season: SEASON },
@@ -389,7 +389,7 @@ describe("the Elo column when there are no ratings", () => {
       });
       expectColumnsAgree(table);
     }
-    expect(text(standings)).not.toMatch(/\bElo\b/);
+    expect(text(standings)).not.toMatch(/\bFR\b/);
     expect(screen.queryByRole("alert")).toBeNull();
   });
 });
@@ -417,13 +417,12 @@ describe("the ratings read", () => {
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
-    const held = http.get(
-      "*/predictions/seasons/:season/ratings",
-      async ({ params }) => {
-        await gate;
-        return HttpResponse.json(testRatings(String(params.season)));
-      },
-    );
+    const held = http.get("*/ratings/teams", async ({ request }) => {
+      await gate;
+      return HttpResponse.json(
+        testRatings(new URL(request.url).searchParams.get("season") ?? ""),
+      );
+    });
     renderAppAt(`/stats/seasons?season=${SEASON}`, "anonymous", [
       teamsAre(statsTeams()),
       predictionsOn().handler,
@@ -483,7 +482,7 @@ describe("the team level (items 3, 4 and 5)", () => {
         ["Record", "64-18"],
         ["Home", "37-4"],
         ["Away", "27-14"],
-        ["Elo", "1712"],
+        ["Fanwire Rating", "1712"],
       ]),
     );
   });
@@ -607,7 +606,7 @@ describe("the team level (items 3, 4 and 5)", () => {
     );
     await teamLevel();
     await waitFor(() =>
-      expect(pairs(recordList()).at(-1)).toEqual(["Elo", "1712"]),
+      expect(pairs(recordList()).at(-1)).toEqual(["Fanwire Rating", "1712"]),
     );
     await settle();
 

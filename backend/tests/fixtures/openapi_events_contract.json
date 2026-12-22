@@ -1610,6 +1610,21 @@
           "title": "Personal Fouls",
           "type": "integer"
         },
+        "plus_minus": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Plus Minus"
+        },
+        "plus_minus_games": {
+          "title": "Plus Minus Games",
+          "type": "integer"
+        },
         "points": {
           "title": "Points",
           "type": "integer"
@@ -1746,6 +1761,8 @@
         "turnovers_per_game",
         "three_pointers_made_per_game",
         "minutes_per_game",
+        "plus_minus",
+        "plus_minus_games",
         "season",
         "game_type",
         "teams"
@@ -1980,6 +1997,21 @@
           "title": "Personal Fouls",
           "type": "integer"
         },
+        "plus_minus": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Plus Minus"
+        },
+        "plus_minus_games": {
+          "title": "Plus Minus Games",
+          "type": "integer"
+        },
         "points": {
           "title": "Points",
           "type": "integer"
@@ -2104,7 +2136,9 @@
         "blocks_per_game",
         "turnovers_per_game",
         "three_pointers_made_per_game",
-        "minutes_per_game"
+        "minutes_per_game",
+        "plus_minus",
+        "plus_minus_games"
       ],
       "title": "StatLineOut",
       "type": "object"

@@ -8,7 +8,7 @@
  * The counts, exactly:
  *
  * - a cold `/stats/seasons` makes **5**: seasons, teams, champion,
- *   standings and the season's Elo ratings (FRONTEND-080 added the last; it
+ *   standings and the season's Fanwire Ratings (FRONTEND-080 added the last; it
  *   made **4**). FRONTEND-019 changed it from **7**: the three leader boards
  *   moved to Records > Seasonal (its counts are `records-requests.test.tsx`'s).
  *   Before FRONTEND-018 it made **8**, with the season's games page
@@ -24,7 +24,7 @@
  * FRONTEND-065: none of these counts includes the shell's one
  * `GET /predictions/model` per app load (`isShellAvailabilityRead`).
  *
- * FRONTEND-080: the season's one `GET /predictions/seasons/{season}/ratings`
+ * FRONTEND-080: the season's one `GET /ratings/teams?season=` (FRONTEND-083 repointed it from the predictions route)
  * (`api/ratings.ts`) is sent whether or not predictions are on: it does not
  * wait on the availability read. Off (the server's default 404, as in the
  * first block) it answers 404, and that answer is kept like a reading, so it
@@ -148,7 +148,7 @@ function backButton(): HTMLElement {
   return screen.getByRole("button", { name: /^back\b/i });
 }
 
-const RATINGS = /^GET \/api\/predictions\/seasons\/[^/?]+\/ratings$/;
+const RATINGS = /^GET \/api\/ratings\/teams\?season=[^&]+$/;
 const MODEL = "GET /api/predictions/model";
 
 describe("requests per screen (Baseline c)", () => {
@@ -161,7 +161,7 @@ describe("requests per screen (Baseline c)", () => {
     const requests = await quietAfter(0);
     expect(requests, requests.join("\n")).toHaveLength(5);
     expect(requests.filter((r) => RATINGS.test(r))).toEqual([
-      "GET /api/predictions/seasons/2024-25/ratings",
+      "GET /api/ratings/teams?season=2024-25",
     ]);
     expect(requests.filter((r) => r.includes("/events/games"))).toEqual([]);
     expect(requests.filter((r) => r.includes("/leaders"))).toEqual([]);
@@ -261,7 +261,7 @@ describe("the same counts with predictions on (FRONTEND-080)", () => {
     const requests = await quietAfter(0);
     expect(requests, requests.join("\n")).toHaveLength(5);
     expect(requests.filter((r) => RATINGS.test(r))).toEqual([
-      "GET /api/predictions/seasons/2024-25/ratings",
+      "GET /api/ratings/teams?season=2024-25",
     ]);
     expect(requests.filter((r) => r === MODEL)).toEqual([]);
   });
