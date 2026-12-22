@@ -70,9 +70,10 @@ def test_reliability_shrinks_a_full_game_players_gap_by_share_over_share_plus_m(
 
 
 def test_reliability_pulls_a_low_minute_players_game_toward_his_teams_mean_more():
-    # Players 1 and 2 play the same pts rate; player 2 plays a quarter of the minutes.
+    # Players 1 and 2 score at the same rate per minute (32 in a full game, 8 in a
+    # quarter of it); player 2 plays a quarter of the minutes.
     minutes = (FULL, FULL // 4, FULL, FULL, FULL)
-    pts = (30, 30, 0, 0, 0)
+    pts = (32, 8, 0, 0, 0)
     off = _g(PTS, home_pts=pts, seconds=minutes)
     on = _g(dataclasses.replace(PTS, reliability_minutes=0.5), home_pts=pts, seconds=minutes)
 
