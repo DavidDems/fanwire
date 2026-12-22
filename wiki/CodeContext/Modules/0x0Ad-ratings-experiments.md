@@ -4,7 +4,7 @@ type: reference
 
 # 0x0Ad — Ratings: rule experiments (track 57)
 
-**Agent-facing.** An overnight search for a rating rule whose player lists and game forecasts are both better than the committed fit ([[0x0Ab-ratings-fit-results]], [[0x0Ac-ratings-spot-check]]; the design is [[0x0A-ratings]]). Nothing here is live or committed to `constants.py`: it is the evidence for a decision. Run on 2026-12-22 against the full 1979-80 to 2026-27 load (dataset downloaded 2026-12-21).
+**Agent-facing.** An overnight search for a rating rule whose player lists and game forecasts are both better than the committed fit ([[0x0Ab-ratings-fit-results]], [[0x0Ac-ratings-spot-check]]; the design is [[0x0A-ratings]]). Nothing here is live or committed to `constants.py`: it is the evidence for a decision (PR #394, which leaves the ratings dark; the fitted `constants.py` is the held PR #393). Run on 2026-12-22 against the full 1979-80 to 2026-27 load (dataset downloaded 2026-12-21).
 
 ## Why
 
