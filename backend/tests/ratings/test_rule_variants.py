@@ -36,9 +36,7 @@ def test_the_defaults_are_the_committed_rule():
 
 
 def test_the_defaults_change_no_g():
-    explicit = dataclasses.replace(
-        PTS, anchor=1.0, deviation_scale=1.0, reliability_minutes=0.0
-    )
+    explicit = dataclasses.replace(PTS, anchor=1.0, deviation_scale=1.0, reliability_minutes=0.0)
 
     assert _g(explicit) == _g(PTS)
 
