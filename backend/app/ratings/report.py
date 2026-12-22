@@ -139,6 +139,33 @@ def era_check_lines(spreads: Mapping[str, float]) -> list[str]:
     return lines
 
 
+SPOT_CHECK_HEADING = "## Spot-check list"
+
+
+def split_spot_check(report: str) -> tuple[str, str]:
+    """Split a rendered report into the fit results and the spot-check doc.
+
+    The spot-check lists (top peaks, season lists, annual top threes) are about
+    2,000 words on their own, so with the results they overrun one reference
+    doc's 2,500-word budget. Each half is a doc of its own; the results link to
+    the spot-check doc and back.
+    """
+    head, marker, tail = report.partition(SPOT_CHECK_HEADING)
+    if not marker:
+        return report, ""
+    results = (
+        f"{head.rstrip()}\n\nThe human's spot-check lists are in [[0x0Ac-ratings-spot-check]].\n"
+    )
+    spot = (
+        "---\ntype: reference\n---\n\n"
+        "# 0x0Ac — Ratings: spot-check lists\n\n"
+        "**Agent-facing.** The lists a human reads before the fit is approved, from the fit in "
+        "[[0x0Ab-ratings-fit-results]].\n\n"
+        f"{SPOT_CHECK_HEADING}{tail}"
+    )
+    return results, spot
+
+
 def render_report(
     *,
     result: FitResult,

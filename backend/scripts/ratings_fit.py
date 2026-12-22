@@ -5,7 +5,7 @@
 Reads every completed game from --from-season on through
 app.events.service.rating_games on the settings' DATABASE_URL, fits every
 constant (app.ratings.fit), writes app/ratings/constants.py (--out) and prints
-the report; --report-out also writes it as the wiki page 0x0Ab. Writes nothing
+the report; --report-out also writes it as the wiki pages 0x0Ab (results) and 0x0Ac (spot-check lists). Writes nothing
 to the database: the session is only read, then rolled back and closed. A
 failure to read exits 1 with its message redacted (app.migrate.redact).
 
@@ -42,7 +42,7 @@ from app.ratings.evaluate import (
 )
 from app.ratings.fit import DEFAULT_PM_WEIGHTS, fit, render_constants
 from app.ratings.replay import replay
-from app.ratings.report import player_ids_to_name, render_report
+from app.ratings.report import player_ids_to_name, render_report, split_spot_check
 from app.ratings.team_model import TeamEloCandidate
 
 DEFAULT_OUT = BACKEND_ROOT / "app" / "ratings" / "constants.py"
@@ -139,7 +139,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     print(report)
     if args.report_out:
-        args.report_out.write_text(report, encoding="utf-8")
+        results, spot_check = split_spot_check(report)
+        args.report_out.write_text(results, encoding="utf-8")
+        (args.report_out.parent / "0x0Ac-ratings-spot-check.md").write_text(
+            spot_check, encoding="utf-8"
+        )
     print(f"\nelapsed {time.perf_counter() - started:.1f} s ({result.evaluations} replays)")
     return 0
 
