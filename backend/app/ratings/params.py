@@ -69,7 +69,9 @@ class RatingParams:
     shifted by (1 = fully anchored, 0 = the box score alone); `deviation_scale`
     multiplies each player's gap to his team's box-score mean; and
     `reliability_minutes` (m) shrinks that gap by `share / (share + m)`, so a
-    low-minute line counts for less."""
+    low-minute line counts for less. `forecast_temperature` multiplies the
+    lineup forecast's Elo gap before it becomes a probability (1 = as committed;
+    below 1 pulls favourites toward one half)."""
 
     weights: Mapping[str, float] = field(default_factory=lambda: _STARTING_WEIGHTS)
     k: float = 0.3
@@ -85,6 +87,7 @@ class RatingParams:
     anchor: float = 1.0
     deviation_scale: float = 1.0
     reliability_minutes: float = 0.0
+    forecast_temperature: float = 1.0
 
 
 # The design's starting values: what a fit begins from and shrinks toward.

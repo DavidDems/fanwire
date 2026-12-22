@@ -25,7 +25,7 @@ def lineup_probability(
     a lineup's seconds-weighted mean rating (`(rating, seconds)` pairs) and `H`
     the home edge, 0 on a neutral floor."""
     edge = 0.0 if neutral else params.home_edge
-    gap = _strength(home) + edge - _strength(away)
+    gap = (_strength(home) + edge - _strength(away)) * params.forecast_temperature
     return 1 / (1 + math.pow(LOGISTIC_BASE, -gap / ELO_SCALE))
 
 
