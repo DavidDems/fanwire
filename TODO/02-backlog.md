@@ -91,14 +91,6 @@ One row per track; its brief lists the units.
 | **Fanwire Rating, track 57**: Fanwire's own power rating for every player and team since 1979-80, from game data only, every weight fitted and published; then `elo-mov-2` and `lineup-elo-1`, each shipped only if it beats `elo-mov-1` ([ADR 0058](../wiki/GeneralContext/Decisions/0058-fanwire-rating-and-history-from-1979.md)) | `hand` | RATINGS-001…004, EVENTS-028, FRONTEND-083 built on PR #392 (2026-12-21, awaiting the fit and review); RATINGS-002's fit and PREDICTIONS-013…014 remain | The human, 2026-12-18 | [`Prompts/57-fanwire-rating.md`](../wiki/GeneralContext/Prompts/57-fanwire-rating.md). Covers the `elo-mov-1` weakness rows above as `elo-mov-2` candidates |
 | **Team search finds former team names**: the Stats tab's team search also matches a franchise's earlier names (Seattle SuperSonics, New Jersey Nets, Charlotte Bobcats, Vancouver Grizzlies) and opens that franchise; it matches only today's 30 names now. Needs the eras on `GET /events/teams` (or a sibling read) and a frontend unit | `hand` | — | The human, 2026-12-20 | Found by `FRONTEND-082`'s browser check; a spec and its Director PR first. The era table is `team_eras` ([0x02a](../wiki/CodeContext/Modules/0x02a-events-schema.md)) |
 
-## Home feed
-
-A seeded weighted-random home feed in place of follows-only ([ADR 0056](../wiki/GeneralContext/Decisions/0056-weighted-random-feed.md)); the brief is [`Prompts/54-weighted-random-feed.md`](../wiki/GeneralContext/Prompts/54-weighted-random-feed.md).
-
-| Item | Mode | Task | Where it came from | Notes |
-|---|---|---|---|---|
-| **Home feed**: the sequence (pool, weights, 2/3 slot pattern, cursor, caps and reset on a follow change) and its frontend (cursor paging, end card, scroll loading, reset on follow) | `director` (spec), then `hand` | — | ADR 0056; the human's empty-feed bug report, 2026-12-18 | Two hand units on a shared contract; a tuning pass and `aws-cost-latency-review` after they are live |
-
 ## Ball Knowledge
 
 A daily basketball rarity game beside predictions ([ADR 0053](../wiki/GeneralContext/Decisions/0053-ball-knowledge.md)).
