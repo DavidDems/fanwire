@@ -68,7 +68,7 @@ The home edge and the temperature are most of the gain. Against team Elo with a 
 
 **85 is still too high for today's league.** Sweeping only the home edge of the committed rule on 2015-16…2024-25: 85 gives -0.00454, 70 -0.00535, **55 -0.00554**, 40 -0.00509. Home teams won about 60 % of regular-season games through 2018-19 and 54-55 % in most seasons since. Not adopted: it was measured after the rule was chosen.
 
-**The table above mixes two effects.** The tuning window (1981-2014) keeps the home edge at 100 for most rules, and a few searches landed on 85 (`anchor` 0.75, `anchor` 0.9). Those rows gain from the home edge as well as from their rule, so `anchor`'s own effect is not isolated.
+**The table above mixes two effects.** The search left the home edge at 100 for `deviation_scale` and `reliability_minutes`, and moved it to 85 for every `anchor` row, the final rule included. Those rows gain from the home edge as well as from their rule, so `anchor`'s own effect is not isolated; that a low `anchor` fails stands, since it failed with the advantage.
 
 ## What availability could add (the injury question)
 
