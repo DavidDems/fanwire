@@ -29,6 +29,10 @@ body.
    batch, the stored backtests); `Standards/aws-stack.md` (the Lambda sizing
    rule).
 
+4. [rating-model-findings](../Architecture/rating-model-findings.md) and
+   [rating-model-search](../Architecture/rating-model-search.md): what the
+   rating work measured, which seasons are already used, and the search plan.
+
 ## Where things stand
 
 Nothing exists. At start, verify that `elo-mov-1` is `featured` and `live`, and
