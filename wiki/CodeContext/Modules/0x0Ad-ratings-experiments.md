@@ -4,7 +4,7 @@ type: reference
 
 # 0x0Ad — Ratings: rule experiments (track 57)
 
-**Agent-facing.** An overnight search for a rating rule whose player lists and game forecasts are both better than the committed fit ([[0x0Ab-ratings-fit-results]], [[0x0Ac-ratings-spot-check]]; the design is [[0x0A-ratings]]). Nothing here is live or committed to `constants.py`: it is the evidence for a decision (PR #394, which leaves the ratings dark; the fitted `constants.py` is the held PR #393). Run on 2026-12-22 against the full 1979-80 to 2026-27 load (dataset downloaded 2026-12-21).
+**Agent-facing.** An overnight search for a rating rule whose player lists and game forecasts are both better than the committed fit ([[0x0Ab-ratings-fit-results]], [[0x0Ac-ratings-spot-check]]; the design is [[0x0A-ratings]]). The last row of the results table, with temperature 0.9, is the rule in `constants.py`. "Committed" below means the first fit, which it replaced. Run on 2026-12-22 against the full 1979-80 to 2026-27 load (dataset downloaded 2026-12-21).
 
 ## Why
 
@@ -43,12 +43,32 @@ dBrier is against `elo-mov-1` (negative is better); AS@20 is the All-Star share 
 
 Findings:
 
-1. **`deviation_scale` is the lever.** It improves the forecast and every list measure together up to about 4, then the forecast degrades. The committed weights probably under-weight individual differences (the fit's ridge pulls them toward the design's starting values and bounds them at +-2); refitting all 14 weights does not find this, a single multiplier does.
+1. **`deviation_scale` is the lever for the lists.** It improves every list measure up to about 4, and the forecast a little, then the forecast degrades. Most of the forecast gain is not from it: see "Where the forecast gain comes from". The committed weights probably under-weight individual differences (the fit's ridge pulls them toward the design's starting values and bounds them at +-2); refitting all 14 weights does not find this, a single multiplier does.
 2. **`anchor` below about 0.5 trades the forecast for lists**: a purer player rating (0.25: All-Star share 0.64) forecasts worse than plain team Elo. Near 0.9 it helps the forecast slightly on top of `deviation_scale`; it hurts when combined at 0.75.
 3. **`reliability_minutes` hurts every measure**, monotonically. Dropped.
 4. Carryover, spread rescale off and a retune change nothing; a margin cap of 15 cuts over-confidence but loses against `deviation_scale`.
 5. **Held-out seasons** (2025-26 and partial 2026-27, 1,742 games): committed -0.00188; `deviation 3.5, T` -0.00369; `deviation 3, anchor 0.9, T` -0.00466 (interval -0.0091 to -0.0033). The selection is not an artefact of the report window.
 6. **Forecast temperature.** The fit could not find it (tuned on 1981-2014, the miscalibration is after 2014; over-confidence by season runs +0.03 to +0.06 on 2020-25). Swept on the finalist, Brier gap against `elo-mov-1`: T 0.6 -0.00178, 0.7 -0.00342, 0.8 -0.00430, **0.9 -0.00454**, 1.0 -0.00425; on the held-out seasons 0.9 is also best (-0.00582 against -0.00545 at 1.0). T was chosen on the report window only.
+
+## Where the forecast gain comes from
+
+Each piece alone, dBrier against `elo-mov-1`:
+
+| Model | 2015-16…2024-25 | 2025-26…2026-27 |
+|---|---|---|
+| first fit | -0.00197 | -0.00188 |
+| first fit, home edge 85 | -0.00370 | -0.00432 |
+| first fit, home edge 85, T 0.9 | -0.00418 | -0.00486 |
+| **the committed rule** | **-0.00454** | **-0.00582** |
+| the committed rule, home edge 100 | -0.00312 | -0.00371 |
+| `elo-mov-1` with a rolling home edge (no players) | -0.00288 | -0.00550 |
+| the same, with a back-to-back penalty | -0.00359 | -0.00573 |
+
+The home edge and the temperature are most of the gain. Against team Elo with a rolling home edge the committed rule is better by 0.00166 on 2015-16…2024-25 (interval -0.0026 to -0.0007), and by 0.00032 on the later seasons, where the interval (-0.0017 to +0.0001) includes zero.
+
+**85 is still too high for today's league.** Sweeping only the home edge of the committed rule on 2015-16…2024-25: 85 gives -0.00454, 70 -0.00535, **55 -0.00554**, 40 -0.00509. Home teams won about 60 % of regular-season games through 2018-19 and 54-55 % in most seasons since. Not adopted: it was measured after the rule was chosen.
+
+**The table above mixes two effects.** The tuning window (1981-2014) keeps the home edge at 100 for most rules, and a few searches landed on 85 (`anchor` 0.75, `anchor` 0.9). Those rows gain from the home edge as well as from their rule, so `anchor`'s own effect is not isolated.
 
 ## What availability could add (the injury question)
 
@@ -68,12 +88,12 @@ The sharper the player ratings, the more availability is worth. The forecast alr
 
 **Current** (the end-of-season rating, ending at a player's last game) for 2025-26, unscored: Victor Wembanyama 2385, Nikola Jokic 2336, Shai Gilgeous-Alexander 2276, Luka Doncic 2271, Karl-Anthony Towns 2197, Giannis Antetokounmpo 2136, Jalen Brunson 2110, Kawhi Leonard 2054, LaMelo Ball 1997, Chet Holmgren 1979, Joel Embiid 1975, Isaiah Hartenstein 1963, Cade Cunningham 1938, Jalen Williams 1931, OG Anunoby 1924, Jaylen Brown 1907, Jalen Duren 1901, Stephon Castle 1899, Mitchell Robinson 1896, Jimmy Butler 1893. Role players still sit high (Hartenstein 12th); the stars are no longer buried.
 
-## Recommendation (for the owner's decision)
+## Open items
 
-1. Adopt `deviation_scale` 3, `anchor` 0.9, `home_edge` 85, `uncertainty_h` 15,000, `forecast_temperature` 0.9 as the next fit's starting rule; refit with `scripts/ratings_fit.py` (it must be taught the new fields) on a modern window before anything is made live.
-2. Two readouts of one replay: the **current** rating (as above, forecast-oriented) and the **all-time** list (career-five, era-normalised). Both come out of the same code; a lower `anchor` is only needed if a purer all-time list is wanted at the cost of the forecast.
+1. The home edge should follow the league (a rolling edge, as `team_model.py` has) instead of being one constant; then compare the rules again.
+2. The site's all-time tab ranks the raw peak rating, not the career-five list above; serving that list needs a stored era-normalised value.
 3. Feed the announced active list into `projected_lineup`; measure it live, since history has none.
-4. Open items: calibration is a post-2014 effect that deserves a real fit. The spread growth is not fixed: the late/early spread ratio (2019-25 against 1990-2005) is 1.09 for the committed rule and 1.2 for deviation 3, and the 2025-26 end spread was not re-measured. Era-normalising the all-time list sidesteps it; the cause of the within-season growth is not fully diagnosed (the spread of one game's G also grew, 14.4 to 17.0).
+4. Calibration after 2014 deserves a real fit. The spread growth is not fixed: the late/early spread ratio (2019-25 against 1990-2005) is 1.09 for the first fit and 1.2 for deviation 3, and 2025-26 is the widest season (250). Era-normalising sidesteps it; its cause is not diagnosed.
 
 ## Data notes
 
