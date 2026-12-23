@@ -8,11 +8,11 @@ import random
 import pytest
 
 from app.ratings import computation as c
-from app.ratings.params import DEFAULT_PARAMS
+from app.ratings.params import STARTING_PARAMS
 from app.ratings.replay import RatingRun, Replayer, replay
 from tests.ratings.support import five, game, line, random_game
 
-PARAMS = dataclasses.replace(DEFAULT_PARAMS, weights={"pts": 0.1}, k=20.0, uncertainty_b=0.0)
+PARAMS = dataclasses.replace(STARTING_PARAMS, weights={"pts": 0.1}, k=20.0, uncertainty_b=0.0)
 
 
 def _pair(number, *, season="1979-80", scores=(100, 90), pts=0, home=10, away=20):
@@ -28,7 +28,7 @@ def _pair(number, *, season="1979-80", scores=(100, 90), pts=0, home=10, away=20
 def test_the_boundary_moves_players_toward_1500_then_recentres_the_season_mean():
     ratings = {1: 1700.0, 2: 1500.0, 3: 1300.0}
     seconds = {1: 3000, 2: 1000}  # player 3 did not play last season
-    params = dataclasses.replace(DEFAULT_PARAMS, carryover=0.5)
+    params = dataclasses.replace(STARTING_PARAMS, carryover=0.5)
     out = c.season_boundary(ratings, seconds, params, target_spread=None)
     # carryover 0.5: 1600 and 1500; weighted mean (1600*3000+1500*1000)/4000
     # = 1575; every rating shifts by -75 (player 3 too).
@@ -40,7 +40,7 @@ def test_the_boundary_moves_players_toward_1500_then_recentres_the_season_mean()
 def test_the_boundary_rescales_to_the_target_spread_only_when_on():
     ratings = {1: 1700.0, 2: 1300.0}
     seconds = {1: 1000, 2: 1000}
-    on = dataclasses.replace(DEFAULT_PARAMS, carryover=1.0, spread_rescale=True)
+    on = dataclasses.replace(STARTING_PARAMS, carryover=1.0, spread_rescale=True)
     off = dataclasses.replace(on, spread_rescale=False)
     scaled = c.season_boundary(ratings, seconds, on, target_spread=100.0)
     # carryover 1, mean 1500, sd 200 -> rescaled about 1500 to sd 100

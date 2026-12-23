@@ -2463,6 +2463,8 @@ def rating_games(session: Session, from_season: str) -> list[RatingGame]:
         .join(Game, Game.id == PlayerGameStats.game_id)
         .where(Game.completed, Game.season >= from_season, *played)
         .order_by(PlayerGameStats.game_id, PlayerGameStats.player_id)
+        # Avoid buffering the full history twice while building RatingLine objects.
+        .execution_options(yield_per=5000)
     )
     for game_id, *values in rows:
         lines.setdefault(game_id, []).append(RatingLine(*values))

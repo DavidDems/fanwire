@@ -207,6 +207,27 @@ def test_only_completed_games_with_a_played_line_count(session):
     assert len(only.lines) == 1  # the 0-second line is not a played line
 
 
+def test_player_lines_use_a_server_cursor_with_bounded_batches(session):
+    batches = []
+
+    def record(conn, cursor, statement, parameters, context, executemany):
+        if "player_game_stats.player_id" in statement:
+            batches.append(
+                (getattr(cursor, "name", None), context.execution_options.get("yield_per"))
+            )
+
+    engine = session.get_bind()
+    event.listen(engine, "before_cursor_execute", record)
+    try:
+        rating_games(session, "1979-80")
+    finally:
+        event.remove(engine, "before_cursor_execute", record)
+
+    ((cursor_name, batch_size),) = batches
+    assert cursor_name
+    assert 0 < batch_size <= 5000
+
+
 def test_the_statement_count_does_not_grow_with_the_games(session):
     home, away = _team(session, "AAA"), _team(session, "BBB")
     players = [_player(session) for _ in range(6)]

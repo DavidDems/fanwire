@@ -7,6 +7,7 @@ writes constants.py and prints the report. It writes nothing to the database.
 
 from __future__ import annotations
 
+import dataclasses
 import random
 import sys
 from datetime import datetime, timedelta
@@ -18,7 +19,7 @@ from sqlalchemy import text
 from app.db import Base, make_engine, make_session_factory
 from app.dependencies import get_settings
 from app.events.models import Game, Player, PlayerGameStats, Team
-from app.ratings.params import RatingParams
+from app.ratings.params import DEFAULT_PARAMS, RatingParams
 from app.ratings.replay import replay
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
@@ -192,6 +193,55 @@ def test_the_script_writes_the_report_file_when_asked_and_nothing_to_the_databas
     assert report.read_text(encoding="utf-8").startswith("---\ntype: reference\n---")
     with seeded.connect() as conn:
         assert conn.execute(text("SELECT count(*) FROM games")).scalar_one() == 24 * len(SEASONS)
+
+
+def test_the_spot_check_lists_are_written_beside_the_report_as_their_own_doc(seeded, tmp_path):
+    report = tmp_path / "0x0Ab-ratings-fit-results.md"
+    assert _main(_argv(tmp_path / "constants.py", "--report-out", str(report))) in (0, None)
+
+    spot = (tmp_path / "0x0Ac-ratings-spot-check.md").read_text(encoding="utf-8")
+    results = report.read_text(encoding="utf-8")
+    assert spot.startswith("---\ntype: reference\n---")
+    assert "### Top 50 by all-time peak" in spot
+    assert "### Top 50 by all-time peak" not in results
+    assert "[[0x0Ac-ratings-spot-check]]" in results
+
+
+def _written_params(out: Path) -> RatingParams:
+    namespace: dict = {}
+    exec(compile(out.read_text(encoding="utf-8"), str(out), "exec"), namespace)  # noqa: S102 -- the script's own output
+    return RatingParams(**namespace["PARAMS"])
+
+
+def test_a_rule_chosen_by_an_experiment_is_scored_and_written_without_a_search(seeded, tmp_path):
+    out = tmp_path / "constants.py"
+    rule = ["--set", "deviation_scale=3", "--set", "anchor=0.9", "--set", "uncertainty_h=15000"]
+
+    assert _main(_argv(out, "--parameters", "none", *rule)) in (0, None)
+
+    assert _written_params(out) == dataclasses.replace(
+        DEFAULT_PARAMS, deviation_scale=3.0, anchor=0.9, uncertainty_h=15000.0
+    )
+
+
+def test_the_validation_window_can_end_after_the_fit_and_the_report_lists_the_rule(
+    seeded, tmp_path, capsys
+):
+    out = tmp_path / "constants.py"
+    windows = ["--validation-from", "1985-86", "--validation-to", "1985-86"]
+    rule = ["--report-from", "1986-87", "--parameters", "none", "--set", "deviation_scale=3"]
+
+    assert _main(_argv(out, *windows, *rule)) in (0, None)
+
+    source = out.read_text(encoding="utf-8")
+    assert "VALIDATION_WINDOW = ('1985-86', '1985-86')" in source
+    assert "REPORT_WINDOW = ('1986-87', '1986-87')" in source
+    assert "| deviation scale | 3 |" in capsys.readouterr().out
+
+
+def test_setting_a_name_that_is_not_a_parameter_is_refused(tmp_path, capsys):
+    assert _main(_argv(tmp_path / "constants.py", "--set", "deviaton_scale=3")) == 2
+    assert "deviaton_scale" in capsys.readouterr().err
 
 
 def test_a_database_it_cannot_read_exits_1_without_printing_the_url(tmp_path, monkeypatch, capsys):

@@ -108,6 +108,64 @@ def _calibration(report: EvaluationReport) -> str:
     return "\n".join(rows)
 
 
+def era_check_lines(spreads: Mapping[str, float]) -> list[str]:
+    """The era check: the seconds-weighted spread of end-of-season ratings.
+
+    It should not jump at 1996-97 (plus-minus starts) or at a rule change. A row
+    for every season overran the reference-doc budget, so this shows the range,
+    the step across 1996-97 and every fifth season.
+    """
+    if not spreads:
+        return ["No seasons were rated."]
+    seasons = list(spreads)
+    low = min(seasons, key=spreads.__getitem__)
+    high = max(seasons, key=spreads.__getitem__)
+    lines = [
+        (
+            "The seconds-weighted spread of end-of-season ratings, in Elo, should not jump "
+            f"where plus-minus starts or at a rule change. Smallest {spreads[low]:.1f} "
+            f"({low}), largest {spreads[high]:.1f} ({high})."
+        ),
+    ]
+    if "1995-96" in spreads and "1996-97" in spreads:
+        step = spreads["1996-97"] - spreads["1995-96"]
+        lines.append(
+            f"Plus-minus starts in 1996-97: 1995-96 {spreads['1995-96']:.1f}, "
+            f"1996-97 {spreads['1996-97']:.1f} ({step:+.1f})."
+        )
+    shown = {seasons[0], seasons[-1], *seasons[::5]}
+    lines += ["", "| Season | Spread (Elo) |", "|---|---|"]
+    lines += [f"| {s} | {spreads[s]:.1f} |" for s in seasons if s in shown]
+    return lines
+
+
+SPOT_CHECK_HEADING = "## Spot-check list"
+
+
+def split_spot_check(report: str) -> tuple[str, str]:
+    """Split a rendered report into the fit results and the spot-check doc.
+
+    The spot-check lists (top peaks, season lists, annual top threes) are about
+    2,000 words on their own, so with the results they overrun one reference
+    doc's 2,500-word budget. Each half is a doc of its own; the results link to
+    the spot-check doc and back.
+    """
+    head, marker, tail = report.partition(SPOT_CHECK_HEADING)
+    if not marker:
+        return report, ""
+    results = (
+        f"{head.rstrip()}\n\nThe human's spot-check lists are in [[0x0Ac-ratings-spot-check]].\n"
+    )
+    spot = (
+        "---\ntype: reference\n---\n\n"
+        "# 0x0Ac — Ratings: spot-check lists\n\n"
+        "**Agent-facing.** The lists a human reads before the fit is approved, from the fit in "
+        "[[0x0Ab-ratings-fit-results]].\n\n"
+        f"{SPOT_CHECK_HEADING}{tail}"
+    )
+    return results, spot
+
+
 def render_report(
     *,
     result: FitResult,
@@ -149,6 +207,10 @@ def render_report(
         f"| margin cap | {params.margin_cap} |",
         f"| spread rescale | {params.spread_rescale} |",
         f"| projection games N | {params.projection_games} |",
+        f"| anchor | {params.anchor:g} |",
+        f"| deviation scale | {params.deviation_scale:g} |",
+        f"| reliability minutes | {params.reliability_minutes:g} |",
+        f"| forecast temperature | {params.forecast_temperature:g} |",
         "",
         "## Lineup forecast against elo-mov-1\n",
         (
@@ -168,9 +230,7 @@ def render_report(
         *(_metrics_row(label, report) for label, report in team_terms.items()),
         "",
         "## Era check\n",
-        "The seconds-weighted spread of end-of-season ratings should not jump at 1996-97 (plus-minus starts) or at a rule change:\n",
-        "| Season | Spread (Elo) |\n|---|---|",
-        *(f"| {s} | {v:.1f} |" for s, v in season_spreads(rows).items()),
+        *era_check_lines(season_spreads(rows)),
         "",
         f"Decade of each player's best season among the all-time top {TOP_ALL_TIME} peaks (from {FIRST_RANKED_SEASON}):\n",
         "| Decade | Players |\n|---|---|",
