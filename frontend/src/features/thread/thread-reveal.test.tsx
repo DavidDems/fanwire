@@ -14,8 +14,8 @@ import skeletonStyles from "../../components/ui/Skeleton.module.css";
 import { renderAppAt } from "../../test/app-route";
 import { stubImages, stubIntersectionObserver } from "../../test/card-ready";
 import {
-  feedPage,
-  feedStub,
+  homeFeedPage,
+  homeFeedStub,
   testAuthor,
   testMediaItem,
   testPostView,
@@ -63,7 +63,7 @@ describe("a thread's cards are prepared before they are shown", () => {
     const images = stubImages();
     stubIntersectionObserver({ intersectAll: true });
     renderAppAt("/posts/101", "anonymous", [
-      feedStub([feedPage([], null)]).handler,
+      homeFeedStub([homeFeedPage([])]).handler,
       threadServer([threadView(ROOT, [PICTURE_REPLY, PLAIN_REPLY])]).handler,
     ]);
 

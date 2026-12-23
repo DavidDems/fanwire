@@ -58,13 +58,13 @@ import {
   selectors,
 } from "../test/css";
 import {
-  feedPage,
-  feedStub,
+  type HomeFeedStub,
+  homeFeedPage,
+  homeFeedStub,
+  type PostView,
   testAuthor,
   testPostView,
   threadView,
-  type FeedStub,
-  type PostView,
 } from "../test/feed";
 import {
   accountsPage,
@@ -138,7 +138,7 @@ afterEach(() => {
 });
 
 interface Arranged {
-  feed: FeedStub;
+  feed: HomeFeedStub;
   accounts: PagedStub<AccountsPageBody>;
   posts: PagedStub<PostsPageBody>;
 }
@@ -146,18 +146,18 @@ interface Arranged {
 /** The feed (one page by default) and both searches' first pages. */
 function arrange(
   options: {
-    feedPages?: Parameters<typeof feedStub>[0];
+    feedPages?: Parameters<typeof homeFeedStub>[0];
     accountItems?: AccountResult[];
     postItems?: PostView[];
   } = {},
 ): Arranged {
   const {
-    feedPages = [feedPage([FEED_POST], null)],
+    feedPages = [homeFeedPage([FEED_POST])],
     accountItems = accounts(2),
     postItems = posts(3),
   } = options;
   return {
-    feed: feedStub(feedPages),
+    feed: homeFeedStub(feedPages),
     accounts: accountsStub({
       0: accountsPage(accountItems, accountItems.length > 5 ? 99 : null),
     }),
@@ -480,8 +480,8 @@ describe("searching on / (the rail's bar)", () => {
     at(WIDE);
     const arranged = arrange({
       feedPages: [
-        feedPage([FEED_POST], FEED_POST.id),
-        feedPage([OLDER_FEED_POST], null),
+        homeFeedPage([FEED_POST], { nextCursor: `c${FEED_POST.id}` }),
+        homeFeedPage([OLDER_FEED_POST]),
       ],
     });
     const app = renderAppAt("/", "anonymous", handlersOf(arranged));

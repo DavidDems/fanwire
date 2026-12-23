@@ -39,15 +39,15 @@ import {
 } from "../../test/auth";
 import { allBlocks, parseCss, readSrcFile, selectors } from "../../test/css";
 import {
-  feedPage,
-  feedStub,
+  homeFeedPage,
+  homeFeedStub,
   likeStub,
+  type PostView,
   testAuthor,
   testMediaItem,
   testPlainRepost,
   testPostView,
   testQuoteRepost,
-  type PostView,
 } from "../../test/feed";
 import { historyStub } from "../../test/history";
 import { declared } from "../../test/module-css";
@@ -562,7 +562,7 @@ describe("keyboard order inside a reply card (criterion 9)", () => {
 
 describe("where the box applies (criterion 6)", () => {
   it("in the feed", async () => {
-    renderAppAt("/", "member", [feedStub([feedPage([REPLY], null)]).handler]);
+    renderAppAt("/", "member", [homeFeedStub([homeFeedPage([REPLY])]).handler]);
 
     const text = await screen.findByText(REPLY_TEXT);
     const article = text.closest("article") as HTMLElement;

@@ -30,8 +30,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { easternToday, seasonKey } from "../lib/season";
 import { renderAppAt, type AppRouter } from "../test/app-route";
 import {
-  feedPage,
-  feedStub,
+  homeFeedPage,
+  homeFeedStub,
   testAuthor,
   testPostView,
   threadView,
@@ -108,7 +108,7 @@ const MENTION = testPostView({
 });
 
 function handlers() {
-  const feed = feedStub([feedPage([ROOT, CAREER, MENTION], null)]);
+  const feed = homeFeedStub([homeFeedPage([ROOT, CAREER, MENTION])]);
   const threads = threadServer([
     threadView(ROOT, [REPLY]),
     threadView(REPLY, []),

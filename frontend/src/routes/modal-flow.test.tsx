@@ -50,8 +50,8 @@ import {
   type AppRouter,
 } from "../test/app-route";
 import {
-  feedPage,
-  feedStub,
+  homeFeedPage,
+  homeFeedStub,
   testAuthor,
   testPostView,
   threadView,
@@ -196,7 +196,10 @@ async function nestTwice(
  */
 async function flowFromFeed(depth: 1 | 2 | 3) {
   const user = userEvent.setup();
-  const feed = feedStub([feedPage([ROOT], 100), feedPage([OLDER], null)]);
+  const feed = homeFeedStub([
+    homeFeedPage([ROOT], { nextCursor: "c100" }),
+    homeFeedPage([OLDER]),
+  ]);
   const server = threads();
   const app = renderAppAt("/", "anonymous", [feed.handler, server.handler]);
   await screen.findByText(ROOT_TEXT);
@@ -410,7 +413,7 @@ describe("focus after the flow closes", () => {
 describe("one modal surface", () => {
   it("has exactly one open dialog, the same element, at every depth", async () => {
     const user = userEvent.setup();
-    const feed = feedStub([feedPage([ROOT], null)]);
+    const feed = homeFeedStub([homeFeedPage([ROOT])]);
     const server = threads();
     const app = renderAppAt("/", "anonymous", [feed.handler, server.handler]);
     await screen.findByText(ROOT_TEXT);
@@ -445,7 +448,7 @@ describe("one modal surface", () => {
 describe("each detail keeps its real URL", () => {
   it("is /posts/<id> at every depth, and the links inside say so", async () => {
     const user = userEvent.setup();
-    const feed = feedStub([feedPage([ROOT], null)]);
+    const feed = homeFeedStub([homeFeedPage([ROOT])]);
     const server = threads();
     const app = renderAppAt("/", "anonymous", [feed.handler, server.handler]);
     await screen.findByText(ROOT_TEXT);
@@ -468,7 +471,7 @@ describe("each detail keeps its real URL", () => {
 
   it("opens a reply's thread to reply as /posts/<id>?reply=1, and Close still returns to the origin", async () => {
     const user = userEvent.setup();
-    const feed = feedStub([feedPage([ROOT], null)]);
+    const feed = homeFeedStub([homeFeedPage([ROOT])]);
     const server = threads();
     const app = renderAppAt("/", "member", [feed.handler, server.handler]);
     await screen.findByText(ROOT_TEXT);
@@ -500,7 +503,7 @@ describe("each detail keeps its real URL", () => {
 
   it("counts a click on a reply's card as a step of the same flow", async () => {
     const user = userEvent.setup();
-    const feed = feedStub([feedPage([ROOT], null)]);
+    const feed = homeFeedStub([homeFeedPage([ROOT])]);
     const server = threads();
     const app = renderAppAt("/", "anonymous", [feed.handler, server.handler]);
     await screen.findByText(ROOT_TEXT);
@@ -599,7 +602,7 @@ describe("a flow opened from search", () => {
 describe("a flow with no origin (a direct load or a reload)", () => {
   /** `/posts/101` loaded directly, with an unrelated entry before it. */
   function directLoad() {
-    const feed = feedStub([feedPage([ROOT], null)]);
+    const feed = homeFeedStub([homeFeedPage([ROOT])]);
     const server = threads();
     const app = renderAppWithHistory(
       { initialEntries: ["/unrelated", "/posts/101"], initialIndex: 1 },

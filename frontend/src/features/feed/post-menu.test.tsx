@@ -38,19 +38,19 @@ import { describe, expect, it } from "vitest";
 import { renderAppAt, type Visitor } from "../../test/app-route";
 import { gamesAre } from "../../test/compose";
 import {
-  feedPage,
+  homeFeedPage,
+  homeFeedStub,
+  type PostView,
   testAuthor,
   testPlainRepost,
   testPostView,
   testQuoteRepost,
   threadView,
-  type PostView,
 } from "../../test/feed";
 import { signedInShown, signedOutShown } from "../../test/post-about";
 import {
   MORE_OPTIONS,
   deletePostStub,
-  feedServer,
   isDisabled,
   itemNames,
   menuButton,
@@ -89,7 +89,7 @@ async function arrange(
   extra: RequestHandler[] = [],
 ) {
   const user = userEvent.setup();
-  const feed = feedServer(feedPage(posts, null));
+  const feed = homeFeedStub([homeFeedPage(posts)]);
   const app = renderAppAt("/", as, [feed.handler, gamesAre(), ...extra]);
   if (as === "anonymous") await signedOutShown();
   else await signedInShown();
@@ -452,12 +452,12 @@ describe("deleting the member's own post (criterion 4)", () => {
     await waitFor(() => expect(deletion.calls).toEqual([301]));
   });
 
-  it("on 204 the card leaves at once, before the feed is read again", async () => {
+  it("on 204 the card leaves at once, and the home feed is not read again", async () => {
     const { user, confirm, feed } = await openDelete();
     const reads = feed.requests.length;
     // The server's next answer no longer has it — but that answer is held, so
     // a card that goes now went because the cache was edited, not refetched.
-    feed.answerWith(feedPage([OTHER], null));
+    feed.answerWith(homeFeedPage([OTHER]));
     const release = feed.hold();
 
     await user.click(within(confirm).getByRole("button", { name: "Delete" }));
@@ -465,9 +465,12 @@ describe("deleting the member's own post (criterion 4)", () => {
     await waitFor(() => expect(screen.queryByText(OWN_TEXT)).toBeNull());
     expect(screen.getByText("Still here")).toBeInTheDocument();
     release();
-    // …and then the feed is invalidated, so the server's own page comes back.
-    await waitFor(() => expect(feed.requests.length).toBeGreaterThan(reads));
+    // FRONTEND-084 (ADR 0056 item 15): a delete does not start a new mix, so
+    // the edited cache is the whole of it — no GET /feed follows.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(feed.requests).toHaveLength(reads);
     expect(screen.queryByText(OWN_TEXT)).toBeNull();
+    expect(screen.getByText("Still here")).toBeInTheDocument();
   });
 
   it.each([403, 404, 409])(

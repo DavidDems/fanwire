@@ -665,7 +665,7 @@ def test_chain_tombstones_preserve_other_authors_and_all_public_readers(factory)
             assert thread.json()["root_deleted"] is True
             assert direct_reply_id in [item["id"] for item in thread.json()["replies"]]
 
-            feed = client.get("/feed")
+            feed = client.get("/feed", params={"limit": 50})
             assert feed.status_code == 200
             feed_items = {item["id"]: item for item in feed.json()["items"]}
             assert {reply_id, direct_reply_id, quote_id, plain_id} <= feed_items.keys()

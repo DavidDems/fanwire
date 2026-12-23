@@ -1,4 +1,9 @@
-import type { InfiniteData } from "@tanstack/react-query";
+import {
+  hashKey,
+  type InfiniteData,
+  type QueryClient,
+  type QueryKey,
+} from "@tanstack/react-query";
 
 import { apiClient } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -17,6 +22,7 @@ import type { components } from "../../api/schema";
  */
 
 export type FeedPageBody = components["schemas"]["FeedPage"];
+export type HomeFeedPageBody = components["schemas"]["HomeFeedPage"];
 export type HistoryPageBody = components["schemas"]["HistoryPage"];
 export type MediaItemView = components["schemas"]["MediaItemView"];
 export type PostView = components["schemas"]["PostView"];
@@ -36,14 +42,52 @@ export type ThreadView = components["schemas"]["ThreadView"];
 export const FEED_KEY_ROOT = ["feed"] as const;
 
 /**
- * `GET /feed`, as one infinite query.
+ * `GET /feed`, the home feed's seeded sequence (ADR 0056), as one infinite query.
  *
- * Every page of the feed is one cache entry, not one per cursor: react-query's
- * infinite query already keeps the pages in order and remembers the cursor that
- * fetched each, and a key that carried `before_id` would make page two a
- * different entry that page one's arrival could never extend.
+ * Every batch of the sequence is one cache entry, not one per cursor: the
+ * infinite query keeps the batches in order and remembers the cursor that
+ * fetched each.
+ *
+ * **Nothing reshuffles it** (ADR 0056 item 15). A refetch of an infinite query
+ * starts again from its first page, which carries no cursor, and no cursor is a
+ * new seed: a reshuffle under the reader's thumb. So the query never goes stale
+ * (`staleTime: Infinity` in `FeedPage`, so a remount reads the cache), and
+ * every refresh after a like, a repost, a delete, a reply or a new post goes
+ * through `refreshFeedCaches`, which passes this entry by while search, threads
+ * and profiles are read again. Those actions patch its cached copy instead.
+ * The only ways to a new sequence are a reload and `resetHomeFeed`.
  */
 export const FEED_PAGES_KEY = ["feed", "pages"] as const;
+
+const HOME_FEED_HASH = hashKey(FEED_PAGES_KEY);
+
+/**
+ * Read cached posts again after something changed them: the given entries
+ * (exact keys), or with none every entry under `FEED_KEY_ROOT` — and never the
+ * home feed's (`FEED_PAGES_KEY`), whose copy the action patched in place. The
+ * one place that rule lives.
+ */
+export function refreshFeedCaches(
+  queryClient: QueryClient,
+  keys?: readonly QueryKey[],
+): void {
+  const notHomeFeed = (query: { queryHash: string }): boolean =>
+    query.queryHash !== HOME_FEED_HASH;
+  if (keys === undefined) {
+    void queryClient.invalidateQueries({
+      queryKey: FEED_KEY_ROOT,
+      predicate: notHomeFeed,
+    });
+    return;
+  }
+  for (const queryKey of keys) {
+    void queryClient.invalidateQueries({
+      queryKey,
+      exact: true,
+      predicate: notHomeFeed,
+    });
+  }
+}
 
 /** `GET /feed/thread/{post_id}` — one entry per thread opened in the modal. */
 export function threadKey(postId: number): readonly ["feed", "thread", number] {
@@ -51,17 +95,16 @@ export function threadKey(postId: number): readonly ["feed", "thread", number] {
 }
 
 /**
- * `GET /feed?before_id=`.
+ * One batch of the home feed: `GET /feed?cursor=`.
  *
- * The cursor is omitted entirely for the first page rather than sent as `null`:
- * the newest posts are what `GET /feed` answers with no cursor at all, and a
- * literal `before_id=null` in the query string is a value the route would have
- * to validate rather than a request for the first page.
+ * The first batch sends no `cursor` at all rather than `cursor=null`: no cursor
+ * is what asks for a new sequence. No `limit` either; the server's default is
+ * the batch.
  */
-export async function fetchFeedPage(
-  beforeId: number | null,
-): Promise<FeedPageBody> {
-  const query = beforeId === null ? {} : { before_id: beforeId };
+export async function fetchHomeFeedPage(
+  cursor: string | null,
+): Promise<HomeFeedPageBody> {
+  const query = cursor === null ? {} : { cursor };
   const { data, response } = await apiClient.GET("/feed", {
     params: { query },
   });
@@ -69,6 +112,19 @@ export async function fetchFeedPage(
     throw new Error(`GET /feed answered ${response.status}`);
   }
   return data;
+}
+
+/**
+ * Start the home feed's sequence over (ADR 0056 items 8 and 9): its Refresh,
+ * and a follow or unfollow, which changes what belongs in it.
+ *
+ * A reset, not an invalidation: invalidating would refetch every loaded batch,
+ * the first with no cursor (a new seed) and the rest under stale cursors. A
+ * reset drops the batches, so the one request that follows, if the feed is on
+ * screen, is a first batch. Every other entry under the root is left alone.
+ */
+export function resetHomeFeed(queryClient: QueryClient): Promise<void> {
+  return queryClient.resetQueries({ queryKey: FEED_PAGES_KEY, exact: true });
 }
 
 /**
@@ -210,7 +266,10 @@ export async function deletePost(postId: number): Promise<void> {
  * original through a repost of it would leave the original's own card behind.
  */
 export type FeedCacheValue =
-  | InfiniteData<FeedPageBody | HistoryPageBody, number | string | null>
+  | InfiniteData<
+      FeedPageBody | HomeFeedPageBody | HistoryPageBody,
+      number | string | null
+    >
   | ThreadView
   | null;
 
@@ -333,6 +392,16 @@ export function withRepost(post: PostView, reposted: boolean): PostView {
     reposted_by_viewer: reposted,
     repost_count: Math.max(0, post.repost_count + (reposted ? 1 : -1)),
   };
+}
+
+/**
+ * A post with one reply more (`delta` 1) or fewer (`delta` -1), floored at
+ * zero. For the copies nothing will read again — the home feed's, which is
+ * never refetched (`FEED_PAGES_KEY`) — so a reply posted or deleted under a
+ * card still moves the count the card shows.
+ */
+export function withReplyCount(post: PostView, delta: 1 | -1): PostView {
+  return { ...post, reply_count: Math.max(0, post.reply_count + delta) };
 }
 
 /**

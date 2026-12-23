@@ -473,7 +473,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Feed */
+        /**
+         * Get Feed
+         * @description The home feed's seeded weighted-random sequence (ADR 0056,
+         *     app.feed.sequence), for guests and viewers alike. No cursor starts a
+         *     new sequence; a cursor that does not decode, or names a position
+         *     outside 0..99, is 422.
+         */
         get: operations["get_feed_feed_get"];
         put?: never;
         post?: never;
@@ -1546,7 +1552,10 @@ export interface components {
             /** Teams */
             teams: components["schemas"]["StandingRowOut"][];
         };
-        /** FeedPage */
+        /**
+         * FeedPage
+         * @description GET /feed/user/{id}: one author's posts, newest first.
+         */
         FeedPage: {
             /** Items */
             items: components["schemas"]["PostView"][];
@@ -1711,6 +1720,23 @@ export interface components {
             items: components["schemas"]["PostView"][];
             /** Next Cursor */
             next_cursor: string | null;
+        };
+        /**
+         * HomeFeedPage
+         * @description GET /feed: one batch of the seeded weighted-random sequence (ADR
+         *     0056). `next_cursor` is null exactly when `end` is set; `reset` is true
+         *     when the cursor's followed set no longer matched, so this is a fresh
+         *     first page under a new seed.
+         */
+        HomeFeedPage: {
+            /** End */
+            end: ("exhausted" | "capped") | null;
+            /** Items */
+            items: components["schemas"]["PostView"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Reset */
+            reset: boolean;
         };
         /**
          * LeaderBoardOut
@@ -4120,7 +4146,7 @@ export interface operations {
     get_feed_feed_get: {
         parameters: {
             query?: {
-                before_id?: number | null;
+                cursor?: string | null;
                 limit?: number;
             };
             header?: never;
@@ -4135,7 +4161,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FeedPage"];
+                    "application/json": components["schemas"]["HomeFeedPage"];
                 };
             };
             /** @description Validation Error */

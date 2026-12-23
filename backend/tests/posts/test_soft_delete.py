@@ -166,7 +166,9 @@ def _seed_game(session) -> Game:
 
 
 def _feed(client, *, signed_in: bool) -> list[dict]:
-    response = client.get("/feed", headers=TOKEN if signed_in else {})
+    """The whole (small) pool in one page: GET /feed is a seeded shuffle
+    since FEED-004, so callers compare ids, not order."""
+    response = client.get("/feed", params={"limit": 50}, headers=TOKEN if signed_in else {})
     assert response.status_code == 200
     return response.json()["items"]
 
@@ -391,8 +393,8 @@ def test_a_deleted_post_is_absent_from_its_authors_own_feed(app, client, session
 
 
 def test_a_deleted_post_is_absent_from_a_preferred_team_feed(app, client, session_factory):
-    """The signed-in strategy's other branch: a stranger's post that
-    mentions a game of the viewer's preferred team."""
+    """A stranger's post that mentions a game of the viewer's preferred team
+    (team-boosted since ADR 0056, no longer a separate selection)."""
     with session_factory() as session:
         game = _seed_game(session)
         stranger = _person(session, "vis_team_stranger")

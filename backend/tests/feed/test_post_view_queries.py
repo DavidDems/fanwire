@@ -8,6 +8,15 @@ Checked twice: once on assemble_post_views directly (the builder all three
 read routes share) and once end to end through GET /feed for a signed-in
 viewer. Both also assert that the reposts' `reposted_post` is actually
 filled in, so an equal count cannot come from the field being absent.
+
+FEED-004 (ADR 0056): GET /feed is a seeded sequence in two lanes, so each
+route count starts at position 1 of one sequence (a page of 1 mints the
+cursor), and the page of 2 then takes slot 1 from the followed lane and
+slot 2 from the other: both lanes contribute to both pages, and the page of
+20 is a filled one. The followed lane is the viewer's own reposts (the
+viewer follows an account with no posts), the other lane every original;
+the viewer has a plain repost of each original, so whichever posts land on
+a page, the same conditional reads fire.
 """
 
 from __future__ import annotations
@@ -27,7 +36,7 @@ from app.feed.views import assemble_post_views
 from app.posts.models import Post
 from app.posts.service import like_post
 from app.users.dependencies import get_optional_current_user
-from app.users.models import User
+from app.users.models import Follow, User
 
 
 @pytest.fixture()
@@ -146,31 +155,84 @@ def _feed_app(session_factory, viewer: User) -> FastAPI:
     return app
 
 
-def _count_feed(engine, client, limit) -> int:
+def _seed_lanes(session, *, originals: int, deleted: int = 0) -> tuple[User, set[int], set[int]]:
+    """The viewer follows `quiet`, who never posts, so the followed lane is
+    the viewer's own posts: one plain repost of each of `originals` posts by
+    other authors. Each original is liked by the viewer and replied to
+    (unliked, so the reply is out of the pool). The first `deleted`
+    originals are then deleted by their owners, leaving their reposts in the
+    followed lane and the rest of the originals in the other lane. Returns
+    the viewer, the followed lane's ids and the deleted originals' ids."""
+    viewer = _make_user(session, f"l_viewer_{originals}_{deleted}")
+    quiet = _make_user(session, f"l_quiet_{originals}_{deleted}")
+    replier = _make_user(session, f"l_replier_{originals}_{deleted}")
+    session.add(Follow(follower_user_id=viewer.id, followed_user_id=quiet.id))
+    session.commit()
+    reposts, gone = set(), set()
+    for n in range(originals):
+        author = _make_user(session, f"l_author_{originals}_{deleted}_{n}")
+        original = Post(author_id=author.id, text=f"original {n}")
+        session.add(original)
+        session.commit()
+        session.add(
+            Post(author_id=replier.id, text="reply", is_reply=True, parent_post_id=original.id)
+        )
+        repost = Post(author_id=viewer.id, is_repost=True, original_post_id=original.id)
+        session.add(repost)
+        session.commit()
+        like_post(
+            session, PostEventBus(InMemoryEventPublisher()), user_id=viewer.id, post_id=original.id
+        )
+        reposts.add(repost.id)
+        if n < deleted:
+            gone.add(original.id)
+    if gone:
+        _soft_delete(session, gone)
+    return viewer, reposts, gone
+
+
+def _position_1(client) -> str:
+    from app.feed.cursor import HomeFeedCursor
+
+    cursor = client.get("/feed", params={"limit": 1}).json()["next_cursor"]
+    assert HomeFeedCursor.decode(cursor).position == 1
+    return cursor
+
+
+def _count_feed(engine, client, cursor, limit, followed) -> tuple[int, list[dict]]:
     statements, stop = _record_statements(engine)
     try:
-        response = client.get("/feed", params={"limit": limit})
+        response = client.get("/feed", params={"cursor": cursor, "limit": limit})
     finally:
         stop()
     assert response.status_code == 200
     items = response.json()["items"]
     assert len(items) == limit
-    for item in items:
-        assert item["is_repost"] is True
-        assert item["reposted_post"] is not None
-        assert item["reposted_post"]["id"] == item["original_post_id"]
-        assert item["reposted_post"]["reposted_post"] is None
-    return len(statements)
+    # Slots 1..limit: slot p is the other lane when p % 3 == 2.
+    lanes = [item["id"] in followed for item in items]
+    assert lanes == [p % 3 != 2 for p in range(1, limit + 1)]
+    return len(statements), items
 
 
 def test_get_feed_query_count_is_the_same_for_a_page_of_2_and_of_20(engine, session_factory):
     with session_factory() as session:
-        viewer, _ = _seed(session, reposts=20)
+        viewer, followed, _ = _seed_lanes(session, originals=20)
     client = TestClient(_feed_app(session_factory, viewer))
+    cursor = _position_1(client)
 
-    small = _count_feed(engine, client, 2)
-    large = _count_feed(engine, client, 20)
+    small, small_items = _count_feed(engine, client, cursor, 2, followed)
+    large, large_items = _count_feed(engine, client, cursor, 20, followed)
 
+    for item in small_items + large_items:
+        if item["id"] in followed:
+            assert item["reposted_post"]["id"] == item["original_post_id"]
+            assert item["reposted_post"]["reply_count"] == 1
+            assert item["reposted_post"]["liked_by_viewer"] is True
+            assert item["reposted_post"]["reposted_by_viewer"] is True
+            assert item["reposted_post"]["reposted_post"] is None
+        else:
+            assert item["is_repost"] is False
+            assert item["reposted_by_viewer"] is True
     assert large == small
 
 
@@ -189,63 +251,37 @@ def _soft_delete(session, post_ids) -> None:
     session.commit()
 
 
-def _seed_with_deletions(session) -> tuple[User, set[int]]:
-    """_seed's 20 reposts by the viewer, every third original deleted, then
-    five deleted posts of the viewer's own, each followed by a plain repost
-    of one of the five newest originals (so a page of 20 is still full of
-    live posts). Returns the viewer and the ids of
-    the deleted originals."""
-    viewer, repost_ids = _seed(session, reposts=20)
-    originals = [session.get(Post, repost_id).original_post_id for repost_id in repost_ids]
-    deleted_originals = set(originals[::3])
-    own_deleted = []
-    for n in range(5):
-        post = Post(author_id=viewer.id, text=f"deleted own {n}")
-        session.add(post)
-        session.commit()
-        own_deleted.append(post.id)
-        # Plain, so the page of 2 holds a plain repost of a live original as
-        # the page of 20 does: reposted_post_ids skips its media lookup when it
-        # finds no candidates, which would make the two counts differ for a
-        # reason that has nothing to do with deletion.
-        repost = Post(author_id=viewer.id, is_repost=True, original_post_id=originals[n])
-        session.add(repost)
-        session.commit()
-    _soft_delete(session, [*deleted_originals, *own_deleted])
-    return viewer, deleted_originals
-
-
-def _count_feed_with_deletions(engine, client, limit, deleted_originals) -> int:
-    statements, stop = _record_statements(engine)
-    try:
-        response = client.get("/feed", params={"limit": limit})
-    finally:
-        stop()
-    assert response.status_code == 200
-    items = response.json()["items"]
-    assert len(items) == limit
-    assert any(item["original_post_id"] in deleted_originals for item in items)
-    for item in items:
-        assert item["is_repost"] is True
-        if item["original_post_id"] in deleted_originals:
-            assert item["reposted_post"] is None
-            assert item["reposted_post_deleted"] is True
-        else:
-            assert item["reposted_post"]["id"] == item["original_post_id"]
-            assert item["reposted_post_deleted"] is False
-    return len(statements)
-
-
 def test_get_feed_query_count_is_the_same_for_2_and_20_with_deleted_posts_and_originals(
     engine, session_factory
 ):
+    """14 reposts in the followed lane, 5 of them of deleted originals. The
+    page of 1 takes one; the page of 20 from slot 1 has 13 followed slots and
+    so takes every repost left, four or five of deleted originals among
+    them. The viewer's own deleted posts never show."""
     with session_factory() as session:
-        viewer, deleted_originals = _seed_with_deletions(session)
+        viewer, followed, deleted_originals = _seed_lanes(session, originals=14, deleted=5)
+        own_deleted = []
+        for n in range(5):
+            post = Post(author_id=viewer.id, text=f"deleted own {n}")
+            session.add(post)
+            session.commit()
+            own_deleted.append(post.id)
+        _soft_delete(session, own_deleted)
     client = TestClient(_feed_app(session_factory, viewer))
+    cursor = _position_1(client)
 
-    small = _count_feed_with_deletions(engine, client, 2, deleted_originals)
-    large = _count_feed_with_deletions(engine, client, 20, deleted_originals)
+    small, small_items = _count_feed(engine, client, cursor, 2, followed)
+    large, large_items = _count_feed(engine, client, cursor, 20, followed)
 
+    assert not set(own_deleted) & {i["id"] for i in small_items + large_items}
+    assert any(item["original_post_id"] in deleted_originals for item in large_items)
+    for item in small_items + large_items:
+        if item["original_post_id"] in deleted_originals:
+            assert item["reposted_post"] is None
+            assert item["reposted_post_deleted"] is True
+        elif item["is_repost"]:
+            assert item["reposted_post"]["id"] == item["original_post_id"]
+            assert item["reposted_post_deleted"] is False
     assert large == small
 
 

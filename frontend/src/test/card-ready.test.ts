@@ -6,6 +6,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { stubImages, stubIntersectionObserver } from "./card-ready";
+import { isRecordingObserverInstalled } from "./intersection-observer";
 
 const URL_A = "https://media.test.invalid/media/1/full.jpg";
 const URL_B = "https://media.test.invalid/media/2/full.jpg";
@@ -170,8 +171,10 @@ describe("stubIntersectionObserver", () => {
     });
   });
 
-  it("removes the global again once the test is over", () => {
-    expect("IntersectionObserver" in window).toBe(false);
+  it("restores the suite's recording stub once the test is over", () => {
+    // setupTests installs src/test/intersection-observer.ts for every test
+    // (FRONTEND-084); a test's own stub must hand the global back to it.
+    expect(isRecordingObserverInstalled()).toBe(true);
     expect(typeof HTMLImageElement.prototype.decode).not.toBe("function");
   });
 });

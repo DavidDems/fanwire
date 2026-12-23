@@ -19,16 +19,21 @@ Authority: a Director spec PR first (it writes `.ai/tasks/`, so name that in the
 5. `wiki/CodeContext/Modules/0x08f-frontend-feed.md`, `frontend/src/features/feed/api.ts`, `FeedPage.tsx`, and `features/profile/FollowButton.tsx` `onSettled`: the infinite query, the "Load more" control and the follow invalidation.
 6. Skills: `fanwire-director`, `test-driven-development`, `aws-cost-latency-review` (a new per-page query and more requests per visit), `security-abuse-review` (a user-supplied cursor on a public route).
 
-## Where things stand (2026-12-19)
+## Where things stand (2026-12-20)
 
-Verify, don't trust. Nothing is built. The spec PR (`director/feed-054-specs`) adds `.ai/tasks/FEED-004` and `FRONTEND-084` and waits on the human; no unit has started.
+Verify, don't trust. Deliverables 1 to 3 are built; only deliverable 4 is left, after deploy.
 
-- **Integration branch.** CI's `openapi-drift` makes FEED-004 commit the regenerated `frontend/src/api/schema.d.ts`, which fails `frontend-typecheck` until FRONTEND-084 adapts the feed page. So both units run on `outstanding-track-54` (cut from `main` after the spec PR merges), each PR targets it, and the pair lands on `main` together. FEED-004's PR is expected red on `frontend-typecheck` only. Brief 55's start gates ("merged into main") are met by that landing.
-- **Left for the track's closing Director PR:** delete the `TODO/02-backlog.md` "Home feed" row (no role may write `TODO/`), and update `Standards/gof-patterns.md`'s two `FeedRankingStrategy` lines once the strategy classes are gone.
-
-- `git log origin/main --oneline -5`; `GET /feed` takes `before_id`/`limit` and `strategy_for` picks `FollowsAndPreferredTeamStrategy` or `GuestRecentStrategy`.
-- Task ids: use `FEED-004` (backend) and `FRONTEND-084` (frontend); brief 55 took `FEED-005` and `FRONTEND-085` to `FRONTEND-088`, whose start gates name this brief's two units. Alembic head is irrelevant: no migration is planned.
-- Brief 55 ([ADR 0057](../Decisions/0057-cold-start-load-order.md)) also edits `GET /feed` and `FeedPage`: it removes the sports-data previews from the first response and orders the first load. Land this brief's backend unit first; it keeps `data_link_preview` in `PostView` for now.
+- **Spec** #382 merged. **FEED-004** #385 and **FRONTEND-084** #387 merged into `outstanding-track-54`, every check green there; landing PRs #388 (1/2) and #389 (2/2) wait on the human, in that order. 1/2 is red on `frontend-typecheck` alone (the frontend arrives in 2/2), so the deploy is approved only after 2/2 merges.
+- **Closing Director PR** (`director/feed-054-close`): the backlog row deleted, `Standards/gof-patterns.md` without `FeedRankingStrategy`, the index updated. Merge it after the landings.
+- **Deliverable 4 inputs:**
+  - **Feed cost.** CI's `perf-advisory` (20,500 posts) measured `GET /feed` at p95 105 ms after FEED-004's grouped-count fix (890 ms before). Each page still scans the pool once per lane.
+  - **RDS settings.** Check `jit` on RDS: with it on, the old plan spent about 40 ms compiling per read.
+  - **The exact-multiple end.** The sequence ends `exhausted` on a short page, so a pool that is an exact multiple of the batch size ends on one empty page.
+- **Left open in the units, for tuning:**
+  - A quote repost made in the composer doesn't raise the original's count on the home feed until Refresh.
+  - A text-less repost with media is weighed as plain.
+  - Pool likes count every like, as `like_counts` does.
+- **Browser rows NOT DONE:** "You're all caught up" in a real browser, and the signed-in follow; both are covered by tests (#387).
 
 ## Deliverables
 

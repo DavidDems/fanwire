@@ -1,13 +1,16 @@
 """POSTS-009: GET /feed includes a reply exactly when it has at least one
-like -- for guests and signed-in viewers alike, under the same author,
-mention and visibility rules as a top-level post, at its own id in the
-newest-first order. Written before the rule exists.
+like -- for guests and signed-in viewers alike, under the same visibility
+rules as a top-level post. Written before the rule exists.
 
 The human's decision (2026-11-05, brief): any like counts, the author's
-own included, because that is what `like_count` shows; a like moves
-nothing, since the cursor is the post id. Top-level posts and reposts are
-unchanged, liked or not. GET /feed/history, /feed/thread and search select
-the same posts as before.
+own included, because that is what `like_count` shows. Top-level posts and
+reposts are unchanged, liked or not. GET /feed/history, /feed/thread and
+search select the same posts as before.
+
+Since FEED-004 (ADR 0056) GET /feed is a seeded shuffle of the whole pool
+in two lanes, so the selection is compared as sets of ids; the old
+newest-first order, the before_id cursor and the author and preferred-team
+filters are gone (the lanes and the team boost replace them).
 """
 
 from __future__ import annotations
@@ -70,11 +73,11 @@ def test_a_liked_reply_is_in_the_feed_and_an_unliked_one_is_not(reads, factory):
 
     for label, viewer in viewers:
         ids = reads.as_viewer(viewer).feed_ids()
-        assert ids == [liked.id, root.id], label
+        assert sorted(ids) == sorted([liked.id, root.id]), label
         assert unliked.id not in ids, label
 
 
-def test_a_liked_reply_sits_at_its_own_id_and_a_like_moves_nothing(reads, factory):
+def test_a_reply_liked_after_newer_posts_exist_is_in_the_pool_beside_them(reads, factory):
     with factory() as session:
         author = make_user(session)
         liker = make_user(session)
@@ -86,7 +89,9 @@ def test_a_liked_reply_sits_at_its_own_id_and_a_like_moves_nothing(reads, factor
         viewers = _viewers(session)
 
     for label, viewer in viewers:
-        assert reads.as_viewer(viewer).feed_ids() == [newer.id, reply.id, older.id], label
+        assert sorted(reads.as_viewer(viewer).feed_ids()) == sorted(
+            [newer.id, reply.id, older.id]
+        ), label
 
 
 def test_the_reply_item_reports_the_like_count_that_put_it_there(reads, factory):
@@ -184,7 +189,7 @@ def test_liked_replies_follow_the_visibility_rules(reads, factory):
         assert to_deleted_parent_root.id not in ids, label
 
 
-# --- signed-in viewer with follows: same author and mention rules ----------------
+# --- signed-in viewer with follows: every liked reply, followed ones first -------
 
 
 def _team_with_game(session) -> tuple[Team, Game]:
@@ -218,7 +223,7 @@ def _team_with_game(session) -> tuple[Team, Game]:
     return home, game
 
 
-def test_signed_in_viewer_with_follows_gets_liked_replies_under_the_author_rule(reads, factory):
+def test_signed_in_viewer_with_follows_gets_every_liked_reply_followed_ones_first(reads, factory):
     with factory() as session:
         followed = make_user(session, "followed")
         stranger = make_user(session, "stranger")
@@ -237,12 +242,14 @@ def test_signed_in_viewer_with_follows_gets_liked_replies_under_the_author_rule(
 
     ids = reads.as_viewer(viewer).feed_ids()
 
-    assert ids == [own_liked.id, followed_liked.id]
-    for excluded in (followed_unliked, stranger_liked, own_unliked, root):
+    assert sorted(ids) == sorted([own_liked.id, followed_liked.id, stranger_liked.id, root.id])
+    # Slots 0 and 1 are the followed lane: the followed author and the viewer.
+    assert set(ids[:2]) == {own_liked.id, followed_liked.id}
+    for excluded in (followed_unliked, own_unliked):
         assert excluded.id not in ids
 
 
-def test_signed_in_viewer_gets_liked_replies_under_the_preferred_team_mention_rule(reads, factory):
+def test_a_preferred_team_boosts_and_never_filters_liked_replies(reads, factory):
     with factory() as session:
         team, game = _team_with_game(session)
         followed = make_user(session, "followed")
@@ -266,7 +273,7 @@ def test_signed_in_viewer_gets_liked_replies_under_the_preferred_team_mention_ru
     assert mentioning_liked.id in ids
     assert ids.count(mentioning_liked.id) == 1
     assert mentioning_unliked.id not in ids
-    assert plain_liked.id not in ids
+    assert plain_liked.id in ids
 
 
 # --- top-level posts and reposts unchanged --------------------------------------
@@ -286,9 +293,9 @@ def test_top_level_posts_and_reposts_are_unchanged_liked_or_not(reads, factory):
             like(session, liker, liked_quote)
         viewers = [*_viewers(session), ("author", author)]
 
-    expected = [liked_quote.id, quote.id, plain.id, liked_top.id, unliked_top.id]
+    expected = sorted([liked_quote.id, quote.id, plain.id, liked_top.id, unliked_top.id])
     for label, viewer in viewers:
-        assert reads.as_viewer(viewer).feed_ids() == expected, label
+        assert sorted(reads.as_viewer(viewer).feed_ids()) == expected, label
 
 
 # --- pagination with liked replies mixed in --------------------------------------
@@ -327,7 +334,7 @@ def _mixed_timeline(session, *, eligible: int):
 
 
 @pytest.mark.parametrize("eligible", [8, 9], ids=["short_last_page", "exact_multiple"])
-def test_before_id_walk_neither_repeats_nor_skips_with_liked_replies(reads, factory, eligible):
+def test_a_cursor_walk_neither_repeats_nor_skips_with_liked_replies(reads, factory, eligible):
     with factory() as session:
         expected = _mixed_timeline(session, eligible=eligible)
         viewers = _viewers(session)
@@ -335,22 +342,18 @@ def test_before_id_walk_neither_repeats_nor_skips_with_liked_replies(reads, fact
     for label, viewer in viewers:
         ids, pages = reads.as_viewer(viewer).walk_feed(limit=3)
 
-        assert ids == expected, label
+        assert sorted(ids) == sorted(expected), label
         assert len(ids) == len(set(ids)), label
-        for page in pages:
-            items = page["items"]
-            if len(items) == 3:
-                # The full-page rule: the cursor is the last queried post's id.
-                assert page["next_before_id"] == items[-1]["id"], label
-            else:
-                assert page["next_before_id"] is None, label
-        if eligible % 3 == 0:
-            assert pages[-1]["items"] == [], label
+        for page in pages[:-1]:
+            assert len(page["items"]) == 3, label
+            assert page["end"] is None, label
+        assert pages[-1]["end"] == "exhausted", label
 
 
-def test_liking_a_reply_on_a_later_page_between_reads_keeps_the_walk_ordered(reads, factory):
-    """A like added mid-walk puts that reply at its own id: a later page
-    picks it up if it is older than the cursor; nothing is repeated."""
+def test_liking_a_reply_mid_walk_moves_no_other_post(reads, factory):
+    """A like changes only the liked post's weight (ADR 0056 item 12 accepts
+    that it may then repeat or be missed): every other post still comes
+    exactly once and the walk still ends."""
     with factory() as session:
         author = make_user(session)
         liker = make_user(session)
@@ -359,27 +362,31 @@ def test_liking_a_reply_on_a_later_page_between_reads_keeps_the_walk_ordered(rea
         more = [make_post(session, author, text=f"newer {n}") for n in range(3)]
 
     first = reads.feed(limit=2)
-    assert [i["id"] for i in first["items"]] == [more[2].id, more[1].id]
+    assert old_reply.id not in [i["id"] for i in first["items"]]
 
     with factory() as session:
         like(session, liker, old_reply)
 
-    rest_ids, _ = _walk_from(reads, first["next_before_id"], limit=2)
+    rest_ids, pages = _walk_from(reads, first["next_cursor"], limit=2)
     walked = [i["id"] for i in first["items"]] + rest_ids
-    assert walked == [more[2].id, more[1].id, more[0].id, old_reply.id, tops[1].id, tops[0].id]
+    others = [i for i in walked if i != old_reply.id]
+    assert sorted(others) == sorted([*(p.id for p in tops), *(p.id for p in more)])
+    assert walked.count(old_reply.id) <= 1
+    assert pages[-1]["end"] == "exhausted"
 
 
-def _walk_from(reads, before_id, *, limit):
+def _walk_from(reads, cursor, *, limit):
     ids: list[int] = []
     pages = []
-    params = {"limit": limit, "before_id": before_id}
-    while True:
+    params = {"limit": limit, "cursor": cursor}
+    for _ in range(100):
         body = reads.feed(**params)
         pages.append(body)
         ids.extend(item["id"] for item in body["items"])
-        if body["next_before_id"] is None:
+        if body["end"] is not None:
             return ids, pages
-        params = {"limit": limit, "before_id": body["next_before_id"]}
+        params = {"limit": limit, "cursor": body["next_cursor"]}
+    raise AssertionError("GET /feed never set `end`")
 
 
 def test_signed_in_walk_with_follows_neither_repeats_nor_skips(reads, factory):
@@ -399,15 +406,18 @@ def test_signed_in_walk_with_follows_neither_repeats_nor_skips(reads, factory):
             reply_to(session, followed, root, f"unliked {n}")
             stranger_liked = reply_to(session, stranger, root, f"stranger {n}")
             like(session, liker, stranger_liked)
+            expected.append(stranger_liked.id)
             top = make_post(session, followed, text=f"top {n}")
             expected.append(top.id)
 
     ids, pages = reads.as_viewer(viewer).walk_feed(limit=4)
 
-    assert ids == sorted(expected, reverse=True)
+    assert sorted(ids) == sorted(expected)
+    assert len(ids) == len(set(ids))
     for page in pages[:-1]:
         assert len(page["items"]) == 4
-        assert page["next_before_id"] == page["items"][-1]["id"]
+        assert page["end"] is None
+    assert pages[-1]["end"] == "exhausted"
 
 
 # --- history, thread and search select the same posts ----------------------------

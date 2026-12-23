@@ -85,7 +85,7 @@ def client(session_factory, world):
 
 
 def _original_in_feed(client, original_id) -> dict:
-    response = client.get("/feed")
+    response = client.get("/feed", params={"limit": 50})
     assert response.status_code == 200
     [item] = [i for i in response.json()["items"] if i["id"] == original_id]
     return item
@@ -134,7 +134,7 @@ def test_the_viewers_repost_appears_in_their_feed_carrying_the_original(client, 
     created = client.post(f"/posts/{original_id}/repost")
     assert created.status_code == 201
 
-    items = client.get("/feed").json()["items"]
+    items = client.get("/feed", params={"limit": 50}).json()["items"]
     [repost] = [i for i in items if i["id"] == created.json()["id"]]
     assert repost["is_repost"] is True
     assert repost["text"] is None

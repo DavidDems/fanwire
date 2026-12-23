@@ -1,20 +1,15 @@
-"""FEED-001: a signed-in viewer who follows nobody sees the public guest feed.
+"""FEED-001: a signed-in viewer who follows nobody sees every post a guest sees.
 
-Root cause (traced from code): strategy_for(viewer) gives every signed-in
-viewer FollowsAndPreferredTeamStrategy, whose authors are only the viewer's
-followed ids plus the viewer. A new account follows nobody, so its feed held
-only its own posts, while a guest got GuestRecentStrategy (every eligible
-top-level post). Account creation time was never involved.
+Root cause (traced from code, before ADR 0056): every signed-in viewer's
+feed held only the viewer's followed ids plus the viewer, so a new account,
+following nobody, saw only its own posts while a guest saw every eligible
+post. Account creation time was never involved.
 
-Intended contract pinned here: a viewer with no follows gets exactly the
-guest selection -- the same eligible posts, newest first, the same
-visibility/deactivation rules and the same before_id pagination. A viewer who
-follows at least one account keeps the follows + self + preferred-team feed;
-that non-regression is already pinned by
-tests/feed/test_routes.py::test_get_feed_authenticated_returns_personalized_feed
-and tests/feed/test_strategies.py::
-test_follows_and_preferred_team_strategy_includes_followed_authors_and_self,
-so it is not duplicated here.
+Since FEED-004 (ADR 0056) a viewer following nobody active has only the
+`other` lane, which is the whole pool: the same eligible posts as a guest,
+under the same visibility and deactivation rules. Each request mints its own
+seed, so a viewer's page and a guest's are compared as sets of post ids
+(limit 50), never as orders.
 
 Same throwaway-app pattern as tests/feed/test_routes.py: only the feed router,
 get_session and get_optional_current_user overridden.
@@ -32,7 +27,6 @@ from app.db import Base, make_engine, make_session_factory
 from app.dependencies import get_session
 from app.events.models import Game, Team
 from app.feed.routes import router
-from app.feed.strategies import GuestRecentStrategy, strategy_for
 from app.posts.models import EventMention, Post
 from app.users.dependencies import get_optional_current_user
 from app.users.models import User
@@ -93,13 +87,6 @@ def _make_post(session, author, **overrides) -> Post:
     return post
 
 
-def _feed_ids(client, app, viewer: User | None, **params) -> list[int]:
-    app.dependency_overrides[get_optional_current_user] = lambda: viewer
-    response = client.get("/feed", params=params)
-    assert response.status_code == 200
-    return [item["id"] for item in response.json()["items"]]
-
-
 def _feed_page(client, app, viewer: User | None, **params) -> dict:
     app.dependency_overrides[get_optional_current_user] = lambda: viewer
     response = client.get("/feed", params=params)
@@ -108,18 +95,22 @@ def _feed_page(client, app, viewer: User | None, **params) -> dict:
 
 
 def _walk(client, app, viewer: User | None, limit: int) -> list[int]:
+    """Every post id of one sequence, page by page, in order."""
     ids: list[int] = []
-    before_id = None
+    params: dict[str, object] = {"limit": limit}
     for _ in range(50):  # bound: never loop forever on a broken cursor
-        params = {"limit": limit}
-        if before_id is not None:
-            params["before_id"] = before_id
         page = _feed_page(client, app, viewer, **params)
         ids.extend(item["id"] for item in page["items"])
-        before_id = page["next_before_id"]
-        if before_id is None:
+        if page["end"] is not None:
+            assert page["end"] == "exhausted"
             return ids
+        params = {"limit": limit, "cursor": page["next_cursor"]}
     raise AssertionError("pagination did not terminate")
+
+
+def _feed_ids(client, app, viewer: User | None) -> set[int]:
+    """The whole (small) pool in one page of 50."""
+    return set(_walk(client, app, viewer, limit=50))
 
 
 def _old_posts_by_others(session) -> list[Post]:
@@ -144,7 +135,7 @@ def test_new_account_with_no_follows_sees_the_same_posts_as_a_guest(app, client,
     guest_ids = _feed_ids(client, app, None)
     new_user_ids = _feed_ids(client, app, new_user)
 
-    assert guest_ids == [p.id for p in reversed(old_posts)]
+    assert guest_ids == {p.id for p in old_posts}
     assert new_user_ids == guest_ids
 
 
@@ -158,7 +149,7 @@ def test_posts_older_than_the_new_account_are_not_excluded_by_account_age(
 
     new_user_ids = _feed_ids(client, app, new_user)
 
-    assert {p.id for p in old_posts} <= set(new_user_ids)
+    assert {p.id for p in old_posts} <= new_user_ids
 
 
 # --- 3: the new account's own post ---------------------------------------
@@ -175,8 +166,8 @@ def test_new_accounts_own_post_appears_in_its_feed_and_the_guest_feed(app, clien
 
     assert own_post.id in new_user_ids
     assert own_post.id in guest_ids
-    # Its own post sits on top of the guest selection, not instead of it.
-    assert new_user_ids == [own_post.id, *[p.id for p in reversed(old_posts)]]
+    # Its own post sits beside the guest selection, not instead of it.
+    assert new_user_ids == {own_post.id, *[p.id for p in old_posts]}
     assert new_user_ids == guest_ids
 
 
@@ -198,15 +189,17 @@ def test_no_follows_viewer_excludes_deactivated_authors_and_deleted_posts_like_a
     guest_ids = _feed_ids(client, app, None)
     new_user_ids = _feed_ids(client, app, new_user)
 
-    assert new_user_ids == guest_ids == [visible.id]
+    assert new_user_ids == guest_ids == {visible.id}
     for excluded in (hidden_by_author, owner_deleted, reply):
         assert excluded.id not in new_user_ids
 
 
-# --- 6: stable pagination ---------------------------------------------------
+# --- 6: a walk neither repeats nor skips -----------------------------------
 
 
-def test_no_follows_viewer_pagination_matches_the_guest_walk(app, client, session_factory):
+def test_no_follows_viewer_walk_shows_each_post_once_like_the_guest_walk(
+    app, client, session_factory
+):
     with session_factory() as session:
         author = _make_user(session, username="page_author_nf", created_at=_LONG_AGO)
         posts = [
@@ -217,27 +210,9 @@ def test_no_follows_viewer_pagination_matches_the_guest_walk(app, client, sessio
     guest_walk = _walk(client, app, None, limit=3)
     new_user_walk = _walk(client, app, new_user, limit=3)
 
-    expected = sorted((p.id for p in posts), reverse=True)
-    assert guest_walk == expected
-    assert new_user_walk == expected  # strictly descending, no repeats, no skips
-    assert new_user_walk == guest_walk
-
-
-def test_no_follows_viewer_first_page_sets_the_same_cursor_as_the_guest(
-    app, client, session_factory
-):
-    with session_factory() as session:
-        author = _make_user(session, username="cursor_author_nf")
-        for i in range(5):
-            _make_post(session, author, text=f"post {i}")
-        new_user = _make_user(session, username="cursor_new_viewer")
-
-    guest_page = _feed_page(client, app, None, limit=2)
-    new_user_page = _feed_page(client, app, new_user, limit=2)
-
-    assert guest_page["next_before_id"] is not None
-    assert new_user_page["next_before_id"] == guest_page["next_before_id"]
-    assert [i["id"] for i in new_user_page["items"]] == [i["id"] for i in guest_page["items"]]
+    expected = sorted(p.id for p in posts)
+    assert sorted(guest_walk) == expected
+    assert sorted(new_user_walk) == expected  # no repeats, no skips
 
 
 # --- 7: an empty dataset stays empty ---------------------------------------
@@ -250,24 +225,8 @@ def test_no_follows_viewer_on_an_empty_dataset_gets_an_empty_page(app, client, s
     page = _feed_page(client, app, new_user)
 
     assert page["items"] == []
-    assert page["next_before_id"] is None
-
-
-# --- 8: strategy level ------------------------------------------------------
-
-
-def test_strategy_for_a_no_follows_viewer_selects_what_the_guest_strategy_selects(
-    session_factory,
-):
-    with session_factory() as session:
-        old_posts = _old_posts_by_others(session)
-        new_user = _make_user(session, username="strategy_new_viewer")
-
-        selected = strategy_for(new_user).select_posts(session, before_id=None, limit=20)
-        guest = GuestRecentStrategy().select_posts(session, before_id=None, limit=20)
-
-        assert [p.id for p in guest] == [p.id for p in reversed(old_posts)]
-        assert [p.id for p in selected] == [p.id for p in guest]
+    assert page["next_cursor"] is None
+    assert page["end"] == "exhausted"
 
 
 # --- preferred team set, still no follows -----------------------------------
@@ -318,5 +277,5 @@ def test_no_follows_viewer_with_a_preferred_team_still_gets_the_guest_selection(
     guest_ids = _feed_ids(client, app, None)
     new_user_ids = _feed_ids(client, app, new_user)
 
-    assert guest_ids == [unrelated_last.id, team_post.id, unrelated_first.id]
+    assert guest_ids == {unrelated_last.id, team_post.id, unrelated_first.id}
     assert new_user_ids == guest_ids
