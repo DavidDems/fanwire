@@ -32,8 +32,8 @@ import { describe, expect, it } from "vitest";
 import { renderAppAt } from "../test/app-route";
 import { stubViewport } from "../test/search";
 import {
-  feedPage,
-  feedStub,
+  homeFeedPage,
+  homeFeedStub,
   testAuthor,
   testPostView,
   threadView,
@@ -74,7 +74,7 @@ const DEEP = testPostView({
 });
 
 function arrangeThread() {
-  const feed = feedStub([feedPage([ROOT], null)]);
+  const feed = homeFeedStub([homeFeedPage([ROOT])]);
   const thread = threadServer([
     threadView(ROOT, [REPLY]),
     threadView(REPLY, [DEEP]),

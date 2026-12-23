@@ -32,7 +32,12 @@ afterEach(cleanup);
 beforeEach(() => {
   server.use(
     http.get("*/feed", () =>
-      HttpResponse.json<GetResponseBody<"/feed">>({ items: [], next_before_id: null }),
+      HttpResponse.json<GetResponseBody<"/feed">>({
+        items: [],
+        next_cursor: null,
+        end: "exhausted",
+        reset: false,
+      }),
     ),
   );
 });

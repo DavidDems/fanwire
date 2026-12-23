@@ -8,6 +8,7 @@ import { Card } from "../../components/ui/Card";
 import { InlineAlert } from "../../components/ui/InlineAlert";
 import { StatusLine } from "../../components/ui/StatusLine";
 import { RATE_LIMITED_MESSAGE } from "../../lib/messages";
+import { refreshFeedCaches } from "../feed/api";
 import {
   PickerDialog,
   useAttachments,
@@ -82,9 +83,13 @@ import styles from "./ComposePage.module.css";
  * box is the attach row: the media widget's paperclip, and beside it Attach
  * stats (`StatsToggle`), which shows and hides the picker's panel; this page
  * holds whether it is open. Post waits while an image is being checked. A
- * published post invalidates every feed query (the `["feed"]` prefix, spelled
- * here because compose imports no other feature) and calls `onPosted`, which
- * the dialog answers by closing.
+ * published post reads every cached feed entry again but the home feed's
+ * (`refreshFeedCaches`, the feed's one rule for that, imported rather than
+ * spelled twice) and calls `onPosted`, which the dialog answers by closing,
+ * back to the page it was opened over. The author finds the post on their
+ * profile, whose posts that refresh reads again. The home feed is left as it
+ * is (ADR 0056 item 15): a new post is not dealt into a sequence already under
+ * way.
  *
  * **Laid out as one form card** (`wiki/CodeContext/FrontendUI/layout.md` §3):
  * the three controls stacked inside a `Card`, then a footer row with Undo on
@@ -215,9 +220,6 @@ function failureMessage(error: unknown, kind: DataLink["type"] | null): string {
   return GENERIC_FAILURE;
 }
 
-/** The feed's query-key prefix, as `features/feed` spells it. */
-const FEED_KEY_ROOT = ["feed"] as const;
-
 export interface ComposePageProps {
   /** Called once the post exists on the server: the dialog closes. */
   onPosted?: () => void;
@@ -271,7 +273,7 @@ export function ComposePage({ onPosted }: ComposePageProps = {}) {
     onSuccess: () => {
       setFailure(null);
       mediator.reset();
-      void queryClient.invalidateQueries({ queryKey: FEED_KEY_ROOT });
+      refreshFeedCaches(queryClient);
       onPosted?.();
     },
     onError: (error, request) => {

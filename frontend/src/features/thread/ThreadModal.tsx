@@ -18,7 +18,10 @@ import {
   FEED_KEY_ROOT,
   cacheHolds,
   fetchThread,
+  mapCachedPosts,
+  refreshFeedCaches,
   threadKey,
+  withReplyCount,
   type FeedCacheValue,
   type PostView,
 } from "../feed/api";
@@ -137,17 +140,21 @@ function Thread({ postId, replying }: ThreadProps) {
   function refreshAfterReply(): void {
     // The exact keys that hold the parent, not the whole root prefix: every
     // other thread the reader opened is not about this reply.
-    void queryClient.invalidateQueries({
-      queryKey: threadKey(postId),
-      exact: true,
-    });
-    for (const [key, value] of queryClient.getQueriesData<FeedCacheValue>({
-      queryKey: FEED_KEY_ROOT,
-    })) {
-      if (cacheHolds(value, postId)) {
-        void queryClient.invalidateQueries({ queryKey: key, exact: true });
-      }
+    const holding = queryClient
+      .getQueriesData<FeedCacheValue>({ queryKey: FEED_KEY_ROOT })
+      .filter(([, value]) => cacheHolds(value, postId))
+      .map(([key]) => key);
+    // The parent's reply count moves at once in every copy of it: the home
+    // feed's copy is not read again (`refreshFeedCaches`), so the card under
+    // this modal would otherwise keep the old count.
+    for (const key of holding) {
+      queryClient.setQueryData<FeedCacheValue>(key, (value) =>
+        mapCachedPosts(value, (post) =>
+          post.id === postId ? withReplyCount(post, 1) : post,
+        ),
+      );
     }
+    refreshFeedCaches(queryClient, [threadKey(postId), ...holding]);
   }
 
   return (

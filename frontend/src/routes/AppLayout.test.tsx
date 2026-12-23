@@ -59,7 +59,7 @@ import { deactivatedShown } from "../test/account";
 import { OWN_USER_ID, renderAppAt, type Visitor } from "../test/app-route";
 import { TEST_ID_TOKEN, testProfile, type FakeAuthService } from "../test/auth";
 import { SRC_DIR, parseCss, readSrcFile, selectors } from "../test/css";
-import { feedPage, testPostView } from "../test/feed";
+import { homeFeedPage, testPostView } from "../test/feed";
 import {
   lastCompoundClasses,
   topLevelFixedBottomRules,
@@ -824,7 +824,7 @@ describe("Sign out in the nav", () => {
         if (authorization === null) await guestMayAnswer;
         const asMember = authorization !== null;
         return HttpResponse.json(
-          feedPage([
+          homeFeedPage([
             testPostView({
               liked_by_viewer: asMember,
               reposted_by_viewer: asMember,

@@ -13,7 +13,8 @@ token -> the personalized feed, an invalid token -> 401 (inherited,
 exercised via the real get_token_verifier chain rather than overriding
 get_optional_current_user directly, same as
 backend/tests/users/test_dependencies.py's get_optional_current_user
-tests).
+tests). Since FEED-004 it answers ADR 0056's HomeFeedPage; the sequence,
+cursor, cap and reset are tests/feed/test_home_sequence.py's.
 
 GET /feed/thread/{post_id} -> ThreadView{root, replies}, 404 if the post
 doesn't exist.
@@ -172,7 +173,7 @@ def _post_mentioning_a_live_window_game(session, author) -> tuple[Post, Game]:
 # --- GET /feed --------------------------------------------------------
 
 
-def test_get_feed_guest_returns_recent_posts_newest_first(client, session_factory):
+def test_get_feed_guest_returns_every_post_as_a_home_feed_page(client, session_factory):
     with session_factory() as session:
         author = _make_user(session, username="guest_feed_author")
         first = _make_post(session, author, text="first")
@@ -182,8 +183,10 @@ def test_get_feed_guest_returns_recent_posts_newest_first(client, session_factor
 
     assert response.status_code == 200
     body = response.json()
-    assert [item["id"] for item in body["items"]] == [second.id, first.id]
-    assert body["next_before_id"] is None
+    assert sorted(item["id"] for item in body["items"]) == sorted([first.id, second.id])
+    assert body["next_cursor"] is None
+    assert body["end"] == "exhausted"
+    assert body["reset"] is False
 
 
 def test_feed_author_carries_both_avatar_colours(client, session_factory):
@@ -201,7 +204,12 @@ def test_feed_author_carries_both_avatar_colours(client, session_factory):
     assert "profile_avatar_key" not in author_body
 
 
-def test_get_feed_authenticated_returns_personalized_feed(app, client, session_factory):
+def test_get_feed_authenticated_puts_followed_and_own_posts_in_the_followed_slots(
+    app, client, session_factory
+):
+    """ADR 0056: a signed-in viewer sees every post, a stranger's included;
+    slots 0 and 1 are the followed lane (the followed author and the viewer)
+    and slot 2 the other lane."""
     with session_factory() as session:
         viewer = _make_user(session, username="auth_feed_viewer")
         followed = _make_user(session, username="auth_feed_followed")
@@ -211,55 +219,15 @@ def test_get_feed_authenticated_returns_personalized_feed(app, client, session_f
 
         own_post = _make_post(session, viewer, text="own")
         followed_post = _make_post(session, followed, text="followed")
-        _make_post(session, stranger, text="stranger")
+        stranger_post = _make_post(session, stranger, text="stranger")
     _as_viewer(app, viewer)
 
     response = client.get("/feed")
 
     assert response.status_code == 200
-    ids = {item["id"] for item in response.json()["items"]}
-    assert ids == {own_post.id, followed_post.id}
-
-
-def test_get_feed_default_limit_is_20_and_sets_next_before_id_on_full_page(client, session_factory):
-    with session_factory() as session:
-        author = _make_user(session, username="page_author")
-        posts = [_make_post(session, author, text=f"post {i}") for i in range(25)]
-
-    response = client.get("/feed")
-
-    assert response.status_code == 200
-    body = response.json()
-    assert len(body["items"]) == 20
-    assert body["next_before_id"] == posts[5].id  # 25 posts, newest 20 shown, oldest of those
-
-
-def test_get_feed_next_before_id_is_null_on_a_partial_page(client, session_factory):
-    with session_factory() as session:
-        author = _make_user(session, username="partial_author")
-        _make_post(session, author, text="only post")
-
-    response = client.get("/feed")
-
-    assert response.status_code == 200
-    assert response.json()["next_before_id"] is None
-
-
-def test_get_feed_paginates_with_before_id(client, session_factory):
-    with session_factory() as session:
-        author = _make_user(session, username="cursor_author")
-        first = _make_post(session, author, text="first")
-        second = _make_post(session, author, text="second")
-        third = _make_post(session, author, text="third")
-
-    page1 = client.get("/feed", params={"limit": 2})
-    assert [item["id"] for item in page1.json()["items"]] == [third.id, second.id]
-    next_before_id = page1.json()["next_before_id"]
-    assert next_before_id == second.id
-
-    page2 = client.get("/feed", params={"limit": 2, "before_id": next_before_id})
-    assert [item["id"] for item in page2.json()["items"]] == [first.id]
-    assert page2.json()["next_before_id"] is None
+    ids = [item["id"] for item in response.json()["items"]]
+    assert set(ids[:2]) == {own_post.id, followed_post.id}
+    assert ids[2:] == [stranger_post.id]
 
 
 def test_get_feed_limit_over_max_returns_422(client):

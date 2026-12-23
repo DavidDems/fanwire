@@ -27,7 +27,7 @@ import { describe, expect, it } from "vitest";
 import { AuthProvider } from "../../auth/AuthContext";
 import type { AuthService } from "../../auth/AuthService";
 import { FakeAuthService, profileFound, testSession } from "../../test/auth";
-import { feedPage, feedStub, testPostView } from "../../test/feed";
+import { homeFeedPage, homeFeedStub, testPostView } from "../../test/feed";
 import { routes } from "../../routes/routes";
 import { server } from "../../test/server";
 
@@ -54,7 +54,7 @@ function renderAt(path: string, authService: AuthService) {
 
 describe("/", () => {
   it("renders the real feed for an anonymous visitor, under the pinned heading", async () => {
-    const feed = feedStub([feedPage([POST], null)]);
+    const feed = homeFeedStub([homeFeedPage([POST])]);
     server.use(feed.handler);
 
     renderAt("/", new FakeAuthService());
@@ -68,7 +68,7 @@ describe("/", () => {
   it("renders the same feed for a signed-in member", async () => {
     // `profileFound` is for the shell, which links "Your profile" by id — not
     // for the feed, which asks for no profile of either kind.
-    const feed = feedStub([feedPage([POST], null)]);
+    const feed = homeFeedStub([homeFeedPage([POST])]);
     server.use(feed.handler, profileFound());
 
     renderAt("/", new FakeAuthService({ session: testSession() }));
@@ -81,7 +81,7 @@ describe("/", () => {
   it("stays public", async () => {
     // The guest feed is a read path by decision ([[0x06-feed]] Security,
     // [[0x08f-frontend-feed]] — a guard on `/` is a regression).
-    const feed = feedStub([feedPage([POST], null)]);
+    const feed = homeFeedStub([homeFeedPage([POST])]);
     server.use(feed.handler);
 
     renderAt("/", new FakeAuthService());

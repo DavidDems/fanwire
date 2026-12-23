@@ -16,16 +16,16 @@ import { describe, expect, it } from "vitest";
 import { renderAppAt } from "../../test/app-route";
 import { gamesAre } from "../../test/compose";
 import {
-  feedPage,
+  homeFeedPage,
+  homeFeedStub,
+  type PostView,
   testAuthor,
   testPostView,
   threadView,
-  type PostView,
 } from "../../test/feed";
 import { signedInShown } from "../../test/post-about";
 import {
   deletePostStub,
-  feedServer,
   menuButton,
   openMenu,
   ownPost,
@@ -56,7 +56,7 @@ const LATE = testPostView({ ...reply(113, LATE_TEXT, 15), author: THEIRS });
 
 async function openThread(replies: PostView[]) {
   const user = userEvent.setup();
-  const feed = feedServer(feedPage([ROOT], null));
+  const feed = homeFeedStub([homeFeedPage([ROOT])]);
   const thread = threadServer([threadView(ROOT, replies)]);
   const deletion = deletePostStub({
     onDeleted: (postId) => {

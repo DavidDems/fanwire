@@ -40,7 +40,8 @@ import { OWN_USER_ID, renderAppAt } from "../test/app-route";
 import type { FakeAuthService } from "../test/auth";
 import { gamesAre } from "../test/compose";
 import {
-  feedPage,
+  homeFeedPage,
+  homeFeedStub,
   likeStub,
   repostStub,
   testAuthor,
@@ -48,7 +49,6 @@ import {
   threadView,
 } from "../test/feed";
 import {
-  feedServer,
   itemNames,
   openMenu,
   ownPost,
@@ -72,7 +72,7 @@ const MINE = ownPost({ id: 301, text: OWN_TEXT });
 async function openDeactivated(path: string, extra: RequestHandler[] = []) {
   const user = userEvent.setup();
   const account = accountServer("deactivated");
-  const feed = feedServer(feedPage([THEIRS, MINE], null));
+  const feed = homeFeedStub([homeFeedPage([THEIRS, MINE])]);
   const app = renderAppAt(path, "deactivated", [
     feed.handler,
     gamesAre(),

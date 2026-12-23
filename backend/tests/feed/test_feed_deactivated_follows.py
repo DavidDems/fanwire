@@ -1,11 +1,15 @@
-"""FEED-003: a viewer whose every follow is a deactivated account gets the
-guest selection, as FEED-001 gives a viewer who follows nobody.
+"""FEED-003: a viewer whose every follow is a deactivated account sees what
+a guest sees, as FEED-001 gives a viewer who follows nobody.
 
-Root cause (traced from code): FollowsAndPreferredTeamStrategy decides
-"follows nobody" from app.users.service.followed_user_ids, which returns
-every Follow row, a deactivated followee's included. query_feed_posts then
-hides that author's posts, so the viewer got only their own posts and their
-team's: the thin feed FEED-001 was meant to remove.
+Root cause (traced from code, before ADR 0056): the feed decided "follows
+nobody" from app.users.service.followed_user_ids, which returns every Follow
+row, a deactivated followee's included. query_feed_posts then hid that
+author's posts, so the viewer got only their own posts and their team's.
+
+Since FEED-004 (ADR 0056) the followed lane is the viewer's ACTIVE followed
+ids plus the viewer, and a viewer following nobody active has only the
+`other` lane: exactly a guest's sequence. Each request mints its own seed, so
+feeds are compared as sets of ids, or through one shared cursor.
 
 Active means not soft-deleted (User.deleted_at IS NULL). Deactivation goes
 through app.users.service.soft_delete_user, never a row delete: a deleted
@@ -17,6 +21,7 @@ feed router, get_session and get_optional_current_user overridden.
 
 from __future__ import annotations
 
+import dataclasses
 from datetime import UTC, date, datetime
 
 import pytest
@@ -27,7 +32,6 @@ from app.db import Base, make_engine, make_session_factory
 from app.dependencies import get_session
 from app.events.models import Game, Team
 from app.feed.routes import router
-from app.feed.strategies import FollowsAndPreferredTeamStrategy, GuestRecentStrategy
 from app.posts.models import EventMention, Post
 from app.users.dependencies import get_optional_current_user
 from app.users.models import Follow, User
@@ -123,11 +127,17 @@ def _make_team_game(session) -> tuple[Team, Game]:
     return home, game
 
 
-def _feed_ids(client, app, viewer: User | None, **params) -> list[int]:
+def _feed_page(client, app, viewer: User | None, **params) -> dict:
     app.dependency_overrides[get_optional_current_user] = lambda: viewer
     response = client.get("/feed", params=params)
     assert response.status_code == 200
-    return [item["id"] for item in response.json()["items"]]
+    return response.json()
+
+
+def _feed_ids(client, app, viewer: User | None, **params) -> list[int]:
+    """One page's ids, in order (limit 50 unless given: the whole small pool)."""
+    params.setdefault("limit", 50)
+    return [item["id"] for item in _feed_page(client, app, viewer, **params)["items"]]
 
 
 def _ids(posts: list[Post]) -> list[int]:
@@ -160,43 +170,23 @@ def _deactivated_only_world(session, prefix: str, *, preferred_team_id: int | No
     return viewer, unfollowed, own
 
 
-# --- 1: strategy level, deactivated-only follows -> guest selection ----------
+# --- 1: deactivated-only follows -> the guest's pool -------------------------
 
 
-@pytest.mark.parametrize(("before_id_from", "limit"), [(None, 20), (None, 2), ("top", 2)])
-def test_deactivated_only_follows_select_what_the_guest_strategy_selects(
-    session_factory, before_id_from, limit
-):
+def test_get_feed_for_deactivated_only_follows_shows_the_guest_pool(app, client, session_factory):
     with session_factory() as session:
-        viewer, unfollowed, own = _deactivated_only_world(session, f"do1_{limit}_{before_id_from}")
-        guest_all = GuestRecentStrategy().select_posts(session, before_id=None, limit=50)
-        before_id = guest_all[0].id if before_id_from == "top" else None
+        viewer, unfollowed, own = _deactivated_only_world(session, "do2")
 
-        selected = FollowsAndPreferredTeamStrategy(viewer.id, None).select_posts(
-            session, before_id=before_id, limit=limit
-        )
-        guest = GuestRecentStrategy().select_posts(session, before_id=before_id, limit=limit)
+    guest_ids = _feed_ids(client, app, None)
+    viewer_ids = _feed_ids(client, app, viewer)
 
-        # The guest selection holds the unfollowed authors' posts; the
-        # deactivated followees' posts are hidden from everyone.
-        assert set(_ids(guest_all)) == {own.id, *_ids(unfollowed)}
-        assert _ids(selected) == _ids(guest)
-        assert guest  # the comparison is not between two empty pages
+    # The deactivated followees' posts are hidden from everyone.
+    assert sorted(guest_ids) == sorted([own.id, *_ids(unfollowed)])
+    assert sorted(viewer_ids) == sorted(guest_ids)
 
 
-def test_deactivated_only_follows_include_unfollowed_authors_posts(session_factory):
-    with session_factory() as session:
-        viewer, unfollowed, own = _deactivated_only_world(session, "do1b")
-
-        selected = FollowsAndPreferredTeamStrategy(viewer.id, None).select_posts(
-            session, before_id=None, limit=20
-        )
-
-        assert _ids(selected) == sorted([own.id, *_ids(unfollowed)], reverse=True)
-
-
-def test_deactivated_only_follows_with_a_preferred_team_still_get_the_guest_selection(
-    session_factory,
+def test_deactivated_only_follows_with_a_preferred_team_still_show_the_guest_pool(
+    app, client, session_factory
 ):
     with session_factory() as session:
         home, game = _make_team_game(session)
@@ -208,49 +198,45 @@ def test_deactivated_only_follows_with_a_preferred_team_still_get_the_guest_sele
         session.add(EventMention(post_id=team_post.id, game_id=game.id, raw_token="#GameId"))
         session.commit()
 
-        selected = FollowsAndPreferredTeamStrategy(viewer.id, home.id).select_posts(
-            session, before_id=None, limit=20
-        )
-        guest = GuestRecentStrategy().select_posts(session, before_id=None, limit=20)
-
-        assert _ids(guest) == sorted([own.id, team_post.id, *_ids(unfollowed)], reverse=True)
-        assert _ids(selected) == _ids(guest)
-
-
-# --- 2: GET /feed, deactivated-only follows -> guest feed ---------------------
-
-
-def test_get_feed_for_deactivated_only_follows_equals_the_guest_feed(app, client, session_factory):
-    with session_factory() as session:
-        viewer, unfollowed, own = _deactivated_only_world(session, "do2")
-
     guest_ids = _feed_ids(client, app, None)
     viewer_ids = _feed_ids(client, app, viewer)
 
-    assert guest_ids == sorted([own.id, *_ids(unfollowed)], reverse=True)
-    assert viewer_ids == guest_ids
+    assert sorted(guest_ids) == sorted([own.id, team_post.id, *_ids(unfollowed)])
+    assert sorted(viewer_ids) == sorted(guest_ids)
 
 
-def test_get_feed_for_deactivated_only_follows_pages_like_the_guest_feed(
-    app, client, session_factory
-):
+def test_deactivated_only_follows_walk_the_guests_single_lane(app, client, session_factory):
+    """Only the `other` lane: put the guest's seed and lane positions under
+    the viewer's own followed-set hash, and the viewer's page is the
+    guest's. A followed lane holding the viewer's own post would put it in
+    slot 1 instead."""
     with session_factory() as session:
         viewer, _unfollowed, _own = _deactivated_only_world(session, "do2p")
+        extra = _make_user(session, username="do2p_extra")
+        for n in range(6):
+            _make_post(session, extra, text=f"extra {n}")
 
-    guest_first = _feed_ids(client, app, None, limit=2)
-    viewer_first = _feed_ids(client, app, viewer, limit=2)
-    assert viewer_first == guest_first
+    from app.feed.cursor import HomeFeedCursor
 
-    cursor = guest_first[-1]
-    assert _feed_ids(client, app, viewer, limit=2, before_id=cursor) == _feed_ids(
-        client, app, None, limit=2, before_id=cursor
-    )
+    guest_cursor = _feed_page(client, app, None, limit=1)["next_cursor"]
+    viewer_cursor = _feed_page(client, app, viewer, limit=1)["next_cursor"]
+    forged = dataclasses.replace(
+        HomeFeedCursor.decode(guest_cursor),
+        follows_hash=HomeFeedCursor.decode(viewer_cursor).follows_hash,
+    ).encode()
+
+    as_viewer = _feed_page(client, app, viewer, cursor=forged, limit=50)
+    as_guest = _feed_page(client, app, None, cursor=guest_cursor, limit=50)
+
+    assert as_viewer["reset"] is False
+    assert [i["id"] for i in as_viewer["items"]] == [i["id"] for i in as_guest["items"]]
+    assert len(as_guest["items"]) == 9
 
 
-# --- 3: control, one active followee keeps the follows feed -------------------
+# --- 2: control, one active followee beside a deactivated one ------------------
 
 
-def test_one_active_followee_beside_a_deactivated_one_keeps_the_follows_feed(
+def test_one_active_followee_beside_a_deactivated_one_fills_the_followed_slots(
     app, client, session_factory
 ):
     with session_factory() as session:
@@ -267,24 +253,19 @@ def test_one_active_followee_beside_a_deactivated_one_keeps_the_follows_feed(
         own_post = _make_post(session, viewer, text="viewer's own post")
         soft_delete_user(session, gone.id)
 
-        selected = FollowsAndPreferredTeamStrategy(viewer.id, None).select_posts(
-            session, before_id=None, limit=20
-        )
-
-    expected = [own_post.id, active_post.id]
-    assert _ids(selected) == expected
-    assert stranger_post.id not in _ids(selected)
-    assert gone_post.id not in _ids(selected)
-
     feed_ids = _feed_ids(client, app, viewer)
-    assert feed_ids == expected
-    assert stranger_post.id not in feed_ids
+
+    # Slots 0 and 1 are the followed lane (the active followee and the
+    # viewer), slot 2 the other lane; the deactivated followee is hidden.
+    assert set(feed_ids[:2]) == {own_post.id, active_post.id}
+    assert feed_ids[2:] == [stranger_post.id]
+    assert gone_post.id not in feed_ids
 
 
-# --- 4: recovery, nothing cached ----------------------------------------------
+# --- 3: recovery, nothing cached -----------------------------------------------
 
 
-def test_recovered_followee_brings_back_the_follows_feed(session_factory):
+def test_recovered_followee_comes_back_into_the_followed_slots(app, client, session_factory):
     with session_factory() as session:
         viewer = _make_user(session, username="do4_viewer")
         followee = _make_user(session, username="do4_followee")
@@ -296,17 +277,19 @@ def test_recovered_followee_brings_back_the_follows_feed(session_factory):
         own_post = _make_post(session, viewer, text="viewer's own post")
         soft_delete_user(session, followee.id)
 
-        strategy = FollowsAndPreferredTeamStrategy(viewer.id, None)
-        while_deactivated = strategy.select_posts(session, before_id=None, limit=20)
-        guest = GuestRecentStrategy().select_posts(session, before_id=None, limit=20)
-        assert _ids(while_deactivated) == _ids(guest) == [own_post.id, stranger_post.id]
+    while_deactivated = _feed_page(client, app, viewer, limit=1)
+    assert sorted(_feed_ids(client, app, viewer)) == sorted([own_post.id, stranger_post.id])
 
+    with session_factory() as session:
         recover_user(session, followee.id)
 
-        after_recovery = strategy.select_posts(session, before_id=None, limit=20)
+    after_recovery = _feed_ids(client, app, viewer)
+    assert set(after_recovery[:2]) == {own_post.id, followee_post.id}
+    assert after_recovery[2:] == [stranger_post.id]
 
-        assert _ids(after_recovery) == [own_post.id, followee_post.id]
-        assert stranger_post.id not in _ids(after_recovery)
+    # A cursor minted while the followee was deactivated no longer matches.
+    resumed = _feed_page(client, app, viewer, cursor=while_deactivated["next_cursor"], limit=4)
+    assert resumed["reset"] is True
 
 
 # --- 5: the users/ read the strategy decides on ---------------------------------

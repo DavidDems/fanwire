@@ -22,10 +22,12 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.dependencies import get_session
+from app.feed.cursor import HomeFeedCursor
 from app.feed.history import HistoryPosition, decode_history_cursor
-from app.feed.schemas import FeedPage, HistoryPage, ThreadView
-from app.feed.strategies import strategy_for
+from app.feed.schemas import FeedPage, HistoryPage, HomeFeedPage, ThreadView
+from app.feed.sequence import home_feed_batch
 from app.feed.views import assemble_post_views
+from app.feed.weights import DEFAULT_LIMIT
 from app.posts.models import Post
 from app.posts.service import (
     HistoryTab,
@@ -72,27 +74,32 @@ def get_history(
     )
 
 
-@router.get("", response_model=FeedPage)
+@router.get("", response_model=HomeFeedPage)
 def get_feed(
-    before_id: int | None = None,
-    limit: int = Query(default=_DEFAULT_LIMIT, ge=1, le=_MAX_LIMIT),
+    cursor: str | None = None,
+    limit: int = Query(default=DEFAULT_LIMIT, ge=1, le=_MAX_LIMIT),
     viewer: User | None = Depends(get_optional_current_user),
     session: Session = Depends(get_session),
-) -> FeedPage:
-    strategy = strategy_for(viewer)
-    posts = strategy.select_posts(session, before_id=before_id, limit=limit)
-    items = assemble_post_views(
-        session,
-        posts,
-        viewer_id=viewer.id if viewer is not None else None,
+) -> HomeFeedPage:
+    """The home feed's seeded weighted-random sequence (ADR 0056,
+    app.feed.sequence), for guests and viewers alike. No cursor starts a
+    new sequence; a cursor that does not decode, or names a position
+    outside 0..99, is 422."""
+    decoded = None
+    if cursor is not None:
+        try:
+            decoded = HomeFeedCursor.decode(cursor)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail="Invalid feed cursor") from exc
+    batch = home_feed_batch(session, viewer, decoded, limit)
+    return HomeFeedPage(
+        items=assemble_post_views(
+            session, batch.posts, viewer_id=viewer.id if viewer is not None else None
+        ),
+        next_cursor=batch.next_cursor.encode() if batch.next_cursor is not None else None,
+        end=batch.end,
+        reset=batch.reset,
     )
-    # A full page (by the underlying query, not by however many views came
-    # back after assemble_post_views' defensive author-soft-delete-race
-    # drop) is the signal there may be more -- the cursor is always the
-    # last *queried* post's id, matching what query_feed_posts' own
-    # before_id contract expects on the next call.
-    next_before_id = posts[-1].id if len(posts) == limit else None
-    return FeedPage(items=items, next_before_id=next_before_id)
 
 
 @router.get("/user/{user_id}", response_model=FeedPage)
