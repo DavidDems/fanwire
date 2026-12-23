@@ -224,6 +224,21 @@ def test_a_rule_chosen_by_an_experiment_is_scored_and_written_without_a_search(s
     )
 
 
+def test_the_validation_window_can_end_after_the_fit_and_the_report_lists_the_rule(
+    seeded, tmp_path, capsys
+):
+    out = tmp_path / "constants.py"
+    windows = ["--validation-from", "1985-86", "--validation-to", "1985-86"]
+    rule = ["--report-from", "1986-87", "--parameters", "none", "--set", "deviation_scale=3"]
+
+    assert _main(_argv(out, *windows, *rule)) in (0, None)
+
+    source = out.read_text(encoding="utf-8")
+    assert "VALIDATION_WINDOW = ('1985-86', '1985-86')" in source
+    assert "REPORT_WINDOW = ('1986-87', '1986-87')" in source
+    assert "| deviation scale | 3 |" in capsys.readouterr().out
+
+
 def test_setting_a_name_that_is_not_a_parameter_is_refused(tmp_path, capsys):
     assert _main(_argv(tmp_path / "constants.py", "--set", "deviaton_scale=3")) == 2
     assert "deviaton_scale" in capsys.readouterr().err
