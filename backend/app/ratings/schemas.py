@@ -86,6 +86,10 @@ class ParamsOut(BaseModel):
     margin_cap: float | None
     spread_rescale: bool
     projection_games: int
+    anchor: float
+    deviation_scale: float
+    reliability_minutes: float
+    forecast_temperature: float
 
 
 class MethodOut(BaseModel):

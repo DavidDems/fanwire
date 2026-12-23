@@ -31,14 +31,16 @@ ba` on the first machine is the 2026-10-25 copy.
 - `elo-mov-1` is the one `live`, `featured` model (stored backtest Brier 0.2134 over 2005-06…2025-26). The standings show its team Elo.
 - The specs below are written and valid (`agentctl task validate`); `0x0A-ratings.md` holds the formula as a planned module.
 
-### Overnight status (2026-12-21): one review branch
+### Status (2026-12-23)
 
-Because the human was away, units 1-6 were built test-first by one Director on one branch, `director/track57-ratings` (PR #392), for CI to check them together. **Nothing is stored or shown until the fit is approved**: `params.FITTED` is False until `RATINGS-002`'s `constants.py` is committed, the batch's ratings step is skipped (logged, not an error) while it is, `refresh_ratings()` refuses unfitted constants, and `GET /ratings/method` says "not published yet". Still to do, in order:
+Units 1-6 are built (PR #392). PR #394 contains PR #393 and commits the best rule found so far as `app/ratings/constants.py`, which turns the ratings on: the human chose to see them on the site now and improve the ranking later. The evidence is [0x0Ad](../../CodeContext/Modules/0x0Ad-ratings-experiments.md). Still to do:
 
-1. **`RATINGS-002`'s real fit**, on the second machine (the commands are in PR #392's description): it writes `app/ratings/constants.py` and the report `0x0Ab-ratings-fit-results.md`. **The human reviews the spot-check list before anything is made live.** Then `scripts/ratings_refresh.py` measures the refresh's real cost on the full load.
-2. **`PREDICTIONS-013` and `PREDICTIONS-014`**: not started. Their gates need the fit's measured constants and the report (`TeamEloCandidate`'s terms); build them after step 1, each with the stored backtest, and never live or featured without the human.
-3. **`FRONTEND-083`'s browser check** (375 px and 1280 px, light and dark) and `EVENTS-028`'s were not run; the layout questions were decided without the human (see PR #392's decision list).
-4. Then the hand-over: retire this brief.
+1. **After the deploy**: the ratings appear after the next predictions batch (daily, or after a `SportsDataLoad`). Read its `fanwire-rating:` log line for the time and memory (300 s, 1024 MB).
+2. **The home edge** (0x0Ad "Where the forecast gain comes from"), then the rule comparison again.
+3. **`PREDICTIONS-013` and `PREDICTIONS-014`**: not started, each with the stored backtest, and never live or featured without the human.
+4. **`FRONTEND-083`'s browser check** at 375 px, in dark mode and on the player page, and `EVENTS-028`'s.
+5. **The loader** reads `LeagueSchedule24_25.csv` case-sensitively and fails on the 2026-12-21 download's `hometeamId` header.
+6. Then the hand-over: retire this brief.
 
 ## Decisions (ADR 0058)
 

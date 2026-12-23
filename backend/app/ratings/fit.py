@@ -277,8 +277,10 @@ def fit(
     parameters: Sequence[str] | None = None,
     ridge: float = DEFAULT_RIDGE,
     pm_seasons: Sequence[str] = PLUS_MINUS_SEASONS,
+    start: RatingParams = STARTING_PARAMS,
 ) -> FitResult:
-    """Fit every constant (or only `parameters`) on the fit window."""
+    """Fit every constant (or only `parameters`) on the fit window, from
+    `start`. With no `parameters` nothing is searched: `start` is scored."""
     names = [n for n in NUMERIC_NAMES if parameters is None or n in parameters]
     discrete = parameters is None or any(n in parameters for n in DISCRETE_NAMES)
     fit_seasons = tuple(windows.fit)
@@ -287,7 +289,6 @@ def fit(
     train = tuple(s for s in fit_seasons if s not in validation)
     counter = [0]
     validation_loss: dict[float, float] = {}
-    start = STARTING_PARAMS
     chosen = pm_weights[0]
     if len(pm_weights) > 1 and train and validation:
         train_pm = tuple(s for s in fit_pm if s in train)
@@ -316,19 +317,8 @@ def render_constants(
     """The text of `app/ratings/constants.py`: plain literals, no imports, so
     `app.ratings.params` can read it without a cycle."""
     params = result.params
-    body = {
-        "weights": {n: params.weights.get(n, 0.0) for n in STAT_NAMES},
-        "k": params.k,
-        "home_edge": params.home_edge,
-        "r0": params.r0,
-        "carryover": params.carryover,
-        "uncertainty_b": params.uncertainty_b,
-        "uncertainty_h": params.uncertainty_h,
-        "provisional_seconds": params.provisional_seconds,
-        "margin_cap": params.margin_cap,
-        "spread_rescale": params.spread_rescale,
-        "projection_games": params.projection_games,
-    }
+    body = {f.name: getattr(params, f.name) for f in dataclasses.fields(params)}
+    body["weights"] = {n: params.weights.get(n, 0.0) for n in STAT_NAMES}
     objective_dict = dataclasses.asdict(result.objective)
     lines = [
         '"""The Fanwire Rating\'s fitted constants, written by scripts/ratings_fit.py',

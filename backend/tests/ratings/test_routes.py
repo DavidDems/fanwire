@@ -7,6 +7,7 @@ size. Ratings are whole numbers on the wire (stored to two places).
 
 from __future__ import annotations
 
+import dataclasses
 import sys
 import types
 from pathlib import Path
@@ -345,6 +346,12 @@ def test_the_method_publishes_the_fitted_constants_windows_and_scores(client, mo
     assert body["params"]["k"] == 0.25
     assert body["scores"]["delta_brier"] == -0.005
     assert body["scores"]["lineup"]["brier"] == 0.2
+
+
+def test_the_method_publishes_every_field_of_the_params(client):
+    published = _get(client, "/ratings/method")["params"]
+
+    assert set(published) == {f.name for f in dataclasses.fields(STARTING_PARAMS)}
 
 
 # --- every route ------------------------------------------------------------

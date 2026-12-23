@@ -153,6 +153,12 @@ def _weight_vector(params: RatingParams) -> tuple[float, ...]:
     return tuple(params.weights.get(name, 0.0) for name in STAT_NAMES)
 
 
+def _reliability(share: float, params: RatingParams) -> float:
+    """`share / (share + m)`: how much of a line's gap to its team counts."""
+    m = params.reliability_minutes
+    return share / (share + m) if m > 0.0 else 1.0
+
+
 def performance_scores(
     game: RatingGame, baseline: float, params: RatingParams, sides: Sides | None = None
 ) -> PerformanceScores:
@@ -178,7 +184,16 @@ def performance_scores(
             raw.append(100 / (share * possessions) * weighted - baseline)
         target = 100 * signed_margin / possessions
         mean = sum(x.seconds * g for x, g in zip(lines, raw, strict=True)) / team_seconds
-        shift = target - mean
+        if params.deviation_scale != 1.0 or params.reliability_minutes > 0.0:
+            raw = [
+                mean
+                + params.deviation_scale
+                * _reliability(on_court_share(x.seconds, team_seconds), params)
+                * (g - mean)
+                for x, g in zip(lines, raw, strict=True)
+            ]
+            mean = sum(x.seconds * g for x, g in zip(lines, raw, strict=True)) / team_seconds
+        shift = params.anchor * (target - mean)
         for x, g in zip(lines, raw, strict=True):
             scores[x.player_id] = g + shift
     return PerformanceScores(scores, possessions)

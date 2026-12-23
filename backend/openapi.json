@@ -2383,8 +2383,20 @@
       },
       "ParamsOut": {
         "properties": {
+          "anchor": {
+            "title": "Anchor",
+            "type": "number"
+          },
           "carryover": {
             "title": "Carryover",
+            "type": "number"
+          },
+          "deviation_scale": {
+            "title": "Deviation Scale",
+            "type": "number"
+          },
+          "forecast_temperature": {
+            "title": "Forecast Temperature",
             "type": "number"
           },
           "home_edge": {
@@ -2418,6 +2430,10 @@
             "title": "R0",
             "type": "number"
           },
+          "reliability_minutes": {
+            "title": "Reliability Minutes",
+            "type": "number"
+          },
           "spread_rescale": {
             "title": "Spread Rescale",
             "type": "boolean"
@@ -2449,7 +2465,11 @@
           "provisional_seconds",
           "margin_cap",
           "spread_rescale",
-          "projection_games"
+          "projection_games",
+          "anchor",
+          "deviation_scale",
+          "reliability_minutes",
+          "forecast_temperature"
         ],
         "title": "ParamsOut",
         "type": "object"

@@ -4,7 +4,7 @@ type: reference
 
 # 0x0A — Ratings: the Fanwire Rating
 
-**Agent-facing.** **Built by `RATINGS-001`** as `app/ratings/` (pure computation, nothing stored or served yet); each later unit keeps this file current. The product decision is ADR 0058 (Fanwire's own rating, only it ranked, every weight fitted, one method for every season since 1979-80). The constants in `params.DEFAULT_PARAMS` are the design's starting values (`params.FITTED = False`) until `RATINGS-002` replaces them.
+**Agent-facing.** Code: `app/ratings/`. The product decision is ADR 0058 (Fanwire's own rating, only it ranked, every weight fitted, one method for every season since 1979-80). `params.DEFAULT_PARAMS` are the constants in `constants.py` (`params.FITTED = True`), so the ratings are stored nightly and shown; without that file they are the design's starting values and nothing is stored.
 
 ## What it is
 
@@ -26,7 +26,8 @@ For each played line, a **performance score** `G` in points per 100 possessions 
    - A line's rate for a stat is `100 × stat / (on-court share × game possessions)`.
 2. **Baselines.** League rates per stat from the season's games **before** the one rated: never a later game, and the previous season's for a season's first games.
 3. **Box-score value.** `G_box = Σ wₖ × (rateₖ − baselineₖ)`, with fitted weights `wₖ`.
-4. **Team anchor.** One shift per team per game makes the seconds-weighted mean of its players' `G` equal the team's actual net points per 100 possessions (margin capped when `margin_cap` is set).
+4. **Deviation scale.** Each player's gap to his team's seconds-weighted mean `G_box` is multiplied by `deviation_scale` (3). `reliability_minutes` (0, off) would shrink it for short stints.
+5. **Team anchor.** One shift per team per game moves the seconds-weighted mean of its players' `G` the share `anchor` (0.9) of the way to the team's actual net points per 100 possessions (margin capped when `margin_cap` is set).
    - So the result always counts.
    - Defence the box score misses is shared by those on the floor, which is Box Plus/Minus's team adjustment.
 
@@ -54,7 +55,7 @@ For each played line, a **performance score** `G` in points per 100 possessions 
 ## Forecasting a game
 
 - `projected_lineup`: each player's mean seconds for the team over its last `N` games before the game, counting 0 for a game missed. There is no injury feed.
-- `lineup_probability`: `p_home = 1 / (1 + 10^(−(T_home + H − T_away)/400))`.
+- `lineup_probability`: `p_home = 1 / (1 + 10^(−t(T_home + H − T_away)/400))`, `t` the `forecast_temperature` (0.9). It changes forecasts, never a rating.
 
 ## The code
 
@@ -90,7 +91,8 @@ For each played line, a **performance score** `G` in points per 100 possessions 
 - `evaluate.py`: `evaluate(candidate, games, windows, *, baseline=None, seed=0, open_sealed=False) -> EvaluationReport`. A *candidate* has a `description` and `walk_forward(games)`, which returns the forecast (P(home wins), or `None`) made before each game, from earlier games only. Candidates: `LineupCandidate(params)` (this module), `EloMov1Candidate()` and `team_model.TeamEloCandidate(margin=, back_to_back=, rolling_home=)`; with every switch off the last is `elo-mov-1` formula for formula. The report holds log loss, Brier, accuracy and calibration per window (`fit`, `validation`, `report`), per season and per game type, the games skipped for want of a forecast, and, against a baseline, the report window's mean differences with a paired season-block bootstrap interval for Brier (2,000 resamples, seeded, so the same call gives the same report).
 - **Sealed seasons.** `Windows.sealed` names seasons the search must never see. `evaluate` raises `SealedSeasonError` if the windows score one, unless `open_sealed=True`; every opening is logged (logger `app.ratings.evaluate`, level WARNING) with the candidate's description. A sealed season the windows do not score is withheld from the candidate entirely, as is every season after the last scored one. The v1 fit seals nothing; the later AI model search seals its final window (ADR 0058 item 8).
 - `fit.py`: `fit(games, windows, ...)`, a coordinate search with ridge shrinkage toward `STARTING_PARAMS`. The objective is the lineup forecast's log loss on the fit seasons plus `pm_weight` times the share-weighted squared gap between each line's G and its plus-minus per 100 possessions (1996-97…2004-05, normalised by the plus-minus's own energy), plus the ridge. `pm_weight` is chosen from `DEFAULT_PM_WEIGHTS` by fitting each on the fit seasons outside the validation window and scoring log loss on the validation seasons. The two discrete constants (`margin_cap`, `spread_rescale`) are tried as alternatives after the search; `provisional_seconds` is not fitted because it does not change a forecast.
-- `report.py` renders the wiki page [[0x0Ab-ratings-fit-results]].
+- `report.py` renders the wiki pages [[0x0Ab-ratings-fit-results]] and, for the human's approval, [[0x0Ac-ratings-spot-check]].
+- The track 57 rule experiments (anchor, deviation scale, forecast temperature, the availability oracle) are in [[0x0Ad-ratings-experiments]].
 - **Era drift.** The fit's validation seasons are the latest inside the fit window, and the report scores 2005-06…2025-26 separately (research Finding 2).
 
 ### How to rerun the fit
@@ -101,15 +103,23 @@ On a machine with the full local load, from `backend/`, with `DATABASE_URL` set:
 python scripts/ratings_fit.py --data-from-db --downloaded <dataset download date> --report-out ../wiki/CodeContext/Modules/0x0Ab-ratings-fit-results.md
 ```
 
-It writes `app/ratings/constants.py` (plain literals: `FITTED`, the windows, `DATASET_DOWNLOADED`, `FITTED_ON`, `PM_WEIGHT`, `OBJECTIVE`, `PARAMS`) and prints the report. `app.ratings.params` then makes `DEFAULT_PARAMS` the fitted values and `FITTED` True. A refit is a further commit to this unit; nothing is stored or shown from an unapproved fit.
+**A full fit starts from the design's values and does not search `anchor`, `deviation_scale`, `reliability_minutes` or `forecast_temperature`, so on its own it drops the committed rule.** To score and write a rule chosen elsewhere, start from the committed constants and search nothing (`--set` takes any field; `--parameters` a list to refit from there):
+
+```
+python scripts/ratings_fit.py --data-from-db --downloaded 2026-12-21 --parameters none --pm-weights 0 --set deviation_scale=3 --set anchor=0.9 --set home_edge=85 --set uncertainty_h=15000 --set forecast_temperature=0.9 --fit-to 2014-15 --validation-from 2015-16 --validation-to 2024-25 --report-from 2025-26 --report-to 2026-27 --report-out ../wiki/CodeContext/Modules/0x0Ab-ratings-fit-results.md
+```
+
+That command wrote the committed constants. On Windows set `PYTHONUTF8=1` first, or printing the report fails.
+
+The script writes `app/ratings/constants.py` (plain literals: `FITTED`, the windows, `DATASET_DOWNLOADED`, `FITTED_ON`, `PM_WEIGHT`, `OBJECTIVE`, `PARAMS`) and prints the report. `app.ratings.params` then makes `DEFAULT_PARAMS` the fitted values and `FITTED` True.
 
 ## Fitting
 
-Every constant (`wₖ`, `K`, `H`, `R0`, the carryover, `b`, `h`, `provisional_seconds`, `margin_cap`, `spread_rescale`, `N`) is fitted, none set by hand (`RATINGS-002`):
+Every constant (`wₖ`, `K`, `H`, `R0`, the carryover, `b`, `h`, `provisional_seconds`, `margin_cap`, `spread_rescale`, `N`) is chosen by how well it predicts games, none by taste. The box-score weights, `K`, `R0`, the carryover, `b` and `N` come from the search below; the rule's own constants (`deviation_scale`, `anchor`, `H`, `h`, `t`) from the experiments in [[0x0Ad-ratings-experiments]], chosen on 2015-16…2024-25:
 
 - **Objective.** The walk-forward log loss of the lineup forecast on fit seasons 1981-82…2004-05. On 1996-97…2004-05 it adds a term for agreement between `G` and each line's plus-minus per 100 possessions, weighted on validation seasons inside the fit window, with ridge shrinkage.
-- **Report.** 2005-06…2025-26, the same games as `elo-mov-1`'s stored record ([[0x09c-predictions-backtest-results]]).
+- **Report.** 2025-26 and 2026-27 to the download date, the only seasons that chose nothing: 1,742 games, so the interval is wide.
 - **Era check.** Each season's rating spread, and the share of the all-time top 100 peak ratings per decade, must not jump at 1996-97 or at any rule change.
-- **Human gate.** The human reviews a spot-check list before anything is stored.
+- **Human gate.** The human decides when constants go live, with the spot-check lists ([[0x0Ac-ratings-spot-check]]).
 
 The design's reasons and the research behind it are the human's documents (ADR 0058). A worker needs only this file.
