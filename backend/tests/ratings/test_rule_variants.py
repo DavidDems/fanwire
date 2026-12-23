@@ -12,10 +12,10 @@ import dataclasses
 import pytest
 
 from app.ratings import computation as c
-from app.ratings.params import DEFAULT_PARAMS
+from app.ratings.params import STARTING_PARAMS
 from tests.ratings.support import five, game, line
 
-PTS = dataclasses.replace(DEFAULT_PARAMS, weights={"pts": 1.0})
+PTS = dataclasses.replace(STARTING_PARAMS, weights={"pts": 1.0})
 FULL = 2880  # a 48-minute game, in seconds
 
 
@@ -30,9 +30,9 @@ def _g(params, **kwargs):
 
 
 def test_the_defaults_are_the_committed_rule():
-    assert DEFAULT_PARAMS.anchor == 1.0
-    assert DEFAULT_PARAMS.deviation_scale == 1.0
-    assert DEFAULT_PARAMS.reliability_minutes == 0.0
+    assert STARTING_PARAMS.anchor == 1.0
+    assert STARTING_PARAMS.deviation_scale == 1.0
+    assert STARTING_PARAMS.reliability_minutes == 0.0
 
 
 def test_the_defaults_change_no_g():

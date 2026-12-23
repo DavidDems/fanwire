@@ -147,3 +147,29 @@ def test_constants_carry_the_report_scores_when_given_and_none_otherwise():
 
     assert read(report_scores=scores) == scores
     assert read() is None
+
+
+def test_a_fit_can_start_from_given_params_and_keeps_what_it_is_not_asked_to_fit():
+    rule = dataclasses.replace(STARTING_PARAMS, deviation_scale=3.0, anchor=0.9, home_edge=85.0)
+
+    result = fit(_season_games(), WINDOWS, pm_weights=(0.0,), parameters=(), start=rule)
+
+    assert result.params == rule
+
+
+def test_the_rendered_constants_carry_every_field_of_the_params():
+    rule = dataclasses.replace(
+        STARTING_PARAMS,
+        anchor=0.9,
+        deviation_scale=3.0,
+        reliability_minutes=0.1,
+        forecast_temperature=0.8,
+    )
+    result = fit(_season_games(), WINDOWS, pm_weights=(0.0,), parameters=(), start=rule)
+    source = render_constants(
+        result, WINDOWS, dataset_downloaded="2026-12-21", fitted_on="2026-12-23"
+    )
+    namespace: dict = {}
+    exec(compile(source, "constants.py", "exec"), namespace)  # noqa: S102 -- our own output
+
+    assert RatingParams(**namespace["PARAMS"]) == rule

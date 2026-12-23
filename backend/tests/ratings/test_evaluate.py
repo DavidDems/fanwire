@@ -17,7 +17,7 @@ from app.ratings.evaluate import (
     evaluate,
     season_range,
 )
-from app.ratings.params import DEFAULT_PARAMS
+from app.ratings.params import STARTING_PARAMS
 from app.ratings.replay import Replayer
 from tests.ratings.support import five, game
 
@@ -153,7 +153,9 @@ def test_the_candidate_never_sees_games_after_the_last_scored_season():
     assert max(recorder.seen) == "2005-06"
 
 
-def test_scoring_a_sealed_season_raises_unless_it_is_opened_and_the_opening_is_logged(caplog, monkeypatch):
+def test_scoring_a_sealed_season_raises_unless_it_is_opened_and_the_opening_is_logged(
+    caplog, monkeypatch
+):
     # Alembic's fileConfig, run by an earlier migration test, disables existing loggers.
     monkeypatch.setattr(logging.getLogger("app.ratings.evaluate"), "disabled", False)
     sealed = Windows(
@@ -187,8 +189,8 @@ def test_a_sealed_season_the_windows_do_not_score_is_never_shown_to_the_candidat
 
 def test_the_lineup_candidate_forecasts_before_each_game_exactly_as_a_replayer_does():
     games = _games(seasons=2)
-    forecasts = LineupCandidate(DEFAULT_PARAMS).walk_forward(games)
-    replayer, expected = Replayer(DEFAULT_PARAMS), []
+    forecasts = LineupCandidate(STARTING_PARAMS).walk_forward(games)
+    replayer, expected = Replayer(STARTING_PARAMS), []
     for g in games:
         expected.append(replayer.forecast(g))
         replayer.step(g)

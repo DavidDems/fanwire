@@ -7,12 +7,12 @@ import dataclasses
 import pytest
 
 from app.ratings.forecast import lineup_probability, projected_lineup
-from app.ratings.params import DEFAULT_PARAMS
+from app.ratings.params import STARTING_PARAMS
 from app.ratings.replay import Replayer, replay
 from tests.ratings.support import game, line
 
 PARAMS = dataclasses.replace(
-    DEFAULT_PARAMS, weights={"pts": 0.1}, projection_games=3, home_edge=100.0
+    STARTING_PARAMS, weights={"pts": 0.1}, projection_games=3, home_edge=100.0
 )
 
 

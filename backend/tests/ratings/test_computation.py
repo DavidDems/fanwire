@@ -11,7 +11,7 @@ import random
 import pytest
 
 from app.ratings import computation as c
-from app.ratings.params import DEFAULT_PARAMS
+from app.ratings.params import STARTING_PARAMS
 from tests.ratings.support import five, game, line, random_game
 
 
@@ -68,7 +68,7 @@ def test_performance_scores_are_anchored_to_the_actual_net_rating():
     ]
     away = [line(n, 20, 2880, fga=20) for n in (6, 7, 8, 9, 10)]
     g = game(1, (10, home), (20, away), scores=(100, 90))
-    params = dataclasses.replace(DEFAULT_PARAMS, weights={"pts": 1.0})
+    params = dataclasses.replace(STARTING_PARAMS, weights={"pts": 1.0})
     scores = c.performance_scores(g, baseline=0.0, params=params)
     # possessions: each team fga 100 -> 100. Net per 100: home +10, away -10.
     assert sum(scores.g[n] for n in (1, 2, 3, 4, 5)) / 5 == pytest.approx(10.0)
@@ -82,8 +82,8 @@ def test_performance_scores_are_anchored_to_the_actual_net_rating():
 def test_the_margin_cap_limits_the_margin_the_anchor_uses():
     home, away = five(10, 1, fga=20), five(20, 6, fga=20)
     g = game(1, (10, home), (20, away), scores=(130, 90))  # margin 40, 100 poss
-    capped = dataclasses.replace(DEFAULT_PARAMS, weights={"pts": 1.0}, margin_cap=15.0)
-    uncapped = dataclasses.replace(DEFAULT_PARAMS, weights={"pts": 1.0})
+    capped = dataclasses.replace(STARTING_PARAMS, weights={"pts": 1.0}, margin_cap=15.0)
+    uncapped = dataclasses.replace(STARTING_PARAMS, weights={"pts": 1.0})
     assert c.performance_scores(g, 0.0, capped).g[1] == pytest.approx(15.0)
     assert c.performance_scores(g, 0.0, uncapped).g[1] == pytest.approx(40.0)
 
@@ -91,7 +91,7 @@ def test_the_margin_cap_limits_the_margin_the_anchor_uses():
 def test_the_baseline_is_subtracted_before_the_anchor_so_it_cancels_within_a_team():
     home, away = five(10, 1, fga=20, pts=2), five(20, 6, fga=20)
     g = game(1, (10, home), (20, away))
-    params = dataclasses.replace(DEFAULT_PARAMS, weights={"pts": 1.0})
+    params = dataclasses.replace(STARTING_PARAMS, weights={"pts": 1.0})
     a = c.performance_scores(g, 0.0, params).g
     b = c.performance_scores(g, 7.5, params).g
     assert a == pytest.approx(b)
@@ -121,7 +121,7 @@ def test_the_update_is_k_u_s_times_g_minus_expected():
     away = [line(3, 20, 4800, fga=100)]
     g = game(1, (10, home), (20, away), scores=(100, 100))  # tie: both actual 0
     params = dataclasses.replace(
-        DEFAULT_PARAMS, weights={"pts": 0.0}, k=10.0, home_edge=40.0, uncertainty_b=0.0
+        STARTING_PARAMS, weights={"pts": 0.0}, k=10.0, home_edge=40.0, uncertainty_b=0.0
     )
     update = c.game_updates(
         g,
@@ -146,7 +146,7 @@ def test_a_neutral_floor_gives_no_home_edge():
         scores=(100, 100),
         game_type="cup-final",
     )
-    params = dataclasses.replace(DEFAULT_PARAMS, weights={"pts": 0.0}, uncertainty_b=0.0)
+    params = dataclasses.replace(STARTING_PARAMS, weights={"pts": 0.0}, uncertainty_b=0.0)
     update = c.game_updates(
         g, {n: 1500.0 for n in range(1, 11)}, dict.fromkeys(range(1, 11), 0), 0.0, params
     )
@@ -159,7 +159,7 @@ def test_a_teams_changes_sum_to_k_times_actual_minus_expected_margin():
         g = random_game(rng, trial + 1, "1979-80", (10, 20))
         ratings = {x.player_id: 1500.0 + rng.uniform(-200, 200) for x in g.lines}
         params = dataclasses.replace(
-            DEFAULT_PARAMS,
+            STARTING_PARAMS,
             k=rng.uniform(1, 30),
             home_edge=rng.uniform(0, 120),
             uncertainty_b=0.0,
