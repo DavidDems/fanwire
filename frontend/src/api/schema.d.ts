@@ -2019,8 +2019,14 @@ export interface components {
         };
         /** ParamsOut */
         ParamsOut: {
+            /** Anchor */
+            anchor: number;
             /** Carryover */
             carryover: number;
+            /** Deviation Scale */
+            deviation_scale: number;
+            /** Forecast Temperature */
+            forecast_temperature: number;
             /** Home Edge */
             home_edge: number;
             /** K */
@@ -2033,6 +2039,8 @@ export interface components {
             provisional_seconds: number;
             /** R0 */
             r0: number;
+            /** Reliability Minutes */
+            reliability_minutes: number;
             /** Spread Rescale */
             spread_rescale: boolean;
             /** Uncertainty B */

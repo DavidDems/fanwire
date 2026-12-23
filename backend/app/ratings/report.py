@@ -207,6 +207,10 @@ def render_report(
         f"| margin cap | {params.margin_cap} |",
         f"| spread rescale | {params.spread_rescale} |",
         f"| projection games N | {params.projection_games} |",
+        f"| anchor | {params.anchor:g} |",
+        f"| deviation scale | {params.deviation_scale:g} |",
+        f"| reliability minutes | {params.reliability_minutes:g} |",
+        f"| forecast temperature | {params.forecast_temperature:g} |",
         "",
         "## Lineup forecast against elo-mov-1\n",
         (

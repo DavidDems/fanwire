@@ -116,6 +116,10 @@ export function testMethod(overrides: Partial<MethodOut> = {}): MethodOut {
       margin_cap: null,
       spread_rescale: false,
       projection_games: 10,
+      anchor: 0.9,
+      deviation_scale: 3,
+      reliability_minutes: 0,
+      forecast_temperature: 0.9,
     },
     fit: {
       fit_window: ["1981-82", "2004-05"],
