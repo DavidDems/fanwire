@@ -4,7 +4,7 @@ type: decision
 
 # 0039 - "Our prediction": disclosure, and no change after tip-off
 
-Decision: 2026-11-19, the human. What the model page shows (items 3 and 4) is replaced by [ADR 0059](0059-ratings-in-stats-and-a-short-model-page.md).
+Decision: 2026-11-19, the human.
 
 ## Context
 
