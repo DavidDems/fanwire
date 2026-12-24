@@ -32,6 +32,8 @@
  * FRONTEND-065 adds lucide `trophy` for the Rankings nav item (ADR 0040 item
  * 15): `TrophyIcon`, copied from the same commit under the same licence, its
  * six paths pinned below as Lucide draws them: twenty Lucide icons in all.
+ *
+ * ADR 0059 adds lucide `info` for the Fanwire Rating's "i".
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -53,6 +55,7 @@ import {
   HeartIcon,
   HouseIcon,
   ImageIcon,
+  InfoIcon,
   LogOutIcon,
   MessageCircleIcon,
   PaperclipIcon,
@@ -88,6 +91,7 @@ const ICONS: [string, ComponentType][] = [
   ["log-out (FRONTEND-035)", LogOutIcon],
   ["calendar (FRONTEND-044)", CalendarIcon],
   ["trophy (FRONTEND-065)", TrophyIcon],
+  ["info (ADR 0059)", InfoIcon],
 ];
 
 const SHAPES = "path, circle, line, rect, polyline, polygon, ellipse";

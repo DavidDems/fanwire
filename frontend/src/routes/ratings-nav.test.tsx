@@ -1,51 +1,50 @@
 /**
- * FRONTEND-083: how the Fanwire Rating's page is reached, through the real
- * route table.
- *
- * - `/ratings` is a public, lazily loaded route (its own chunk).
- * - The Stats page's tab bar ends with a "Ratings" link to `/ratings`, for a
- *   guest and a member alike, on a phone too. It is a sibling route, so it is
- *   never the current tab; the primary nav is unchanged (the Director's
- *   decision: the human's sketch was not available overnight).
+ * The Fanwire Rating's leaderboards live on the Players tab (ADR 0059), so
+ * `/ratings`, the page FRONTEND-083 gave them, only redirects there, keeping
+ * the query (`?tab=`, `?season=`, `?page=`, `?provisional=`), and nothing in
+ * the app links to it.
  */
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { renderAppAt } from "../test/app-route";
 import { playerRatingsStub } from "../test/ratings";
 import { seasonsStub } from "../test/stats";
 
-describe("reaching /ratings", () => {
-  it("renders the page for a guest", async () => {
-    renderAppAt("/ratings", "anonymous", [
-      playerRatingsStub(() => ({
-        scope: "current",
-        season: null,
-        total: 0,
-        items: [],
-      })).handler,
+describe("/ratings", () => {
+  it("redirects to the Players tab, inside Stats, keeping the query", async () => {
+    const players = playerRatingsStub(() => ({
+      scope: "all-time",
+      season: null,
+      total: 0,
+      items: [],
+    }));
+    const { router } = renderAppAt("/ratings?tab=all-time", "anonymous", [
+      players.handler,
       seasonsStub().handler,
     ]);
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Fanwire Rating" }),
+      await screen.findByRole("heading", { level: 2, name: "Fanwire Rating" }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Stats" }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/stats/players");
+    expect(router.state.location.search).toBe("?tab=all-time");
+    await waitFor(() =>
+      expect(players.requests.at(-1)?.query.get("scope")).toBe("all-time"),
+    );
   });
 
-  it.each(["anonymous", "member"] as const)(
-    "the Stats tabs end with a Ratings link to it for a %s visitor",
-    async (as) => {
-      renderAppAt("/stats/seasons", as);
+  it("the Stats tabs have no Ratings link", async () => {
+    renderAppAt("/stats/seasons", "anonymous");
 
-      const tabs = await screen.findByRole("navigation", { name: "Stats" });
-      const links = within(tabs).getAllByRole("link");
-      expect(links.at(-1)).toHaveTextContent("Ratings");
-      expect(links.at(-1)).toHaveAttribute("href", "/ratings");
-      expect(links.at(-1)).not.toHaveAttribute("aria-current");
-      const primary = screen.getByRole("navigation", { name: "Primary" });
-      expect(
-        within(primary).queryByRole("link", { name: "Ratings" }),
-      ).toBeNull();
-    },
-  );
+    const tabs = await screen.findByRole("navigation", { name: "Stats" });
+    expect(
+      within(tabs)
+        .getAllByRole("link")
+        .map((link) => link.textContent),
+    ).toEqual(["Seasons", "Records", "Players"]);
+  });
 });

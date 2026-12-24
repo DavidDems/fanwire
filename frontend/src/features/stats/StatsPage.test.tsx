@@ -81,10 +81,7 @@ describe.each<Visitor>(["anonymous", "member"])(
           "Seasons",
           "Records",
           "Players",
-          // FRONTEND-083: a fourth link, to the Fanwire Rating's own page.
-          "Ratings",
         ]);
-        expect(links[3]).toHaveAttribute("href", "/ratings");
         expect(links[0]).toHaveAttribute("href", "/stats/seasons");
         expect(links[1]).toHaveAttribute("href", "/stats/records");
         expect(links[2]).toHaveAttribute("href", "/stats/players");
@@ -174,13 +171,16 @@ describe("the URL decides the tab", () => {
     for (const list of tablists) expect(tabNav().contains(list)).toBe(false);
   });
 
-  it("the Players tab has no ARIA tabs at all", async () => {
+  // ADR 0059: the Fanwire Rating's Current / Season / All-time bar is here.
+  it("on Players the only tablist is the rating's Leaderboard bar, outside the route tabs", async () => {
     renderAppAt("/stats/players", "anonymous");
     await playersTabShown();
 
-    expect(screen.queryAllByRole("tab")).toEqual([]);
-    expect(screen.queryAllByRole("tablist")).toEqual([]);
-    expect(screen.queryAllByRole("tabpanel")).toEqual([]);
+    const tablists = screen.getAllByRole("tablist");
+    expect(tablists.map((list) => list.getAttribute("aria-label"))).toEqual([
+      "Leaderboard",
+    ]);
+    expect(tabNav().contains(tablists[0])).toBe(false);
   });
 
   it("following a tab changes the address, and Back returns to the other tab", async () => {

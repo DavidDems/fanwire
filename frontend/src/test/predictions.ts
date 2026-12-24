@@ -367,6 +367,14 @@ export const MODEL_RECORD: PredictionModelOut = {
     small_sample: false,
     calibration: CALIBRATION,
   },
+  this_season: {
+    season: "2026-27",
+    games: 214,
+    won: 139,
+    accuracy: 0.6495,
+    small_sample: false,
+    calibration: CALIBRATION,
+  },
 };
 
 /** What `PREDICTIONS-001`'s stub serves until `PREDICTIONS-010`: every field null. */
@@ -377,6 +385,7 @@ export const MODEL_RECORD_EMPTY: PredictionModelOut = {
   mov_formula_verified: null,
   backtest: null,
   live: null,
+  this_season: null,
 };
 
 /** A live record of 99 games: one short of a full sample. */
@@ -438,6 +447,24 @@ export const MODEL_RECORD_FULL: PredictionModelOut = {
       { low: 0.8, high: 0.9, n: 0, mean_forecast: 0, observed: 0 },
     ],
   },
+  this_season: {
+    season: "2026-27",
+    games: 61,
+    won: 40,
+    accuracy: 0.6557,
+    small_sample: true,
+    calibration: [
+      { low: 0.5, high: 0.55, n: 12, mean_forecast: 0.5231, observed: 0.5 },
+      { low: 0.55, high: 0.6, n: 15, mean_forecast: 0.5752, observed: 0.6 },
+      { low: 0.6, high: 0.65, n: 10, mean_forecast: 0.6253, observed: 0.6 },
+      { low: 0.65, high: 0.7, n: 11, mean_forecast: 0.6662, observed: 8 / 11 },
+      { low: 0.7, high: 0.75, n: 13, mean_forecast: 0.7392, observed: 11 / 13 },
+      { low: 0.75, high: 0.8, n: 0, mean_forecast: 0, observed: 0 },
+      { low: 0.8, high: 0.85, n: 0, mean_forecast: 0, observed: 0 },
+      { low: 0.85, high: 0.9, n: 0, mean_forecast: 0, observed: 0 },
+      { low: 0.9, high: 1.0, n: 0, mean_forecast: 0, observed: 0 },
+    ],
+  },
 };
 
 /**
@@ -476,53 +503,15 @@ export const MODEL_RECORD_OTHER: PredictionModelOut = {
       { low: 0.6, high: 0.7, n: 58, mean_forecast: 0.6412, observed: 0.6897 },
     ],
   },
-};
-
-/** A live record of exactly 100 games: a full sample, so no small-sample note. */
-export const MODEL_RECORD_LIVE_100: PredictionModelOut = {
-  ...MODEL_RECORD_FULL,
-  live: {
-    since: "2026-11-05T17:00:00Z",
-    games: 100,
-    won: 63.5,
-    accuracy: 0.635,
-    brier: 0.2246,
+  this_season: {
+    season: "2027-28",
+    games: 128,
+    won: 80.5,
+    accuracy: 0.6289,
     small_sample: false,
     calibration: [
-      { low: 0.5, high: 0.6, n: 55, mean_forecast: 0.5502, observed: 0.5818 },
-      { low: 0.6, high: 0.7, n: 45, mean_forecast: 0.6433, observed: 0.6889 },
-    ],
-  },
-};
-
-// --- FRONTEND-077: the model page (F22) -----------------------------------------
-
-/**
- * The model's stored `description` in production, which says "past results
- * only" itself: the page then leaves out its own fallback sentence.
- */
-export const PRODUCTION_MODEL_DESCRIPTION =
-  "Team ratings from past results only: no player or injury data.";
-
-/**
- * `MODEL_RECORD_FULL` with a full live sample: 120 games, 78 won (65 %),
- * `small_sample` false, and a bin of 0 games. The bins sum to the games and
- * their wins to `won`.
- */
-export const MODEL_RECORD_LIVE_120: PredictionModelOut = {
-  ...MODEL_RECORD_FULL,
-  live: {
-    since: "2026-11-05T17:00:00Z",
-    games: 120,
-    won: 78,
-    accuracy: 0.65,
-    brier: 0.2187,
-    small_sample: false,
-    calibration: [
-      { low: 0.5, high: 0.6, n: 52, mean_forecast: 0.5511, observed: 0.5577 },
-      { low: 0.6, high: 0.7, n: 41, mean_forecast: 0.6472, observed: 0.6585 },
-      { low: 0.7, high: 0.8, n: 27, mean_forecast: 0.7419, observed: 0.8148 },
-      { low: 0.8, high: 0.9, n: 0, mean_forecast: 0, observed: 0 },
+      { low: 0.5, high: 0.55, n: 70, mean_forecast: 0.5234, observed: 40.5 / 70 },
+      { low: 0.9, high: 1.0, n: 58, mean_forecast: 0.9412, observed: 40 / 58 },
     ],
   },
 };
