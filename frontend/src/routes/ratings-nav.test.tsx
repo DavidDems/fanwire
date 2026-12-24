@@ -45,6 +45,6 @@ describe("/ratings", () => {
       within(tabs)
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(["Seasons", "Records", "Players"]);
+    ).toEqual(["Seasons", "Players", "Records"]);
   });
 });

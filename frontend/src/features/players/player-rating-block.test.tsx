@@ -10,7 +10,9 @@
  * - It holds the rating (whole number), "Rank N" when the read has a rank
  *   (current, non-provisional players), "Provisional" when flagged, the peak
  *   and its season ("Peak 1868 · 2022-23", none for a null peak), and one row
- *   per season in the order sent: season, team abbreviation, end rating.
+ *   per season in the order sent: season, team abbreviation, end rating. The
+ *   last row is "Career": the all-time rating (the peak) and its season, none
+ *   for a null peak.
  * - A player with no rating (a null `rating`), a 404, a failed read and a read
  *   still pending show no block, and nothing else on the page changes.
  */
@@ -84,6 +86,7 @@ describe("the Fanwire Rating block", () => {
     expect(seasons.map((item) => item.textContent)).toEqual([
       expect.stringMatching(/2025-26\s*DEN\s*1842/),
       expect.stringMatching(/2024-25\s*DEN\s*1830/),
+      expect.stringMatching(/^Career\s*Peak, 2022-23\s*1868$/),
     ]);
     expect(
       within(root).getByRole("link", { name: "All ratings" }),
@@ -117,6 +120,7 @@ describe("the Fanwire Rating block", () => {
     expect(root).toHaveTextContent("Provisional");
     expect(root).not.toHaveTextContent("Rank");
     expect(root).not.toHaveTextContent("Peak");
+    expect(root).not.toHaveTextContent("Career");
   });
 
   it.each([

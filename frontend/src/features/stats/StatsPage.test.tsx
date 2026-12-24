@@ -5,8 +5,7 @@
  * - `/stats` redirects to `/stats/seasons`.
  * - `/stats/seasons`, `/stats/records` and `/stats/players` are public, and
  *   render one level-one "Stats" heading above a tab list (the shared `Tabs`,
- *   a `<nav>` named "Stats") with three links, Seasons, Records and Players
- *   (FRONTEND-019 added Records, between the two). The current one carries
+ *   a `<nav>` named "Stats") with three links, Seasons, Players and Records. The current one carries
  *   `aria-current="page"`.
  * - **The URL alone decides which tab shows.** The Seasons tab is the one with
  *   the season picker (a select named "Season"); the Players tab is the one
@@ -60,8 +59,7 @@ describe("/stats", () => {
 describe.each<Visitor>(["anonymous", "member"])(
   "the Stats page for a %s visitor",
   (as) => {
-    // FRONTEND-019 changed these tests: three route tabs (Records joins
-    // between Seasons and Players), and /stats/records is one more path.
+    // FRONTEND-019 changed these tests: three route tabs, and /stats/records is one more path.
     it.each(["/stats/seasons", "/stats/records", "/stats/players"])(
       "%s is public: one Stats heading above the three tabs",
       async (path) => {
@@ -79,12 +77,12 @@ describe.each<Visitor>(["anonymous", "member"])(
         const links = within(tabNav()).getAllByRole("link");
         expect(links.map((link) => link.textContent?.trim())).toEqual([
           "Seasons",
-          "Records",
           "Players",
+          "Records",
         ]);
         expect(links[0]).toHaveAttribute("href", "/stats/seasons");
-        expect(links[1]).toHaveAttribute("href", "/stats/records");
-        expect(links[2]).toHaveAttribute("href", "/stats/players");
+        expect(links[1]).toHaveAttribute("href", "/stats/players");
+        expect(links[2]).toHaveAttribute("href", "/stats/records");
         // The heading comes before the tab list.
         expect(
           headings[0].compareDocumentPosition(tabNav()) &
