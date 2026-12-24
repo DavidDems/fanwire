@@ -1,24 +1,15 @@
 /*
- * The Fanwire Rating page (/ratings): the controls above one ranked table.
+ * The Fanwire Rating board on the Players tab: the controls above one ranked table.
  * The table itself is drawn by ScrollTable with the stats navigator's
  * stylesheet (components/stats-nav/StatsNav.module.css), so no table rule
  * lives here. Values come from tokens.css by name only.
  */
 
-.page {
+.board {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
   min-width: 0;
-}
-
-.page h1 {
-  margin: 0;
-}
-
-.lede {
-  margin: 0;
-  color: var(--color-text-muted);
 }
 
 .controls {
@@ -44,4 +35,19 @@
   margin-left: var(--space-2);
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
+}
+
+/*
+ * On a phone the icon alone names the team, so the rating is in view without
+ * scrolling the table; the text stays for assistive tech (the icon is hidden).
+ */
+@media (max-width: 39.99em) {
+  .abbreviation {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }

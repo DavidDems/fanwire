@@ -4749,6 +4749,16 @@
               }
             ],
             "title": "Name"
+          },
+          "this_season": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SeasonRecordOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -4757,7 +4767,8 @@
           "description",
           "mov_formula_verified",
           "backtest",
-          "live"
+          "live",
+          "this_season"
         ],
         "title": "PredictionModelOut",
         "type": "object"
@@ -6137,6 +6148,55 @@
           "teams"
         ],
         "title": "SeasonRatingsOut",
+        "type": "object"
+      },
+      "SeasonRecordOut": {
+        "description": "The live record of one season alone (ADR 0059).",
+        "properties": {
+          "accuracy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accuracy"
+          },
+          "calibration": {
+            "items": {
+              "$ref": "#/components/schemas/CalibrationBinOut"
+            },
+            "title": "Calibration",
+            "type": "array"
+          },
+          "games": {
+            "title": "Games",
+            "type": "integer"
+          },
+          "season": {
+            "title": "Season",
+            "type": "string"
+          },
+          "small_sample": {
+            "title": "Small Sample",
+            "type": "boolean"
+          },
+          "won": {
+            "title": "Won",
+            "type": "number"
+          }
+        },
+        "required": [
+          "season",
+          "games",
+          "won",
+          "accuracy",
+          "calibration",
+          "small_sample"
+        ],
+        "title": "SeasonRecordOut",
         "type": "object"
       },
       "ShootingOut": {

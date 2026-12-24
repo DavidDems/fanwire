@@ -10,8 +10,9 @@
  * button), `paperclip` (attach) and `circle-x` (clear). `FRONTEND-035` adds
  * lucide `log-out`, Sign out as the primary nav's last item. `FRONTEND-044`
  * adds lucide: calendar, the Schedule nav item. `FRONTEND-065` adds lucide:
- * trophy, the Rankings nav item: twenty Lucide icons in all, plus the two
- * pressed variants.
+ * trophy, the Rankings nav item. ADR 0059 adds lucide `info`, the "i" beside
+ * the Fanwire Rating: twenty-one Lucide icons in all, plus the two pressed
+ * variants.
  *
  * Source: https://github.com/lucide-icons/lucide, `icons/<name>.svg` at commit
  * 1fae58d0a9c661a338036838caf3399b5507bab6. The shape elements below are those
@@ -151,6 +152,17 @@ export function ImageIcon(props: IconProps) {
       <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
       <circle cx="9" cy="9" r="2" />
       <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+    </Icon>
+  );
+}
+
+/** lucide: info */
+export function InfoIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 16v-4" />
+      <path d="M12 8h.01" />
     </Icon>
   );
 }

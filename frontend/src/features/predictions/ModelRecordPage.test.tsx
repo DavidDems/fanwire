@@ -185,7 +185,7 @@ describe("the text", () => {
       /purely based on game outcomes and box score figures/,
     );
     const predictions = section("Game Predictions");
-    expect(predictions).toHaveTextContent(/always 50.% or more/);
+    expect(predictions).toHaveTextContent(/always be 50.% or more/);
     expect(predictions).toHaveTextContent(
       /do not yet take player ratings or the injury list into account/,
     );
@@ -299,9 +299,10 @@ describe("the formulas", () => {
       };
     });
     const root = section(PLAYER_H2);
-    await within(root).findByText("0.375");
+    await within(root).findByText("K = 0.375");
 
     expect(formulas(root)).toEqual([
+      "Box score value",
       "Game performance score",
       "Current rating, after each game",
       "Current rating, between seasons",
@@ -324,7 +325,7 @@ describe("the formulas", () => {
       await openOn(MODEL_RECORD_FULL, method);
       const root = section(PLAYER_H2);
 
-      expect(formulas(root)).toHaveLength(4);
+      expect(formulas(root)).toHaveLength(5);
       expect(root).not.toHaveTextContent(/PTS/);
     },
   );

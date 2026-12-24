@@ -5,6 +5,7 @@ import { Field, describeField } from "../../components/FormField";
 import { PlayerResults } from "../../components/stats-nav/PlayerResults";
 import { Card } from "../../components/ui/Card";
 import { ROUTE_LINKS } from "./links";
+import { RatingsBoard } from "./RatingsBoard";
 import styles from "./Stats.module.css";
 
 const BOX_ID = "stats-player-search";
@@ -14,10 +15,11 @@ const SEARCH_DEBOUNCE_MS = 250;
 const MAX_QUERY_LENGTH = 100;
 
 /**
- * `/stats/players`: a small player search. As the user types, the trimmed
+ * `/stats/players`: a player search over the ratings. As the user types, the trimmed
  * text goes into the address as `?q=` after a short pause, and the address is
  * what is searched, so a reload or a shared link searches again. An empty box
- * searches nothing.
+ * searches nothing and shows the Fanwire Rating's leaderboards (ADR 0059),
+ * which a search's results replace.
  *
  * The results are the stats navigator's player-results view.
  */
@@ -69,7 +71,11 @@ export function PlayersTab() {
           </Field>
         </div>
       </Card>
-      {q === "" ? null : <PlayerResults q={q} adapter={ROUTE_LINKS} />}
+      {q === "" ? (
+        <RatingsBoard />
+      ) : (
+        <PlayerResults q={q} adapter={ROUTE_LINKS} />
+      )}
     </div>
   );
 }

@@ -136,7 +136,7 @@ describe("the retired sharing and user icons", () => {
     // FRONTEND-058 deletes user: nineteen; FRONTEND-065 adds trophy: twenty.
     expect(index).not.toContain(["User", "Icon"].join(""));
     expect(index).not.toContain(["lucide:", "user"].join(" "));
-    expect(index).toContain("twenty Lucide icons in all");
+    expect(index).toContain("twenty-one Lucide icons in all");
     expect(index).not.toContain("nineteen Lucide icons in all");
   });
 });
