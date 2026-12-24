@@ -19,7 +19,8 @@
  *   Next only while `page × 50 < total`.
  * - Provisional players are hidden by default (`include_provisional=false`); a
  *   "Show provisional ratings" checkbox asks for them, and such a row says
- *   "Provisional".
+ *   "Provisional". On All-time it is checked and disabled: that list always
+ *   includes them. The other tabs keep the choice made there.
  * - The Season tab shows the season picker (`GET /events/seasons`, newest
  *   first, only 1981-82 on) and asks for the address's season, or the newest.
  * - Beside the heading, an "i" icon link "How the Fanwire Rating works" to
@@ -293,6 +294,43 @@ describe("the All-time tab", () => {
     );
     expect(players.requests[0].query.get("scope")).toBe("all-time");
     expect(players.requests[0].query.has("season")).toBe(false);
+  });
+
+  it("always includes provisional ratings: the checkbox is checked and disabled", async () => {
+    const user = userEvent.setup();
+    const players = playerRatingsStub((query) =>
+      page(query.get("scope") as PlayerRatingsOut["scope"], [ratingRow(1)]),
+    );
+    server.use(players.handler, seasonsStub().handler);
+    open();
+    await screen.findByRole("table", { name: "Current" });
+    const box = () =>
+      screen.getByRole("checkbox", { name: "Show provisional ratings" });
+    expect(box()).toBeEnabled();
+    expect(box()).not.toBeChecked();
+
+    await user.click(screen.getByRole("tab", { name: "All-time" }));
+
+    await screen.findByRole("table", { name: "All-time" });
+    expect(box()).toBeChecked();
+    expect(box()).toBeDisabled();
+    await waitFor(() =>
+      expect(players.requests.at(-1)!.query.get("scope")).toBe("all-time"),
+    );
+    expect(players.requests.at(-1)!.query.get("include_provisional")).toBe(
+      "true",
+    );
+    const asked = players.requests.length;
+    await user.click(box());
+    expect(box()).toBeChecked();
+    expect(address()).toBe("/stats/players?tab=all-time");
+    expect(players.requests).toHaveLength(asked);
+
+    await user.click(screen.getByRole("tab", { name: "Current" }));
+
+    await screen.findByRole("table", { name: "Current" });
+    expect(box()).toBeEnabled();
+    expect(box()).not.toBeChecked();
   });
 
   it("an unknown tab in the address is Current", async () => {

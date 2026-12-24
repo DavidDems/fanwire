@@ -17,7 +17,7 @@ the generated schema. The players feature has its own `api.ts`; the
 stats reads are `src/api/stats.ts` (below, "The stats navigator").
 
 - **Tabs are routes, not state.** `/stats` redirects to `/stats/seasons`;
-  the three tabs (Seasons, Records, Players) are lazy child routes of
+  the three tabs (Seasons, Players, Records) are lazy child routes of
   `StatsPage` (one h1 "Stats", then
   `<Tabs label="Stats">`, then the `Outlet`), so the address alone decides
   the tab and Back moves between them. **`components/ui/Tabs` is links that

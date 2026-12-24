@@ -22,7 +22,8 @@ On the Players tab ([[wiki/GeneralContext/Decisions/0059-ratings-in-stats-and-a-
 - A tablist "Leaderboard" (Current, Season, All-time) with a "Show provisional ratings" checkbox, and one table per tab (`ScrollTable`, `StatRow`: the player's name is the one stretched link): rank, player, team icon and abbreviation, rating (All-time adds the peak season; a provisional row says so). Below 40em the abbreviation is for assistive tech only, so the rating is in view without scrolling.
 - 50 a page with Previous and Next. The Season tab has the stats season picker (`GET /events/seasons`, 1981-82 on: 1979-80 and 1980-81 are burn-in).
 - **The address is the state**: `?tab=`, `?season=`, `?page=`, `?provisional=1`; defaults are not written and every control replaces the entry.
+- All-time always asks for provisional ratings too, so its checkbox is checked and disabled; the other tabs keep their own choice.
 
 ## The player page (`features/players/RatingBlock.tsx`)
 
-After the Stats table, before Recent games: "Fanwire Rating" with the rating, "Rank N", "Provisional", "Peak N · season", a per-season list and an "All ratings" link to `/stats/players`. Nothing for a player without a rating, a 404, a pending or failed read.
+After the Stats table, before Recent games: "Fanwire Rating" with the rating, "Rank N", "Provisional", "Peak N · season", a per-season list ending in a "Career" row (the all-time rating: `peak` and its season, absent when null) and an "All ratings" link to `/stats/players`. Nothing for a player without a rating, a 404, a pending or failed read.

@@ -47,12 +47,14 @@ function tabOf(value: string | null): (typeof TABS)[number] {
  * written), `?season=` (the Season tab; absent means the newest), `?page=`
  * (1-based) and `?provisional=1`. Every control replaces the history entry.
  * Provisional ratings (a player not yet seen for long enough) are hidden
- * unless asked for. Every figure and the rank are the response's.
+ * unless asked for; All-time always includes them, so its checkbox is checked
+ * and disabled, and the address keeps the other tabs' choice. Every figure and the rank are the response's.
  */
 export function RatingsBoard() {
   const [params, setParams] = useSearchParams();
   const tab = tabOf(params.get("tab"));
-  const includeProvisional = params.get("provisional") === "1";
+  const allTime = tab.scope === "all-time";
+  const includeProvisional = allTime || params.get("provisional") === "1";
   const rawPage = Number(params.get("page"));
   const page = Number.isSafeInteger(rawPage) && rawPage > 1 ? rawPage : 1;
 
@@ -118,6 +120,7 @@ export function RatingsBoard() {
               id="ratings-provisional"
               type="checkbox"
               checked={includeProvisional}
+              disabled={allTime}
               onChange={(event) =>
                 write({
                   provisional: event.target.checked ? "1" : null,
@@ -166,9 +169,7 @@ export function RatingsBoard() {
                     <ColumnHeader label="#" title="Rank" />
                     <ColumnHeader label="Player" className={navStyles.name} />
                     <ColumnHeader label="Team" />
-                    {tab.scope === "all-time" ? (
-                      <ColumnHeader label="Peak season" />
-                    ) : null}
+                    {allTime ? <ColumnHeader label="Peak season" /> : null}
                     <ColumnHeader label="Rating" />
                     <td />
                   </tr>
@@ -178,7 +179,7 @@ export function RatingsBoard() {
                     <RatingRow
                       key={row.player_id}
                       row={row}
-                      peakSeason={tab.scope === "all-time"}
+                      peakSeason={allTime}
                     />
                   ))}
                 </tbody>

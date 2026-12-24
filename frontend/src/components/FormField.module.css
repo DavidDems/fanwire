@@ -70,6 +70,12 @@
   cursor: pointer;
 }
 
+/* A disabled box greys its label with it. */
+.checkbox > input[type="checkbox"]:disabled + .label {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+}
+
 /*
  * The row layout: the label above, then the control taking the room and one
  * trailing action keeping its own width beside it; the hint and the error
