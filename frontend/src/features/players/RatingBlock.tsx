@@ -20,7 +20,7 @@ export function RatingBlock({ playerId }: { playerId: number }) {
     <section className={styles.section} aria-labelledby="player-rating">
       <div className={styles.sectionHead}>
         <h2 id="player-rating">Fanwire Rating</h2>
-        <Link to="/ratings" className={styles.seeAll}>
+        <Link to="/stats/players" className={styles.seeAll}>
           All ratings
           <LinkChevron />
         </Link>

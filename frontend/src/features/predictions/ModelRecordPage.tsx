@@ -1,138 +1,124 @@
 import { useQuery } from "@tanstack/react-query";
 import { useId, type ReactNode } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 
+import type { components } from "../../api/schema";
 import { Button } from "../../components/ui/Button";
 import { InlineAlert } from "../../components/ui/InlineAlert";
 import { ColumnHeader, ScrollTable } from "../../components/ui/ScrollTable";
 import { StatusLine } from "../../components/ui/StatusLine";
-import type { components } from "../../api/schema";
 import { NotFoundView } from "../../routes/views";
 import { modelRecordQuery, type ModelRecord } from "./api";
 import { percentText, wholePercent } from "./figures";
-import { MethodSection } from "./MethodSection";
+import { PlayerFormulas, TeamFormulas } from "./RatingFormulas";
 import styles from "./ModelRecordPage.module.css";
 
-type BacktestOut = components["schemas"]["BacktestOut"];
-type LiveRecordOut = components["schemas"]["LiveRecordOut"];
+type SeasonRecordOut = components["schemas"]["SeasonRecordOut"];
 type CalibrationBinOut = components["schemas"]["CalibrationBinOut"];
 
+const TITLE = "How does Fanwire calculate team and player ratings?";
+
 /**
- * `/predictions/model` (FRONTEND-063, ADR 0039): how accurate the model is,
- * as two records never merged, the backtest over past seasons and the live
- * record since launch. Each section leads with one plain figure, keeps its
- * Brier line in a closed "Details" disclosure and ends with its calibration
- * as a table (FRONTEND-077); the live record shows only its sentence while
- * `small_sample` holds.
+ * `/predictions/model` (ADR 0059): how the ratings and predictions are made, in
+ * the human's own short text, then this season's record and the formulas.
  *
- * Every figure is a field of `GET /predictions/model` or a direct derivation
- * of one (the season count, whole percents, grouped counts, the Brier score
- * to three places, `since` as an Eastern date); nothing is computed from the
- * bins. A 404 is the flag off, so the address reads as the app's not-found
- * view, as it does without the route.
+ * Every figure of the record is `GET /predictions/model`'s `this_season`, or a
+ * direct derivation of it. **The predictions paragraph states what the
+ * featured model reads** (ADR 0039 item 5): it changes when a model that reads
+ * player ratings or injuries is featured. A 404 is the predictions flag off,
+ * so the address reads as the app's not-found view.
  */
 export function ModelRecordPage() {
   const record = useQuery(modelRecordQuery());
 
   if (record.data === null) return <NotFoundView />;
 
-  if (record.data !== undefined) return <Record record={record.data} />;
-
-  if (record.isError) {
-    return (
-      <div className={styles.page}>
-        <h1>{TITLE}</h1>
-        <div className={styles.failure}>
-          <InlineAlert>We could not load the record just now.</InlineAlert>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() => void record.refetch()}
-          >
-            Retry
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className={styles.page}>
-      <StatusLine>Loading the record…</StatusLine>
+      <BackButton />
+      {record.data !== undefined ? (
+        <Content record={record.data} />
+      ) : record.isError ? (
+        <>
+          <h1>{TITLE}</h1>
+          <div className={styles.failure}>
+            <InlineAlert>We could not load the record just now.</InlineAlert>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => void record.refetch()}
+            >
+              Retry
+            </Button>
+          </div>
+        </>
+      ) : (
+        <StatusLine>Loading the record…</StatusLine>
+      )}
     </div>
   );
 }
 
-const TITLE = "How accurate is our prediction?";
-
-/** `since`, a long en-US date in Eastern whatever the viewer's zone. */
-const SINCE_FORMAT = new Intl.DateTimeFormat("en-US", {
-  timeZone: "America/New_York",
-  month: "long",
-  day: "numeric",
-  year: "numeric",
-});
-
-/** A count grouped en-US: "1,234". */
-function count(value: number): string {
-  return value.toLocaleString("en-US");
-}
-
-/** A 0..1 share as "66 %". */
-function share(value: number): string {
-  return percentText(wholePercent(value));
-}
-
-/** The Brier line, the score beside a coin flip's. */
-function brierLine(score: number): string {
-  return `Brier score ${score.toFixed(3)} (a coin flip scores 0.250; lower is better).`;
-}
-
-/** "2005-06" → 2005. */
-function startYear(season: string): number {
-  return Number(season.slice(0, 4));
-}
-
-/** A half counts as half a win: whole when whole, otherwise one decimal. */
-function wonText(won: number): string {
-  const digits = Number.isInteger(won) ? 0 : 1;
-  return won.toLocaleString("en-US", {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  });
-}
-
-function Record({ record }: { record: ModelRecord }) {
+/**
+ * The history's own Back. The router's first entry (key "default": the page
+ * was opened directly) has nothing of ours behind it, so there it goes to the
+ * ratings instead of out of the app.
+ */
+function BackButton() {
+  const navigate = useNavigate();
+  const { key } = useLocation();
   return (
-    <div className={styles.page}>
-      <header className={styles.intro}>
-        <h1>{TITLE}</h1>
-        {record.name === null || record.name === "" ? null : (
-          <p className={styles.name}>{record.name}</p>
-        )}
-        {record.description === null || record.description === "" ? (
-          <p>
-            Our model rates teams from past results only (no player or injury
-            data).
-          </p>
-        ) : (
-          <p>{record.description}</p>
-        )}
-        {record.mov_formula_verified === false ? (
-          <p>
-            The margin-of-victory formula could not be confirmed against
-            FiveThirtyEight&apos;s published ratings.
-          </p>
-        ) : null}
-      </header>
-      <BacktestSection backtest={record.backtest} />
-      <LiveSection live={record.live} />
-      <MethodSection />
+    <div>
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        onClick={() =>
+          void (key === "default" ? navigate("/stats/players") : navigate(-1))
+        }
+      >
+        Back
+      </Button>
     </div>
   );
 }
 
-function RecordSection({
+function Content({ record }: { record: ModelRecord }) {
+  return (
+    <>
+      <h1>{TITLE}</h1>
+      <p>
+        All our team and player rating calculations are purely based on game
+        outcomes and box score figures. We are constantly working to make sure
+        the statistical models we use to project team and player strength are as
+        accurate as possible. This means that our team and player ratings could
+        change a lot overnight, not due to a game outcome, but rather due to a
+        statistical model change.
+      </p>
+      <Section heading="Game Predictions">
+        <p>
+          Using our team ratings, we make predictions for the winner of each
+          game. They do not yet take player ratings or the injury list into
+          account. All our game predictions include a win probability (which
+          will always be {percentText(50)} or more) to signify how confident we
+          are in a team winning.
+        </p>
+      </Section>
+      <Section heading="Our predictions so far this season">
+        <SeasonRecord record={record.this_season} />
+      </Section>
+      <Section heading="Team Ratings Formula">
+        <TeamFormulas modelKey={record.key} />
+      </Section>
+      <Section heading="Player Ratings Formula">
+        <PlayerFormulas />
+      </Section>
+    </>
+  );
+}
+
+function Section({
   heading,
   children,
 }: {
@@ -148,121 +134,89 @@ function RecordSection({
   );
 }
 
-function BacktestSection({ backtest }: { backtest: BacktestOut | null }) {
-  if (backtest === null) {
-    return (
-      <RecordSection heading="Tested on past seasons">
-        <p>No backtest has been published yet.</p>
-      </RecordSection>
-    );
-  }
-  const seasons =
-    startYear(backtest.last_season) - startYear(backtest.first_season) + 1;
-  return (
-    <RecordSection heading="Tested on past seasons">
-      <p className={styles.figures}>
-        The favourite won {share(backtest.accuracy)} of {count(backtest.games)}{" "}
-        past games.
-      </p>
-      <p>
-        Tested on {seasons} past {seasons === 1 ? "season" : "seasons"} (
-        {backtest.first_season} to {backtest.last_season}), each forecast made
-        only from games before it.
-      </p>
-      <p>This is a backtest, not a live record.</p>
-      <Details>{brierLine(backtest.brier)}</Details>
-      <Calibration
-        caption="Past seasons: when we gave a team…"
-        bins={backtest.calibration}
-      />
-    </RecordSection>
-  );
+/** A half counts as half a win: whole when whole, otherwise one decimal. */
+function wins(won: number): string {
+  return won.toLocaleString("en-US", { maximumFractionDigits: 1 });
 }
 
-function LiveSection({ live }: { live: LiveRecordOut | null }) {
-  if (live === null || live.games === 0) {
-    return (
-      <RecordSection heading="Since launch">
-        <p>No live games yet. The live record starts at launch.</p>
-      </RecordSection>
-    );
-  }
+function SeasonRecord({ record }: { record: SeasonRecordOut | null }) {
+  if (record === null || record.games === 0 || record.accuracy === null)
+    return <p>No finished games yet this season.</p>;
+
   return (
-    <RecordSection heading="Since launch">
-      <p className={styles.figures}>
-        The favourite won {wonText(live.won)} of {count(live.games)} games since
-        launch
-        {live.since === null ? null : (
-          <>
-            {" ("}
-            <time dateTime={live.since}>
-              {SINCE_FORMAT.format(new Date(live.since))}
-            </time>
-            {")"}
-          </>
-        )}
-        {live.accuracy === null ? null : ` (${share(live.accuracy)})`}.
+    <>
+      <p className={styles.headline}>
+        <span className={styles.share}>
+          {percentText(wholePercent(record.accuracy))}
+        </span>
+        <span>
+          We picked the winner in {wins(record.won)} of{" "}
+          {record.games.toLocaleString("en-US")} games
+        </span>
       </p>
-      {live.small_sample ? (
-        <p>Fewer than 100 games so far: too few to judge the model by.</p>
-      ) : (
-        <>
-          {live.brier === null ? null : (
-            <Details>{brierLine(live.brier)}</Details>
-          )}
-          <Calibration
-            caption="Since launch: when we gave a team…"
-            bins={live.calibration}
-          />
-        </>
-      )}
-    </RecordSection>
-  );
-}
-
-/** The method note, closed by default: a native `<details>` (stats-patterns §1). */
-function Details({ children }: { children: ReactNode }) {
-  return (
-    <details className={styles.details}>
-      <summary>Details</summary>
-      <p className={styles.figures}>{children}</p>
-    </details>
-  );
-}
-
-/** The calibration bins in API order; a bin of 0 games has no shares. */
-function Calibration({
-  caption,
-  bins,
-}: {
-  caption: string;
-  bins: CalibrationBinOut[];
-}) {
-  return (
-    <ScrollTable
-      caption={caption}
-      scrollClassName={styles.scroll}
-      tableClassName={styles.table}
-      captionClassName={styles.caption}
-    >
-      <thead>
-        <tr>
-          <ColumnHeader label="Our prediction" className={styles.bin} />
-          <ColumnHeader label="Games" />
-          <ColumnHeader label="The team won" />
-        </tr>
-      </thead>
-      <tbody>
-        {bins.map((bin) => (
-          <tr key={`${bin.low}-${bin.high}`}>
-            <th scope="row" className={styles.bin}>
-              {`${wholePercent(bin.low)}–${share(bin.high)}`}
-            </th>
-            <td>{count(bin.n)}</td>
-            <td>{bin.n === 0 ? "–" : share(bin.observed)}</td>
+      <ScrollTable
+        caption={`Correct predictions by win probability, ${record.season}`}
+        scrollClassName={styles.scroll}
+        tableClassName={styles.table}
+        captionClassName={styles.caption}
+      >
+        <thead>
+          <tr>
+            <ColumnHeader label="Win probability" className={styles.band} />
+            <td />
+            <ColumnHeader label="Correct" />
           </tr>
-        ))}
-      </tbody>
-    </ScrollTable>
+        </thead>
+        <tbody>
+          {bands(record.calibration).map((band) => (
+            <tr key={band.low}>
+              <th scope="row" className={styles.band}>
+                {`${band.low}–${percentText(band.low + 10)}`}
+              </th>
+              <td className={styles.barCell}>
+                <span className={styles.bar} aria-hidden="true">
+                  <span
+                    className={styles.barWon}
+                    style={{ inlineSize: `${(100 * band.won) / band.games}%` }}
+                  />
+                </span>
+              </td>
+              <td>
+                {wins(band.won)} of {band.games.toLocaleString("en-US")}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </ScrollTable>
+      {record.small_sample ? (
+        <p className={styles.note}>
+          Fewer than 100 games so far: too few to judge us by.
+        </p>
+      ) : null}
+    </>
   );
+}
+
+interface Band {
+  /** The band's lower edge, a whole percent: 50, 60, … 90. */
+  low: number;
+  games: number;
+  won: number;
+}
+
+/**
+ * The API's bins added up into ten-point bands, those with no games left out.
+ * A bin's wins are a whole number of halves, so the product is rounded to one.
+ */
+function bands(bins: CalibrationBinOut[]): Band[] {
+  const found = new Map<number, Band>();
+  for (const bin of bins) {
+    if (bin.n === 0) continue;
+    const low = Math.floor(wholePercent(bin.low) / 10) * 10;
+    const band = found.get(low) ?? { low, games: 0, won: 0 };
+    band.games += bin.n;
+    band.won += Math.round(bin.n * bin.observed * 2) / 2;
+    found.set(low, band);
+  }
+  return [...found.values()].sort((a, b) => a.low - b.low);
 }

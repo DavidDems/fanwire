@@ -276,13 +276,11 @@ describe("the shell's read and the record page share one cached read", () => {
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: "How accurate is our prediction?",
+        name: "How does Fanwire calculate team and player ratings?",
       }),
     ).toBeInTheDocument();
     // The record the shell's read stored, in the shape the page reads.
-    expect(
-      await screen.findByText(MODEL_RECORD_FULL.name as string),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/40 of 61 games/)).toBeInTheDocument();
     await predictionsSettled(app.queryClient, () => stub.requests.length);
     expect(stub.requests).toHaveLength(1);
     // The record page is not a nav destination: nothing in the nav is current.

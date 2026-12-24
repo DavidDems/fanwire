@@ -1,9 +1,10 @@
 /**
- * FRONTEND-083: `/ratings`, the Fanwire Rating's leaderboards (ADR 0058).
+ * FRONTEND-083: the Fanwire Rating's leaderboards (ADR 0058), on the Players
+ * tab at `/stats/players` (ADR 0059), under the search box.
  *
  * The interface this file pins:
  *
- * - An `h1` "Fanwire Rating" and a tablist named "Leaderboard" with Current,
+ * - An `h2` "Fanwire Rating" and a tablist named "Leaderboard" with Current,
  *   Season and All-time. The address holds the state: `?tab=season|all-time`
  *   (Current is the default and is not written), `?season=` (Season tab only),
  *   `?page=N` (1-based, 1 not written) and `?provisional=1`; every control
@@ -21,9 +22,14 @@
  *   "Provisional".
  * - The Season tab shows the season picker (`GET /events/seasons`, newest
  *   first, only 1981-82 on) and asks for the address's season, or the newest.
+ * - Beside the heading, an "i" icon link "How the Fanwire Rating works" to
+ *   `/predictions/model`. Hovering or focusing it shows a tooltip, which also
+ *   describes it; Escape, leaving and blurring hide it.
+ * - While a search is in the address (`?q=`) the board is not shown and asks
+ *   for nothing.
  * - No rows: "No ratings yet." A failed read: an alert, nothing else changes.
  */
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
@@ -37,7 +43,7 @@ import {
 } from "../../test/ratings";
 import { server } from "../../test/server";
 import { seasonsStub } from "../../test/stats";
-import { RatingsPage } from "./RatingsPage";
+import { PlayersTab } from "./PlayersTab";
 
 // TeamIcon is replaced by a stand-in that keeps its interface and renders no
 // text (as `team-icons.test.tsx` does).
@@ -59,11 +65,12 @@ function Where() {
   );
 }
 
-function open(route = "/ratings") {
+function open(route = "/stats/players") {
   return renderWithProviders(
     <>
       <Routes>
-        <Route path="/ratings" element={<RatingsPage />} />
+        <Route path="/stats/players" element={<PlayersTab />} />
+        <Route path="/predictions/model" element={<p>model page</p>} />
         <Route path="/players/:id" element={<p>player page</p>} />
       </Routes>
       <Where />
@@ -107,7 +114,7 @@ describe("the Current tab", () => {
     open();
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "Fanwire Rating" }),
+      screen.getByRole("heading", { level: 2, name: "Fanwire Rating" }),
     ).toBeInTheDocument();
     const table = await screen.findByRole("table", { name: "Current" });
     const rows = within(table).getAllByRole("row").slice(1);
@@ -158,7 +165,7 @@ describe("the Current tab", () => {
     expect(players.requests.at(-1)!.query.get("include_provisional")).toBe(
       "true",
     );
-    expect(address()).toBe("/ratings?provisional=1");
+    expect(address()).toBe("/stats/players?provisional=1");
   });
 
   it("pages fifty at a time, Next only while there is more, and the page is in the address", async () => {
@@ -182,10 +189,10 @@ describe("the Current tab", () => {
       expect(players.requests.at(-1)!.query.get("offset")).toBe("50"),
     );
     expect(await screen.findByText("Player 51")).toBeInTheDocument();
-    expect(address()).toBe("/ratings?page=2");
+    expect(address()).toBe("/stats/players?page=2");
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "Previous" }));
-    await waitFor(() => expect(address()).toBe("/ratings"));
+    await waitFor(() => expect(address()).toBe("/stats/players"));
   });
 
   it("starts at the address's page", async () => {
@@ -193,7 +200,7 @@ describe("the Current tab", () => {
       page("current", ratingRows(101, 50), 150),
     );
     server.use(players.handler, seasonsStub().handler);
-    open("/ratings?page=3");
+    open("/stats/players?page=3");
 
     await screen.findByRole("table", { name: "Current" });
     expect(players.requests[0].query.get("offset")).toBe("100");
@@ -251,14 +258,14 @@ describe("the Season tab", () => {
         .getAllByRole("option")
         .map((option) => option.textContent),
     ).toEqual(["2025-26", "2024-25", "1981-82"]);
-    expect(address()).toBe("/ratings?tab=season");
+    expect(address()).toBe("/stats/players?tab=season");
 
     await user.selectOptions(picker, "2024-25");
 
     await waitFor(() =>
       expect(players.requests.at(-1)!.query.get("season")).toBe("2024-25"),
     );
-    expect(address()).toBe("/ratings?tab=season&season=2024-25");
+    expect(address()).toBe("/stats/players?tab=season&season=2024-25");
   });
 });
 
@@ -275,7 +282,7 @@ describe("the All-time tab", () => {
       ]),
     );
     server.use(players.handler, seasonsStub().handler);
-    open("/ratings?tab=all-time");
+    open("/stats/players?tab=all-time");
 
     const table = await screen.findByRole("table", { name: "All-time" });
     expect(
@@ -291,9 +298,66 @@ describe("the All-time tab", () => {
   it("an unknown tab in the address is Current", async () => {
     const players = playerRatingsStub(() => page("current", [ratingRow(1)]));
     server.use(players.handler, seasonsStub().handler);
-    open("/ratings?tab=nonsense");
+    open("/stats/players?tab=nonsense");
 
     await screen.findByRole("table", { name: "Current" });
     expect(players.requests[0].query.get("scope")).toBe("current");
+  });
+});
+
+describe("the info icon", () => {
+  const TEXT =
+    "Every player rated from how his team does while he is on the floor. Click on 'i' to read more about the Fanwire Rating.";
+
+  async function icon() {
+    const players = playerRatingsStub(() => page("current", [ratingRow(1)]));
+    server.use(players.handler, seasonsStub().handler);
+    open();
+    return screen.findByRole("link", { name: "How the Fanwire Rating works" });
+  }
+
+  it("shows the explanation on hover only, and it is not on the page otherwise", async () => {
+    const user = userEvent.setup();
+    const link = await icon();
+    expect(screen.queryByText(/Every player rated/)).not.toBeInTheDocument();
+
+    await user.hover(link);
+    const tip = screen.getByRole("tooltip");
+    expect(tip).toHaveTextContent(TEXT);
+    expect(link).toHaveAccessibleDescription(TEXT);
+
+    await user.unhover(link);
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+  });
+
+  it("shows it on keyboard focus, and Escape hides it", async () => {
+    const user = userEvent.setup();
+    const link = await icon();
+    act(() => link.focus());
+    expect(screen.getByRole("tooltip")).toHaveTextContent(TEXT);
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    expect(link).toHaveFocus();
+  });
+
+  it("opens the model page on a click", async () => {
+    const user = userEvent.setup();
+    await user.click(await icon());
+    expect(address()).toBe("/predictions/model");
+  });
+});
+
+describe("with a search in the address", () => {
+  it("the results replace the board, which asks for nothing", async () => {
+    const players = playerRatingsStub(() => page("current", [ratingRow(1)]));
+    server.use(players.handler, seasonsStub().handler);
+    open("/stats/players?q=zzz");
+
+    expect(await screen.findByText(/no players/i)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Fanwire Rating" }),
+    ).not.toBeInTheDocument();
+    expect(players.requests).toHaveLength(0);
   });
 });

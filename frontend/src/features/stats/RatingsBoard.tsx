@@ -16,13 +16,14 @@ import {
 import navStyles from "../../components/stats-nav/StatsNav.module.css";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
+import { InfoHeading } from "../../components/ui/InfoHeading";
 import { InlineAlert } from "../../components/ui/InlineAlert";
 import { ColumnHeader, ScrollTable } from "../../components/ui/ScrollTable";
 import { SegmentedTabs } from "../../components/ui/SegmentedTabs";
 import { StatRow } from "../../components/ui/StatRow";
 import { StatusLine } from "../../components/ui/StatusLine";
 import { TeamIcon } from "../../components/ui/TeamIcon";
-import styles from "./Ratings.module.css";
+import styles from "./RatingsBoard.module.css";
 
 const TABS: { id: string; label: string; scope: RatingScope }[] = [
   { id: "current", label: "Current", scope: "current" },
@@ -38,8 +39,8 @@ function tabOf(value: string | null): (typeof TABS)[number] {
 }
 
 /**
- * `/ratings` (FRONTEND-083, ADR 0058): the Fanwire Rating's leaderboards,
- * public. Current, Season and All-time are one ranked table each, from
+ * The Fanwire Rating's leaderboards (FRONTEND-083, ADR 0058), on the Players
+ * tab under the search box (ADR 0059). Current, Season and All-time are one ranked table each, from
  * `GET /ratings/players`, 50 a page.
  *
  * **The address holds the state**: `?tab=` (Current is the default and is not
@@ -48,7 +49,7 @@ function tabOf(value: string | null): (typeof TABS)[number] {
  * Provisional ratings (a player not yet seen for long enough) are hidden
  * unless asked for. Every figure and the rank are the response's.
  */
-export function RatingsPage() {
+export function RatingsBoard() {
   const [params, setParams] = useSearchParams();
   const tab = tabOf(params.get("tab"));
   const includeProvisional = params.get("provisional") === "1";
@@ -89,12 +90,13 @@ export function RatingsPage() {
   const hasNext = page * RATINGS_PAGE_SIZE < total;
 
   return (
-    <section className={styles.page}>
-      <h1>Fanwire Rating</h1>
-      <p className={styles.lede}>
-        Every player rated from how his team does while he is on the floor.{" "}
-        <Link to="/predictions/model">How it works</Link>
-      </p>
+    <section className={styles.board}>
+      <InfoHeading
+        heading={<h2>Fanwire Rating</h2>}
+        to="/predictions/model"
+        label="How the Fanwire Rating works"
+        tip="Every player rated from how his team does while he is on the floor. Click on 'i' to read more about the Fanwire Rating."
+      />
       <SegmentedTabs
         label="Leaderboard"
         tabs={TABS.map(({ id, label }) => ({ id, label }))}
@@ -126,7 +128,7 @@ export function RatingsPage() {
           </Field>
         }
       >
-        <div className={styles.page}>
+        <div className={styles.board}>
           {tab.scope !== "season" ? null : seasons.isError ||
             seasons.isPending ? (
             <NoSeason seasons={seasons} />
@@ -235,7 +237,7 @@ function RatingRow({
       <td>
         <span className={navStyles.team}>
           <TeamIcon abbreviation={row.team_abbreviation} size="sm" />
-          {row.team_abbreviation}
+          <span className={styles.abbreviation}>{row.team_abbreviation}</span>
         </span>
       </td>
       {peakSeason ? <td>{row.season}</td> : null}

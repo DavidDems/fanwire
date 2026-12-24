@@ -21,7 +21,6 @@
   "allowed_paths": [
     "frontend/src/features/predictions/ModelRecordPage.tsx",
     "frontend/src/features/predictions/ModelRecordPage.module.css",
-    "frontend/src/features/predictions/model-page-f22.test.tsx",
     "frontend/src/features/predictions/ModelRecordPage.test.tsx",
     "frontend/src/test/predictions.ts",
     "wiki/CodeContext/Modules/0x08l-frontend-predictions.md"

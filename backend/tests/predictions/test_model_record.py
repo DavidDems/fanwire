@@ -9,6 +9,8 @@ computed on read with app.predictions.metrics. `since` is the earliest
 computed_at of any of its predictions (null when none); small_sample is true
 under 100 games. An empty calibration bin is served with n 0 and
 mean_forecast and observed 0.0. No featured model: the all-null body.
+`this_season` is the live record of the newest season the model has any
+prediction in, alone (ADR 0059), with that season's name.
 At most 3 statements, the same for 3 and 300 final predictions.
 """
 
@@ -33,6 +35,7 @@ _ALL_NULL = {
     "mov_formula_verified": None,
     "backtest": None,
     "live": None,
+    "this_season": None,
 }
 _BODY_KEYS = set(_ALL_NULL)
 _BACKTEST_KEYS = {
@@ -289,6 +292,46 @@ def test_small_sample_is_true_at_99_games_and_false_at_100(reads_world, reads_ap
     assert (live["games"], live["small_sample"]) == (100, False)
     assert live["won"] == pytest.approx(100.0)
     assert live["accuracy"] == 1.0
+
+
+# --------------------------------------------------------------- this season
+
+
+def test_this_season_counts_the_newest_seasons_final_rows_only(reads_world, reads_api):
+    engine, world = reads_world.engine, reads_world
+    record_support.predict_many(
+        engine, world, n=4, prob="0.8000", home_won=False, tipoff_at=NOV, season="2025-26"
+    )
+    for prob, home_won in (("0.7000", True), ("0.5000", False), ("0.4000", True)):
+        record_support.predict(engine, world, prob=prob, home_won=home_won, tipoff_at=NOV)
+
+    body = _model(reads_api)
+    record = body["this_season"]
+    pairs = [(0.7, True), (0.5, False), (0.4, True)]
+    assert set(record) == {"season", "games", "won", "accuracy", "calibration", "small_sample"}
+    assert record["season"] == "2026-27"
+    assert record["games"] == 3
+    assert record["won"] == pytest.approx(1.5)
+    assert record["accuracy"] == 0.5
+    assert record["small_sample"] is True
+    _assert_bins(record["calibration"], metrics.calibration(pairs))
+    # The record since launch still counts both seasons.
+    assert body["live"]["games"] == 7
+
+
+def test_a_new_season_starts_at_zero_with_its_first_open_prediction(reads_world, reads_api):
+    engine, world = reads_world.engine, reads_world
+    record_support.predict_many(
+        engine, world, n=2, prob="0.8000", home_won=True, tipoff_at=NOV, season="2025-26"
+    )
+    record_support.predict(engine, world, prob="0.6000", status="open", tipoff_at=NOV)
+
+    record = _model(reads_api)["this_season"]
+    assert (record["season"], record["games"], record["accuracy"]) == ("2026-27", 0, None)
+
+
+def test_this_season_is_null_with_no_predictions(reads_world, reads_api):
+    assert _model(reads_api)["this_season"] is None
 
 
 # --------------------------------------------------------------- statements

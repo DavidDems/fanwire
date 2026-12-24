@@ -12,6 +12,9 @@ import type { UnitBudget } from "../bundle-budget";
  *   `ratings` 615 B.
  * - `ModelRecordPage` 1,907 → 2,548 B (`MethodSection`), `PlayerPage` 3,182 →
  *   3,482 B (`RatingBlock`) and its CSS 1,292 → 1,402 B.
+ *
+ * `RatingsPage` is gone and `ModelRecordPage` rewritten: both are declared in
+ * `RATINGS-UI.ts` now, since two unfolded files may not declare one output.
  */
 const budget: UnitBudget = {
   unit: "FRONTEND-083",
@@ -19,13 +22,10 @@ const budget: UnitBudget = {
   entryJsRawGrowth: 400,
   entryCssGzipGrowth: 50,
   changed: {
-    ModelRecordPage: 2700,
     PlayerPage: 3600,
     "css:PlayerPage.css": 1500,
   },
   added: {
-    RatingsPage: 1900,
-    "css:RatingsPage.css": 400,
     // The season picker, shared by the Stats and Ratings pages, is now its
     // own chunk; `api/ratings.ts` is shared by the player page, the model
     // record page and the stats navigator.

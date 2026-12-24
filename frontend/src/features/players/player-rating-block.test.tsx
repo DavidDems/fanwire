@@ -6,7 +6,7 @@
  *
  * - A `section` labelled by an `h2` "Fanwire Rating", after the Stats table
  *   and before Recent Games (the Director's placement: the human's order of
- *   FRONTEND-073 is otherwise untouched). Its heading row ends with an "All ratings" link to `/ratings` (the pattern of Stats' "See all").
+ *   FRONTEND-073 is otherwise untouched). Its heading row ends with an "All ratings" link to `/stats/players` (the pattern of Stats' "See all").
  * - It holds the rating (whole number), "Rank N" when the read has a rank
  *   (current, non-provisional players), "Provisional" when flagged, the peak
  *   and its season ("Peak 1868 · 2022-23", none for a null peak), and one row
@@ -87,7 +87,7 @@ describe("the Fanwire Rating block", () => {
     ]);
     expect(
       within(root).getByRole("link", { name: "All ratings" }),
-    ).toHaveAttribute("href", "/ratings");
+    ).toHaveAttribute("href", "/stats/players");
     const headings = screen
       .getAllByRole("heading", { level: 2 })
       .map((heading) => heading.textContent);

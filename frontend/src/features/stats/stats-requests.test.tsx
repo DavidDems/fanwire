@@ -18,7 +18,7 @@
  * - a cold `/stats/seasons?team=<id>` makes **4** (seasons, teams, its
  *   season, its season's ratings; FRONTEND-080 changed it from 3), and Back from it makes **2** (champion, standings; FRONTEND-019 changed
  *   it from 5, the three boards having left);
- * - `/stats/players` makes 0 until a query is typed, and one debounced query
+ * - `/stats/players` makes 1 (the ratings board) until a query is typed, and one debounced query
  *   makes 1.
  *
  * FRONTEND-065: none of these counts includes the shell's one
@@ -234,7 +234,7 @@ describe("requests per screen (Baseline c)", () => {
     expect(requests.filter((r) => /\/leaders/.test(r))).toEqual([]);
   });
 
-  it("/stats/players makes 0 besides the shell's availability read until a query is typed, and one debounced query makes 1", async () => {
+  it("/stats/players makes 1, the ratings page, until a query is typed, and one debounced query makes 1 more", async () => {
     open("/stats/players");
     const user = userEvent.setup();
     const box = await screen.findByRole("searchbox", {
@@ -242,14 +242,15 @@ describe("requests per screen (Baseline c)", () => {
     });
 
     let requests = await quietAfter(0);
-    expect(requests, requests.join("\n")).toEqual([]);
+    expect(requests, requests.join("\n")).toHaveLength(1);
+    expect(requests[0]).toMatch(/\/ratings\/players\?.*scope=current/);
 
     await user.type(box, "jam");
     await screen.findByRole("link", { name: /LeBron James/ });
 
     requests = await quietAfter(0);
-    expect(requests, requests.join("\n")).toHaveLength(1);
-    expect(requests[0]).toMatch(/\/events\/players\?.*q=jam/);
+    expect(requests, requests.join("\n")).toHaveLength(2);
+    expect(requests[1]).toMatch(/\/events\/players\?.*q=jam/);
   });
 });
 

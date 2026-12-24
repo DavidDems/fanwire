@@ -2766,6 +2766,7 @@ export interface components {
             mov_formula_verified: boolean | null;
             /** Name */
             name: string | null;
+            this_season: components["schemas"]["SeasonRecordOut"] | null;
         };
         /** PredictionModelRowOut */
         PredictionModelRowOut: {
@@ -3204,6 +3205,24 @@ export interface components {
             season: string;
             /** Teams */
             teams: components["schemas"]["TeamRatingOut"][];
+        };
+        /**
+         * SeasonRecordOut
+         * @description The live record of one season alone (ADR 0059).
+         */
+        SeasonRecordOut: {
+            /** Accuracy */
+            accuracy: number | null;
+            /** Calibration */
+            calibration: components["schemas"]["CalibrationBinOut"][];
+            /** Games */
+            games: number;
+            /** Season */
+            season: string;
+            /** Small Sample */
+            small_sample: boolean;
+            /** Won */
+            won: number;
         };
         /**
          * ShootingOut

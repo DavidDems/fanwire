@@ -1,10 +1,9 @@
 /*
- * The record page (/predictions/model, FRONTEND-063, FRONTEND-077): the
- * intro, then the backtest and the live record, each with a closed "Details"
- * disclosure and its calibration table. The normal
- * content column, one column at every width: each table scrolls sideways
- * inside its own focusable region and the page itself never does. Values come
- * from tokens.css by name only. Nothing here moves.
+ * The model page (/predictions/model, ADR 0059): the text, this season's
+ * record as one share over a table of bars, and the formulas. One column at
+ * every width: the table and each formula scroll sideways inside their own
+ * focusable region and the page itself never does. Values come from
+ * tokens.css by name only. Nothing here moves.
  */
 
 .page {
@@ -14,7 +13,6 @@
   min-width: 0;
 }
 
-.intro,
 .section {
   display: flex;
   flex-direction: column;
@@ -22,64 +20,33 @@
   min-width: 0;
 }
 
-.intro h1,
+.page h1,
 .section h2,
+.section h3,
 .page p {
   margin: 0;
 }
 
-.name {
-  font-weight: var(--font-weight-semibold);
+.section h3 {
+  padding-block-start: var(--space-3);
 }
 
-.figures {
-  font-variant-numeric: tabular-nums;
-}
-
-/*
- * "Details", a native disclosure: the summary is its control, a full-height
- * target with a drawn open/closed marker (hidden from assistive tech, which
- * reads the native expanded state) and a focus ring, never underlined.
- */
-.details > summary {
+/* The season's one figure, then what it counts. */
+.headline {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--target-min);
-  width: fit-content;
-  padding-inline: var(--space-2);
-  margin-inline-start: calc(-1 * var(--space-2));
-  border-radius: var(--radius-sm);
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+
+.share {
+  font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-semibold);
+}
+
+.note {
+  font-size: var(--font-size-sm);
   color: var(--color-text-muted);
-  cursor: pointer;
-  list-style: none;
-}
-
-.details > summary::-webkit-details-marker {
-  display: none;
-}
-
-.details > summary::before {
-  content: "\25B8" / "";
-}
-
-.details[open] > summary::before {
-  content: "\25BE" / "";
-}
-
-.details > summary:hover {
-  background-color: var(--color-surface-muted);
-  color: var(--color-text);
-}
-
-.details > summary:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: 2px;
-}
-
-.details > p {
-  padding-block-start: var(--space-1);
 }
 
 .failure {
@@ -137,11 +104,93 @@
   border-top: 1px solid var(--color-border);
 }
 
-/* The bin, the row header, reads left to right. */
-.table .bin {
+/* The band, the row header, reads left to right. */
+.table .band {
   text-align: left;
 }
 
-.table tbody .bin {
+.table tbody .band {
   font-weight: var(--font-weight-regular);
+}
+
+.table .barCell {
+  width: 100%;
+  min-width: var(--space-8);
+}
+
+/* The correct share of the band's games, in the neutrals of the forecast bar. */
+.bar {
+  display: flex;
+  block-size: var(--space-3);
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-muted);
+}
+
+.barWon {
+  background-color: var(--color-action);
+}
+
+@media (forced-colors: active) {
+  .bar {
+    forced-color-adjust: none;
+    outline: 1px solid var(--color-text);
+  }
+}
+
+/* A formula: its title, then the MathML in a region of its own. */
+.formula {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.formulaTitle {
+  padding: var(--space-2) var(--space-3) 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.formulaScroll {
+  overflow-x: auto;
+  padding: var(--space-4) var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-lg);
+}
+
+.formulaScroll:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* The symbols, two columns where they fit. */
+.key {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+
+.key > div {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.key dt {
+  flex: none;
+  min-width: var(--space-6);
+}
+
+.key dd {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.weights {
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
 }

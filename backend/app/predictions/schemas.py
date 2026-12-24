@@ -193,6 +193,19 @@ class LiveRecordOut(BaseModel):
     small_sample: bool
 
 
+class SeasonRecordOut(BaseModel):
+    """The live record of one season alone (ADR 0059)."""
+
+    season: str
+    games: int
+    # Games whose favourite won, a 0.5 forecast counting as half.
+    won: float
+    accuracy: Ratio | None
+    calibration: list[CalibrationBinOut]
+    # True under 100 games (ADR 0039 item 4).
+    small_sample: bool
+
+
 class PredictionModelOut(BaseModel):
     key: str | None
     name: str | None
@@ -201,6 +214,8 @@ class PredictionModelOut(BaseModel):
     mov_formula_verified: bool | None
     backtest: BacktestOut | None
     live: LiveRecordOut | None
+    # The newest season with any prediction; null before the first one.
+    this_season: SeasonRecordOut | None
 
 
 class TeamRatingOut(BaseModel):

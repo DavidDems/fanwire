@@ -50,6 +50,7 @@ _NEW_SCHEMAS = (
     "CalibrationBinOut",
     "BacktestOut",
     "LiveRecordOut",
+    "SeasonRecordOut",
     "PredictionModelOut",
     "SeasonRatingsOut",
     "TeamRatingOut",
@@ -653,11 +654,23 @@ def test_live_record_out(components):
     assert _types(p["small_sample"], components) == {"boolean"}
 
 
+def test_season_record_out(components):
+    _assert_fields(
+        components,
+        "SeasonRecordOut",
+        {"season", "games", "won", "accuracy", "calibration", "small_sample"},
+    )
+    p = _props(components, "SeasonRecordOut")
+    assert _types(p["season"], components) == {"string"}
+    assert _nullable(p["accuracy"], components)
+    assert _array_item_refs(p["calibration"], components) == {"CalibrationBinOut"}
+
+
 def test_prediction_model_out(components):
     _assert_fields(
         components,
         "PredictionModelOut",
-        {"key", "name", "description", "mov_formula_verified", "backtest", "live"},
+        {"key", "name", "description", "mov_formula_verified", "backtest", "live", "this_season"},
     )
     p = _props(components, "PredictionModelOut")
     for text in ("key", "name", "description"):
@@ -669,6 +682,8 @@ def test_prediction_model_out(components):
     assert _nullable(p["backtest"], components)
     assert _refs(p["live"]) == {"LiveRecordOut"}
     assert _nullable(p["live"], components)
+    assert _refs(p["this_season"]) == {"SeasonRecordOut"}
+    assert _nullable(p["this_season"], components)
 
 
 def test_season_ratings_out(components):

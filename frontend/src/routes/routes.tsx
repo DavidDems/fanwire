@@ -11,6 +11,7 @@ import { ComposeModal } from "./ComposeModal";
 import { GameDetail, PlayerDetail } from "./details";
 import { RequireAuth, RequireNewProfile } from "./guards";
 import { HomeView } from "./HomeView";
+import { RatingsRedirect } from "./RatingsRedirect";
 import { NotFoundView } from "./views";
 
 /*
@@ -69,11 +70,6 @@ const RecordsTab = lazy(() =>
 const PlayersTab = lazy(() =>
   import("../features/stats/PlayersTab").then((m) => ({
     default: m.PlayersTab,
-  })),
-);
-const RatingsPage = lazy(() =>
-  import("../features/ratings/RatingsPage").then((m) => ({
-    default: m.RatingsPage,
   })),
 );
 const SchedulePage = lazy(() =>
@@ -192,10 +188,9 @@ const pages: RouteObject[] = [
       { path: "players", element: <PlayersTab /> },
     ],
   },
-  // FRONTEND-083's page, the Fanwire Rating's leaderboards. Public: the
-  // rating is a read path. The tab, season, page and provisional toggle are
-  // its address (`?tab=`, `?season=`, `?page=`, `?provisional=`).
-  { path: "ratings", element: <RatingsPage /> },
+  // The leaderboards' first address (FRONTEND-083), now on the Players tab
+  // (ADR 0059): an old link keeps its query.
+  { path: "ratings", element: <RatingsRedirect /> },
   { path: "players/:playerId", element: <PlayerPage /> },
   // FRONTEND-081's page, the player page's "See all". Public, and a page
   // only: no modal-flow variant, so its link leaves any dialog.

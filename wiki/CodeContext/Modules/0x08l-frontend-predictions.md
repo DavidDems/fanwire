@@ -81,11 +81,7 @@ off, and a failed forecast must not break the schedule. Two exceptions:
 - the pick control shows its own write failures inline (`FRONTEND-064`).
 
 **Stats' rating column** is the Fanwire Rating, no longer this feature's Elo
-([[0x08m-frontend-ratings]]). The record page ends with `MethodSection`
-(`FRONTEND-083`): "How the Fanwire Rating works" from `GET /ratings/method` —
-inputs, fitted weights, windows, fit date, lineup-versus-elo-mov-1 Brier from
-`scores`, every figure the API's, "not published yet" while unfitted, nothing
-on a 404 or a failed read.
+([[0x08m-frontend-ratings]]).
 
 ## Writes and their refusals
 
@@ -245,38 +241,34 @@ A 404 from the board read renders `NotFoundView`.
 - **"Your picks this week"** (`PicksThisWeek`, lazy in the home rail after the search box, for an active account with predictions available): the open picks among this week's games (`GET /predictions/games` from today to the coming Sunday, `periods.ts`), the month rank from the global points board ("12th this month", "Tied for 12th…", or the qualify or verify line), then "Rankings" and "All your picks" (`#picks`). Nothing on a 404; `Skeleton` lines while loading; an alert with Retry on failure.
 - **Share** on each non-void row of "Your picks" (`postLinks.ts`): "Share your pick for BOS at MIA" to `/compose?link=pick&ref=<id>&game=<nba_game_id>` ([[0x08c-frontend-compose]]). The one game read both features use is `api/predictions.ts`'s `fetchPredictionGame`.
 
-## The record page (`FRONTEND-063`)
+## The model page (`FRONTEND-063`, rewritten by ADR 0059)
 
 `/predictions/model` (`ModelRecordPage`, lazy, public, not in the
-navigation; ADR 0039 items 3–5, [[0x09c-predictions-backtest-results]] "Sources and wording"). One read,
-`modelRecordQuery`.
-- **404 is not found:** a `null` record renders `NotFoundView`, the
-  catch-all's view, so with the flag off the address looks as before.
-  Pending: `StatusLine` "Loading the record…"; another failure: an
-  `InlineAlert` and Retry.
-- **h1** "How accurate is our prediction?", then the model's `name` and
-  its `description` (when that is empty, "Our model rates teams from past
-  results only (no player or injury data)." instead: F22, said once); when
-  `mov_formula_verified` is false, the unconfirmed-formula sentence (ADR
-  0049 item 5).
-- **Two sections, never merged, each led by one plain figure:** "Tested on
-  past seasons" ("The favourite won 66 % of 27,061 past games.", then the
-  seasons tested and "This is a backtest, not a live record.") and "Since
-  launch" ("The favourite won 7 of 9 games since launch (<since>)
-  (<accuracy>)."). The Brier line, beside a coin flip's 0.250, sits in a
-  closed native `<details>` "Details"; then the calibration as a captioned
-  three-column table ("Our prediction", "Games", "The team won") in a
-  `ScrollTable` region, one row per bin, an en dash for a 0-game bin. While
-  `live.small_sample`, Since launch shows only its sentence and "Fewer than
-  100 games so far…". No chart. An empty section shows one line.
-- **Every figure is a field or a direct derivation:** seasons are last
-  start year − first + 1; shares are `wholePercent`; `live.won` is whole or
-  to one decimal; counts en-US; Brier to 3 places; `since` long-form in
-  America/New_York. A static test keeps the fixtures' figures out of the
-  shipped files.
-- **Bundle:** the page's chunk and CSS are new, and `api.ts` and
-  `figures.ts` move into a shared chunk named `figures` (a module named
-  `format` would collide with `lib/format.ts`'s chunk).
+navigation; [[wiki/GeneralContext/Decisions/0059-ratings-in-stats-and-a-short-model-page|ADR 0059]]). One read, `modelRecordQuery`; the constants come from
+`useRatingsMethod`.
+- **404 is not found:** a `null` record renders `NotFoundView`, so with the
+  flag off the address looks as before. Pending: `StatusLine` "Loading the
+  record…"; another failure: an `InlineAlert` and Retry.
+- **Back** is the history's own, so it returns to whatever page linked here.
+  The router's first entry (`location.key` "default", a direct load) goes to
+  `/stats/players`.
+- **The text is the human's**, short on purpose: h1 "How does Fanwire
+  calculate team and player ratings?", then Game Predictions, Our predictions
+  so far this season, Team Ratings Formula, Player Ratings Formula.
+- **The predictions paragraph says what the featured model reads** (ADR 0039
+  item 5): team ratings, not yet player ratings or the injury list. Change it
+  in the PR that features a model that does.
+- **This season** is `this_season` alone, never `live` or `backtest`: the
+  share, "We picked the winner in 74 of 128 games", and a table of ten-point
+  bands (the API's bins added up, empty ones left out), each a bar and
+  "20 of 38". Under 100 games a note says so; none is one line.
+- **The formulas** (`RatingFormulas.tsx`) are MathML (`MathMl.tsx`), which the
+  browser draws, each in its own scroll region. They restate
+  `app/ratings/computation.py` and `forecasting/elo.py`: **a formula change
+  there changes this file.** The player constants and weights are `GET
+  /ratings/method`'s, left out while unfitted or absent. `elo-mov-1`'s own
+  constants are typed in, because that model never changes, and its formulas
+  show only while it is the featured model.
 
 ## Tests
 
