@@ -9,7 +9,8 @@ import styles from "./Players.module.css";
  * `GET /ratings/players/{id}`: the rating, its current rank (a current,
  * non-provisional player's), "Provisional" while the rating is still moving
  * fast, the peak and its season, and the end rating of every season played,
- * newest first. A player with no rating, an unknown one, a read still pending
+ * newest first, then "Career": the all-time rating, which is the peak, as the
+ * All-time list ranks it. A player with no rating, an unknown one, a read still pending
  * and a failed read show nothing at all: the page is as it was.
  */
 export function RatingBlock({ playerId }: { playerId: number }) {
@@ -48,6 +49,13 @@ export function RatingBlock({ playerId }: { playerId: number }) {
               <span className={styles.ratingEnd}>{season.end_rating}</span>
             </li>
           ))}
+          {data.peak === null || data.peak_season === null ? null : (
+            <li>
+              <span>Career</span>
+              <span>Peak, {data.peak_season}</span>
+              <span className={styles.ratingEnd}>{data.peak}</span>
+            </li>
+          )}
         </ul>
       )}
     </section>
