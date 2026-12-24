@@ -244,7 +244,7 @@ A 404 from the board read renders `NotFoundView`.
 ## The model page (`FRONTEND-063`, rewritten by ADR 0059)
 
 `/predictions/model` (`ModelRecordPage`, lazy, public, not in the
-navigation). One read, `modelRecordQuery`; the constants come from
+navigation; [[wiki/GeneralContext/Decisions/0059-ratings-in-stats-and-a-short-model-page|ADR 0059]]). One read, `modelRecordQuery`; the constants come from
 `useRatingsMethod`.
 - **404 is not found:** a `null` record renders `NotFoundView`, so with the
   flag off the address looks as before. Pending: `StatusLine` "Loading the
