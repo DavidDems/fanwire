@@ -8,10 +8,12 @@
  *   1 August, Eastern).
  * - It renders one `<p>`: the visually hidden "Picks this season:" (the
  *   `.visually-hidden` class of `components/ui/VisuallyHidden`) first, then
- *   the visible "38–21 · 412 pts · vs our prediction 9–6": won–lost with an
- *   en dash, the points by the viewer's locale ("1,204 pts"), and the
- *   `vs_model` won–lost.
- * - "· vs our prediction W–L" is left out when `vs_model` is 0–0.
+ *   the visible "38–21 · 412 pts · our prediction 35–24 on the same picks":
+ *   won–lost with an en dash, the points by the viewer's locale ("1,204
+ *   pts"), and our prediction's record from `vs_model`.
+ * - Picks made while we had no prediction aren't compared, so when there are
+ *   any the last part reads "our prediction 30–24 on 54 of them", and it is
+ *   left out when none is compared.
  * - No element at all at 0–0 overall, while the read is pending, on a 404
  *   (predictions off) and on a failure: a secondary line, so a failure shows
  *   nothing, never an alert.
@@ -67,14 +69,18 @@ async function line(): Promise<HTMLElement> {
   return paragraph as HTMLElement;
 }
 
+const NOT_COMPARED = { won: 0, lost: 0, model_won: 0, model_lost: 0 };
+
 describe("the record line", () => {
-  it("reads 38–21 · 412 pts · vs our prediction 9–6", async () => {
+  it("reads 38–21 · 412 pts · our prediction 35–24 on the same picks", async () => {
     clockAt(NOV_28_NOON);
     renderRecord();
 
     const p = await line();
     expect(p.tagName).toBe("P");
-    expect(visibleText(p)).toBe("38–21 · 412 pts · vs our prediction 9–6");
+    expect(visibleText(p)).toBe(
+      "38–21 · 412 pts · our prediction 35–24 on the same picks",
+    );
   });
 
   it("is led by the visually hidden Picks this season:", async () => {
@@ -86,7 +92,7 @@ describe("the record line", () => {
     expect(hidden).toHaveLength(1);
     expect(hidden[0].textContent).toBe(HIDDEN);
     expect((p.textContent ?? "").replace(/\s+/g, " ").trim()).toBe(
-      "Picks this season: 38–21 · 412 pts · vs our prediction 9–6",
+      "Picks this season: 38–21 · 412 pts · our prediction 35–24 on the same picks",
     );
   });
 
@@ -105,12 +111,12 @@ describe("the record line", () => {
         won: 104,
         lost: 77,
         points: 1204,
-        vs_model: { won: 12, lost: 15 },
+        vs_model: { won: 104, lost: 77, model_won: 110, model_lost: 71 },
       }),
     );
 
     expect(visibleText(await line())).toBe(
-      "104–77 · 1,204 pts · vs our prediction 12–15",
+      "104–77 · 1,204 pts · our prediction 110–71 on the same picks",
     );
   });
 
@@ -121,37 +127,41 @@ describe("the record line", () => {
         won: 3,
         lost: 0,
         points: 37,
-        vs_model: { won: 1, lost: 0 },
+        vs_model: { won: 3, lost: 0, model_won: 2, model_lost: 1 },
       }),
     );
 
     expect(visibleText(await line())).toBe(
-      "3–0 · 37 pts · vs our prediction 1–0",
+      "3–0 · 37 pts · our prediction 2–1 on the same picks",
     );
   });
 
-  it("leaves out the vs our prediction part at 0–0", async () => {
+  it("leaves out our prediction when no pick was compared", async () => {
     clockAt(NOV_28_NOON);
-    renderRecord(testRecord({ vs_model: { won: 0, lost: 0 } }));
+    renderRecord(testRecord({ vs_model: NOT_COMPARED }));
 
     const p = await line();
     expect(visibleText(p)).toBe("38–21 · 412 pts");
     expect(p.textContent).not.toContain("our prediction");
   });
 
-  it("keeps the vs part at 0–1 (one side is not zero)", async () => {
+  it("says how many picks were compared when some were made with no prediction", async () => {
     clockAt(NOV_28_NOON);
-    renderRecord(testRecord({ vs_model: { won: 0, lost: 1 } }));
+    renderRecord(
+      testRecord({
+        vs_model: { won: 33, lost: 21, model_won: 30, model_lost: 24 },
+      }),
+    );
 
     expect(visibleText(await line())).toBe(
-      "38–21 · 412 pts · vs our prediction 0–1",
+      "38–21 · 412 pts · our prediction 30–24 on 54 of them",
     );
   });
 
   it("shows a record of losses only: 0–4", async () => {
     clockAt(NOV_28_NOON);
     renderRecord(
-      testRecord({ won: 0, lost: 4, points: 0, vs_model: { won: 0, lost: 0 } }),
+      testRecord({ won: 0, lost: 4, points: 0, vs_model: NOT_COMPARED }),
     );
 
     expect(visibleText(await line())).toBe("0–4 · 0 pts");
@@ -205,7 +215,7 @@ describe("no line at all", () => {
         voided: 3,
         points: 0,
         accuracy: null,
-        vs_model: { won: 0, lost: 0 },
+        vs_model: NOT_COMPARED,
       }),
     );
     await predictionsSettled(queryClient, () => stub.requests.length);

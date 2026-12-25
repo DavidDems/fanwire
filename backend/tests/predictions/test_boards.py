@@ -1,13 +1,13 @@
 """PREDICTIONS-005: GET /predictions/leaderboards, the boards' rules.
 
 board=points ranks by the ledger's sum in the period; board=beat_model by
-won - lost over settled picks with model_prob < 0.5 (no prediction, or
-exactly 0.5, does not count), season only. period=month takes YYYY-MM and
-counts picks whose game_date is in that month; period=season takes YYYY-YY
-with consecutive years. Global boards list active, verified accounts with
-at least the minimum settled picks in the period (15 a month, 50 a season,
-10 disagreements for beat_model); following lists the viewer and the active
-users they follow, with no minimum and no email rule, and is 401
+the user's wins minus our prediction's wins over the same settled picks,
+every one made while we had a prediction (model_prob set), whichever side
+the model was on, season only. period=month takes YYYY-MM and counts picks
+whose game_date is in that month; period=season takes YYYY-YY with
+consecutive years. A global board lists every active account with at least
+one settled pick in the period, verified email or not; following lists the
+viewer and the active users they follow the same way, and is 401
 sign_in_required for a guest. Ranks are shared competition ranks on equal
 points; inside a tie, accuracy descending, then the case-folded username,
 then the user id. `me` is the viewer's own row; model_row, the ghost row, is
@@ -22,6 +22,7 @@ from __future__ import annotations
 from datetime import UTC, date, datetime
 
 import pytest
+from sqlalchemy import text
 
 from app.predictions import boards
 from tests.predictions import support
@@ -35,8 +36,17 @@ MONTH_FOLLOWING = f"board=points&period=month&key={MONTH}&scope=following"
 SEASON_FOLLOWING = f"board=points&period=season&key={SEASON}&scope=following"
 BEAT_FOLLOWING = f"board=beat_model&period=season&key={SEASON}&scope=following"
 
-_BOARD_KEYS = {"entries", "me", "minimum", "model_row", "next_before_rank"}
-_ENTRY_KEYS = {"rank", "user", "points", "won", "lost", "accuracy"}
+_BOARD_KEYS = {"entries", "me", "model_row", "next_before_rank"}
+_ENTRY_KEYS = {
+    "rank",
+    "user",
+    "points",
+    "won",
+    "lost",
+    "accuracy",
+    "model_won",
+    "model_lost",
+}
 _USER_KEYS = {"id", "username", "profile_picture_key", "avatar_inner_color", "avatar_outer_color"}
 
 
@@ -84,52 +94,39 @@ def _beat(prediction: int, prob: str) -> dict:
     return {"model_prob": prob, "prediction_id": prediction}
 
 
-# -------------------------------------------------------------- constants
+# ---------------------------------------------------------- an empty board
 
 
-def test_the_board_constants():
-    assert boards.MONTH_MINIMUM == 15
-    assert boards.SEASON_MINIMUM == 50
-    assert boards.BEAT_THE_MODEL_MINIMUM == 10
+def test_a_page_is_50():
     assert boards.PAGE_SIZE == 50
 
 
 @pytest.mark.parametrize(
-    ("query", "minimum"),
+    ("query", "has_ghost"),
     [
-        (MONTH_GLOBAL, 15),
-        (f"period=month&key={MONTH}", 15),
-        (SEASON_GLOBAL, 50),
-        (f"period=season&key={SEASON}", 50),
-        (BEAT_GLOBAL, 10),
+        (MONTH_GLOBAL, True),
+        (f"period=month&key={MONTH}", True),
+        (SEASON_GLOBAL, True),
+        (f"period=season&key={SEASON}", True),
+        (BEAT_GLOBAL, False),
     ],
 )
-def test_minimum_states_the_global_rule(reads_world, reads_api, query, minimum):
+def test_an_empty_global_board(reads_world, reads_api, query, has_ghost):
     body = _board(reads_api, query)
-    assert body["minimum"] == minimum
     assert body["entries"] == []
     assert body["me"] is None
     # PREDICTIONS-010: the featured model with no predictions is a zero ghost
     # row on the points boards; beat_model has none.
-    assert body["model_row"] == (
-        None
-        if minimum == 10
-        else {
-            "model_key": "elo-v1",
-            "name": "elo-v1",
-            "points": 0,
-            "won": 0,
-            "lost": 0,
-            "accuracy": None,
-        }
-    )
+    zero = {
+        "model_key": "elo-v1",
+        "name": "elo-v1",
+        "points": 0,
+        "won": 0,
+        "lost": 0,
+        "accuracy": None,
+    }
+    assert body["model_row"] == (zero if has_ghost else None)
     assert body["next_before_rank"] is None
-
-
-@pytest.mark.parametrize("query", [MONTH_FOLLOWING, SEASON_FOLLOWING, BEAT_FOLLOWING])
-def test_following_has_no_minimum(reads_world, reads_api, query):
-    viewer = _member(reads_world, "viewer")
-    assert _board(reads_api, query, as_=viewer)["minimum"] == 0
 
 
 # ------------------------------------------------------------- ranks
@@ -212,57 +209,25 @@ def test_entry_user_is_the_public_profile(reads_world, reads_api):
     assert entry["accuracy"] == 1.0
 
 
-# --------------------------------------------------------------- minimums
+# -------------------------------------------------- one settled pick is enough
 
 
-def test_the_month_minimum_exactly_and_one_below(reads_world, reads_api):
-    _member(reads_world, "at", won=1, lost=14)
-    _member(reads_world, "below", won=13, lost=1, void=3, open_=2)
-    assert _names(_board(reads_api, MONTH_GLOBAL)) == ["at"]
+@pytest.mark.parametrize("query", [MONTH_GLOBAL, SEASON_GLOBAL])
+def test_one_settled_pick_lists_a_user(reads_world, reads_api, query):
+    _member(reads_world, "one_won", won=1)
+    _member(reads_world, "one_lost", lost=1)
+    _member(reads_world, "nothing_settled", void=3, open_=2)
+    _member(reads_world, "no_picks")
+    assert _ranked(_board(reads_api, query)) == [("one_won", 1), ("one_lost", 2)]
 
 
-def test_the_season_minimum_exactly_and_one_below(reads_world, reads_api):
-    _member(reads_world, "at", won=10, lost=40)
-    _member(reads_world, "below", won=40, lost=9, void=5)
-    assert _names(_board(reads_api, SEASON_GLOBAL)) == ["at"]
-
-
-def test_the_beat_model_minimum_exactly_and_one_below(reads_world, reads_api, prediction):
-    at = _member(reads_world, "at")
-    support.add_record(
-        reads_world.engine,
-        user_id=at.id,
-        team_id=reads_world.home,
-        won=4,
-        lost=6,
-        **_beat(prediction, "0.4999"),
-    )
-    below = _member(reads_world, "below", won=20, lost=20)
-    support.add_record(
-        reads_world.engine,
-        user_id=below.id,
-        team_id=reads_world.home,
-        won=9,
-        **_beat(prediction, "0.1000"),
-    )
-    support.add_record(
-        reads_world.engine,
-        user_id=below.id,
-        team_id=reads_world.home,
-        won=5,
-        **_beat(prediction, "0.5000"),
-    )
-    support.add_record(
-        reads_world.engine,
-        user_id=below.id,
-        team_id=reads_world.home,
-        void=3,
-        **_beat(prediction, "0.1000"),
-    )
-    body = _board(reads_api, BEAT_GLOBAL)
-    assert _names(body) == ["at"]
-    (entry,) = body["entries"]
-    assert (entry["won"], entry["lost"], entry["points"]) == (4, 6, -2)
+def test_one_compared_pick_lists_a_user_on_beat_the_model(reads_world, reads_api, prediction):
+    _member(reads_world, "agreed", won=1, **_beat(prediction, "0.7000"))
+    _member(reads_world, "disagreed", lost=1, **_beat(prediction, "0.3000"))
+    _member(reads_world, "nothing_settled", void=3, open_=2, **_beat(prediction, "0.3000"))
+    # Picked while we had no prediction: nothing to compare.
+    _member(reads_world, "not_compared", won=4)
+    assert _ranked(_board(reads_api, BEAT_GLOBAL)) == [("agreed", 1), ("disagreed", 2)]
 
 
 def test_the_season_board_counts_every_month_of_the_season(reads_world, reads_api):
@@ -291,25 +256,17 @@ def test_the_season_board_counts_every_month_of_the_season(reads_world, reads_ap
 # ------------------------------------------------------ who is on a board
 
 
-def test_an_unverified_user_is_left_out_of_global_boards_without_a_gap(reads_world, reads_api):
-    _member(reads_world, "first", won=6, lost=44)
-    _member(reads_world, "hidden", verified=False, won=5, lost=45)
-    _member(reads_world, "third", won=4, lost=46)
-    for query in (MONTH_GLOBAL, SEASON_GLOBAL):
-        assert _ranked(_board(reads_api, query)) == [("first", 1), ("third", 2)]
-
-
-def test_an_unverified_user_is_left_out_of_the_beat_model_board(reads_world, reads_api, prediction):
-    for name, verified in (("shown", True), ("hidden", False)):
-        user = _member(reads_world, name, verified=verified)
-        support.add_record(
-            reads_world.engine,
-            user_id=user.id,
-            team_id=reads_world.home,
-            won=10,
-            **_beat(prediction, "0.3000"),
-        )
-    assert _ranked(_board(reads_api, BEAT_GLOBAL)) == [("shown", 1)]
+def test_an_unverified_user_is_ranked_like_anyone_else(reads_world, reads_api, prediction):
+    beat = _beat(prediction, "0.3000")
+    _member(reads_world, "first", won=6, lost=4, **beat)
+    _member(reads_world, "unverified", verified=False, won=5, lost=5, **beat)
+    _member(reads_world, "third", won=4, lost=6, **beat)
+    for query in (MONTH_GLOBAL, SEASON_GLOBAL, BEAT_GLOBAL):
+        assert _ranked(_board(reads_api, query)) == [
+            ("first", 1),
+            ("unverified", 2),
+            ("third", 3),
+        ], query
 
 
 def test_an_unverified_user_is_on_the_following_board(reads_world, reads_api):
@@ -403,16 +360,9 @@ def test_a_november_board_belongs_to_the_season_that_starts_that_autumn(reads_wo
     assert (month["won"], month["lost"], month["points"]) == (1, 2, 10)
 
 
-def test_the_month_minimum_counts_only_that_month(reads_world, reads_api):
-    _member(reads_world, "inside", won=3, lost=12)
-    late = _member(reads_world, "late", won=2, lost=12)
-    support.add_record(
-        reads_world.engine,
-        user_id=late.id,
-        team_id=reads_world.home,
-        won=10,
-        game_date=date(2027, 2, 3),
-    )
+def test_a_month_lists_only_users_with_a_pick_settled_in_it(reads_world, reads_api):
+    _member(reads_world, "inside", won=1)
+    _member(reads_world, "later", won=10, game_date=date(2027, 2, 3))
     assert _names(_board(reads_api, MONTH_GLOBAL)) == ["inside"]
 
 
@@ -469,43 +419,84 @@ def test_a_malformed_key_is_422(reads_world, reads_api, query):
 # ------------------------------------------------------------ beat the model
 
 
-def test_beat_model_counts_only_picks_below_one_half(reads_world, reads_api, prediction):
+def test_beat_model_compares_every_settled_pick_with_the_model(reads_world, reads_api, prediction):
     viewer = _member(reads_world, "viewer")
     engine, team = reads_world.engine, reads_world.home
     for record, prob in (
+        # Against the model: it won when the user lost.
         ({"won": 2}, "0.4000"),
-        ({"lost": 1}, "0.3000"),
-        ({"won": 3}, "0.5000"),
+        ({"lost": 1}, "0.4999"),
+        # With the model: they won and lost together.
+        ({"won": 3}, "0.5001"),
         ({"lost": 2}, "0.6000"),
-        ({"void": 2}, "0.1000"),
+        # Not settled: never counted.
+        ({"void": 2, "open_": 2}, "0.1000"),
     ):
         support.add_record(
             engine, user_id=viewer.id, team_id=team, **record, **_beat(prediction, prob)
         )
+    # Picked while we had no prediction: nothing to compare.
     support.add_record(engine, user_id=viewer.id, team_id=team, won=4)
     (entry,) = _board(reads_api, BEAT_FOLLOWING, as_=viewer)["entries"]
-    assert (entry["won"], entry["lost"], entry["points"]) == (2, 1, 1)
-    assert entry["accuracy"] == 0.6667
+    assert (entry["won"], entry["lost"], entry["accuracy"]) == (5, 3, 0.625)
+    assert (entry["model_won"], entry["model_lost"]) == (4, 4)
+    assert entry["points"] == 1
 
 
-def test_beat_model_ranks_by_won_minus_lost(reads_world, reads_api, prediction):
-    for name, won, lost in (("q", 6, 4), ("r", 10, 5), ("p", 8, 2)):
+@pytest.mark.parametrize(
+    ("side", "model"),
+    [("home", (2, 1)), ("away", (1, 2))],
+)
+def test_at_exactly_one_half_the_model_is_on_the_home_side(
+    reads_world, reads_api, prediction, side, model
+):
+    # The ghost row's rule (boards._model_row): home when home_win_prob >= 0.5.
+    viewer = _member(reads_world, "viewer", won=2, lost=1, **_beat(prediction, "0.5000"))
+    with reads_world.engine.begin() as conn:
+        conn.execute(text("UPDATE picks SET picked_side = :side"), {"side": side})
+    (entry,) = _board(reads_api, BEAT_FOLLOWING, as_=viewer)["entries"]
+    assert (entry["won"], entry["lost"]) == (2, 1)
+    assert (entry["model_won"], entry["model_lost"]) == model
+    assert entry["points"] == 2 - model[0]
+
+
+def test_beat_model_ranks_by_wins_over_the_models(reads_world, reads_api, prediction):
+    # (won, lost) with the model, then against it. "followers" wins the most
+    # and beats the model at nothing; accuracy orders the two at +2.
+    for name, agreed, against in (
+        ("followers", (20, 5), (0, 0)),
+        ("bold", (0, 0), (5, 1)),
+        ("mixed_hi", (10, 0), (3, 1)),
+        ("mixed_lo", (0, 10), (3, 1)),
+        ("behind", (9, 1), (1, 3)),
+    ):
         user = _member(reads_world, name)
-        support.add_record(
-            reads_world.engine,
-            user_id=user.id,
-            team_id=reads_world.home,
-            won=won,
-            lost=lost,
-            points=20,
-            **_beat(prediction, "0.2500"),
-        )
+        for (won, lost), prob in ((agreed, "0.7500"), (against, "0.2500")):
+            support.add_record(
+                reads_world.engine,
+                user_id=user.id,
+                team_id=reads_world.home,
+                won=won,
+                lost=lost,
+                points=20,
+                **_beat(prediction, prob),
+            )
     body = _board(reads_api, BEAT_GLOBAL)
     assert [(e["user"]["username"], e["rank"], e["points"]) for e in body["entries"]] == [
-        ("p", 1, 6),
-        ("r", 2, 5),
-        ("q", 3, 2),
+        ("bold", 1, 4),
+        ("mixed_hi", 2, 2),
+        ("mixed_lo", 2, 2),
+        ("followers", 4, 0),
+        ("behind", 5, -2),
     ]
+
+
+def test_the_models_record_is_null_on_the_points_boards(reads_world, reads_api, prediction):
+    viewer = _member(reads_world, "viewer", won=2, lost=1, **_beat(prediction, "0.3000"))
+    for query in (MONTH_GLOBAL, SEASON_GLOBAL, MONTH_FOLLOWING, SEASON_FOLLOWING):
+        body = _board(reads_api, query, as_=viewer)
+        for row in (*body["entries"], body["me"]):
+            assert (row["model_won"], row["model_lost"]) == (None, None), query
 
 
 # --------------------------------------------------------------------- me
@@ -522,86 +513,60 @@ def test_me_is_null_for_a_guest(reads_world, reads_api):
     assert _names(body) == ["listed"]
 
 
-def test_me_below_the_minimum(reads_world, reads_api):
-    viewer = _member(reads_world, "viewer", won=5, lost=3, void=2, open_=4)
-    me = _me(reads_api, MONTH_GLOBAL, viewer)
-    assert me == {
-        "rank": None,
-        "user": {
-            "id": viewer.id,
-            "username": "viewer",
-            "profile_picture_key": None,
-            "avatar_inner_color": None,
-            "avatar_outer_color": None,
-        },
-        "points": 50,
-        "won": 5,
-        "lost": 3,
-        "accuracy": 0.625,
-        "picks_to_qualify": 7,
-        "needs_verified_email": False,
-    }
-    assert _me(reads_api, SEASON_GLOBAL, viewer)["picks_to_qualify"] == 42
+@pytest.mark.parametrize("verified", [True, False])
+def test_me_is_my_whole_row(reads_world, reads_api, verified):
+    viewer = _member(reads_world, "viewer", verified=verified, won=5, lost=3, void=2, open_=4)
+    for query in (MONTH_GLOBAL, SEASON_GLOBAL, MONTH_FOLLOWING):
+        assert _me(reads_api, query, viewer) == {
+            "rank": 1,
+            "user": {
+                "id": viewer.id,
+                "username": "viewer",
+                "profile_picture_key": None,
+                "avatar_inner_color": None,
+                "avatar_outer_color": None,
+            },
+            "points": 50,
+            "won": 5,
+            "lost": 3,
+            "accuracy": 0.625,
+            "model_won": None,
+            "model_lost": None,
+        }, query
 
 
-def test_me_with_no_picks(reads_world, reads_api):
-    viewer = _member(reads_world, "viewer")
-    for query, to_qualify in ((MONTH_GLOBAL, 15), (SEASON_GLOBAL, 50), (BEAT_GLOBAL, 10)):
-        me = _me(reads_api, query, viewer)
-        assert me["rank"] is None
-        assert (me["points"], me["won"], me["lost"], me["accuracy"]) == (0, 0, 0, None)
-        assert me["picks_to_qualify"] == to_qualify
-        assert me["needs_verified_email"] is False
-
-
-def test_me_when_listed_is_my_entry(reads_world, reads_api):
-    _member(reads_world, "leader", won=10, lost=5)
-    viewer = _member(reads_world, "viewer", won=6, lost=11)
-    body = _board(reads_api, MONTH_GLOBAL, as_=viewer)
-    entry = body["entries"][1]
-    assert entry["user"]["id"] == viewer.id
-    me = body["me"]
-    assert me["rank"] == entry["rank"] == 2
-    assert {k: me[k] for k in _ENTRY_KEYS} == entry
-    assert me["picks_to_qualify"] == 0
-    assert me["needs_verified_email"] is False
-
-
-def test_me_unverified_on_a_global_board(reads_world, reads_api):
-    viewer = _member(reads_world, "viewer", verified=False, won=10, lost=10)
-    body = _board(reads_api, MONTH_GLOBAL, as_=viewer)
+@pytest.mark.parametrize(
+    ("query", "model"),
+    [(MONTH_GLOBAL, None), (SEASON_GLOBAL, None), (MONTH_FOLLOWING, None), (BEAT_GLOBAL, 0)],
+)
+def test_me_with_no_settled_picks_is_unranked(reads_world, reads_api, query, model):
+    viewer = _member(reads_world, "viewer", void=1, open_=2)
+    body = _board(reads_api, query, as_=viewer)
     assert body["entries"] == []
     me = body["me"]
     assert me["rank"] is None
-    assert (me["points"], me["won"], me["lost"]) == (100, 10, 10)
-    assert me["picks_to_qualify"] == 0
-    assert me["needs_verified_email"] is True
-    assert _me(reads_api, SEASON_GLOBAL, viewer)["picks_to_qualify"] == 30
+    assert (me["points"], me["won"], me["lost"], me["accuracy"]) == (0, 0, 0, None)
+    assert (me["model_won"], me["model_lost"]) == (model, model)
 
 
-def test_me_unverified_on_the_following_board(reads_world, reads_api):
-    viewer = _member(reads_world, "viewer", verified=False, won=1, lost=2)
-    me = _me(reads_api, MONTH_FOLLOWING, viewer)
-    assert me["rank"] == 1
-    assert (me["points"], me["won"], me["lost"]) == (10, 1, 2)
-    assert me["picks_to_qualify"] == 0
-    assert me["needs_verified_email"] is False
+def test_me_is_my_entry(reads_world, reads_api, prediction):
+    _member(reads_world, "leader", won=10, lost=5, **_beat(prediction, "0.3000"))
+    viewer = _member(reads_world, "viewer", won=6, lost=11, **_beat(prediction, "0.3000"))
+    for query in (MONTH_GLOBAL, BEAT_GLOBAL):
+        body = _board(reads_api, query, as_=viewer)
+        entry = body["entries"][1]
+        assert entry["user"]["id"] == viewer.id
+        assert entry["rank"] == 2
+        assert body["me"] == entry
 
 
-def test_me_on_beat_model_counts_disagreements(reads_world, reads_api, prediction):
-    viewer = _member(reads_world, "viewer", won=20, lost=20)
-    support.add_record(
-        reads_world.engine,
-        user_id=viewer.id,
-        team_id=reads_world.home,
-        won=3,
-        lost=1,
-        **_beat(prediction, "0.3000"),
-    )
-    me = _me(reads_api, BEAT_GLOBAL, viewer)
-    assert me["rank"] is None
-    assert (me["won"], me["lost"], me["points"]) == (3, 1, 2)
-    assert me["picks_to_qualify"] == 6
+def test_me_past_the_first_page_keeps_my_rank(reads_world, reads_api):
+    viewer = _member(reads_world, "zz_last", lost=1)
+    for n in range(boards.PAGE_SIZE):
+        _member(reads_world, f"ahead{n:02d}", won=1)
+    body = _board(reads_api, MONTH_GLOBAL, as_=viewer)
+    assert "zz_last" not in _names(body)
+    assert body["me"]["rank"] == boards.PAGE_SIZE + 1
 
 
 def test_model_row_is_null_on_beat_the_model(reads_world, reads_api):

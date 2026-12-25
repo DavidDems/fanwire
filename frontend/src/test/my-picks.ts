@@ -252,7 +252,7 @@ export function testRecord(
     voided: 2,
     points: 412,
     accuracy: 0.6441,
-    vs_model: { won: 9, lost: 6 },
+    vs_model: { won: 38, lost: 21, model_won: 35, model_lost: 24 },
     ...overrides,
   };
 }

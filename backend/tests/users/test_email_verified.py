@@ -1,11 +1,9 @@
 """USERS-012: a stored users.email_verified flag, synced from the ID token.
 
-Written before the implementation. The global leaderboards list only
-accounts with a verified email (ADR 0040 item 2); ADR 0046 item 6 stores the
-ID token's `email_verified` claim on the User row and writes it only when it
-differs, so a board never asks Cognito per row. predictions/ also needs the
-deactivated accounts (inactive_user_ids) to leave their picks out of the
-community split.
+ADR 0046 item 6 stores the ID token's `email_verified` claim on the User row
+and writes it only when it differs, so no read asks Cognito per row.
+predictions/ needs the deactivated accounts (inactive_user_ids) to leave them
+out of the community split and the global leaderboards.
 
 The schema comes from Base.metadata.create_all, like every other users/
 test; the Alembic revision is pinned by test_email_verified_migration.py.
@@ -38,7 +36,6 @@ from app.users.service import (
     remove_account_user,
     soft_delete_user,
     sync_email_verified,
-    verified_user_ids,
 )
 from tests.events.players_support import recorded_statements
 
@@ -300,40 +297,6 @@ def test_the_flag_is_not_part_of_the_api(app, client, db):
 
     assert "email_verified" not in client.get("/users/me", headers=AUTH).json()
     assert "email_verified" not in client.get(f"/users/{user_id}").json()
-
-
-# --- verified_user_ids ------------------------------------------------------
-
-
-def test_verified_user_ids_keeps_only_active_verified_rows(db):
-    verified = _user(db, "sub-ids-verified", email_verified=True)
-    unverified = _user(db, "sub-ids-unverified")
-    deactivated = _user(db, "sub-ids-deactivated", email_verified=True)
-    with db.factory() as session:
-        soft_delete_user(session, deactivated)
-    missing = max(verified, unverified, deactivated) + 1000
-
-    with db.factory() as session:
-        result = verified_user_ids(session, [verified, unverified, deactivated, missing])
-
-    assert result == {verified}
-
-
-def test_verified_user_ids_issues_no_statement_for_no_ids(db):
-    with db.factory() as session, recorded_statements(db.engine) as statements:
-        assert verified_user_ids(session, []) == set()
-
-    assert statements == []
-
-
-@pytest.mark.parametrize("count", [1, 25])
-def test_verified_user_ids_issues_exactly_one_statement(db, count):
-    ids = [_user(db, f"sub-ids-batch-{count}-{n}", email_verified=True) for n in range(count)]
-
-    with db.factory() as session, recorded_statements(db.engine) as statements:
-        assert verified_user_ids(session, ids) == set(ids)
-
-    assert len(statements) == 1, statements
 
 
 # --- inactive_user_ids ------------------------------------------------------

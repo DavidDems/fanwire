@@ -47,7 +47,7 @@ import { VIEWED_USER_ID, publicProfile } from "../../test/users";
 
 const OWN_DESCRIPTION = "Picks with my heart, every single night.";
 const PUBLIC_DESCRIPTION = publicProfile().description as string;
-const RECORD_TEXT = "38–21 · 412 pts · vs our prediction 9–6";
+const RECORD_TEXT = "38–21 · 412 pts · our prediction 35–24 on the same picks";
 const HIDDEN = "Picks this season:";
 
 beforeAll(async () => {
@@ -185,9 +185,7 @@ describe("the own profile", () => {
     expect(children).toHaveLength(5);
     expect(children[1]).toBe(paragraph(OWN_DESCRIPTION));
     expect(children[2].tagName).toBe("DL");
-    expect(children[3]).toBe(
-      screen.getByRole("region", { name: "Posts" }),
-    );
+    expect(children[3]).toBe(screen.getByRole("region", { name: "Posts" }));
     expect(children[4]).toBe(
       screen.getByRole("heading", { name: "Settings" }).closest("section"),
     );

@@ -8,8 +8,8 @@ own probability, so never an upset bonus. accuracy is won / (won + lost),
 null at 0. A month is the US Eastern date of tipoff_at; a season is the
 row's season column. open, void and other models' rows never count. On
 board=beat_model model_row is null; with no featured model it is null.
-The ghost row is never in `entries`, never changes a rank, is shown whatever
-the minimum, and costs exactly one statement per board request.
+The ghost row is never in `entries`, never changes a rank, is shown with no
+entries too, and costs exactly one statement per board request.
 """
 
 from __future__ import annotations
@@ -204,12 +204,10 @@ def test_the_ghost_is_never_an_entry_and_never_moves_a_rank(reads_world, reads_a
     assert after["me"]["rank"] == 1
 
 
-def test_the_ghost_is_shown_below_the_minimum(reads_world, reads_api):
-    # 5 decided games in the month, 6 in the season: under 15 and 50.
+def test_the_ghost_is_shown_on_a_board_with_no_entries(reads_world, reads_api):
     _season_of_predictions(reads_world)
     month = _board(reads_api, "board=points&period=month&key=2026-11")
     season = _board(reads_api, "board=points&period=season&key=2026-27")
-    assert (month["minimum"], season["minimum"]) == (15, 50)
     assert month["entries"] == season["entries"] == []
     assert month["model_row"]["won"] + month["model_row"]["lost"] == 5
     assert season["model_row"]["won"] + season["model_row"]["lost"] == 6
@@ -217,17 +215,10 @@ def test_the_ghost_is_shown_below_the_minimum(reads_world, reads_api):
 
 # --------------------------------------------------------------- statements
 
-#: The board's statements before the ghost row (PREDICTIONS-005's plan), plus
-#: the ghost row's one. Global, signed in below the minimum: rows, email
-#: check, the viewer's own row, profiles. Global guest: rows, email check,
-#: profiles. Following, the viewer listed: follows, rows, profiles.
-_GHOST = 1
-_EXPECTED_STATEMENTS = {
-    "guest_month": 3 + _GHOST,
-    "month": 4 + _GHOST,
-    "season": 4 + _GHOST,
-    "following": 3 + _GHOST,
-}
+#: Every board's statements: who is on it (the deactivated accounts, or the
+#: follows), the rows, the profiles, and the ghost row's one. The viewer's
+#: own row is one of the rows, so it costs nothing more.
+_EXPECTED_STATEMENTS = dict.fromkeys(("guest_month", "month", "season", "following"), 4)
 
 
 def _board_counts(api, viewer) -> dict[str, int]:
@@ -248,7 +239,6 @@ def _board_counts(api, viewer) -> dict[str, int]:
 @pytest.mark.parametrize("users", [2, 20])
 def test_the_ghost_row_costs_one_statement(reads_world, reads_api, users):
     _season_of_predictions(reads_world)
-    # The viewer is below the minimum but has picks in the month.
     viewer = _qualify(reads_world, "viewer", won=2, lost=1)
     for n in range(users):
         user = _qualify(reads_world, f"fan{n:02d}", won=1 + n % 7, lost=14 - n % 7)
