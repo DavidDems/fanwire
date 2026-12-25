@@ -169,7 +169,12 @@ export function RatingsBoard() {
                     <ColumnHeader label="#" title="Rank" />
                     <ColumnHeader label="Player" className={navStyles.name} />
                     <ColumnHeader label="Team" />
-                    {allTime ? <ColumnHeader label="Peak season" /> : null}
+                    {allTime ? (
+                      <ColumnHeader
+                        label="Peak season"
+                        className={navStyles.wideOnly}
+                      />
+                    ) : null}
                     <ColumnHeader label="Rating" />
                     <td />
                   </tr>
@@ -228,7 +233,7 @@ function RatingRow({
   return (
     <StatRow
       lead={<td>{row.rank}</td>}
-      headerClassName={navStyles.name}
+      headerClassName={`${navStyles.name} ${styles.player}`}
       header={
         <Link to={`/players/${row.player_id}`} className={navStyles.control}>
           {row.name}
@@ -241,7 +246,7 @@ function RatingRow({
           <span className={styles.abbreviation}>{row.team_abbreviation}</span>
         </span>
       </td>
-      {peakSeason ? <td>{row.season}</td> : null}
+      {peakSeason ? <td className={navStyles.wideOnly}>{row.season}</td> : null}
       <td className={navStyles.figure}>
         {row.rating}
         {row.provisional ? (

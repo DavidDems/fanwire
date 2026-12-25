@@ -12,7 +12,8 @@
  * - Each tab is one table, captioned with the tab's name, from
  *   `GET /ratings/players?scope=&season=&include_provisional=&limit=50&offset=`:
  *   columns Rank, Player, Team, Rating (All-time adds Peak season, between
- *   Team and Rating). A row is a `StatRow`: the
+ *   Team and Rating, on a wide screen only: its cells carry the navigator's
+ *   `wideOnly` class, so a phone shows the rating without scrolling). A row is a `StatRow`: the
  *   player's name is its one link, to `/players/<id>`, stretched over the whole
  *   row (the ui-dev rules). The rating is the whole number sent.
  * - 50 rows a page: "Next" and "Previous" buttons, `offset = 50 × (page − 1)`,
@@ -44,6 +45,7 @@ import {
 } from "../../test/ratings";
 import { server } from "../../test/server";
 import { seasonsStub } from "../../test/stats";
+import navStyles from "../../components/stats-nav/StatsNav.module.css";
 import { PlayersTab } from "./PlayersTab";
 
 // TeamIcon is replaced by a stand-in that keeps its interface and renders no
@@ -294,6 +296,12 @@ describe("the All-time tab", () => {
     );
     expect(players.requests[0].query.get("scope")).toBe("all-time");
     expect(players.requests[0].query.has("season")).toBe(false);
+    // The peak season, and nothing else, is left out on a phone.
+    expect(
+      [...table.querySelectorAll(`.${navStyles.wideOnly}`)].map(
+        (cell) => cell.textContent,
+      ),
+    ).toEqual(["Peak season", "1990-91"]);
   });
 
   it("always includes provisional ratings: the checkbox is checked and disabled", async () => {
