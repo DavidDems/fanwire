@@ -321,27 +321,10 @@ def active_followed_user_ids(session: Session, user_id: int) -> list[int]:
     )
 
 
-def verified_user_ids(session: Session, user_ids: Collection[int]) -> set[int]:
-    """The given ids whose row exists, is active and has a verified email, in
-    one query. Public read helper for predictions/' global leaderboards (ADR
-    0040 item 2): one call covers both of the board's users rules."""
-    if not user_ids:
-        return set()
-    return set(
-        session.scalars(
-            select(User.id).where(
-                User.id.in_(user_ids),
-                User.deleted_at.is_(None),
-                User.email_verified.is_(True),
-            )
-        )
-    )
-
-
 def inactive_user_ids(session: Session) -> set[int]:
     """The ids of every deactivated user, in one query. Public read helper
-    for predictions/' community split, which leaves their picks out. A
-    removed account has no row, so it is not here."""
+    for predictions/' community split and global leaderboards, which leave
+    them out. A removed account has no row, so it is not here."""
     return set(session.scalars(select(User.id).where(User.deleted_at.is_not(None))))
 
 

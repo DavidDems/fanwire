@@ -1,10 +1,11 @@
-"""The leaderboards (ADR 0038, ADR 0040 items 1, 2 and 4): computed on read.
+"""The leaderboards (ADR 0038, amended by ADR 0060): computed on read.
 
-Two boards (points: the ledger's sum in the period; beat_model: won - lost
-over settled picks against the model, season only), two periods (a calendar
-month of game dates, or a season) and two scopes (global: active accounts
-with a verified email and at least the minimum settled picks; following:
-the viewer and the active users they follow, no minimum, no email rule).
+Two boards (points: the ledger's sum in the period; beat_model: the user's
+wins minus our prediction's over the same settled picks, season only), two
+periods (a calendar month of game dates, or a season) and two scopes
+(global: every active account; following: the viewer and the active users
+they follow). One settled pick is enough to be listed; there is no minimum
+and no email rule.
 
 Order: points descending, then accuracy descending (null last), then the
 case-folded username, then the user id; never time. Ranks are shared
@@ -46,19 +47,14 @@ from app.predictions.schemas import (
     PredictionModelRowOut,
 )
 from app.predictions.scoring import SCORING_RULE
-from app.predictions.service import DECIDED, DISAGREES_WITH_MODEL, accuracy
+from app.predictions.service import DECIDED, HAS_PREDICTION, MODEL_WON, accuracy
 from app.users.service import (
     PublicProfile,
     active_followed_user_ids,
     get_public_profiles,
-    verified_user_ids,
+    inactive_user_ids,
 )
 
-#: Global minimums (ADR 0040 item 1): settled picks in a month or a season
-#: for the points boards, disagreements with the model for beat_model.
-MONTH_MINIMUM = 15
-SEASON_MINIMUM = 50
-BEAT_THE_MODEL_MINIMUM = 10
 PAGE_SIZE = 50
 
 Board = Literal["points", "beat_model"]
@@ -76,15 +72,6 @@ class BoardRequestError(ValueError):
 
 class SignInRequired(Exception):
     """A following board asked for without a viewer (401)."""
-
-
-def minimum(board: Board, period: Period, scope: Scope) -> int:
-    """The settled picks a user needs to be listed: 0 on a following board."""
-    if scope == "following":
-        return 0
-    if board == "beat_model":
-        return BEAT_THE_MODEL_MINIMUM
-    return MONTH_MINIMUM if period == "month" else SEASON_MINIMUM
 
 
 # ------------------------------------------------------------------ the period
@@ -136,6 +123,12 @@ class _Row:
     points: int
     won: int
     lost: int
+    #: Our prediction's wins over the same picks; None on the points board.
+    model_won: int | None
+
+    @property
+    def model_lost(self) -> int | None:
+        return None if self.model_won is None else self.won + self.lost - self.model_won
 
     @property
     def accuracy(self) -> float | None:
@@ -150,13 +143,13 @@ def _rows(
     board: Board,
     period: Window,
     *,
-    minimum: int | None,
     user_ids: Collection[int] | None,
 ) -> list[_Row]:
-    """Each user's won, lost and score in the window, one statement: users
-    with at least `minimum` of the counted picks, or every one of `user_ids`
-    that has one. The points board's score is the ledger's sum in the
-    window; beat_model counts picks against the model, scored won - lost."""
+    """Each user's won, lost and score in the window, one statement: every
+    user, or every one of `user_ids`, with at least one counted pick. The
+    points board's score is the ledger's sum in the window; beat_model
+    counts the picks made while we had a prediction and scores the user's
+    wins minus the model's."""
     won = func.count().filter(Pick.status == "won").label("won")
     lost = func.count().filter(Pick.status == "lost").label("lost")
     counted = select(Pick.user_id, won, lost).where(
@@ -164,33 +157,33 @@ def _rows(
     )
     if period.first is not None:
         counted = counted.where(Pick.game_date >= period.first, Pick.game_date < period.next_first)
-    if board == "beat_model":
-        counted = counted.where(DISAGREES_WITH_MODEL)
     if user_ids is not None:
         counted = counted.where(Pick.user_id.in_(user_ids))
     counted = counted.group_by(Pick.user_id)
-    if minimum is not None:
-        counted = counted.having(func.count() >= minimum)
-    rec = counted.cte("rec")
 
     if board == "beat_model":
-        query = select(rec.c.user_id, rec.c.won - rec.c.lost, rec.c.won, rec.c.lost)
-    else:
-        ledger = select(LedgerEntry.user_id, func.sum(LedgerEntry.delta).label("points")).where(
-            LedgerEntry.season == period.season
+        compared = counted.where(HAS_PREDICTION).add_columns(func.count().filter(MODEL_WON))
+        return [
+            _Row(user_id, won_n - model_won, won_n, lost_n, model_won)
+            for user_id, won_n, lost_n, model_won in session.execute(compared)
+        ]
+
+    rec = counted.cte("rec")
+    ledger = select(LedgerEntry.user_id, func.sum(LedgerEntry.delta).label("points")).where(
+        LedgerEntry.season == period.season
+    )
+    if period.first is not None:
+        ledger = ledger.where(
+            LedgerEntry.game_date >= period.first, LedgerEntry.game_date < period.next_first
         )
-        if period.first is not None:
-            ledger = ledger.where(
-                LedgerEntry.game_date >= period.first, LedgerEntry.game_date < period.next_first
-            )
-        if user_ids is not None:
-            ledger = ledger.where(LedgerEntry.user_id.in_(user_ids))
-        pts = ledger.group_by(LedgerEntry.user_id).cte("pts")
-        query = select(
-            rec.c.user_id, func.coalesce(pts.c.points, 0), rec.c.won, rec.c.lost
-        ).select_from(rec.outerjoin(pts, pts.c.user_id == rec.c.user_id))
+    if user_ids is not None:
+        ledger = ledger.where(LedgerEntry.user_id.in_(user_ids))
+    pts = ledger.group_by(LedgerEntry.user_id).cte("pts")
+    query = select(
+        rec.c.user_id, func.coalesce(pts.c.points, 0), rec.c.won, rec.c.lost
+    ).select_from(rec.outerjoin(pts, pts.c.user_id == rec.c.user_id))
     return [
-        _Row(int(user_id), int(points), int(won_n), int(lost_n))
+        _Row(user_id, int(points), won_n, lost_n, None)
         for user_id, points, won_n, lost_n in session.execute(query)
     ]
 
@@ -365,30 +358,23 @@ def leaderboard(
     Raises BoardRequestError (beat_model for a month, a malformed key or
     cursor) before any statement, then SignInRequired for following
     without a viewer. A fixed number of statements whatever the number of
-    users: the follows (following) or the email check (global), the rows,
-    the viewer's row when it is not among them, the profiles, and on the
-    points board the ghost row.
+    users: the follows (following) or the deactivated accounts (global), the
+    rows, the profiles, and on the points board the ghost row.
     """
     if board == "beat_model" and period == "month":
         raise BoardRequestError(BEAT_MODEL_IS_SEASON_ONLY)
     counted = window(period, key)
     cursor = None if before_rank is None else decode_cursor(before_rank)
-    floor = minimum(board, period, scope)
 
-    verified: set[int] = set()
     if scope == "following":
         if viewer_id is None:
             raise SignInRequired
         members = [viewer_id, *active_followed_user_ids(session, viewer_id)]
-        rows = _rows(session, board, counted, minimum=None, user_ids=members)
-        listed = rows
+        listed = _rows(session, board, counted, user_ids=members)
     else:
-        rows = _rows(session, board, counted, minimum=floor, user_ids=None)
-        candidates = {row.user_id for row in rows}
-        if viewer_id is not None:
-            candidates.add(viewer_id)
-        verified = verified_user_ids(session, candidates)
-        listed = [row for row in rows if row.user_id in verified]
+        inactive = inactive_user_ids(session)
+        rows = _rows(session, board, counted, user_ids=None)
+        listed = [row for row in rows if row.user_id not in inactive]
 
     ordered = sorted(listed, key=lambda row: _coarse(row.points, row.accuracy))
     ranks = _ranks(ordered)
@@ -396,10 +382,9 @@ def leaderboard(
 
     own: _Row | None = None
     if viewer_id is not None:
-        own = next((row for row in rows if row.user_id == viewer_id), None)
-        if own is None:
-            found = _rows(session, board, counted, minimum=None, user_ids=[viewer_id])
-            own = found[0] if found else _Row(viewer_id, 0, 0, 0)
+        # With no counted pick the viewer is on no board: a zero, unranked row.
+        nothing = _Row(viewer_id, 0, 0, 0, 0 if board == "beat_model" else None)
+        own = next((row for row in listed if row.user_id == viewer_id), nothing)
 
     wanted = {row.user_id for row in candidates_page}
     if viewer_id is not None:
@@ -427,6 +412,8 @@ def leaderboard(
             won=row.won,
             lost=row.lost,
             accuracy=row.accuracy,
+            model_won=row.model_won,
+            model_lost=row.model_lost,
         )
         for row in page
     ]
@@ -444,13 +431,12 @@ def leaderboard(
             won=own.won,
             lost=own.lost,
             accuracy=own.accuracy,
-            picks_to_qualify=max(0, floor - (own.won + own.lost)),
-            needs_verified_email=scope == "global" and own.user_id not in verified,
+            model_won=own.model_won,
+            model_lost=own.model_lost,
         )
     return PredictionBoardOut(
         entries=entries,
         me=me,
-        minimum=floor,
         model_row=_model_row(session, counted) if board == "points" else None,
         next_before_rank=next_cursor,
     )

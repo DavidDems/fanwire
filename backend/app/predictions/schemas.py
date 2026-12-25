@@ -103,8 +103,11 @@ class MyPicksOut(BaseModel):
 
 
 class VsModelOut(BaseModel):
+    # Both records over the same picks: those made while we had a prediction.
     won: int
     lost: int
+    model_won: int
+    model_lost: int
 
 
 class PickRecordOut(BaseModel):
@@ -131,6 +134,9 @@ class PredictionBoardEntryOut(BaseModel):
     won: int
     lost: int
     accuracy: Ratio | None
+    # Our prediction's record on the same picks; null on the points board.
+    model_won: int | None
+    model_lost: int | None
 
 
 class PredictionBoardMeOut(BaseModel):
@@ -140,8 +146,8 @@ class PredictionBoardMeOut(BaseModel):
     won: int
     lost: int
     accuracy: Ratio | None
-    picks_to_qualify: int
-    needs_verified_email: bool
+    model_won: int | None
+    model_lost: int | None
 
 
 class PredictionModelRowOut(BaseModel):
@@ -156,7 +162,6 @@ class PredictionModelRowOut(BaseModel):
 class PredictionBoardOut(BaseModel):
     entries: list[PredictionBoardEntryOut]
     me: PredictionBoardMeOut | None
-    minimum: int
     model_row: PredictionModelRowOut | None
     # An opaque keyset cursor (the last row's full sort key), not a rank.
     next_before_rank: str | None
