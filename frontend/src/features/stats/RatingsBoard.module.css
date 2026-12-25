@@ -38,10 +38,20 @@
 }
 
 /*
- * On a phone the icon alone names the team, so the rating is in view without
- * scrolling the table; the text stays for assistive tech (the icon is hidden).
+ * On a phone the rating is in view without scrolling the table: the icon alone
+ * names the team (the text stays for assistive tech, the icon is hidden), a
+ * long name wraps, and "Provisional" sits under its figure.
  */
 @media (max-width: 39.99em) {
+  .player {
+    white-space: normal;
+  }
+
+  .provisional {
+    display: block;
+    margin-left: 0;
+  }
+
   .abbreviation {
     position: absolute;
     width: 1px;
