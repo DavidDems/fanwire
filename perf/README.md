@@ -388,6 +388,36 @@ Exit code 2 always means that a file or the call itself is not valid.
 budgets of two checkouts. It exits 1 and names each case in which the head measures less or
 allows more than the base.
 
+### The budgets in this repository
+
+`perf/budgets.json` covers the 19 scenarios in `perf/scenarios/`. Its numbers come from
+measured runs of 2026-12-26 (Windows, Docker Desktop):
+
+- `statements`, `hard`: the largest number that any request of the route ran. A `/feed` page
+  may use two more than most pages do, because the feed's order is random and a page with a
+  repost needs them.
+- `js_bytes`, `hard`: 3% above the measured value, on the three scenarios that start with an
+  empty cache. A feature that needs more JavaScript raises the number in its own pull request,
+  where a reviewer sees it.
+- `response_bytes`, `warn`: 10% above the largest answer, for answers from 1,000 bytes up.
+- No `duration_ms` yet: a limit needs a history from one kind of computer, which the runs on
+  `main` now collect.
+
+The weights are a guess at how often people make each journey, not a measurement. Correct
+them from production's request counts (`performance-aws-runbook.md` in the wiki).
+
+### In CI
+
+| When | What | Can it block? |
+|------|------|---------------|
+| A pull request that touches the app, `perf/` or the stack | `perf-counts` in `test-agent.yml`: measures the change, checks the budgets, then measures the base and compares | Yes, on a `hard` budget or a missing measurement. The comparison never does |
+| The same pull request | `--shrunk` against the base | Only on an `agent/*` branch. Elsewhere it warns, for the reviewer |
+| A push to `main`, weekly, or by hand | `perf-publish.yml`: measures `main` and adds the report to the `perf-data` branch | No |
+
+The evidence of a pull request is an artifact for 14 days. `perf-data` keeps the last 100
+runs without their spans, and `latest/` is the newest. Runner computers differ from yours and
+from each other, so compare timings only within one job.
+
 ### Reading a bottleneck
 
 An entry of `bottlenecks.json` is also a row of the first ranking in `summary.md`:
