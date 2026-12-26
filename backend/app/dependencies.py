@@ -30,6 +30,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.db import make_engine, make_session_factory
 from app.eventbus import EventBridgePublisher, EventPublisher, InMemoryEventPublisher, PostEventBus
 from app.notifications.local_dispatch import LocalDispatchPublisher
+from app.perf_tracing import trace_engine
 from app.settings import Settings
 
 logger = Logger()
@@ -52,6 +53,7 @@ def _get_session_factory() -> sessionmaker[Session]:
     # get_settings().database_url — never per-request (connection pooling
     # would be pointless otherwise).
     engine = make_engine(get_settings().database_url)
+    trace_engine(engine)
     return make_session_factory(engine)
 
 
