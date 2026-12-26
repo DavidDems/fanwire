@@ -16,7 +16,7 @@ def report(root, started="2026-12-26T10:11:12Z", commit=COMMIT, dirty=False, nam
     (directory / "run.json").write_text(json.dumps({"schema": 1, "meta": meta}), encoding="utf-8")
     (directory / "summary.md").write_text(f"# Report {name}\n", encoding="utf-8")
     (directory / "bottlenecks.json").write_text("{}\n", encoding="utf-8")
-    (directory / "waterfall-home.md").write_text("home\n", encoding="utf-8")
+    (directory / "waterfall-home.txt").write_text("home\n", encoding="utf-8")
     return directory
 
 
@@ -32,18 +32,18 @@ def test_a_report_is_filed_by_time_and_commit(tmp_path):
         "bottlenecks.json",
         "run.json",
         "summary.md",
-        "waterfall-home.md",
+        "waterfall-home.txt",
     ]
 
 
 def test_latest_holds_only_the_newest_report(tmp_path):
     data = tmp_path / "data"
     first = report(tmp_path, name="first")
-    (first / "waterfall-gone.md").write_text("old\n", encoding="utf-8")
+    (first / "waterfall-gone.txt").write_text("old\n", encoding="utf-8")
     publish.publish(first, data)
     publish.publish(report(tmp_path, "2026-12-27T00:00:00Z", name="second"), data)
     assert (data / "latest" / "summary.md").read_text(encoding="utf-8") == "# Report second\n"
-    assert not (data / "latest" / "waterfall-gone.md").exists()
+    assert not (data / "latest" / "waterfall-gone.txt").exists()
 
 
 def test_an_older_report_arriving_late_does_not_replace_latest(tmp_path):
@@ -92,8 +92,8 @@ def test_any_other_file_is_refused_and_nothing_is_written(tmp_path, name):
 
 def test_a_directory_in_the_report_is_refused(tmp_path):
     source = report(tmp_path)
-    (source / "waterfall-x.md").mkdir()
-    with pytest.raises(publish.PublishError, match=r"waterfall-x\.md"):
+    (source / "waterfall-x.txt").mkdir()
+    with pytest.raises(publish.PublishError, match=r"waterfall-x\.txt"):
         publish.publish(source, tmp_path / "data")
 
 

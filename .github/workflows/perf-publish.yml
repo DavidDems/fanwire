@@ -1,0 +1,157 @@
+name: perf-publish
+
+# Measures `main` with the local perf stack and files the report on the
+# `perf-data` branch (ADR 0061 item 7). No AWS or Cognito traffic.
+#
+# Two jobs, so that the one that runs the app's code never holds a write token
+# and the one that can write runs only perf/publish.py and git.
+#
+# It cannot start itself: a push made with the workflow's own token starts no
+# workflow, and `perf-data` is not a branch this one listens to. It does not use
+# pull_request_target, which fails at startup in this repository.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/app/**"
+      - "backend/alembic/**"
+      - "backend/scripts/**"
+      - "frontend/src/**"
+      - "frontend/package-lock.json"
+      - "perf/**"
+      - "!perf/**/*.md"
+  schedule:
+    # Weekly, with more iterations: the run to read percentiles from.
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: "Scenario ids, separated by commas. Empty runs all; only a full run is published."
+        default: ""
+      iterations:
+        description: "Iterations of each scenario (1 to 50). Empty uses each scenario's own number."
+        default: ""
+
+permissions: {}
+
+concurrency:
+  group: perf-publish
+  cancel-in-progress: false
+
+jobs:
+  measure:
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check the inputs
+        id: inputs
+        env:
+          EVENT: ${{ github.event_name }}
+          SCENARIO: ${{ inputs.scenario }}
+          ITERATIONS: ${{ inputs.iterations }}
+        run: |
+          set -euo pipefail
+          [ "$EVENT" != "schedule" ] || ITERATIONS=20
+          if [ -n "$SCENARIO" ] && ! [[ "$SCENARIO" =~ ^[a-z0-9-]+(,[a-z0-9-]+)*$ ]]; then
+            echo "::error::scenario must be ids separated by commas"; exit 1
+          fi
+          if [ -n "$ITERATIONS" ] && ! [[ "$ITERATIONS" =~ ^([1-9]|[1-4][0-9]|50)$ ]]; then
+            echo "::error::iterations must be a number from 1 to 50"; exit 1
+          fi
+          printf 'scenario=%s\niterations=%s\n' "$SCENARIO" "$ITERATIONS" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.15"
+      - name: Measure
+        shell: pwsh
+        env:
+          SCENARIO: ${{ steps.inputs.outputs.scenario }}
+          ITERATIONS: ${{ steps.inputs.outputs.iterations }}
+        run: |
+          $options = @{ Out = "$env:RUNNER_TEMP/run" }
+          if ($env:SCENARIO) { $options.Scenario = $env:SCENARIO -split ',' }
+          if ($env:ITERATIONS) { $options.Iterations = [int]$env:ITERATIONS }
+          ./perf/measure.ps1 @options
+          exit $LASTEXITCODE
+      - name: Keep the traces for 14 days
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: perf-traces
+          path: ${{ runner.temp }}/run
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Write the report
+        run: |
+          set -euo pipefail
+          python -m perf.report "$RUNNER_TEMP/run" --out "$RUNNER_TEMP/report"
+          cp "$RUNNER_TEMP/run/run.json" "$RUNNER_TEMP/report/"
+          cat "$RUNNER_TEMP/report/summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: perf-report
+          path: ${{ runner.temp }}/report
+          if-no-files-found: error
+          retention-days: 14
+      # Last, so that a run over budget is still published: it is evidence.
+      - name: Check the budgets
+        if: steps.inputs.outputs.scenario == ''
+        run: python -m perf.check "$RUNNER_TEMP/run" --budgets perf/budgets.json
+
+  publish:
+    needs: measure
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_dispatch' || inputs.scenario == '')
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      REMOTE: https://github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: perf-report
+          path: ${{ runner.temp }}/report
+      # Exit code 2 means the branch does not exist yet. Any other failure is
+      # a network error, and must not be taken for an empty history.
+      - name: Get the perf-data branch
+        run: |
+          set -euo pipefail
+          status=0
+          git ls-remote --exit-code --heads "$REMOTE" refs/heads/perf-data || status=$?
+          case "$status" in
+            0) git clone --quiet --depth 1 --branch perf-data "$REMOTE" "$RUNNER_TEMP/data" ;;
+            2) git init --quiet --initial-branch perf-data "$RUNNER_TEMP/data" ;;
+            *) echo "::error::could not read the perf-data branch"; exit 1 ;;
+          esac
+      - name: File the report
+        run: |
+          set -euo pipefail
+          python3 -I perf/publish.py "$RUNNER_TEMP/report" "$RUNNER_TEMP/data"
+          cd "$RUNNER_TEMP/data"
+          git add --all
+          git -c user.name=perf-publish -c user.email=perf-publish@users.noreply.github.com commit --quiet -m "perf: report for ${GITHUB_SHA:0:12}"
+      - name: Push to perf-data
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          auth="$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+          git -C "$RUNNER_TEMP/data" push "$REMOTE" HEAD:refs/heads/perf-data

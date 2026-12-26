@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 REQUIRED = ("run.json", "summary.md", "bottlenecks.json")
-WATERFALL = re.compile(r"waterfall-[a-z0-9-]+\.md")
+WATERFALL = re.compile(r"waterfall-[a-z0-9-]+\.txt")
 MAX_FILE_BYTES = 2_000_000
 COMMIT = re.compile(r"[0-9a-f]{40}")
 STARTED_AT = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z")

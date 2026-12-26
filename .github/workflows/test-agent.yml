@@ -58,6 +58,7 @@ jobs:
       infra: ${{ steps.filter.outputs.infra }}
       agent: ${{ steps.filter.outputs.agent }}
       backend_app: ${{ steps.filter.outputs.backend_app }}
+      perf: ${{ steps.filter.outputs.perf }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -72,7 +73,7 @@ jobs:
           set -euo pipefail
           if [ "$EVENT" != "pull_request" ]; then
             echo "$EVENT is not a pull request - running the whole gate"
-            printf 'backend=true\nfrontend=true\ninfra=true\nagent=true\nbackend_app=true\n' >> "$GITHUB_OUTPUT"
+            printf 'backend=true\nfrontend=true\ninfra=true\nagent=true\nbackend_app=true\nperf=true\n' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git diff --name-only "$BASE_SHA"...HEAD > /tmp/changed.txt
@@ -97,6 +98,15 @@ jobs:
               "infra": ("infra/",),
               "agent": (".ai/",),
               "backend_app": ("backend/app/",),
+              # What the count budgets measure, and the tools that measure it.
+              "perf": (
+                  "perf/",
+                  "backend/app/",
+                  "backend/alembic/",
+                  "backend/scripts/",
+                  "frontend/src/",
+                  "frontend/package-lock.json",
+              ),
           }
 
           if any(p.startswith(EVERYTHING) for p in changed):
@@ -469,6 +479,101 @@ jobs:
       - name: Run the k6 smoke profile against the local perf stack (advisory)
         run: pwsh -File perf/run.ps1 -Profile smoke
 
+  # The measurement tools' own tests (ADR 0061). playwright-core comes from the
+  # frontend's lockfile and drives the Chrome the runner image already has.
+  perf-tools-test:
+    needs: changes
+    if: needs.changes.outputs.perf == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.15"
+      - run: npm ci
+        working-directory: frontend
+      - run: pip install "pytest>=8.3"
+      - run: python -m pytest perf/tests -q
+      - run: node --test perf/tests/*.test.mjs
+
+  # Counts, not timings (ADR 0061 item 8): SQL statements per request, response
+  # bytes and bundle size are the same on any machine, so they may block. A
+  # timing over its budget only warns, because a shared runner's clock is noise.
+  # Pull requests only: a dispatched run is a verdict about the tests.
+  perf-counts:
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.perf == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0 # the base is measured from a second worktree
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.15"
+      - name: Check out the base beside this change
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: git worktree add --detach "$RUNNER_TEMP/base" "$BASE_SHA"
+      # An agent's branch cannot edit these files at all (.ai/policy.json); this
+      # names what got weaker. A Director's pull request may weaken them, in the
+      # open: it prints the same list and a human reviews it.
+      - name: Refuse a weaker yardstick from an agent
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          if python -m perf.check --shrunk "$RUNNER_TEMP/base" .; then exit 0; fi
+          case "$HEAD_REF" in
+            agent/*) echo "::error::an agent's branch may not weaken a scenario or a budget"; exit 1 ;;
+            *) echo "::warning::this pull request weakens a scenario or a budget (listed above)" ;;
+          esac
+      - name: Measure this change
+        run: pwsh -File perf/measure.ps1 -Out "$RUNNER_TEMP/head-run"
+      - name: Report
+        if: ${{ !cancelled() }}
+        run: |
+          python -m perf.report "$RUNNER_TEMP/head-run" --out "$RUNNER_TEMP/head-report"
+          cat "$RUNNER_TEMP/head-report/summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Check the count budgets
+        run: python -m perf.check "$RUNNER_TEMP/head-run" --budgets perf/budgets.json
+      # Information only. The base may be unable to run (it may predate the
+      # runner), and runs with different scenarios are not comparable.
+      - name: Measure the base
+        continue-on-error: true
+        working-directory: ${{ runner.temp }}/base
+        run: pwsh -File perf/measure.ps1 -Out "$RUNNER_TEMP/base-run"
+      - name: Compare with the base
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          { echo '## Compared with the base'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          python -m perf.compare "$RUNNER_TEMP/base-run" "$RUNNER_TEMP/head-run" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the evidence for 14 days
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: perf-evidence
+          path: |
+            ${{ runner.temp }}/head-run
+            ${{ runner.temp }}/head-report
+            ${{ runner.temp }}/base-run
+          if-no-files-found: ignore
+          retention-days: 14
+
   # Always scan: any file can gain an address, and the repository is public
   # (CUT-00, wiki/GeneralContext/Prompts/25). Masked in the log.
   address-scan:
@@ -560,6 +665,8 @@ jobs:
       - openapi-drift
       - npm-audit
       - infra-synth
+      - perf-tools-test
+      - perf-counts
       - pr-base
     runs-on: ubuntu-latest
     steps:

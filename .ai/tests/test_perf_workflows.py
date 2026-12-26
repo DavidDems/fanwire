@@ -65,7 +65,7 @@ class TestThePublisher:
         assert "write" not in "\n".join(live_lines(measure.split("steps:")[0]))
         assert re.findall(r"(\w+): write", write) == ["contents"]
         live = "\n".join(live_lines(write))
-        for runs_app_code in ("measure.ps1", "docker", "npm", "pip"):
+        for runs_app_code in ("measure.ps1", "docker", "npm", "pip install"):
             assert runs_app_code not in live
 
     def test_neither_job_keeps_a_token_in_its_checkout(self, publish):
