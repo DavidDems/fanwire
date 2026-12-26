@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A performance scenario (perf/README.md)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "version",
+    "title",
+    "kind",
+    "auth",
+    "cache",
+    "network",
+    "vars",
+    "steps",
+    "complete_when",
+    "expect_routes",
+    "iterations",
+    "warmup"
+  ],
+  "properties": {
+    "id": {
+      "description": "The file's name without .json.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "version": {
+      "description": "Raise it when the scenario changes: older runs are then no longer comparable.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "title": { "type": "string", "pattern": "\\S" },
+    "kind": { "enum": ["api", "browser"] },
+    "auth": { "enum": ["guest", "user"] },
+    "cache": {
+      "description": "cold: every iteration starts with an empty browser cache.",
+      "enum": ["cold", "warm"]
+    },
+    "network": { "enum": ["none", "slow-mobile"] },
+    "vars": {
+      "description": "Values read once, by a GET that is not measured, and used as {name}.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "value"],
+        "properties": {
+          "path": { "$ref": "#/$defs/path" },
+          "value": {
+            "description": "Where the value is in the JSON response, such as items.0.id.",
+            "type": "string",
+            "pattern": "\\S"
+          }
+        }
+      }
+    },
+    "steps": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/step" } },
+    "complete_when": { "$ref": "#/$defs/condition" },
+    "expect_routes": {
+      "description": "Route templates that must be requested and answered by the backend.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/path" }
+    },
+    "iterations": { "type": "integer", "minimum": 1 },
+    "warmup": { "type": "integer", "minimum": 0 }
+  },
+  "$defs": {
+    "path": { "type": "string", "pattern": "^/" },
+    "selector": { "description": "A CSS selector.", "type": "string", "pattern": "\\S" },
+    "condition": {
+      "description": "Enough visible elements, or enough finished responses of a route template.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min_count"],
+      "oneOf": [{ "required": ["selector"] }, { "required": ["route"] }],
+      "properties": {
+        "selector": { "$ref": "#/$defs/selector" },
+        "route": { "$ref": "#/$defs/path" },
+        "min_count": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "oneOf": [
+        { "required": ["goto"] },
+        { "required": ["click"] },
+        { "required": ["type"] },
+        { "required": ["scroll-end"] },
+        { "required": ["wait"] },
+        { "required": ["request"] }
+      ],
+      "properties": {
+        "goto": { "$ref": "#/$defs/path" },
+        "click": { "$ref": "#/$defs/selector" },
+        "type": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["selector", "text"],
+          "properties": {
+            "selector": { "$ref": "#/$defs/selector" },
+            "text": { "type": "string" }
+          }
+        },
+        "scroll-end": { "const": true },
+        "wait": { "$ref": "#/$defs/condition" },
+        "request": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["method", "path", "status"],
+          "properties": {
+            "method": { "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"] },
+            "path": { "$ref": "#/$defs/path" },
+            "body": { "description": "Any JSON value." },
+            "status": { "type": "integer", "minimum": 100 }
+          }
+        },
+        "measure": {
+          "description": "The measurement starts at this step.",
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}
