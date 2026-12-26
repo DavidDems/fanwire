@@ -38,7 +38,9 @@ sets the regression limit for `load` (default 20). The script works in Windows P
    and waits for `/health`. `backend-perf` serves on host port
    `${BACKEND_PERF_PORT:-8002}`.
 3. It seeds the database with `backend/scripts/seed_perf.py`: 300 users, 30
-   teams, 600 games, 20,500 posts, plus follows, likes and game mentions.
+   teams, 600 games, 20,500 posts, plus follows, likes and game mentions. It also
+   adds a current season: 60 finished games in the last 30 days, 40 scheduled games
+   in the next 7 days and, for each user, 20 to 40 settled picks and 5 open ones.
 4. It runs `fanwire.js` in the compose `k6` service.
 5. For `load` only, it compares the run with the baseline using
    `backend/scripts/perf_compare.py`. For `smoke` and `stress` it prints that the
