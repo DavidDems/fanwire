@@ -25,8 +25,9 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from app.db import Base, make_session_factory
+from app.db import make_session_factory
 from app.events.models import PlayerGameStats
+from tests.clear_tables import clear_tables
 from tests.events.players_support import (
     COUNTING_STATS,
     add_game,
@@ -137,7 +138,7 @@ def world(postgres_url):
         session.commit()
         ids = {key: player.id for key, player in players.items()}
     yield make_client(factory), ids
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

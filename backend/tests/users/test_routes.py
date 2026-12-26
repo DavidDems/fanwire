@@ -29,6 +29,7 @@ from app.users.dependencies import get_current_identity, get_current_user, get_t
 from app.users.models import User
 from app.users.routes import router
 from app.users.service import create_user, follow, soft_delete_user
+from tests.clear_tables import clear_tables
 
 RECENT_AUTH_TIME = int(datetime.now(UTC).timestamp())
 
@@ -38,7 +39,7 @@ def session_factory(postgres_url):
     engine = make_engine(postgres_url)
     Base.metadata.create_all(engine)
     yield make_session_factory(engine)
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

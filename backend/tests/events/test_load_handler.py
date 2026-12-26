@@ -32,6 +32,7 @@ from app import migrate
 from app.db import Base, make_engine, make_session_factory
 from app.events import load_handler
 from app.events.models import Game, Team
+from tests.clear_tables import clear_tables
 
 _BACKEND_DIR = Path(__file__).resolve().parents[2]
 FIXTURE_DIR = _BACKEND_DIR / "tests" / "fixtures" / "nba_data"
@@ -49,7 +50,7 @@ def engine(postgres_url):
     engine = make_engine(postgres_url)
     Base.metadata.create_all(engine)
     yield engine
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

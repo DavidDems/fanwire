@@ -27,6 +27,7 @@ from sqlalchemy import event, text
 
 from app.db import Base, make_engine, make_session_factory
 from app.users.models import User
+from tests.clear_tables import clear_tables
 
 MINUTE = 60
 HOUR = 3600
@@ -42,7 +43,7 @@ def engine(postgres_url):
     engine = make_engine(postgres_url)
     Base.metadata.create_all(engine)
     yield engine
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

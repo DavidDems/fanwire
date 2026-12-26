@@ -31,6 +31,7 @@ from app.posts.routes import router
 from app.settings import Settings
 from app.users.dependencies import get_current_user
 from app.users.models import User
+from tests.clear_tables import clear_tables
 
 # The reason app.posts.moderation.SpamScoreCheck raises, which the routes
 # pass through as the 400's detail.
@@ -45,7 +46,7 @@ def session_factory(postgres_url):
     engine = make_engine(postgres_url)
     Base.metadata.create_all(engine)
     yield make_session_factory(engine)
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

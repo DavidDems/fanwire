@@ -17,6 +17,7 @@ from app.posts.models import Post, PostLike
 from app.users.auth import FakeTokenVerifier, VerifiedIdentity
 from app.users.dependencies import get_token_verifier
 from app.users.models import User
+from tests.clear_tables import clear_tables
 
 RECENT_AUTH_TIME = int(datetime.now(UTC).timestamp())
 
@@ -26,7 +27,7 @@ def engine(postgres_url):
     engine = make_engine(postgres_url)
     Base.metadata.create_all(engine)
     yield engine
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

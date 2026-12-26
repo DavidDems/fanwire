@@ -32,6 +32,7 @@ import pytest
 import sqlalchemy
 
 from tests import testcontainers_host
+from tests.clear_tables import clear_tables
 
 # Before testcontainers is imported: it reads its host override once, at import.
 testcontainers_host.apply()
@@ -343,6 +344,6 @@ def lifecycle_case(postgres_url, monkeypatch):
             _get_session_factory().kw["bind"].dispose()
         _get_session_factory.cache_clear()
         try:
-            Base.metadata.drop_all(engine)
+            clear_tables(engine)
         finally:
             engine.dispose()

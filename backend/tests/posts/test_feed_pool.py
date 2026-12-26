@@ -21,7 +21,7 @@ from datetime import UTC, date, datetime, timedelta
 import pytest
 from sqlalchemy import text
 
-from app.db import Base, make_session_factory
+from app.db import make_session_factory
 from app.feed.weights import FEED_WEIGHTS, post_weight
 from app.media.models import Media, MediaStatus
 from app.posts.models import EventMention, Post, PostLike
@@ -33,6 +33,7 @@ from app.posts.service import (
     query_feed_posts,
 )
 from app.users.models import User
+from tests.clear_tables import clear_tables
 from tests.events.players_support import (
     add_game,
     add_line,
@@ -48,7 +49,7 @@ NOW = datetime(2026, 6, 1, 12, 0, tzinfo=UTC)
 def session_factory(postgres_url):
     engine = make_players_engine(postgres_url)
     yield make_session_factory(engine)
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

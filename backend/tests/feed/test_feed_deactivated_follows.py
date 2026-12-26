@@ -36,6 +36,7 @@ from app.posts.models import EventMention, Post
 from app.users.dependencies import get_optional_current_user
 from app.users.models import Follow, User
 from app.users.service import followed_user_ids, recover_user, soft_delete_user
+from tests.clear_tables import clear_tables
 
 
 @pytest.fixture()
@@ -43,7 +44,7 @@ def session_factory(postgres_url):
     engine = make_engine(postgres_url)
     Base.metadata.create_all(engine)
     yield make_session_factory(engine)
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

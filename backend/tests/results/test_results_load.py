@@ -22,6 +22,7 @@ from app.events import nba_history
 from app.results.csv_writer import write_season
 from app.results.ids import read_schedule
 from app.results.store import RawStore
+from tests.clear_tables import clear_tables
 from tests.events.test_nba_history import (
     FIXTURE_DIR,
     LAL,
@@ -44,7 +45,7 @@ def session_factory(postgres_url):
     engine = make_engine(postgres_url)
     Base.metadata.create_all(engine)
     yield make_session_factory(engine)
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 
