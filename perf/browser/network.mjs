@@ -26,7 +26,7 @@ export async function recordRequests(page, recording, network) {
   // The page may be gone by the time an answer is sent; then nobody waits for it.
   const send = (method, params) => cdp.send(method, params).catch(() => {});
 
-  cdp.on('Fetch.requestPaused', ({ requestId, networkId, request }) => {
+  cdp.on('Fetch.requestPaused', ({ requestId, networkId, resourceType, request }) => {
     const { method, url, headers } = request;
     try {
       assertLocal(url);
@@ -35,7 +35,9 @@ export async function recordRequests(page, recording, network) {
       return void send('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' });
     }
     const { pathname } = new URL(url);
-    const recorded = recording.startRequest(method, pathname);
+    // A page's own address can look like an API route: /posts/12 is also /posts/{post_id}.
+    const file = pathname.startsWith('/api/') ? undefined : `static:${resourceType.toLowerCase()}`;
+    const recorded = recording.startRequest(method, pathname, file);
     if (!recorded) return void send('Fetch.continueRequest', { requestId });
     open.set(networkId, { recorded, status: null, isScript: false, body: 0 });
     const sent = { ...headers, traceparent: traceparent(recorded.span) };
