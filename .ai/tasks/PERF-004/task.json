@@ -4,10 +4,10 @@
   "objective": "One command runs registered scenarios against the local perf stack, through the API and through a real browser, and writes one evidence directory that names exactly what was run (ADR 0061 items 4, 5 and 9).",
   "acceptance_criteria": [
     "Mode `hand`. Test-first: the failing tests are committed alone before the implementation.",
-    "`perf/scenarios.schema.json` describes a scenario file with the keys `id`, `version`, `title`, `kind` (`api` or `browser`), `auth` (`guest` or `user`), `cache` (`cold` or `warm`), `network` (`none` or a named profile), `steps`, `complete_when`, `expect_routes`, `iterations` and `warmup`; the loader rejects an unknown key, a duplicate id, an id that is not the file's name, and a file with no `complete_when`.",
-    "`perf/measure.ps1` accepts `-Scenario <id>` (default: all), `-Iterations <n>` and `-Out <dir>`, works in Windows PowerShell 5.1 and pwsh 7, exits non-zero when any step fails, and always tears down only the perf services.",
+    "`perf/scenarios.schema.json` describes a scenario file with the keys `id`, `version`, `title`, `kind` (`api` or `browser`), `auth` (`guest` or `user`), `cache` (`cold` or `warm`), `network` (`none` or `slow-mobile`), `vars`, `steps`, `complete_when`, `expect_routes`, `iterations` and `warmup`; the loader rejects an unknown key, a duplicate id, an id that is not the file's name, and a file with no `complete_when`.",
+    "`perf/measure.ps1` accepts `-Scenario <id,...>` (default: all), `-Iterations <n>`, `-Seasons <n>` (default 5, passed to backend/scripts/generate_scale_fixture.py) and `-Out <dir>`, works in Windows PowerShell 5.1 and pwsh 7 on Windows and Linux, exits non-zero when any step fails, and always tears down only the perf services.",
     "A run writes `run.json` and `spans.jsonl` into one new directory under perf/results/runs/ and never writes into an existing one.",
-    "`run.json` contains the commit SHA, whether the tree was dirty, the UTC start time, OS, CPU count and memory, container image ids, the Postgres version, the uvicorn worker count, the seed counts, the instrumentation version, and the SHA-256 of every scenario file run; a value that could not be read is recorded as null with a reason.",
+    "`run.json` contains `schema` 1, the commit SHA, whether the tree was dirty, the UTC start time, OS, CPU count and memory, container image ids, the Postgres version, the uvicorn worker count, the row counts of the seeded tables, the instrumentation version, and the SHA-256 of every scenario file run (line endings normalised to LF first, so a Windows checkout and CI agree); a value that could not be read is recorded as null with a reason.",
     "Each sample records its scenario id, iteration, whether it completed, its duration, and per request the trace id, method, route template, status, duration and response body bytes. A request matching no route template records `unmatched` and never the raw URL.",
     "An iteration that does not reach `complete_when` is stored with `completed: false`, is excluded from every timing, and makes the run exit non-zero.",
     "The run fails when a route in `expect_routes` was never requested or produced no server span, and the error names the scenario and the route.",
@@ -17,6 +17,10 @@
     "The output contains no token: a test runs the writer with a marker token and marker response bodies and finds neither in any file.",
     "`pg_stat_statements` is reset after the warm-up and read at the end; each entry records calls, total and mean time, rows and the normalised text, and holds no parameter value.",
     "`perf/run.ps1 -Profile smoke` passes with the same steps and exit codes as before.",
+    "A step is one of `goto` (a path), `click` (a selector), `type` (a selector and text), `scroll-end`, `wait` (the same object as `complete_when`) and, in an `api` scenario, `request` (method, path, JSON body, expected status); a step with `measure: true` starts the measurement, at most one step may have it, and without one the measurement starts at the first step.",
+    "`complete_when` is either a visible selector with a minimum count or a route with a minimum number of finished responses; `vars` reads a value from an unmeasured GET before the first iteration, and `{name}` in a path, selector or body is replaced by it, with `{unique}` replaced by text that never repeats.",
+    "Requests made before the measurement starts are recorded with `measured: false` and are excluded from every total.",
+    "Spans are written inside the container (`PERF_TRACE_DIR` under /tmp) and copied out before teardown; the run fails when a backend process logged an export failure.",
     "Docs: perf/README.md shows the single command, the evidence directory and how to add a scenario."
   ],
   "allowed_paths": [

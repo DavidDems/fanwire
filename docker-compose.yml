@@ -152,6 +152,9 @@ services:
       PERF_JWKS_PATH: /var/task/perf-results/jwks.json
       POST_RATE_LIMIT_PER_MINUTE: "1000000"
       POST_RATE_LIMIT_PER_HOUR: "1000000"
+      PICK_RATE_LIMIT_PER_HOUR: "1000000"
+      # On in production (ADR 0040 item 18), and the home page asks for it.
+      PREDICTIONS_ENABLED: "true"
       # Empty (the default) leaves request tracing off, so the k6 load test
       # measures the untraced app. /var/task/perf-traces switches it on.
       PERF_TRACE_DIR: ${PERF_TRACE_DIR:-}
