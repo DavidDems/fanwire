@@ -75,9 +75,14 @@ TEST_AGENT_MUST_WRITE = [
     "frontend/src/test/users.ts",
     "frontend/src/test/auth.tsx",
     "frontend/src/test/server.ts",
+    # ADR 0061: the tests of the performance tooling itself.
+    "perf/tests/test_critical_path.py",
+    "perf/tests/profiles.test.mjs",
 ]
 
 TEST_AGENT_MUST_NOT_WRITE = [
+    "perf/run.ps1",
+    "perf/analysis/critical_path.py",
     "frontend/src/App.tsx",
     "frontend/src/config.ts",
     "frontend/src/features/feed/FeedPage.tsx",
@@ -117,9 +122,10 @@ CODE_AGENT_MUST_WRITE = [
     "frontend/src/features/feed/FeedPage.tsx",
     "infra/lib/app-stack.ts",
     "infra/bin/fanwire.ts",
-    # PERF-001: the k6 scripts and perf/run.ps1.
-    "perf/scenarios.js",
+    # PERF-001: the run entry point. ADR 0061: the analysis and the runner.
     "perf/run.ps1",
+    "perf/analysis/critical_path.py",
+    "perf/browser/run.cjs",
 ]
 
 CODE_AGENT_MUST_NOT_WRITE = [
@@ -145,6 +151,38 @@ CODE_AGENT_MUST_NOT_WRITE = [
     "docker/backend.Dockerfile",
     "docker-compose.yml",
 ]
+
+
+# ADR 0061: what a performance result is judged against. An agent asked to make
+# a number better must not be able to change the budget, the workload, the
+# completion condition or the approved baseline instead, whatever its task spec
+# allows. Only a Director PR, which a code owner reviews, can.
+PERF_REFERENCE_FILES = [
+    "perf/budgets.json",
+    "perf/scenarios/home-guest.json",
+    "perf/baselines/counts.json",
+    "perf/profiles.js",
+    "perf/fanwire.js",
+]
+
+
+@pytest.mark.parametrize("path", PERF_REFERENCE_FILES)
+def test_no_role_can_write_what_performance_is_judged_against(policy, path):
+    for role in policy["roles"]:
+        assert not writable(policy, role, path), f"{role} can write {path}"
+
+
+@pytest.mark.parametrize("path", PERF_REFERENCE_FILES + ["perf/tests/test_critical_path.py"])
+def test_a_code_owner_reviews_what_performance_is_judged_against(path):
+    """CODEOWNERS is the other half: it asks for the human's review when a
+    Director PR changes one of these files."""
+    text = (AI_ROOT.parent / ".github" / "CODEOWNERS").read_text(encoding="utf-8")
+    owned = [ln.split()[0] for ln in text.splitlines() if ln.startswith("/")]
+    assert any(("/" + path).startswith(p) if p.endswith("/") else "/" + path == p for p in owned)
+
+
+def test_the_code_agent_cannot_write_the_performance_tests(policy):
+    assert not writable(policy, "code_agent", "perf/tests/test_critical_path.py")
 
 
 @pytest.mark.parametrize("path", CODE_AGENT_MUST_WRITE)
