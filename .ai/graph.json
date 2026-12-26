@@ -1180,7 +1180,7 @@
     {"path": "infra/test/predictions-launch.test.ts", "kind": "code"},
     {"path": "perf/**", "kind": "pattern"},
     {"path": "perf/README.md", "kind": "doc"},
-    {"path": "perf/__init__.py", "kind": "missing"},
+    {"path": "perf/__init__.py", "kind": "code"},
     {"path": "perf/analysis/**", "kind": "pattern"},
     {"path": "perf/browser/**", "kind": "pattern"},
     {"path": "perf/budgets.schema.json", "kind": "missing"},
