@@ -9,6 +9,7 @@ from app.events.routes import router as events_router
 from app.feed.routes import router as feed_router
 from app.media.routes import router as media_router
 from app.notifications.routes import router as notifications_router
+from app.perf_tracing import telemetry_config
 from app.posts.routes import router as posts_router
 from app.predictions.routes import router as predictions_router
 from app.ratings.routes import router as ratings_router
@@ -19,9 +20,10 @@ from app.users.routes import router as users_router
 # observability), so FastAPI's native instrumentation is switched off rather
 # than left to guess from the global providers: opentelemetry-api 1.46.0 made
 # that guess wrong and every request fail (tests/test_main_telemetry.py).
+# Only a local performance run turns tracing on (app.perf_tracing).
 app = FastAPI(
     title="fanwire",
-    telemetry={"tracing": False, "metrics": False, "logs": False},
+    telemetry=telemetry_config(),
 )
 
 app.include_router(events_router)
