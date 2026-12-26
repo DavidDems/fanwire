@@ -1,0 +1,25 @@
+{
+  "id": "season-open",
+  "version": 1,
+  "title": "A guest opens the current season",
+  "kind": "browser",
+  "auth": "guest",
+  "cache": "warm",
+  "network": "none",
+  "vars": {},
+  "steps": [
+    {
+      "goto": "/stats/seasons"
+    }
+  ],
+  "complete_when": {
+    "selector": "main table tbody tr",
+    "min_count": 10
+  },
+  "expect_routes": [
+    "/events/seasons",
+    "/events/seasons/{season}/standings"
+  ],
+  "iterations": 5,
+  "warmup": 1
+}

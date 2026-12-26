@@ -60,6 +60,8 @@ try {
     $env:PERF_TRACE_DIR = '/tmp'
     Start-PerfStack (Initialize-Results)
     Assert-Compose exec -T backend-perf python scripts/generate_scale_fixture.py --seasons $Seasons
+    # The ratings pages read tables that a nightly batch fills in production.
+    Assert-Compose exec -T backend-perf python scripts/ratings_refresh.py
 
     Write-Host "==> running the scenarios"
     $exitCode = Invoke-Native node $runner

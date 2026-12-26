@@ -1,0 +1,24 @@
+{
+  "id": "home-guest-cold",
+  "version": 1,
+  "title": "A guest opens the home page for the first time",
+  "kind": "browser",
+  "auth": "guest",
+  "cache": "cold",
+  "network": "none",
+  "vars": {},
+  "steps": [
+    {
+      "goto": "/"
+    }
+  ],
+  "complete_when": {
+    "selector": "main article",
+    "min_count": 4
+  },
+  "expect_routes": [
+    "/feed"
+  ],
+  "iterations": 5,
+  "warmup": 1
+}

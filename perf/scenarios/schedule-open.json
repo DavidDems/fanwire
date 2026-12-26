@@ -1,0 +1,25 @@
+{
+  "id": "schedule-open",
+  "version": 1,
+  "title": "A signed-in user opens the schedule",
+  "kind": "browser",
+  "auth": "user",
+  "cache": "warm",
+  "network": "none",
+  "vars": {},
+  "steps": [
+    {
+      "goto": "/schedule"
+    }
+  ],
+  "complete_when": {
+    "selector": "main [role='radiogroup']",
+    "min_count": 1
+  },
+  "expect_routes": [
+    "/predictions/games",
+    "/events/seasons/{season}/schedule"
+  ],
+  "iterations": 5,
+  "warmup": 1
+}

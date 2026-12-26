@@ -1,0 +1,26 @@
+{
+  "id": "search-open",
+  "version": 1,
+  "title": "A guest searches for a word that many posts contain",
+  "kind": "browser",
+  "auth": "guest",
+  "cache": "warm",
+  "network": "none",
+  "vars": {},
+  "steps": [
+    {
+      "goto": "/search?q=dunk"
+    }
+  ],
+  "complete_when": {
+    "selector": "main article",
+    "min_count": 1
+  },
+  "expect_routes": [
+    "/search/posts",
+    "/search/accounts",
+    "/events/players"
+  ],
+  "iterations": 5,
+  "warmup": 1
+}

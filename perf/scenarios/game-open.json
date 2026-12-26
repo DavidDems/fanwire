@@ -1,0 +1,29 @@
+{
+  "id": "game-open",
+  "version": 1,
+  "title": "A guest opens the latest finished game",
+  "kind": "browser",
+  "auth": "guest",
+  "cache": "warm",
+  "network": "none",
+  "vars": {
+    "game_id": {
+      "path": "/api/events/games?limit=1",
+      "value": "0.id"
+    }
+  },
+  "steps": [
+    {
+      "goto": "/games/{game_id}"
+    }
+  ],
+  "complete_when": {
+    "selector": "main article",
+    "min_count": 1
+  },
+  "expect_routes": [
+    "/events/games/{game_id}"
+  ],
+  "iterations": 5,
+  "warmup": 1
+}

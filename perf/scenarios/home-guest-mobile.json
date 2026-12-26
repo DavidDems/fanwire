@@ -1,0 +1,24 @@
+{
+  "id": "home-guest-mobile",
+  "version": 1,
+  "title": "A guest opens the home page for the first time on a slow phone connection",
+  "kind": "browser",
+  "auth": "guest",
+  "cache": "cold",
+  "network": "slow-mobile",
+  "vars": {},
+  "steps": [
+    {
+      "goto": "/"
+    }
+  ],
+  "complete_when": {
+    "selector": "main article",
+    "min_count": 4
+  },
+  "expect_routes": [
+    "/feed"
+  ],
+  "iterations": 3,
+  "warmup": 1
+}

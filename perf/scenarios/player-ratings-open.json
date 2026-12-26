@@ -1,0 +1,24 @@
+{
+  "id": "player-ratings-open",
+  "version": 1,
+  "title": "A signed-in user opens the player ratings for the first time",
+  "kind": "browser",
+  "auth": "user",
+  "cache": "cold",
+  "network": "none",
+  "vars": {},
+  "steps": [
+    {
+      "goto": "/stats/players"
+    }
+  ],
+  "complete_when": {
+    "selector": "main table tbody tr",
+    "min_count": 10
+  },
+  "expect_routes": [
+    "/ratings/players"
+  ],
+  "iterations": 5,
+  "warmup": 1
+}

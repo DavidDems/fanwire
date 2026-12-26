@@ -1,0 +1,4 @@
+{
+  "season-open.browser.53955dd8b7": "2026-12-26: nothing ran for about 250 ms between the end of the page's script requests and its first API request. This fits React holding a page back for up to 300 ms after a loading placeholder was shown (FALLBACK_THROTTLE_MS in react-dom). A hypothesis, not tested.",
+  "records-top.browser.1b3b26f684": "2026-12-26: probably the same gap as season-open.browser.53955dd8b7. A hypothesis, not tested."
+}

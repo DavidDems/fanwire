@@ -1,0 +1,40 @@
+{
+  "id": "feed-more",
+  "version": 1,
+  "title": "A signed-in user loads more of the feed",
+  "kind": "browser",
+  "auth": "user",
+  "cache": "warm",
+  "network": "none",
+  "vars": {},
+  "steps": [
+    {
+      "goto": "/"
+    },
+    {
+      "wait": {
+        "route": "/predictions/leaderboards",
+        "min_count": 1
+      }
+    },
+    {
+      "wait": {
+        "selector": "main [class*='more']:not([disabled])",
+        "min_count": 1
+      }
+    },
+    {
+      "click": "main button:text-is('Load more')",
+      "measure": true
+    }
+  ],
+  "complete_when": {
+    "route": "/feed",
+    "min_count": 1
+  },
+  "expect_routes": [
+    "/feed"
+  ],
+  "iterations": 5,
+  "warmup": 1
+}

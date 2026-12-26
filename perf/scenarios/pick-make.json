@@ -1,0 +1,34 @@
+{
+  "id": "pick-make",
+  "version": 1,
+  "title": "A signed-in user picks the other team in the first open game",
+  "kind": "browser",
+  "auth": "user",
+  "cache": "warm",
+  "network": "none",
+  "vars": {},
+  "steps": [
+    {
+      "goto": "/schedule"
+    },
+    {
+      "wait": {
+        "selector": "main [role='radiogroup'] [role='radio'][aria-checked='false']",
+        "min_count": 1
+      }
+    },
+    {
+      "click": "main [role='radiogroup'] [role='radio'][aria-checked='false']",
+      "measure": true
+    }
+  ],
+  "complete_when": {
+    "route": "/predictions/picks/{nba_game_id}",
+    "min_count": 1
+  },
+  "expect_routes": [
+    "/predictions/picks/{nba_game_id}"
+  ],
+  "iterations": 3,
+  "warmup": 1
+}

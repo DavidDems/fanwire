@@ -45,6 +45,11 @@ services:
       AWS_DEFAULT_REGION: us-east-1
       AWS_ACCESS_KEY_ID: local
       AWS_SECRET_ACCESS_KEY: local
+      # Every run writes how long each test file took to
+      # perf/results/suites/backend.json (perf/README.md, "Timing the tests").
+      PYTHONPATH: /suites
+      PYTEST_ADDOPTS: -p pytest_timings
+      SUITE_TIMES: /suite-times/backend.json
     # docker-outside-of-docker: a handful of tests (e.g. test_db_session.py)
     # use testcontainers to spin up their own ephemeral Postgres rather than
     # the `postgres` service above, for tests that need a throwaway instance
@@ -52,6 +57,8 @@ services:
     # start sibling containers on the host daemon from inside this one.
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+      - ./perf/suites:/suites:ro
+      - ./perf/results/suites:/suite-times
 
   frontend-test:
     image: fanwire-frontend-test:latest
@@ -59,6 +66,13 @@ services:
       context: .
       dockerfile: docker/frontend.Dockerfile
       target: test
+    # As in backend-test: every run writes perf/results/suites/frontend.json.
+    environment:
+      SUITE_TIMES: /suite-times/frontend.json
+    command: ["--", "--reporter=default", "--reporter=/suites/vitest-timings.mjs"]
+    volumes:
+      - ./perf/suites:/suites:ro
+      - ./perf/results/suites:/suite-times
 
   # Real local dev backend (Phase 4, wiki/GeneralContext/Architecture/
   # dev-auth-setup.md): real Postgres (the `postgres` service above), real

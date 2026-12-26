@@ -388,6 +388,41 @@ Exit code 2 always means that a file or the call itself is not valid.
 budgets of two checkouts. It exits 1 and names each case in which the head measures less or
 allows more than the base.
 
+### The budgets in this repository
+
+`perf/budgets.json` covers the 20 scenarios in `perf/scenarios/`. Its numbers come from
+three measured runs of 2026-12-26 (Windows, Docker Desktop):
+
+- `statements`, `hard`: the largest number that any request of the route ran. The feed's
+  order is random, so `/feed` has the most that a page of the seeded posts can need: 7 for a
+  guest and 15 signed in, 2 more when the page has a repost or a reply, and 1 more when the
+  viewer reposted one of its posts. One query per post would add at least 4.
+- Only routes that every iteration requested have a budget: a budgeted route that is missing
+  from a run fails it.
+- `js_bytes`, `hard`: 3% above the measured value, on the three scenarios that start with an
+  empty cache. A feature that needs more JavaScript raises the number in its own pull request,
+  where a reviewer sees it.
+- `response_bytes`, `warn`: 10% above the largest answer, for answers from 1,000 bytes up.
+- No `duration_ms` yet: a limit needs a history from one kind of computer, which the runs on
+  `main` now collect.
+
+The weights are how the repository's owner sees people use the app (2026-12-26), not a
+measurement: 10 for opening home, the schedule and making picks, 5 for the stats tables and
+the rankings, and 1 for posts, threads, likes and search. Pages nobody named, such as one
+game or one player, have 3. Expect posting to grow, and correct the weights when it does.
+
+### In CI
+
+| When | What | Can it block? |
+|------|------|---------------|
+| A pull request that touches the app, `perf/` or the stack | `perf-counts` in `test-agent.yml`: measures the change, checks the budgets, then measures the base and compares | Yes, on a `hard` budget or a missing measurement. The comparison never does |
+| The same pull request | `--shrunk` against the base | Only on an `agent/*` branch. Elsewhere it warns, for the reviewer |
+| A push to `main`, weekly, or by hand | `perf-publish.yml`: measures `main` and adds the report to the `perf-data` branch | No |
+
+The evidence of a pull request is an artifact for 14 days. `perf-data` keeps the last 100
+runs without their spans, and `latest/` is the newest. Runner computers differ from yours and
+from each other, so compare timings only within one job.
+
 ### Reading a bottleneck
 
 An entry of `bottlenecks.json` is also a row of the first ranking in `summary.md`:
@@ -411,3 +446,29 @@ values), `estimated` (depends on where a backend step is placed inside its reque
 To keep an opinion about a bottleneck, add its id and a text to `perf/annotations.json`, for
 example `{"<id>": "Probably the missing index"}`. The report shows it under a heading that
 calls it opinion. It changes no score and no order.
+
+## Timing the tests
+
+Every run of the two test containers, here and in CI, also writes how long each test file took
+and in which phase, to `perf/results/suites/backend.json` or `frontend.json`. `perf/suites/`
+holds the pytest plugin and the vitest reporter that `docker-compose.yml` loads for it. They
+only observe: a timing that cannot be written never changes a suite's result.
+
+```powershell
+python -m perf.suite_report perf/results/suites/backend.json --out perf/results/suite-report
+```
+
+`summary.md` there has the total, the time per phase, and the slowest files and tests. Add
+`--against <an earlier suites.json>` for a before and after.
+
+- Backend phases: `setup` and `teardown` are fixtures, such as creating a database or
+  migrating it, and `call` is the tests themselves. Frontend phases: `environment` (jsdom),
+  `setup`, `import` and `tests`.
+- The frontend runs files side by side, so its phases add up to more than the suite took.
+- A run overwrites the last one, and a run of some files times only those. A frontend run
+  with arguments of its own is not timed.
+- In CI, each test job shows the report in the run's summary. After a run on `main`,
+  `perf-publish.yml` adds it to the `perf-data` branch under `suites/`.
+- Nothing blocks on these times. The same suite takes 17 to 33 minutes on GitHub's computers,
+  so compare several runs, or two on one computer.
+- Making a suite faster must not remove, skip or weaken a test.

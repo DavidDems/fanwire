@@ -1,0 +1,34 @@
+{
+  "id": "post-create",
+  "version": 1,
+  "title": "A signed-in user writes a post",
+  "kind": "browser",
+  "auth": "user",
+  "cache": "warm",
+  "network": "none",
+  "vars": {},
+  "steps": [
+    {
+      "goto": "/compose"
+    },
+    {
+      "type": {
+        "selector": "textarea[name='post-text']",
+        "text": "Perf journey {unique}"
+      }
+    },
+    {
+      "click": "form:has(textarea[name='post-text']) button[type='submit']",
+      "measure": true
+    }
+  ],
+  "complete_when": {
+    "route": "/posts",
+    "min_count": 1
+  },
+  "expect_routes": [
+    "/posts"
+  ],
+  "iterations": 5,
+  "warmup": 1
+}

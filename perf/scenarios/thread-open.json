@@ -1,0 +1,24 @@
+{
+  "id": "thread-open",
+  "version": 1,
+  "title": "A guest opens a post with replies",
+  "kind": "browser",
+  "auth": "guest",
+  "cache": "warm",
+  "network": "none",
+  "vars": {},
+  "steps": [
+    {
+      "goto": "/posts/12"
+    }
+  ],
+  "complete_when": {
+    "selector": "ol[aria-label='Replies'] li",
+    "min_count": 1
+  },
+  "expect_routes": [
+    "/feed/thread/{post_id}"
+  ],
+  "iterations": 5,
+  "warmup": 1
+}

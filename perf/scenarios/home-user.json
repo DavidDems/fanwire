@@ -1,0 +1,25 @@
+{
+  "id": "home-user",
+  "version": 1,
+  "title": "A signed-in user returns to the home page",
+  "kind": "browser",
+  "auth": "user",
+  "cache": "warm",
+  "network": "none",
+  "vars": {},
+  "steps": [
+    {
+      "goto": "/"
+    }
+  ],
+  "complete_when": {
+    "selector": "main article",
+    "min_count": 4
+  },
+  "expect_routes": [
+    "/feed",
+    "/users/me"
+  ],
+  "iterations": 5,
+  "warmup": 1
+}

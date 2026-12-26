@@ -1,0 +1,25 @@
+{
+  "id": "player-open",
+  "version": 1,
+  "title": "A guest opens a player's page",
+  "kind": "browser",
+  "auth": "guest",
+  "cache": "warm",
+  "network": "none",
+  "vars": {},
+  "steps": [
+    {
+      "goto": "/players/5"
+    }
+  ],
+  "complete_when": {
+    "selector": "main table tbody tr",
+    "min_count": 1
+  },
+  "expect_routes": [
+    "/events/players/{player_id}",
+    "/events/players/{player_id}/games"
+  ],
+  "iterations": 5,
+  "warmup": 1
+}
