@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "task_id": "PERF-002",
+  "objective": "A local performance run records a trace of each backend request: the request, FastAPI's own steps, the wait for a database connection and every SQL statement, with no user data in it. Every other environment behaves as today (ADR 0061 items 2 and 3).",
+  "acceptance_criteria": [
+    "Mode `hand`. Test-first: the failing tests are committed alone before the implementation.",
+    "With `PERF_TRACE_DIR` unset or empty, `app.main.app` is built with tracing, metrics and logs all off, `opentelemetry.sdk` is not imported, and the existing tests/test_main_telemetry.py passes unchanged.",
+    "With `PERF_TRACE_DIR` set and `ENVIRONMENT` anything but exactly `perf` (unset, `Perf`, `perf ` and `production` are cases), importing app.main raises an error that names both variables.",
+    "With both set, each process appends finished spans to its own file `spans-<pid>.jsonl` in that directory. One JSON object per line with exactly the keys `trace_id`, `span_id`, `parent_id` (null for a root), `name`, `clock`, `start_ns`, `end_ns`, `status` (`ok` or `error`) and `attributes`. `clock` is `backend`.",
+    "With both set, `opentelemetry.trace.get_tracer_provider` still returns the unconfigured default: the provider is passed to FastAPI, never set globally.",
+    "A request carrying a W3C `traceparent` header produces spans with that trace id, and the server span's `parent_id` equals the header's span id; a request without one gets a new trace id.",
+    "A route that reads the database through `get_session` produces, under its server span, a `db.connect` span covering the wait for a pooled connection (pre-ping included) and one `db.query` span per statement executed; a route running three statements records exactly three `db.query` spans.",
+    "A `db.query` span's attributes contain `db.query.text`, the statement with every string and number literal replaced by `?`, and `db.query.fingerprint`, the first 16 hex characters of its SHA-256; the same statement run with different parameters records an identical fingerprint.",
+    "The exporter writes only the attributes `http.request.method`, `http.route`, `http.response.status_code`, `code.function.name`, `error.type`, `db.query.text`, `db.query.fingerprint` and `db.response.rows`; every other attribute, span event and status description is dropped. The test pins this list.",
+    "Planted secrets never appear in the output: a request with a marker in its Authorization header, a cookie, the path id, the query string and the JSON body, and a statement with a marker as a parameter, including one that fails, leaves no marker in any byte of the span files.",
+    "A failing export (the directory removed or read-only) is logged once and the request still returns its normal response.",
+    "CI's backend-test, ruff and mypy pass, and `backend/openapi.json` is identical.",
+    "Measured by the Director, not the agent: the same k6 workload with tracing off and on, both numbers recorded in the PR.",
+    "Docs: perf/README.md contains a section naming the two variables, the span record and the attribute list."
+  ],
+  "allowed_paths": [
+    "backend/app/perf_tracing.py",
+    "backend/app/main.py",
+    "backend/app/db.py",
+    "backend/app/dependencies.py",
+    "backend/tests/test_perf_tracing.py",
+    "backend/tests/test_perf_tracing_redaction.py",
+    "backend/tests/test_perf_tracing_database.py",
+    "perf/README.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "TODO/**",
+    "AGENTS.md",
+    "docker/**",
+    "docker-compose.yml",
+    "infra/**",
+    "backend/alembic/**",
+    "backend/pyproject.toml",
+    "backend/openapi.json",
+    "frontend/**",
+    "perf/budgets.json",
+    "perf/scenarios/**",
+    "perf/baselines/**",
+    "perf/profiles.js",
+    "perf/fanwire.js"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x00-architecture.md",
+    "wiki/CodeContext/Standards/design-principles.md"
+  ],
+  "required_skills": [
+    "backend-testing",
+    "fastapi-module",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": false
+  }
+}

@@ -38,7 +38,8 @@
         "frontend/src/**/*.test.tsx",
         "frontend/src/**/__tests__/**",
         "frontend/src/test/**",
-        "infra/test/**"
+        "infra/test/**",
+        "perf/tests/**"
       ],
       "_test_kit_note": [
         "`frontend/src/test/**` is the frontend's test kit - the msw handler",
@@ -94,7 +95,10 @@
         "preload). Dependencies stay out: frontend/package.json is denied below."
       ],
       "_perf_note": [
-        "`perf/**` is the k6 load test (PERF-001): scripts and the run entry point.",
+        "`perf/**` is the performance tooling (PERF-001, ADR 0061): the run entry points",
+        "and the analysis. Denied below: its tests, and what a result is judged against",
+        "(budgets, scenarios, approved baselines, the k6 workload). An agent asked to",
+        "improve a number must not be able to change the yardstick; a Director PR can.",
         "The k6 image and the compose `perf` profile it runs in are not in it: they are",
         "in docker-compose.yml, denied below (_dependency_changes). perf/results/ is",
         "git-ignored, so nothing a run writes is ever in a diff."
@@ -106,6 +110,12 @@
         "frontend/src/**/*.test.tsx",
         "frontend/src/test/**",
         "frontend/src/**/__tests__/**",
+        "perf/tests/**",
+        "perf/budgets.json",
+        "perf/scenarios/**",
+        "perf/baselines/**",
+        "perf/profiles.js",
+        "perf/fanwire.js",
         "wiki/**",
         "backend/pyproject.toml",
         "frontend/package.json",

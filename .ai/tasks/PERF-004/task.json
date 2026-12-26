@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "task_id": "PERF-004",
+  "objective": "One command runs registered scenarios against the local perf stack, through the API and through a real browser, and writes one evidence directory that names exactly what was run (ADR 0061 items 4, 5 and 9).",
+  "acceptance_criteria": [
+    "Mode `hand`. Test-first: the failing tests are committed alone before the implementation.",
+    "`perf/scenarios.schema.json` describes a scenario file with the keys `id`, `version`, `title`, `kind` (`api` or `browser`), `auth` (`guest` or `user`), `cache` (`cold` or `warm`), `network` (`none` or a named profile), `steps`, `complete_when`, `expect_routes`, `iterations` and `warmup`; the loader rejects an unknown key, a duplicate id, an id that is not the file's name, and a file with no `complete_when`.",
+    "`perf/measure.ps1` accepts `-Scenario <id>` (default: all), `-Iterations <n>` and `-Out <dir>`, works in Windows PowerShell 5.1 and pwsh 7, exits non-zero when any step fails, and always tears down only the perf services.",
+    "A run writes `run.json` and `spans.jsonl` into one new directory under perf/results/runs/ and never writes into an existing one.",
+    "`run.json` contains the commit SHA, whether the tree was dirty, the UTC start time, OS, CPU count and memory, container image ids, the Postgres version, the uvicorn worker count, the seed counts, the instrumentation version, and the SHA-256 of every scenario file run; a value that could not be read is recorded as null with a reason.",
+    "Each sample records its scenario id, iteration, whether it completed, its duration, and per request the trace id, method, route template, status, duration and response body bytes. A request matching no route template records `unmatched` and never the raw URL.",
+    "An iteration that does not reach `complete_when` is stored with `completed: false`, is excluded from every timing, and makes the run exit non-zero.",
+    "The run fails when a route in `expect_routes` was never requested or produced no server span, and the error names the scenario and the route.",
+    "The runner writes a root span per iteration and a span per request with `clock` `runner`, and sends its `traceparent`, so a backend server span's parent is the runner's request span.",
+    "Browser scenarios drive the production build (`vite build`) with `playwright-core` from frontend/node_modules, and record first byte, first contentful paint, largest contentful paint, layout shift, long-task time, and JavaScript and total bytes; a metric the browser did not report is null and never 0.",
+    "The runner refuses any base URL whose host is not `localhost`, `127.0.0.1` or `backend-perf`.",
+    "The output contains no token: a test runs the writer with a marker token and marker response bodies and finds neither in any file.",
+    "`pg_stat_statements` is reset after the warm-up and read at the end; each entry records calls, total and mean time, rows and the normalised text, and holds no parameter value.",
+    "`perf/run.ps1 -Profile smoke` passes with the same steps and exit codes as before.",
+    "Docs: perf/README.md shows the single command, the evidence directory and how to add a scenario."
+  ],
+  "allowed_paths": [
+    "perf/measure.ps1",
+    "perf/run.ps1",
+    "perf/stack.ps1",
+    "perf/runner/**",
+    "perf/browser/**",
+    "perf/scenarios.schema.json",
+    "perf/tests/**",
+    "perf/README.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "TODO/**",
+    "AGENTS.md",
+    "docker/**",
+    "docker-compose.yml",
+    "infra/**",
+    "backend/alembic/**",
+    "backend/pyproject.toml",
+    "backend/openapi.json",
+    "frontend/**",
+    "perf/budgets.json",
+    "perf/scenarios/**",
+    "perf/baselines/**",
+    "perf/profiles.js",
+    "perf/fanwire.js"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Standards/design-principles.md"
+  ],
+  "required_skills": [
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": false
+  }
+}

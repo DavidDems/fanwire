@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "task_id": "PERF-005",
+  "objective": "The evidence of a run becomes a ranked bottleneck registry, a readable report, a comparison of two runs and a pass or fail on count budgets, each reproducible from the same files (ADR 0061 items 5, 8, 9 and 10).",
+  "acceptance_criteria": [
+    "Mode `hand`. Test-first: the failing tests are committed alone before the implementation.",
+    "`python -m perf.report <run dir> --out <dir>` writes `summary.md`, `bottlenecks.json` and one waterfall per scenario; running it twice on the same input writes byte-identical files.",
+    "A bottleneck's id is derived from its scenario, component kind and route or statement fingerprint, so the same bottleneck keeps an identical id in a later run on another commit.",
+    "Ranking is computed from evidence alone: critical-path time in the typical trace times the scenario's `weight` from perf/budgets.json; the formula, its inputs and the ids of the traces used are stored with each entry, and equal scores are ordered by id.",
+    "Every value in `summary.md` and `bottlenecks.json` contains its kind: `measured`, `derived`, `estimated`, `uninstrumented` or `uncorrelated`. The report always lists CloudFront, API Gateway, Lambda, RDS and React component time as uninstrumented.",
+    "The report's header shows the commit, the dirty flag, the time, the environment, the scenario versions and the sample sizes; a run with a missing provenance key is rejected.",
+    "Notes in `perf/annotations.json`, keyed by bottleneck id, appear in the report under a heading that names them as opinion, and changing them changes no score and no order.",
+    "`python -m perf.compare <base dir> <head dir>` rejects runs whose scenario hashes, seed counts, iterations or instrumentation versions differ, and names the difference.",
+    "For counts (statements per request, response bytes, bundle bytes) the comparison reports the exact change per scenario and route; for timings it reports the change beside the spread of the base run's own samples, and calls it `within noise` when it is inside that spread.",
+    "`python -m perf.check <run dir> --budgets perf/budgets.json` exits 1 when a count exceeds its `hard` budget, exits 0 with a warning when a timing exceeds its budget, and exits 1 when a budgeted scenario, route or expected span is missing from the run.",
+    "A budget entry with `level` `hard` on a timing is rejected as invalid.",
+    "A planted regression is caught: a fixture run with one extra statement on one route fails the check and the message names the scenario, the route, the budget and the measured count; the unchanged fixture passes.",
+    "`summary.md` contains no statement parameter, token or raw URL, proven with marker values planted in the fixtures.",
+    "Docs: perf/README.md shows the three commands and how to read a bottleneck entry."
+  ],
+  "allowed_paths": [
+    "perf/__init__.py",
+    "perf/analysis/**",
+    "perf/report.py",
+    "perf/compare.py",
+    "perf/check.py",
+    "perf/budgets.schema.json",
+    "perf/tests/**",
+    "perf/README.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "TODO/**",
+    "AGENTS.md",
+    "docker/**",
+    "docker-compose.yml",
+    "infra/**",
+    "backend/alembic/**",
+    "backend/pyproject.toml",
+    "backend/openapi.json",
+    "frontend/**",
+    "perf/budgets.json",
+    "perf/scenarios/**",
+    "perf/baselines/**",
+    "perf/profiles.js",
+    "perf/fanwire.js"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Standards/design-principles.md"
+  ],
+  "required_skills": [
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": false
+  }
+}
