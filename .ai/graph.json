@@ -4409,7 +4409,6 @@
     {"source": ".github/workflows/test-agent.yml", "target": ".ai/docs/architecture.md", "kind": "mention"},
     {"source": ".github/workflows/test-agent.yml", "target": ".ai/docs/handoff.md", "kind": "cites-section", "detail": "\u00a710"},
     {"source": ".github/workflows/test-agent.yml", "target": "perf/README.md", "kind": "mention"},
-    {"source": ".github/workflows/test-agent.yml", "target": "wiki/CodeContext/Modules/0x01-users.md", "kind": "mention"},
     {"source": ".github/workflows/test-agent.yml", "target": "wiki/CodeContext/Standards/build-deployment.md", "kind": "mention"},
     {"source": ".github/workflows/wiki-proposal.yml", "target": ".ai/docs/permissions.md", "kind": "mention"},
     {"source": "AGENTS.md", "target": ".agents/skills/zero-tech-debt/SKILL.md", "kind": "mention"},
