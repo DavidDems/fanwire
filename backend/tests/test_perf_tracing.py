@@ -400,6 +400,57 @@ def test_a_working_export_logs_no_warning(traced):
     assert traced.first["warnings"] == []
 
 
+# ------------------------------------------------------------- a clock that jumps
+
+
+# Docker Desktop corrects its virtual machine's clock while it runs. The probe
+# moves the wall clock back during a request, before anything imports it.
+_CLOCK_PROGRAM = """
+import time
+
+real_time_ns = time.time_ns
+moved_back_ns = 0
+time.time_ns = lambda: real_time_ns() - moved_back_ns
+
+from fastapi.testclient import TestClient
+
+from app.main import app
+
+@app.get("/probe/clock")
+def move_clock():
+    global moved_back_ns
+    moved_back_ns = 60_000_000_000
+    time.sleep(0.05)
+    return {}
+
+client = TestClient(app)
+before_ns = real_time_ns()
+status = client.get("/probe/clock").status_code
+finish(status=status, before_ns=before_ns, after_ns=real_time_ns())
+"""
+
+
+def test_a_wall_clock_that_moves_back_does_not_change_a_spans_times(tmp_path):
+    trace_dir = tmp_path / "traces"
+    trace_dir.mkdir()
+
+    result = run_program(
+        _CLOCK_PROGRAM,
+        tmp_path / "work",
+        {"ENVIRONMENT": "perf", "PERF_TRACE_DIR": str(trace_dir)},
+    )
+
+    assert result["status"] == 200
+    records = read_records(trace_dir)
+    server = server_span(records)
+    # Only for two clocks that were read one after the other.
+    tolerance_ns = 5_000_000
+    assert server["end_ns"] - server["start_ns"] >= 50_000_000 - tolerance_ns
+    for record in records:
+        assert result["before_ns"] - tolerance_ns <= record["start_ns"] <= record["end_ns"]
+        assert record["end_ns"] <= result["after_ns"] + tolerance_ns
+
+
 # ---------------------------------------------------------------- failing export
 
 
