@@ -38,7 +38,9 @@ sets the regression limit for `load` (default 20). The script works in Windows P
    and waits for `/health`. `backend-perf` serves on host port
    `${BACKEND_PERF_PORT:-8002}`.
 3. It seeds the database with `backend/scripts/seed_perf.py`: 300 users, 30
-   teams, 600 games, 20,500 posts, plus follows, likes and game mentions.
+   teams, 600 games, 20,500 posts, plus follows, likes and game mentions. It also
+   adds a current season: 60 finished games in the last 30 days, 40 scheduled games
+   in the next 7 days and, for each user, 20 to 40 settled picks and 5 open ones.
 4. It runs `fanwire.js` in the compose `k6` service.
 5. For `load` only, it compares the run with the baseline using
    `backend/scripts/perf_compare.py`. For `smoke` and `stress` it prints that the
@@ -185,9 +187,10 @@ Everything is written to `perf/results/`, which is git-ignored:
 - `tokens.json` and `jwks.json` come from the latest mint.
 
 A `load` baseline stored before 2026-12-26 is stale: `postgres-perf` has since
-preloaded `pg_stat_statements` and turned on `track_io_timing`
-([ADR 0061](../wiki/GeneralContext/Decisions/0061-performance-measurement-infrastructure.md)).
-Delete it and run `load` once.
+preloaded `pg_stat_statements` and turned on `track_io_timing`, and predictions
+are now on. Do not delete it until a `load` run passes. On 2026-12-26 `main`
+failed the feed's own threshold (p95 701 ms against 500, one run), and a failed
+run stores no baseline. Once one passes, delete the file and run `load` again.
 
 The baseline is per machine. That is the point, because the gate compares the
 same hardware. A baseline copied from another machine means
