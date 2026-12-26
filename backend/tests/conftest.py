@@ -25,6 +25,7 @@ built interfaces" applying here at the schema-registration level too, not
 just at the application-code level.
 """
 
+import logging
 import os
 import re
 
@@ -56,6 +57,17 @@ from app.users import models as _users_models  # noqa: F401 — registers User/F
 # (RUF100) depending purely on import order, not on whether the import
 # itself does anything. Distinct aliases make every noqa genuinely
 # necessary and order-independent.
+
+
+@pytest.fixture(autouse=True)
+def _loggers_on():
+    """alembic/env.py's `fileConfig` disables every logger that exists, for the rest of the
+    process. Without this, a test that reads logs fails when a migration test happened to run
+    before it on the same worker. Every logger, not only `app.*`: Powertools names the
+    handlers' logger `service_undefined`."""
+    for logger in list(logging.root.manager.loggerDict.values()):
+        if isinstance(logger, logging.Logger):
+            logger.disabled = False
 
 
 # --------------------------------------------------------------------- database
