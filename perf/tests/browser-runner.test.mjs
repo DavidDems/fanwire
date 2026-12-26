@@ -118,6 +118,38 @@ test('a page load reports its metrics and byte counts', { skip }, async (t) => {
   assert.ok(near(metrics.total_bytes, js.length + html.body.length), `${metrics.total_bytes}`);
 });
 
+test("a page's own files are named by their type and never as an API route", { skip }, async (t) => {
+  // The page's address looks like the API route /posts/{post_id}.
+  const html = {
+    type: 'text/html',
+    body:
+      '<!doctype html><link rel="icon" href="data:,"><link rel="stylesheet" href="/app-RAWHASH.css">' +
+      '<body><script src="/app-RAWHASH.js"></script></body>',
+  };
+  const answers = {
+    '/posts/12': html,
+    '/app-RAWHASH.css': { type: 'text/css', body: 'li { color: red }' },
+    '/app-RAWHASH.js': script(LIST_FEED),
+    '/feed': {},
+  };
+  const server = await startServer(t, ({ path }) => answers[path]);
+  const scenario = browserScenario({ steps: [{ goto: '/posts/12' }] });
+
+  const result = await run(scenario, server);
+
+  const [sample] = result.samples;
+  assert.equal(sample.completed, true);
+  assert.deepEqual(sample.requests.map((request) => request.route).sort(), [
+    '/feed',
+    'static:document',
+    'static:script',
+    'static:stylesheet',
+  ]);
+  const names = result.spans.map((span) => span.attributes['http.route']).filter(Boolean);
+  assert.deepEqual(names.sort(), sample.requests.map((request) => request.route).sort());
+  assert.ok(!JSON.stringify(result).includes('RAW'), 'a raw URL was recorded');
+});
+
 test('a metric the browser never reported is null', { skip }, async (t) => {
   // Nothing is ever painted on this page.
   const server = await startServer(t, site("fetch('/api/feed').then((r) => r.text());"));

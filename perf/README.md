@@ -248,10 +248,12 @@ writes into an existing one:
 
 - **An incomplete sample** has `completed: false`, and its duration is the time until
   it gave up. Leave it out of every timing.
-- **A request** has a route template and never a URL: `unmatched` is anything that is
-  not in `backend/openapi.json`, such as a script. `measured: false` marks a request
-  from before the measurement, which has a trace of its own. Leave those out of every
-  total. `response_bytes` is the decoded body, and null when it did not arrive whole.
+- **A request** has a route template and never a URL. `unmatched` is an API request that
+  fits no template in `backend/openapi.json`. In a browser, anything outside `/api/` is
+  one of the page's own files and is named by its type, such as `static:document`,
+  `static:script` or `static:font`. `measured: false` marks a request from before the
+  measurement, which has a trace of its own. Leave those out of every total.
+  `response_bytes` is the decoded body, and null when it did not arrive whole.
 - **`page`** has the first byte, first and largest contentful paint, layout shift
   (CLS), long-task time, and JavaScript and total bytes. The bytes are the measured
   requests' network bytes, headers included, so a file from the browser cache counts 0.

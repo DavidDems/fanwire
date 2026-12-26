@@ -26,9 +26,8 @@ export class Recording {
   }
 
   /** A new request, or null when the measurement is over and nothing more is recorded. */
-  startRequest(method, path) {
+  startRequest(method, path, route = matchRoute(this.#routes, method, path)) {
     if (this.#measured?.end_ns) return null;
-    const route = matchRoute(this.#routes, method, path);
     const span = startChild(this.#current, `${method} ${route}`, {
       'http.request.method': method,
       'http.route': route,
