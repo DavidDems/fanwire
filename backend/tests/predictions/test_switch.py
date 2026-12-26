@@ -264,7 +264,7 @@ def test_flag_on_bad_query_is_422(enabled, overrides, url):
 # PREDICTIONS-001's stub bodies are all retired. The pick writes' (404 for
 # every game) by PREDICTIONS-003: tests/predictions/test_picks.py pins the
 # real PUT and DELETE. The five reads' (/games empty, /games/{id} 404, an
-# empty /me/picks, a zero /record and an empty board with its minimum) by
+# empty /me/picks, a zero /record and an empty board) by
 # PREDICTIONS-005: tests/predictions/test_reads_*.py and test_boards*.py pin
 # the real routes against Postgres. /model keeps its null body until
 # PREDICTIONS-010 (test_flag_on_model_is_all_null above).

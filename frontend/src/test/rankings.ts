@@ -11,10 +11,9 @@ import type { GetResponseBody } from "./server";
  * request's query before answering.
  *
  * The numbers are not round and differ board to board, so a page that
- * hard-codes a minimum (ADR 0040 item 1 fixes 15, 50 and 10; these fixtures
- * answer 17, 53 and 11), reads `points` on Beat the model, or rounds an
- * accuracy the wrong way, fails against them. Ranks are competition ranks
- * (1, 2, 2, 4), so every board but the empty ones has a shared rank.
+ * works out Net for itself on Beat the model, or rounds an accuracy the
+ * wrong way, fails against them. Ranks are competition ranks (1, 2, 2, 4),
+ * so every board but the empty ones has a shared rank.
  *
  * The viewer is the `member` visitor of `./app-route` (`testProfile()`:
  * id 7, "raptorsfan"). The stub answers `me: null` to a request without an
@@ -57,12 +56,13 @@ export function testEntry(
   figures: Pick<
     PredictionBoardEntryOut,
     "points" | "won" | "lost" | "accuracy"
-  >,
+  > &
+    Partial<PredictionBoardEntryOut>,
 ): PredictionBoardEntryOut {
-  return { rank, user, ...figures };
+  return { rank, user, model_won: null, model_lost: null, ...figures };
 }
 
-/** The viewer's own row: ranked unless overridden, nothing to qualify. */
+/** The viewer's own row on a Points board: ranked unless overridden. */
 export function testMe(
   overrides: Partial<PredictionBoardMeOut> = {},
 ): PredictionBoardMeOut {
@@ -73,8 +73,8 @@ export function testMe(
     won: 30,
     lost: 23,
     accuracy: 0.566,
-    picks_to_qualify: 0,
-    needs_verified_email: false,
+    model_won: null,
+    model_lost: null,
     ...overrides,
   };
 }
@@ -101,7 +101,7 @@ export const NEXT_CURSOR = "WzE1MSwwLjU2NjAsImZhc3RfYnJlYWsiLDY4XQ-_q";
 
 /**
  * Five rows, ranks 1, 2, 2, 4, 5; the viewer 4th. Accuracies 0.6441 (64%),
- * 0.6346 (63%), 0.5686 (57%), 0.566 (57%), 0.5094 (51%). Minimum 17.
+ * 0.6346 (63%), 0.5686 (57%), 0.566 (57%), 0.5094 (51%).
  */
 export const POINTS_MONTH_ENTRIES: PredictionBoardEntryOut[] = [
   testEntry(1, boardUser(31, "courtvision"), {
@@ -134,7 +134,6 @@ export const POINTS_MONTH_ENTRIES: PredictionBoardEntryOut[] = [
 export const POINTS_MONTH_GLOBAL: PredictionBoardOut = {
   entries: POINTS_MONTH_ENTRIES,
   me: testMe(),
-  minimum: 17,
   model_row: null,
   next_before_rank: null,
 };
@@ -185,14 +184,7 @@ export const POINTS_SEASON_GLOBAL: PredictionBoardOut = {
       accuracy: 0.6161,
     }),
   ],
-  me: testMe({
-    rank: null,
-    points: 163,
-    won: 30,
-    lost: 23,
-    picks_to_qualify: 23,
-  }),
-  minimum: 53,
+  me: testMe({ rank: 9 }),
   model_row: null,
   next_before_rank: null,
 };
@@ -200,46 +192,55 @@ export const POINTS_SEASON_GLOBAL: PredictionBoardOut = {
 // --- Beat the model, 2026-27 season, Global -----------------------------------
 
 /**
- * Ranked by net wins: +3 (9–6) and +3 (8–5) sharing 1st, 0 (5–5), −2 (7–9). `points`
- * holds numbers that are never the net, so a page that shows `points` here
- * fails. A model row is present and must never show. Minimum 11.
+ * Ranked by `points`, the player's wins minus our prediction's on the same
+ * picks: +3 (9–6 against 6–9) and +3 (8–5 against 5–8) sharing 1st, 0 (6–4
+ * against 6–4), −2 (7–9 against 9–7). A model row is present and must never
+ * show.
  */
 export const BEAT_MODEL_GLOBAL: PredictionBoardOut = {
   entries: [
     testEntry(1, boardUser(52, "zonepress"), {
-      points: 91,
+      points: 3,
       won: 9,
       lost: 6,
       accuracy: 0.6,
+      model_won: 6,
+      model_lost: 9,
     }),
     testEntry(1, boardUser(31, "courtvision"), {
-      points: 83,
+      points: 3,
       won: 8,
       lost: 5,
       accuracy: 0.6154,
+      model_won: 5,
+      model_lost: 8,
     }),
     testEntry(3, boardUser(44, "benchmob"), {
-      points: 59,
-      won: 5,
-      lost: 5,
-      accuracy: 0.5,
+      points: 0,
+      won: 6,
+      lost: 4,
+      accuracy: 0.6,
+      model_won: 6,
+      model_lost: 4,
     }),
     testEntry(4, boardUser(68, "fastbreak"), {
-      points: 77,
+      points: -2,
       won: 7,
       lost: 9,
       accuracy: 0.4375,
+      model_won: 9,
+      model_lost: 7,
     }),
   ],
   me: testMe({
-    rank: null,
-    points: 46,
+    rank: 2,
+    points: 1,
     won: 4,
     lost: 2,
     accuracy: 0.6667,
-    picks_to_qualify: 5,
+    model_won: 3,
+    model_lost: 3,
   }),
-  minimum: 11,
   model_row: testModelRow({ points: 88 }),
   next_before_rank: null,
 };
@@ -248,7 +249,7 @@ export const BEAT_MODEL_GLOBAL: PredictionBoardOut = {
 
 /**
  * The viewer and two people they follow, one with no settled pick (0–0, no
- * accuracy). No minimum: `minimum` is 0.
+ * accuracy).
  */
 export const POINTS_MONTH_FOLLOWING: PredictionBoardOut = {
   entries: [
@@ -267,7 +268,6 @@ export const POINTS_MONTH_FOLLOWING: PredictionBoardOut = {
     }),
   ],
   me: testMe({ rank: 2 }),
-  minimum: 0,
   model_row: null,
   next_before_rank: null,
 };
@@ -277,7 +277,6 @@ export const POINTS_MONTH_FOLLOWING: PredictionBoardOut = {
 export const EMPTY_GLOBAL: PredictionBoardOut = {
   entries: [],
   me: null,
-  minimum: 17,
   model_row: null,
   next_before_rank: null,
 };
@@ -285,7 +284,6 @@ export const EMPTY_GLOBAL: PredictionBoardOut = {
 export const EMPTY_FOLLOWING: PredictionBoardOut = {
   entries: [],
   me: testMe({ rank: null, points: 0, won: 0, lost: 0, accuracy: null }),
-  minimum: 0,
   model_row: null,
   next_before_rank: null,
 };
@@ -293,7 +291,7 @@ export const EMPTY_FOLLOWING: PredictionBoardOut = {
 // --- Empty Points boards with our prediction (FRONTEND-076) -----------------
 
 /**
- * Our prediction on a board nobody has qualified for yet: 12 points, 8–4.
+ * Our prediction on a board nobody is on yet: 12 points, 8–4.
  * The page reads it as one sentence under the empty state, never as a row.
  */
 export const EMPTY_BOARD_MODEL_ROW: PredictionModelRowOut = testModelRow({
@@ -317,19 +315,12 @@ export const EMPTY_FOLLOWING_WITH_MODEL: PredictionBoardOut = {
 };
 
 /**
- * A signed-in viewer who has not qualified (9 points, 3–2, 60%, 12 more
- * picks), no entries, and our prediction's figures.
+ * A signed-in viewer with no settled pick (0–0), no entries, and our
+ * prediction's figures.
  */
 export const EMPTY_GLOBAL_WITH_ME_AND_MODEL: PredictionBoardOut = {
   ...EMPTY_GLOBAL_WITH_MODEL,
-  me: testMe({
-    rank: null,
-    points: 9,
-    won: 3,
-    lost: 2,
-    accuracy: 0.6,
-    picks_to_qualify: 12,
-  }),
+  me: testMe({ rank: null, points: 0, won: 0, lost: 0, accuracy: null }),
 };
 
 /** `EMPTY_FOLLOWING` (the viewer's 0–0 row) with our prediction's figures. */
@@ -342,7 +333,6 @@ export const EMPTY_FOLLOWING_WITH_ME_AND_MODEL: PredictionBoardOut = {
 export const EMPTY_BEAT_MODEL_WITH_MODEL: PredictionBoardOut = {
   entries: [],
   me: null,
-  minimum: 11,
   model_row: EMPTY_BOARD_MODEL_ROW,
   next_before_rank: null,
 };

@@ -196,15 +196,14 @@ A 404 from the board read renders `NotFoundView`.
   ("Load more" appends); a guest never reads Following and sees "Sign in to
   see your friends".
 - **The table:** a captioned `ScrollTable` ("Points · November 2026 ·
-  Global"): Rank, Player (row header, a link to the profile), Points or Net
-  (`won − lost`, U+2212), W–L, Accuracy. A shared rank reads "T-2" with the
-  hidden "Tied for 2nd" (`rank.ts`). The minimum line comes from the
-  answer's `minimum`; Following has none.
+  Global"): Rank, Player (row header, a link to the profile), Points, W–L,
+  Accuracy; on Beat the model Rank, Player, Net (the answer's `points`, U+2212), W–L, Model W–L, Accuracy,
+  under one line explaining Net. A shared rank reads "T-2" with the hidden
+  "Tied for 2nd" (`rank.ts`).
 - **The viewer:** the `me` row is pinned in a first `tbody` with a hidden
-  "(you)"; unranked, it shows "N more picks to qualify" or, when
-  `needs_verified_email`, the verify link to `/settings` (global only). The
-  viewer's row among the entries has `aria-current` and the shared
-  current-row look (tint, inset rule, bold).
+  "(you)", ranked "—" until a pick settles. The viewer's row among the
+  entries has `aria-current` and the shared current-row look (tint, inset
+  rule, bold).
 - **The ghost row** (Points only, when `model_row` is set): "Our
   prediction", "if it picked every game", unranked, placed before the first
   entry with fewer points, dashed and muted. Only among entries.
@@ -218,9 +217,9 @@ A 404 from the board read renders `NotFoundView`.
 
 - **The record line** (`PicksRecord`, every profile): `GET
   /predictions/users/{id}/record` for the current season (`periods.ts`), one
-  `<p>`: hidden "Picks this season:", then "38–21 · 412 pts · vs our
-  prediction 9–6" (en-US points; the vs part only when that record isn't
-  0–0). Nothing at 0–0, while pending, on a 404 or on a failure.
+  `<p>`: hidden "Picks this season:", then "38–21 · 412 pts · our
+  prediction 35–24 on the same picks" (en-US points; "on 54 of them" when
+  some were made with no prediction, and no such part when all were). Nothing at 0–0, while pending, on a 404 or on a failure.
 - **Your picks** (`YourPicks`, own profile only, `section#picks`): it waits
   for `usePredictionsAvailable()`, so with predictions off the profile never
   shows even a loading line. `SegmentedTabs` "Picks" (Open, Settled) over `GET

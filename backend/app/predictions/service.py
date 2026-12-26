@@ -17,7 +17,7 @@ from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from typing import Literal
 
-from sqlalchemy import RowMapping, delete, func, select, text
+from sqlalchemy import RowMapping, and_, delete, func, not_, or_, select, text
 from sqlalchemy.orm import Session
 
 from app.events.schemas import TeamRefOut
@@ -187,9 +187,20 @@ def remove_account_predictions(session: Session, user_id: int) -> None:
 
 #: The statuses a record and a board count as a decided pick.
 DECIDED = ("won", "lost")
-#: A pick against the model: its probability for the picked side is below
-#: one half. No prediction (null) or exactly 0.5 is not.
-DISAGREES_WITH_MODEL = Pick.model_prob < Decimal("0.5")
+#: Made while we had a prediction, so there is one to compare it with.
+HAS_PREDICTION = Pick.model_prob.is_not(None)
+#: The model was on the picked side: rated above one half, or the home side
+#: at exactly one half (the ghost row's rule, boards._model_row).
+_MODEL_AGREED = or_(
+    Pick.model_prob > Decimal("0.5"),
+    and_(Pick.model_prob == Decimal("0.5"), Pick.picked_side == "home"),
+)
+#: The model was right about the pick's game: with the user on a won pick,
+#: against them on a lost one. Not true with no prediction.
+MODEL_WON = or_(
+    and_(Pick.status == "won", _MODEL_AGREED),
+    and_(Pick.status == "lost", not_(_MODEL_AGREED)),
+)
 MY_PICKS_PAGE_SIZE = 25
 
 PickState = Literal["open", "settled"]
@@ -442,15 +453,16 @@ def my_picks(
 
 def pick_record(session: Session, user_id: int, season: str | None) -> PickRecordOut:
     """The user's settled picks, in every season or one: won, lost and void
-    counts, the ledger's points, accuracy, and won and lost against the
-    model. Two statements."""
+    counts, the ledger's points, accuracy, and their record beside the
+    model's over the picks made while we had a prediction. Two statements."""
     won, lost = Pick.status == "won", Pick.status == "lost"
     picks = select(
         func.count().filter(won),
         func.count().filter(lost),
         func.count().filter(Pick.status == "void"),
-        func.count().filter(won, DISAGREES_WITH_MODEL),
-        func.count().filter(lost, DISAGREES_WITH_MODEL),
+        func.count().filter(won, HAS_PREDICTION),
+        func.count().filter(lost, HAS_PREDICTION),
+        func.count().filter(MODEL_WON),
     ).where(Pick.user_id == user_id, Pick.status != "open")
     points = select(func.coalesce(func.sum(LedgerEntry.delta), 0)).where(
         LedgerEntry.user_id == user_id
@@ -458,14 +470,19 @@ def pick_record(session: Session, user_id: int, season: str | None) -> PickRecor
     if season is not None:
         picks = picks.where(Pick.season == season)
         points = points.where(LedgerEntry.season == season)
-    won_n, lost_n, void_n, won_vs, lost_vs = session.execute(picks).one()
+    won_n, lost_n, void_n, won_vs, lost_vs, model_won = session.execute(picks).one()
     return PickRecordOut(
         won=won_n,
         lost=lost_n,
         voided=void_n,
         points=session.execute(points).scalar_one(),
         accuracy=accuracy(won_n, lost_n),
-        vs_model=VsModelOut(won=won_vs, lost=lost_vs),
+        vs_model=VsModelOut(
+            won=won_vs,
+            lost=lost_vs,
+            model_won=model_won,
+            model_lost=won_vs + lost_vs - model_won,
+        ),
     )
 
 

@@ -20,7 +20,7 @@ type: reference
 | `profile_picture_media_id` | FK → `Media.id`, nullable | owned by `media/`, not redefined here — see [[0x04-media]] |
 | `avatar_inner_color` | text, nullable | `USERS-005`: an inner key of the team palette (`AvatarInnerColor` in `app.users.schemas`); `null` is no fill |
 | `avatar_outer_color` | text, nullable | `USERS-005`: an outer key of the team palette (`AvatarOuterColor`); `null` is no ring. Both `null` is the default initials |
-| `email_verified` | boolean, not null, server default `false` | `USERS-012`: the ID token's `email_verified` claim, synced on authenticated requests ([[0x01b-users-auth]]); read through `verified_user_ids` |
+| `email_verified` | boolean, not null, server default `false` | `USERS-012`: the ID token's `email_verified` claim, synced on authenticated requests ([[0x01b-users-auth]]); no feature reads it since [[wiki/GeneralContext/Decisions/0060-open-rankings-and-beat-the-model|ADR 0060]] |
 | `created_at` | timestamp, not null | |
 | `updated_at` | timestamp, not null | |
 | `deleted_at` | timestamp, nullable | soft-delete marker; `null` = active row |

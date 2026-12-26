@@ -502,10 +502,11 @@ def test_my_picks_out(components):
 
 
 def test_vs_model_out(components):
-    _assert_fields(components, "VsModelOut", {"won", "lost"})
+    _assert_fields(components, "VsModelOut", {"won", "lost", "model_won", "model_lost"})
     p = _props(components, "VsModelOut")
-    assert _types(p["won"], components) == {"integer"}
-    assert _types(p["lost"], components) == {"integer"}
+    for count in ("won", "lost", "model_won", "model_lost"):
+        assert _types(p[count], components) == {"integer"}, count
+        assert not _nullable(p[count], components), count
 
 
 def test_pick_record_out(components):
@@ -540,7 +541,7 @@ def test_prediction_board_entry_out(components):
     _assert_fields(
         components,
         "PredictionBoardEntryOut",
-        {"rank", "user", "points", "won", "lost", "accuracy"},
+        {"rank", "user", "points", "won", "lost", "accuracy", "model_won", "model_lost"},
     )
     p = _props(components, "PredictionBoardEntryOut")
     for count in ("rank", "points", "won", "lost"):
@@ -549,22 +550,16 @@ def test_prediction_board_entry_out(components):
     assert _refs(p["user"]) == {"PredictionBoardUserOut"}
     assert _types(p["accuracy"], components) == {"number"}
     assert _nullable(p["accuracy"], components)
+    for count in ("model_won", "model_lost"):
+        assert _types(p[count], components) == {"integer"}, count
+        assert _nullable(p[count], components), count
 
 
 def test_prediction_board_me_out(components):
     _assert_fields(
         components,
         "PredictionBoardMeOut",
-        {
-            "rank",
-            "user",
-            "points",
-            "won",
-            "lost",
-            "accuracy",
-            "picks_to_qualify",
-            "needs_verified_email",
-        },
+        {"rank", "user", "points", "won", "lost", "accuracy", "model_won", "model_lost"},
     )
     p = _props(components, "PredictionBoardMeOut")
     assert _types(p["rank"], components) == {"integer"}
@@ -572,8 +567,9 @@ def test_prediction_board_me_out(components):
     assert _refs(p["user"]) == {"PredictionBoardUserOut"}
     assert _types(p["accuracy"], components) == {"number"}
     assert _nullable(p["accuracy"], components)
-    assert _types(p["picks_to_qualify"], components) == {"integer"}
-    assert _types(p["needs_verified_email"], components) == {"boolean"}
+    for count in ("model_won", "model_lost"):
+        assert _types(p[count], components) == {"integer"}, count
+        assert _nullable(p[count], components), count
 
 
 def test_prediction_model_row_out(components):
@@ -591,13 +587,12 @@ def test_prediction_board_out(components):
     _assert_fields(
         components,
         "PredictionBoardOut",
-        {"entries", "me", "minimum", "model_row", "next_before_rank"},
+        {"entries", "me", "model_row", "next_before_rank"},
     )
     p = _props(components, "PredictionBoardOut")
     assert _array_item_refs(p["entries"], components) == {"PredictionBoardEntryOut"}
     assert _refs(p["me"]) == {"PredictionBoardMeOut"}
     assert _nullable(p["me"], components)
-    assert _types(p["minimum"], components) == {"integer"}
     assert _refs(p["model_row"]) == {"PredictionModelRowOut"}
     assert _nullable(p["model_row"], components)
     assert _types(p["next_before_rank"], components) == {"string"}
