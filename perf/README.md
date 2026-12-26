@@ -137,3 +137,40 @@ The comparison fails when any endpoint's p95 or p99 is more than
 endpoint in the baseline is missing from the run. An endpoint that is new in the
 run passes, and is reported as new. Local runs are noisy, so run `load` on a
 quiet machine.
+
+## Reading a trace
+
+`perf/analysis/` turns span files into trace trees, a critical path and statistics.
+It needs only Python 3.12 or later. A span file holds one JSON object per line, with
+exactly these keys:
+
+| Key                   | Value                                                  |
+|-----------------------|--------------------------------------------------------|
+| `trace_id`, `span_id` | text; a span id is unique within its trace             |
+| `parent_id`           | the parent's span id, or null for the trace's one root |
+| `name`                | text                                                   |
+| `clock`               | which clock took the times: `runner` or `backend`      |
+| `start_ns`, `end_ns`  | integer nanoseconds on that clock                      |
+| `status`              | `ok` or `error`                                        |
+| `attributes`          | an object; `db.query.fingerprint` marks a statement    |
+
+- **Exclusive** time is a span's duration minus the time its children cover.
+  Children that overlap are subtracted once, and only the part inside the span counts.
+- The **critical path** names one span for every moment of the root: the running
+  child that finished last, then that child's own child, and so on. Its segments add
+  up to exactly the root's duration.
+- **Unaccounted** is the root's time that no child covers. It is never added to a named span.
+- **Estimated** marks a position, not a duration. The browser and the backend run on
+  different clocks, so where a backend span sits inside a browser request is unknown.
+  It is drawn in the middle of its parent, and the spans below it move with it. Its
+  duration is measured.
+- **Uncorrelated** spans have no place in the tree: the parent was never recorded, or
+  the span is longer than a parent on another clock. Everything below such a span is
+  uncorrelated too. They are listed and left out of every total.
+
+Percentiles use the nearest rank: the p-th percentile of *n* sorted samples is sample
+number ceil(p × n / 100), so it is always a real trace's duration. Below 20 samples
+p95 is null, because it would just be the slowest sample; the reason is given beside it.
+`typical` names the median trace, and `slow` the p95 trace, or the slowest one below 20
+samples. Read component times from those two traces. Never add up percentiles of
+components: the sum describes no request that happened.
