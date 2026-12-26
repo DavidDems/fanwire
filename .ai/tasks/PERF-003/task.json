@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "task_id": "PERF-003",
+  "objective": "Standard-library Python turns span records into a trace tree, exclusive times, a critical path and per-scenario statistics, proven on synthetic traces with known answers (ADR 0061 items 1 and 5).",
+  "acceptance_criteria": [
+    "Mode `hand`. Test-first: the failing tests are committed alone before the implementation.",
+    "`perf.analysis.traces.load(paths)` reads JSON-lines span files and returns one trace per trace id. One JSON object per line with exactly the keys `trace_id`, `span_id`, `parent_id` (null for a root), `name`, `clock`, `start_ns`, `end_ns`, `status` (`ok` or `error`) and `attributes`. A line that is not valid JSON or lacks a key raises an error naming the file and line number.",
+    "A trace with a missing parent keeps the orphan span, lists it under `uncorrelated` and excludes it from every total; a parent cycle or a duplicate span id raises an error.",
+    "Exclusive time equals a span's duration minus the union of its children clipped to it: two children that overlap by 10 ms are subtracted once, and a child that outlives its parent is clipped.",
+    "`critical_path(trace)` returns segments (span id, start, end) that never overlap and whose durations add up to exactly the root's duration, in integer nanoseconds. A property test over at least 500 seeded random traces proves it.",
+    "Known answers pass for these cases, one test each: a single span; nested spans; sequential siblings; two concurrent siblings, where only the later-finishing one is on the path while they overlap; a gap between siblings, which belongs to the parent; zero-length spans; and two spans that end together, resolved by span id so the result is stable.",
+    "A child whose `clock` differs from its parent's keeps its measured duration, is centred inside the parent, and its position is marked `estimated`; a child longer than its parent on another clock is marked `uncorrelated` and never clipped silently.",
+    "Time in the root that no child covers is returned as `unaccounted`, separately from every named component.",
+    "`aggregate(traces)` returns the sample count, min, median, p95 and max of the root duration, using the nearest-rank method; p95 is null with a stated reason below 20 samples.",
+    "`aggregate` names one real trace as `typical` (closest to the median) and one as `slow` (the p95 sample, or the maximum below 20 samples); component times are read from those traces, and no function returns a sum of component percentiles.",
+    "Repeated statements are found: a trace with the same `db.query.fingerprint` five times lists that fingerprint with count 5 and its total time.",
+    "The same input files in any order produce byte-identical JSON output.",
+    "`python -m pytest perf/tests -q` passes from the repository root with only pytest installed."
+  ],
+  "allowed_paths": [
+    "perf/__init__.py",
+    "perf/analysis/**",
+    "perf/tests/**",
+    "perf/README.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "TODO/**",
+    "AGENTS.md",
+    "docker/**",
+    "docker-compose.yml",
+    "infra/**",
+    "backend/alembic/**",
+    "backend/pyproject.toml",
+    "backend/openapi.json",
+    "frontend/**",
+    "perf/budgets.json",
+    "perf/scenarios/**",
+    "perf/baselines/**",
+    "perf/profiles.js",
+    "perf/fanwire.js"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Standards/design-principles.md"
+  ],
+  "required_skills": [
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": false
+  }
+}

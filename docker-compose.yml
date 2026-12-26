@@ -113,9 +113,14 @@ services:
   #
   # Its own Postgres, with no volume and no host port: `down` discards it,
   # so every run seeds from empty and runs stay comparable.
+  #
+  # pg_stat_statements counts and times every statement by its normalised text
+  # (ADR 0061). It must be preloaded; the measurement runner creates the
+  # extension.
   postgres-perf:
     profiles: ["perf"]
     image: postgres:18-alpine
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements", "-c", "track_io_timing=on"]
     environment:
       POSTGRES_USER: fanwire
       POSTGRES_PASSWORD: fanwire
@@ -147,11 +152,15 @@ services:
       PERF_JWKS_PATH: /var/task/perf-results/jwks.json
       POST_RATE_LIMIT_PER_MINUTE: "1000000"
       POST_RATE_LIMIT_PER_HOUR: "1000000"
+      # Empty (the default) leaves request tracing off, so the k6 load test
+      # measures the untraced app. /var/task/perf-traces switches it on.
+      PERF_TRACE_DIR: ${PERF_TRACE_DIR:-}
     command: ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8001 --workers 2"]
     volumes:
       - ./backend/app:/var/task/app:ro
       - ./backend/scripts:/var/task/scripts:ro
       - ./perf/results:/var/task/perf-results:ro
+      - ./perf/results/traces:/var/task/perf-traces
     ports:
       - "${BACKEND_PERF_PORT:-8002}:8001"
 

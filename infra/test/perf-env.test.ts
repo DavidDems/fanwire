@@ -33,9 +33,10 @@ describe.each(Object.entries(SYNTH_CASES))('perf variables never deployed (%s)',
     expect(functions().length).toBeGreaterThan(0);
   });
 
-  test('no Lambda function sets PERF_JWKS_PATH', () => {
+  // PERF_TRACE_DIR switches request tracing on (ADR 0061), local runs only.
+  test.each(['PERF_JWKS_PATH', 'PERF_TRACE_DIR'])('no Lambda function sets %s', (name) => {
     const offenders = functions()
-      .filter(([, , f]) => Object.prototype.hasOwnProperty.call(variablesOf(f), 'PERF_JWKS_PATH'))
+      .filter(([, , f]) => Object.prototype.hasOwnProperty.call(variablesOf(f), name))
       .map(([stack, id]) => `${stack}/${id}`);
     expect(offenders).toEqual([]);
   });

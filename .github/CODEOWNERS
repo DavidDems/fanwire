@@ -13,3 +13,12 @@
 /.github/               @DavidDems
 /AGENTS.md              @DavidDems
 /wiki/GeneralContext/   @DavidDems
+
+# What a performance result is judged against (ADR 0061). Agents are denied
+# these in .ai/policy.json; a Director PR that changes one needs the owner.
+/perf/budgets.json      @DavidDems
+/perf/scenarios/        @DavidDems
+/perf/baselines/        @DavidDems
+/perf/profiles.js       @DavidDems
+/perf/fanwire.js        @DavidDems
+/perf/tests/            @DavidDems
