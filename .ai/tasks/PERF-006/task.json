@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "task_id": "PERF-006",
+  "objective": "The local performance dataset has a current season: recent results, games still to come, and settled and open picks, so the schedule, rankings and pick journeys read and write real rows (ADR 0061).",
+  "acceptance_criteria": [
+    "Mode `hand`. Test-first: the failing tests are committed alone before the implementation.",
+    "`backend/scripts/seed_perf.py` adds 60 finished games in the last 30 days and 40 scheduled games in the next 7 days, all with the season label the app gives today's date; a scheduled game has null scores and tips off at least 24 hours after the seed runs.",
+    "Their ids stay inside the script's reserved range 9_100_000_000 + n, and the existing 600 games, 300 users and 20,500 posts keep identical ids and counts.",
+    "Every one of the 300 users has settled picks on at least 20 of the finished games, with results and points equal to what the app's own settlement writes for them, and an open pick on 5 scheduled games.",
+    "At least 10 scheduled games have no pick by `perf-user-1`, so a pick journey has a game to write to.",
+    "With `PREDICTIONS_ENABLED` true, GET /predictions/leaderboards for the current season returns at least 50 ranked users, GET /predictions/games over the next 7 days returns the 40 scheduled games, and GET /events/seasons/{season}/schedule returns 200.",
+    "A PUT of a pick by a perf user on a scheduled game with no pick returns a success status.",
+    "A second run adds no rows, and the whole seed takes under 20 s on the test Postgres.",
+    "The script still refuses to run unless `ENVIRONMENT` is `development` or `perf`.",
+    "generate_scale_fixture.py succeeds after this seed and this seed succeeds after it.",
+    "CI's backend-test, ruff and mypy pass.",
+    "Docs: perf/README.md's seed step lists the new rows."
+  ],
+  "allowed_paths": [
+    "backend/scripts/seed_perf.py",
+    "backend/tests/test_seed_perf.py",
+    "backend/tests/test_seed_perf_season.py",
+    "perf/README.md"
+  ],
+  "forbidden_paths": [
+    ".ai/**",
+    ".github/**",
+    "wiki/GeneralContext/**",
+    "wiki/CodeContext/Standards/**",
+    "TODO/**",
+    "AGENTS.md",
+    "docker/**",
+    "docker-compose.yml",
+    "infra/**",
+    "backend/alembic/**",
+    "backend/pyproject.toml",
+    "backend/openapi.json",
+    "frontend/**",
+    "perf/budgets.json",
+    "perf/scenarios/**",
+    "perf/baselines/**",
+    "perf/profiles.js",
+    "perf/fanwire.js"
+  ],
+  "required_context": [
+    "wiki/CodeContext/Modules/0x09-predictions.md",
+    "wiki/CodeContext/Modules/0x02-events.md",
+    "wiki/CodeContext/Standards/design-principles.md"
+  ],
+  "required_skills": [
+    "backend-testing",
+    "git-workflow"
+  ],
+  "workflow_policy": {
+    "max_impl_attempts": 3,
+    "require_red_baseline": true,
+    "allow_test_edits_during_impl": false,
+    "run_context_maintainer": false
+  }
+}

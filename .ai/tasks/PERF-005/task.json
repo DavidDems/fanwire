@@ -12,10 +12,12 @@
     "Notes in `perf/annotations.json`, keyed by bottleneck id, appear in the report under a heading that names them as opinion, and changing them changes no score and no order.",
     "`python -m perf.compare <base dir> <head dir>` rejects runs whose scenario hashes, seed counts, iterations or instrumentation versions differ, and names the difference.",
     "For counts (statements per request, response bytes, bundle bytes) the comparison reports the exact change per scenario and route; for timings it reports the change beside the spread of the base run's own samples, and calls it `within noise` when it is inside that spread.",
-    "`python -m perf.check <run dir> --budgets perf/budgets.json` exits 1 when a count exceeds its `hard` budget, exits 0 with a warning when a timing exceeds its budget, and exits 1 when a budgeted scenario, route or expected span is missing from the run.",
+    "`python -m perf.check <run dir> --budgets perf/budgets.json` exits 1 when a count exceeds its `hard` budget, exits 0 with a warning when a timing exceeds its budget, and exits 1 when a budgeted scenario, route or expected span is missing from the run; a count is judged by its maximum over the measured samples, because the home feed draws a new random order on every load.",
     "A budget entry with `level` `hard` on a timing is rejected as invalid.",
     "A planted regression is caught: a fixture run with one extra statement on one route fails the check and the message names the scenario, the route, the budget and the measured count; the unchanged fixture passes.",
     "`summary.md` contains no statement parameter, token or raw URL, proven with marker values planted in the fixtures.",
+    "`perf/budgets.schema.json` describes `perf/budgets.json`: `schema` 1 and, per scenario id, a `weight`, `expect_spans` (span names each named route must produce) and `budgets`, each with `metric` (`statements`, `response_bytes`, `js_bytes`, `duration_ms`), `route` where the metric is per request, `max` and `level` (`hard`, `warn` or `info`); the loader rejects an unknown key or metric.",
+    "`python -m perf.check --shrunk <base repo dir> <head repo dir>` exits 1 and names each case when the head removes a scenario, lowers its iterations, changes its steps or `complete_when`, drops an entry of `expect_routes` or `expect_spans`, raises or removes a hard budget, or lowers a hard budget's level.",
     "Docs: perf/README.md shows the three commands and how to read a bottleneck entry."
   ],
   "allowed_paths": [
