@@ -11,9 +11,8 @@
  * - On Points, when the read's entries are empty (every page loaded,
  *   `next_before_rank` null), the board shows the scope's empty state, then
  *   one `<p>` reading `modelLineText(model_row)`, in `--color-text-muted`:
- *   the `<p>` carries `styles.minimum` (reused) or `styles.modelLine` (its
- *   own), and that class's rule in `RankingsPage.module.css` sets
- *   `color: var(--color-text-muted)`. No ghost row is drawn. With `model_row`
+ *   the `<p>` carries `styles.modelLine`, whose rule in
+ *   `RankingsPage.module.css` sets `color: var(--color-text-muted)`. No ghost row is drawn. With `model_row`
  *   null there is no sentence.
  * - No entries and no viewer: no table at all. A viewer's `me` row and no
  *   entries: the table holds only the pinned row (no ghost), then the empty
@@ -24,7 +23,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import {
   afterEach,
   beforeAll,
@@ -74,7 +73,7 @@ const NOV_18_NOON = "2026-11-18T17:00:00Z";
 
 const NOVEMBER_GLOBAL = "Points · November 2026 · Global";
 const NOVEMBER_FOLLOWING = "Points · November 2026 · Following";
-const EMPTY_GLOBAL_TEXT = "No one has qualified for this board yet.";
+const EMPTY_GLOBAL_TEXT = "No settled picks on this board yet.";
 const EMPTY_FOLLOWING_TEXT =
   "No settled picks from you or the people you follow yet.";
 
@@ -147,17 +146,9 @@ function open(
   renderAppAt(path, as, [predictionsOn().handler, stub.handler]);
 }
 
-/**
- * The one element reading `text`, once the board has loaded: the minimum
- * line, drawn on every loaded board, is waited for first, so a missing empty
- * state fails on its own text rather than as a timeout.
- */
+/** The one element reading `text`, once the board has loaded. */
 async function emptyState(text: string): Promise<HTMLElement> {
-  await screen.findByText(
-    /^(Global rankings list|No minimum on Following\.)/,
-    undefined,
-    { timeout: 5000 },
-  );
+  await waitFor(() => elementWithText(main(), text), { timeout: 5000 });
   return elementWithText(main(), text);
 }
 
@@ -168,9 +159,6 @@ async function table(caption: string): Promise<HTMLTableElement> {
     { timeout: 5000 },
   )) as HTMLTableElement;
 }
-
-/** The muted classes the sentence may carry: the minimum line's, or its own. */
-const MUTED_CLASSES = ["minimum", "modelLine"] as const;
 
 /** `.className`'s rules in `RankingsPage.module.css` set the muted colour. */
 function stylesheetMutes(className: string): boolean {
@@ -196,14 +184,8 @@ function stylesheetMutes(className: string): boolean {
 function expectMutedSentence(text: string): HTMLElement {
   const sentence = elementWithText(main(), text);
   expect(sentence.tagName).toBe("P");
-  const carried = MUTED_CLASSES.filter((name) =>
-    sentence.classList.contains(styles[name]),
-  );
-  expect(
-    carried,
-    "the sentence carries styles.minimum or styles.modelLine",
-  ).not.toEqual([]);
-  expect(carried.some(stylesheetMutes)).toBe(true);
+  expect(sentence).toHaveClass(styles.modelLine);
+  expect(stylesheetMutes("modelLine")).toBe(true);
   return sentence;
 }
 
@@ -300,9 +282,7 @@ describe("an empty Points board with our prediction and the viewer's row", () =>
     const board = await table(NOVEMBER_GLOBAL);
     expect(
       visibleRows([...board.querySelectorAll<HTMLTableRowElement>("tbody tr")]),
-    ).toEqual([
-      ["—", `${VIEWER_NAME} 12 more picks to qualify`, "9", "3–2", "60%"],
-    ]);
+    ).toEqual([["—", VIEWER_NAME, "0", "0–0", "—"]]);
     expect(ghostRows(board)).toEqual([]);
     expect(elementsWithText(board, "Our prediction")).toEqual([]);
 

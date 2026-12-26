@@ -119,8 +119,8 @@ def test_an_open_pick_is_on_no_board(reads_world, reads_api, game):
     engine, team = reads_world.engine, reads_world.home
     february = {"season": "2026-27", "game_date": date(2027, 2, 10)}
     beat = {"model_prob": "0.3000", "prediction_id": prediction, **february}
-    # Open picks on top of one settled pick short of every minimum: 14 in
-    # January, 49 in the season, 9 disagreements.
+    # Open picks on top of the settled ones: 14 in January, 49 in the
+    # season, 9 of them compared with the model.
     support.add_record(engine, user_id=owner.id, team_id=team, won=5, lost=9, open_=30)
     support.add_record(engine, user_id=owner.id, team_id=team, won=20, lost=6, **february)
     support.add_record(engine, user_id=owner.id, team_id=team, won=9, open_=5, **beat)
@@ -134,11 +134,17 @@ def test_an_open_pick_is_on_no_board(reads_world, reads_api, game):
                 assert response.status_code == 200, response.text
                 entries = response.json()["entries"]
                 owner_rows = [e for e in entries if e["user"]["id"] == owner.id]
-                if "global" in query:
-                    assert owner_rows == [], query
-                else:
-                    (row,) = owner_rows
-                    assert row["won"] + row["lost"] == settled[kind], query
+                (row,) = owner_rows
+                assert row["won"] + row["lost"] == settled[kind], query
+
+
+def test_open_picks_alone_put_nobody_on_a_board(reads_world, reads_api, game):
+    owner, _, _ = game
+    support.add_record(reads_world.engine, user_id=owner.id, team_id=reads_world.home, open_=9)
+    for query in BOARDS:
+        body = reads_api.get(f"/predictions/leaderboards?{query}", as_=owner).json()
+        assert body["entries"] == [], query
+        assert body["me"]["rank"] is None, query
 
 
 def test_an_open_pick_is_not_in_my_own_board_row(reads_world, reads_api, game):
@@ -150,4 +156,3 @@ def test_an_open_pick_is_not_in_my_own_board_row(reads_world, reads_api, game):
         "/predictions/leaderboards?board=points&period=month&key=2027-01", as_=owner
     ).json()["me"]
     assert (me["won"], me["lost"], me["points"]) == (2, 1, 20)
-    assert me["picks_to_qualify"] == 12

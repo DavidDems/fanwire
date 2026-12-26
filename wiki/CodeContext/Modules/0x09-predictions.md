@@ -43,7 +43,7 @@ Rollback: revert INFRA-012 and approve that deploy. That hides the `/predictions
 
 `/model` keeps its all-null stub body until `PREDICTIONS-010`; every other route is real (picks, reads and boards: [[0x09a-predictions-picks-and-reads]]).
 
-**Board minimums** (ADR 0040 item 1): 15 settled picks for `points`/`month`, 50 for `points`/`season`, 10 disagreements for `beat_model`, 0 for any `following` board (`boards.py`: `MONTH_MINIMUM`, `SEASON_MINIMUM`, `BEAT_THE_MODEL_MINIMUM`).
+**No board has a minimum or an email rule** ([[wiki/GeneralContext/Decisions/0060-open-rankings-and-beat-the-model|ADR 0060]]): one settled pick in the period lists a user.
 
 ## Schemas
 

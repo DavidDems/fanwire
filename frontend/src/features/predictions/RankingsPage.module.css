@@ -1,7 +1,7 @@
 /*
  * The Rankings page (/rankings, FRONTEND-066): the h1, the Board bar, the
- * Period select (or the season as text), the Scope bar, the minimum line, the
- * board's table and Load more. The normal content column, one column at every
+ * Period select (or the season as text), the Scope bar, Net explained on Beat
+ * the model, the board's table and Load more. The normal content column, one column at every
  * width: the table scrolls sideways inside its own focusable region and the
  * page itself never does. Values come from tokens.css by name only.
  */
@@ -35,8 +35,8 @@
   font-weight: var(--font-weight-semibold);
 }
 
-/* The minimum line, and our prediction's sentence under an empty Points board. */
-.minimum,
+/* Net explained, and our prediction's sentence under an empty Points board. */
+.explained,
 .modelLine {
   color: var(--color-text-muted);
 }
