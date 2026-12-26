@@ -29,8 +29,32 @@ def test_fails():
 """
 
 
-def run_pytest(tmp_path, out):
-    (tmp_path / "test_sample.py").write_text(TESTS, encoding="utf-8")
+# What freezegun does: it swaps the clock in every loaded module, pytest's own included.
+FROZEN = """
+import sys, time, pytest
+
+@pytest.fixture
+def frozen():
+    real, fake = time.perf_counter, lambda: -1e9
+    places = [
+        (module, name)
+        for module in list(sys.modules.values())
+        for name, value in list(getattr(module, "__dict__", {}).items())
+        if value is real
+    ]
+    for module, name in places:
+        setattr(module, name, fake)
+    yield
+    for module, name in places:
+        setattr(module, name, real)
+
+def test_with_a_frozen_clock(frozen):
+    time.sleep(0.05)
+"""
+
+
+def run_pytest(tmp_path, out, tests=TESTS):
+    (tmp_path / "test_sample.py").write_text(tests, encoding="utf-8")
     environment = os.environ | {
         "PYTHONPATH": str(ROOT / "perf" / "suites"),
         "PYTEST_ADDOPTS": "-p pytest_timings",
@@ -61,6 +85,14 @@ def test_pytest_writes_each_files_phases(tmp_path):
         "test_sample.py::test_reads[2]",
         "test_sample.py::test_fails",
     }
+
+
+def test_a_test_that_freezes_the_clock_is_still_timed(tmp_path):
+    out = tmp_path / "backend.json"
+    assert run_pytest(tmp_path, out, FROZEN).returncode == 0
+    (file,) = json.loads(out.read_text(encoding="utf-8"))["files"]
+    assert all(0 <= seconds < 5 for seconds in file["phases"].values())
+    assert file["phases"]["call"] >= 0.05
 
 
 def test_a_timing_file_that_cannot_be_written_never_changes_the_verdict(tmp_path):
