@@ -11,12 +11,53 @@ import time
 from collections import defaultdict
 from pathlib import Path
 
+import pytest
+
 
 def pytest_configure(config):
     out = os.environ.get("SUITE_TIMES")
+    if not out:
+        return
+    config.pluginmanager.register(PhaseClock(), "fanwire-phase-clock")
     # A pytest-xdist worker reports to the controller, which writes for all of them.
-    if out and not hasattr(config, "workerinput"):
+    if not hasattr(config, "workerinput"):
         config.pluginmanager.register(SuiteTimings(Path(out)), "fanwire-suite-timings")
+
+
+class PhaseClock:
+    """Times each phase itself: a test that freezes the clock freezes pytest's timer too.
+
+    The clock is kept on the instance, where freezegun does not look for it.
+    """
+
+    def __init__(self):
+        self.clock = time.perf_counter
+        self.seconds = 0.0
+
+    def _timed(self):
+        start = self.clock()
+        try:
+            return (yield)
+        finally:
+            self.seconds = self.clock() - start
+
+    @pytest.hookimpl(wrapper=True, tryfirst=True)
+    def pytest_runtest_setup(self):
+        return (yield from self._timed())
+
+    @pytest.hookimpl(wrapper=True, tryfirst=True)
+    def pytest_runtest_call(self):
+        return (yield from self._timed())
+
+    @pytest.hookimpl(wrapper=True, tryfirst=True)
+    def pytest_runtest_teardown(self):
+        return (yield from self._timed())
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_runtest_makereport(self):
+        report = yield
+        report.fanwire_seconds = self.seconds
+        return report
 
 
 class SuiteTimings:
@@ -29,8 +70,8 @@ class SuiteTimings:
 
     def pytest_runtest_logreport(self, report):
         file = report.nodeid.split("::", 1)[0]
-        self.phases[file][report.when] += report.duration
-        self.tests[report.nodeid] += report.duration
+        self.phases[file][report.when] += report.fanwire_seconds
+        self.tests[report.nodeid] += report.fanwire_seconds
 
     def pytest_terminal_summary(self, terminalreporter, exitstatus):
         try:
