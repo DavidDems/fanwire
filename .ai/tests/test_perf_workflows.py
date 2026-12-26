@@ -62,6 +62,7 @@ class TestThePublisher:
             "measure",
             "publish",
             "publish-suites",
+            "probe-live",
             "publish-live",
         ]
         measure, write = job_block(publish, "measure"), job_block(publish, "publish")
@@ -211,7 +212,8 @@ class TestTheColdStart:
     def test_the_live_probe_runs_once_a_day_and_nothing_else_does_then(self, publish):
         daily = "github.event.schedule == '17 9 * * *'"
         assert "    - cron: \"17 9 * * *\"" in publish
-        assert daily in job_block(publish, "publish-live").split("steps:")[0]
+        assert daily in job_block(publish, "probe-live").split("steps:")[0]
+        assert "needs: probe-live" in job_block(publish, "publish-live").split("steps:")[0]
         for name in ("measure", "publish"):
             condition = job_block(publish, name).split("steps:")[0]
             assert daily.replace("==", "!=") in condition
@@ -221,3 +223,13 @@ class TestTheColdStart:
         assert body.count("https://") == 1
         assert "https://fanwire.daviddems.com/api/health/version" in body
         assert "--calls 3" in body
+
+    def test_the_job_that_calls_the_live_site_cannot_write(self, publish):
+        probe = job_block(publish, "probe-live")
+        assert "contents: read" in probe
+        assert "write" not in "\n".join(live_lines(probe))
+        assert "github.token" not in probe
+        writer = "\n".join(live_lines(job_block(publish, "publish-live")))
+        assert "live_probe" not in writer
+        assert "ROW: ${{ needs.probe-live.outputs.row }}" in writer  # never inside a script
+        assert writer.count("needs.probe-live.outputs.row") == 1
