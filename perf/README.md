@@ -236,3 +236,57 @@ p95 is null, because it would just be the slowest sample; the reason is given be
 `typical` names the median trace, and `slow` the p95 trace, or the slowest one below 20
 samples. Read component times from those two traces. Never add up percentiles of
 components: the sum describes no request that happened.
+
+## Reports, comparisons and budgets
+
+Three commands read a run directory, which holds `run.json` and `spans.jsonl`. Run them
+from the repository root. They need no install, and none of them changes the run.
+
+```powershell
+python -m perf.report perf/results/runs/<run> --out perf/results/report
+python -m perf.compare perf/results/runs/<base run> perf/results/runs/<head run>
+python -m perf.check perf/results/runs/<run> --budgets perf/budgets.json
+```
+
+| Command | Result | Exit code 1 |
+|---------|--------|-------------|
+| `report` | `summary.md` (start here), `bottlenecks.json` and one `waterfall-<scenario>.txt` per scenario | never |
+| `compare` | one line per value: scenario, route, base, head and change | the runs measured different things: another scenario file, iteration count, seeded database or instrumentation version |
+| `check` | one line per problem | a count is over its `hard` budget, or something budgeted is missing from the run |
+
+Exit code 2 always means that a file or the call itself is not valid.
+
+- **Counts** (`statements`, `response_bytes`, `js_bytes`) are judged by the largest sample.
+  A `hard` budget also fails when a sample did not report the value.
+- **Timings** (`duration_ms`) are judged by the median and can only warn. `compare` says
+  `within noise` when the head's median lies between the fastest and the slowest base sample.
+- `perf/budgets.schema.json` describes the budgets file. `report` takes only the weights
+  from it, and uses weight 1 for a scenario that is not in it.
+
+`python -m perf.check --shrunk <base repo dir> <head repo dir>` compares the scenarios and
+budgets of two checkouts. It exits 1 and names each case in which the head measures less or
+allows more than the base.
+
+### Reading a bottleneck
+
+An entry of `bottlenecks.json` is also a row of the first ranking in `summary.md`:
+
+| Key | Meaning |
+|-----|---------|
+| `id` | the same in every run for the same scenario, component, route and statement |
+| `component` | `statement`, `connection`, `handler`, `framework`, `network`, and `browser` or `runner` for the time outside every request |
+| `route`, `fingerprint` | the request's route template, and the statement's `db.query.fingerprint`; null where they do not apply |
+| `critical_path_ms` | how long the typical iteration was waiting for exactly this |
+| `weight`, `score` | the scenario's weight in `perf/budgets.json`, and the time multiplied by it |
+| `trace_ids` | the traces the time was read from; the scenario's waterfall draws the same one |
+
+Start with the highest score, find it in the waterfall, and check the statement counts for
+the route. The ranking says where the time went. It is not a prediction of what a fix gains.
+
+A value's `kind` says how far to trust it: `measured`, `derived` (calculated from measured
+values), `estimated` (depends on where a backend step is placed inside its request),
+`uninstrumented` (nothing recorded it) or `uncorrelated` (recorded, but it fits nowhere).
+
+To keep an opinion about a bottleneck, add its id and a text to `perf/annotations.json`, for
+example `{"<id>": "Probably the missing index"}`. The report shows it under a heading that
+calls it opinion. It changes no score and no order.
