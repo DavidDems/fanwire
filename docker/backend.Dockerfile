@@ -83,4 +83,8 @@ CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --
 FROM base AS lambda
 COPY backend/alembic ./alembic
 COPY backend/alembic.ini ./
+# Lambda's file system is read-only, so Python could not keep what it compiles and
+# compiled the whole app again on every cold start. `unchecked-hash`: the files
+# never change in an image, so Python need not compare them.
+RUN python -m compileall -q --invalidation-mode unchecked-hash app
 CMD ["app.main.handler"]

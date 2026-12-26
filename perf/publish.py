@@ -2,6 +2,7 @@
 
     python -m perf.publish <report dir> <perf-data checkout> [--keep 100]
     python -m perf.publish --suites <suite report dir> <perf-data checkout>
+    python -m perf.publish --live <probe file> <perf-data checkout>
 
 The report directory holds what `perf.report` wrote plus the run's `run.json`, and nothing else:
 raw traces never reach the branch (ADR 0061 item 7). A suite report is what `perf.suite_report`
@@ -21,6 +22,8 @@ REQUIRED = ("run.json", "summary.md", "bottlenecks.json")
 SUITES_REQUIRED = ("suites.json", "summary.md")
 WATERFALL = re.compile(r"waterfall-[a-z0-9-]+\.txt")
 MAX_FILE_BYTES = 2_000_000
+LIVE = Path("live/cold-start.jsonl")
+LIVE_SHOWN = 30
 COMMIT = re.compile(r"[0-9a-f]{40}")
 STARTED_AT = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z")
 
@@ -41,6 +44,21 @@ def publish_suites(report: Path, data: Path, keep: int = 100) -> Path:
     files = _checked_files(report, SUITES_REQUIRED)
     meta = _read_meta(report / "suites.json")
     return _file(files, meta, data, "suites", "latest-suites", keep)
+
+
+def publish_live(probe: Path, data: Path) -> Path:
+    row = json.loads(probe.read_text(encoding="utf-8"))
+    times = [row.get("first_ms"), row.get("next_ms")]
+    if set(row) != {"at", "first_ms", "next_ms"} or not all(type(t) is int for t in times):
+        raise PublishError("the probe holds something other than its three values")
+    if not STARTED_AT.fullmatch(str(row["at"])):
+        raise PublishError("the probe names no valid time")
+    history = data / LIVE
+    history.parent.mkdir(exist_ok=True)
+    with history.open("a", encoding="utf-8", newline="\n") as lines:
+        lines.write(json.dumps(row) + "\n")
+    (data / "README.md").write_text(_index(data), encoding="utf-8", newline="\n")
+    return history
 
 
 def _file(files: list[Path], meta: Any, data: Path, kind: str, newest: str, keep: int) -> Path:
@@ -113,11 +131,27 @@ def _index(data: Path) -> str:
         "Written by `.github/workflows/perf-publish.yml`. Do not edit by hand.",
         "How to read them: `perf/README.md` on `main`.",
     ]
+    if (data / LIVE).exists():
+        lines += ["", "## The first call to the live site each day", "", *_live_rows(data / LIVE)]
     if runs:
         lines += ["", "## The app ([latest](latest/summary.md))", "", *runs]
     if suites:
         lines += ["", "## The test suites ([latest](latest-suites/summary.md))", "", *suites]
     return "\n".join([*lines, ""])
+
+
+def _live_rows(history: Path) -> list[str]:
+    rows = [json.loads(line) for line in history.read_text(encoding="utf-8").splitlines()]
+    return [
+        "Milliseconds, from a GitHub computer. The difference is about what a cold start costs.",
+        "",
+        "| When | First call | Next calls |",
+        "| --- | ---: | ---: |",
+        *(
+            f"| {r['at']} | {r['first_ms']} | {r['next_ms']} |"
+            for r in rows[: -LIVE_SHOWN - 1 : -1]
+        ),
+    ]
 
 
 def _suite_times(directory: Path) -> str:
@@ -131,10 +165,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("data", type=Path)
     parser.add_argument("--keep", type=int, default=100)
     parser.add_argument("--suites", action="store_true", help="the report is a suite report")
+    parser.add_argument("--live", action="store_true", help="the report is a live probe's file")
     args = parser.parse_args(argv)
-    file_report = publish_suites if args.suites else publish
     try:
-        print(file_report(args.report, args.data, args.keep))
+        if args.live:
+            print(publish_live(args.report, args.data))
+        else:
+            file_report = publish_suites if args.suites else publish
+            print(file_report(args.report, args.data, args.keep))
     except PublishError as error:
         print(f"not published: {error}", file=sys.stderr)
         return 1

@@ -606,6 +606,28 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # The image that Lambda runs: is the app compiled, and how much does it load
+  # (ADR 0061)? Both are counts, so they may block. The time only informs.
+  cold-start:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.perf == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - name: Build the Lambda image, reusing cached layers
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          file: docker/backend.Dockerfile
+          target: lambda
+          tags: fanwire-lambda:latest
+          load: true
+          cache-from: type=gha,scope=backend-test
+      - name: Load the app as a cold start does
+        run: python -m perf.cold_start fanwire-lambda:latest --summary "$GITHUB_STEP_SUMMARY"
+
   # Always scan: any file can gain an address, and the repository is public
   # (CUT-00, wiki/GeneralContext/Prompts/25). Masked in the log.
   address-scan:
@@ -699,6 +721,7 @@ jobs:
       - infra-synth
       - perf-tools-test
       - perf-counts
+      - cold-start
       - pr-base
     runs-on: ubuntu-latest
     steps:
