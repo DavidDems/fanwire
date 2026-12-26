@@ -157,8 +157,13 @@ catchup. Director PRs are outside this trigger; their explicit collector
 interface remains available. No model, paid call or model key is used.
 
 The collector verifies the current PR detail against its number, repository,
-head task ID, main base and recorded task identity before collection. A
-recorded PR must agree. Legacy auto state can lack a PR: the merge event can
+head task ID, base and recorded task identity before collection. A recorded
+PR must agree. The base is main, with one exception: a unit built on a track
+branch is recorded in main's state under the PR that merged into that track
+branch, and the same `agent/<ID>` branch then lands on main in a second PR. Its
+record comes from the recorded PR, so `merged_at` is the merge into the track
+branch. The landing PR's merge event collects that recorded PR; it fails if the
+recorded PR also targeted main. Legacy auto state can lack a PR: the merge event can
 supply it, while catchup discovers exactly one closed, merged same-repository
 PR for that exact task head, then independently verifies its detail. No match
 or an unmerged match is skipped; multiple merged matches fail. State is never

@@ -75,6 +75,27 @@ tags fails** at its first action. Re-deploy from a newer commit instead. A new
 action owner needs a pattern here before its first run. Renovate keeps the
 SHAs and their `# vN` comments current (`github-automation-setup-renovate.md` §7).
 
+### `pull_request_target` needs an Actions policy
+
+GitHub [blocks `pull_request_target` by default](https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2/)
+on public repositories. Without a policy that allows it, every such run ends in
+`startup_failure` with no job, and only the run's web page says why. The policy
+(Settings → Actions → Policies) is an allowlist, so it is scoped to the
+workflows that need it and names every event they use:
+
+| Field | Value |
+|---|---|
+| Workflows | `director-review.yml`, `coverage-check.yml`, `spec-drift.yml`, `wiki-proposal.yml`, `metrics-publish.yml` (each under `.github/workflows/`) |
+| Events | `pull_request_target`, `schedule`, `workflow_dispatch` |
+
+Never target all workflows: that would allow the event for any workflow added
+later, and block `pull_request`, `push` and `workflow_run` everywhere. A new
+`pull_request_target` workflow needs its own entry here first. Read it back:
+
+```powershell
+gh api -H "X-GitHub-Api-Version: 2026-03-10" repos/DavidDems/fanwire/actions/policies
+```
+
 ### Fork pull requests need approval from every outside contributor
 
 `approval_policy: all_external_contributors`
