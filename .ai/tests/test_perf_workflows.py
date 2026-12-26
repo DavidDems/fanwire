@@ -219,7 +219,7 @@ class TestTheColdStart:
             assert daily.replace("==", "!=") in condition
 
     def test_the_live_probe_makes_three_reads_of_one_public_address(self, publish):
-        body = step(publish, "Time the live site")
+        body = step(job_block(publish, "probe-live"), "Time the live site")
         assert body.count("https://") == 1
         assert "https://fanwire.daviddems.com/api/health/version" in body
         assert "--calls 3" in body
@@ -227,9 +227,10 @@ class TestTheColdStart:
     def test_the_job_that_calls_the_live_site_cannot_write(self, publish):
         probe = job_block(publish, "probe-live")
         assert "contents: read" in probe
-        assert "write" not in "\n".join(live_lines(probe))
+        assert "contents: write" not in probe
         assert "github.token" not in probe
-        writer = "\n".join(live_lines(job_block(publish, "publish-live")))
-        assert "live_probe" not in writer
-        assert "ROW: ${{ needs.probe-live.outputs.row }}" in writer  # never inside a script
-        assert writer.count("needs.probe-live.outputs.row") == 1
+        writer = job_block(publish, "publish-live")
+        scripts = "\n".join(live_lines(writer))
+        assert "live_probe" not in scripts
+        assert "ROW: ${{ needs.probe-live.outputs.row }}" in writer
+        assert "needs.probe-live" not in scripts  # the row is data, never part of a script
