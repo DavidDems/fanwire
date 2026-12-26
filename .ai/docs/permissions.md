@@ -71,6 +71,8 @@ Least privilege per workflow:
 | `agent-worker.yml` `run-model` | read | — | — | Runs the model; hands on a patch. Holds no GitHub credential. |
 | `agent-worker.yml` `land` | write | write | — | Guards and commits the patch to a task branch; wakes the orchestrator. |
 | `agent-orchestrator.yml` | write | write | write | Commits state; triggers CI and workers; opens the review PR. |
+| `perf-publish.yml` `measure` | read | — | — | Runs the app on `main` and measures it. Holds no write token. |
+| `perf-publish.yml` `publish` | write | — | — | Runs only `perf/publish.py` and git; pushes the report to `perf-data` and nothing else. |
 
 **Neither the model nor any code it writes ever runs where a GitHub token
 is.** The model runs in `agent-worker.yml`'s `run-model` job, which can only

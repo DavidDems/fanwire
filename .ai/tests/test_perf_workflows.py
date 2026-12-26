@@ -1,0 +1,159 @@
+"""The performance jobs in CI (ADR 0061 items 7 to 9).
+
+What each could get wrong without failing: publish from a branch, hand the write token to the
+job that runs the app's code, start itself, or weaken the yardstick on an agent's branch.
+"""
+
+import re
+
+import pytest
+from test_workflows import (
+    TEST_AGENT_WF,
+    WORKFLOWS,
+    _timeouts_and_needs,
+    job_block,
+    job_names,
+    live_lines,
+    step,
+    step_if,
+    step_title,
+    steps_in,
+)
+
+PUBLISH = WORKFLOWS / "perf-publish.yml"
+
+
+@pytest.fixture
+def publish() -> str:
+    return PUBLISH.read_text(encoding="utf-8")
+
+
+@pytest.fixture
+def gate() -> str:
+    return TEST_AGENT_WF.read_text(encoding="utf-8")
+
+
+def triggers(text: str) -> str:
+    return text.split("\non:\n", 1)[1].split("\npermissions:", 1)[0]
+
+
+class TestThePublisher:
+    def test_it_starts_from_main_a_schedule_or_a_person(self, publish):
+        block = triggers(publish)
+        assert re.findall(r"^  (\w+):", block, re.MULTILINE) == [
+            "push",
+            "schedule",
+            "workflow_dispatch",
+        ]
+        assert "    branches: [main]" in block.splitlines()
+
+    def test_it_starts_only_when_something_it_measures_changed(self, publish):
+        paths = re.findall(r'^      - "([^"]+)"', triggers(publish), re.MULTILINE)
+        assert {"backend/app/**", "frontend/src/**", "perf/**"} <= set(paths)
+        assert not any(path.startswith(("wiki", ".ai", "**")) for path in paths)
+
+    def test_one_run_at_a_time_and_none_is_cancelled(self, publish):
+        assert "\nconcurrency:\n  group: perf-publish\n  cancel-in-progress: false\n" in publish
+
+    def test_only_the_job_that_runs_no_app_code_can_write(self, publish):
+        assert "\npermissions: {}\n" in publish
+        assert job_names(publish) == ["measure", "publish"]
+        measure, write = job_block(publish, "measure"), job_block(publish, "publish")
+        assert re.findall(r"^      ([\w-]+): (\w+)", measure.split("steps:")[0], re.MULTILINE)[
+            0
+        ] == ("contents", "read")
+        assert "write" not in "\n".join(live_lines(measure.split("steps:")[0]))
+        assert re.findall(r"(\w+): write", write) == ["contents"]
+        live = "\n".join(live_lines(write))
+        for runs_app_code in ("measure.ps1", "docker", "npm", "pip install"):
+            assert runs_app_code not in live
+
+    def test_neither_job_keeps_a_token_in_its_checkout(self, publish):
+        checkouts = [
+            chunk
+            for name in job_names(publish)
+            for chunk in steps_in(job_block(publish, name))
+            if "uses: actions/checkout@" in chunk
+        ]
+        assert len(checkouts) >= 2
+        assert all("persist-credentials: false" in chunk for chunk in checkouts)
+
+    def test_only_the_push_step_holds_the_token_and_it_pushes_one_branch(self, publish):
+        holders = [
+            step_title(chunk)
+            for name in job_names(publish)
+            for chunk in steps_in(job_block(publish, name))
+            if "github.token" in chunk or "secrets." in chunk
+        ]
+        assert holders == ["Push to perf-data"]
+        pushes = [line for line in live_lines(publish) if re.search(r"\bgit\b.*\bpush\b", line)]
+        assert len(pushes) == 1
+        assert pushes[0].endswith('push "$REMOTE" HEAD:refs/heads/perf-data')
+        assert "--force" not in publish and "+HEAD" not in publish
+
+    def test_it_publishes_only_a_full_run_of_main(self, publish):
+        condition = job_block(publish, "publish").split("steps:")[0]
+        assert "github.ref == 'refs/heads/main'" in condition
+        assert "inputs.scenario == ''" in condition
+
+    def test_typed_inputs_reach_the_script_as_checked_variables(self, publish):
+        live = "\n".join(live_lines(publish))
+        assert not re.search(r"-(Scenario|Iterations) \$\{\{", live)
+        body = step(publish, "Check the inputs")
+        assert "[a-z0-9-]" in body and "exit 1" in body
+
+    def test_traces_are_kept_14_days_and_never_published(self, publish):
+        traces = step(publish, "Keep the traces for 14 days")
+        assert "retention-days: 14" in traces
+        assert "spans.jsonl" not in "\n".join(live_lines(job_block(publish, "publish")))
+
+    def test_every_job_has_a_timeout(self, publish):
+        for name in job_names(publish):
+            assert re.search(r"^    timeout-minutes: \d+", job_block(publish, name), re.MULTILINE)
+
+
+class TestThePullRequestCheck:
+    def test_both_jobs_are_required(self, gate):
+        needs = _timeouts_and_needs(gate)["gate"][1]
+        assert {"perf-tools-test", "perf-counts"} <= set(needs)
+
+    def test_the_counts_are_checked_when_the_app_or_the_yardstick_changes(self, gate):
+        group = gate.split('"perf": (', 1)[1].split(")", 1)[0]
+        assert {"perf/", "backend/app/", "backend/alembic/", "frontend/src/"} <= set(
+            re.findall(r'"([^"]+)"', group)
+        )
+        for name in ("perf-tools-test", "perf-counts"):
+            assert "needs.changes.outputs.perf == 'true'" in job_block(gate, name)
+        assert "perf=true" in gate.split('if [ "$EVENT" != "pull_request" ]')[1].split("exit 0")[0]
+
+    def test_the_count_check_stays_out_of_a_dispatched_verdict(self, gate):
+        assert "github.event_name == 'pull_request'" in job_block(gate, "perf-counts")
+
+    def test_the_tools_tests_run_every_file(self, gate):
+        live = "\n".join(live_lines(job_block(gate, "perf-tools-test")))
+        assert "python -m pytest perf/tests" in live
+        assert "node --test perf/tests/*.test.mjs" in live
+
+    def test_the_count_check_can_fail_the_job(self, gate):
+        block = job_block(gate, "perf-counts")
+        titled = {step_title(chunk): chunk for chunk in steps_in(block)}
+        for name in ("Measure this change", "Check the count budgets"):
+            assert "continue-on-error" not in titled[name], name
+            assert step_if(titled[name]) == "", name
+        assert "    continue-on-error" not in block.splitlines()
+
+    def test_a_weaker_yardstick_fails_an_agents_branch(self, gate):
+        body = step(gate, "Refuse a weaker yardstick from an agent")
+        assert "--shrunk" in body
+        assert "agent/*" in body
+        assert "HEAD_REF: ${{ github.event.pull_request.head.ref }}" in body
+
+    def test_the_comparison_never_blocks(self, gate):
+        for name in ("Measure the base", "Compare with the base"):
+            assert "continue-on-error: true" in step(gate, name)
+
+    def test_it_only_reads(self, gate):
+        block = job_block(gate, "perf-counts")
+        assert "write" not in "\n".join(live_lines(block))
+        assert "secrets." not in block and "github.token" not in block
+        assert re.search(r"^    timeout-minutes: \d+", block, re.MULTILINE)

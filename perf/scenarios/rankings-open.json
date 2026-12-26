@@ -1,0 +1,24 @@
+{
+  "id": "rankings-open",
+  "version": 1,
+  "title": "A signed-in user opens the rankings",
+  "kind": "browser",
+  "auth": "user",
+  "cache": "warm",
+  "network": "none",
+  "vars": {},
+  "steps": [
+    {
+      "goto": "/rankings"
+    }
+  ],
+  "complete_when": {
+    "route": "/predictions/leaderboards",
+    "min_count": 1
+  },
+  "expect_routes": [
+    "/predictions/leaderboards"
+  ],
+  "iterations": 5,
+  "warmup": 1
+}

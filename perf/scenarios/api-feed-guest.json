@@ -1,0 +1,28 @@
+{
+  "id": "api-feed-guest",
+  "version": 1,
+  "title": "The first page of the feed, as a guest",
+  "kind": "api",
+  "auth": "guest",
+  "cache": "warm",
+  "network": "none",
+  "vars": {},
+  "steps": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/feed",
+        "status": 200
+      }
+    }
+  ],
+  "complete_when": {
+    "route": "/feed",
+    "min_count": 1
+  },
+  "expect_routes": [
+    "/feed"
+  ],
+  "iterations": 30,
+  "warmup": 5
+}

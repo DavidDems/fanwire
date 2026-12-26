@@ -1,0 +1,33 @@
+{
+  "id": "api-leaderboard",
+  "version": 1,
+  "title": "The month leaderboard",
+  "kind": "api",
+  "auth": "user",
+  "cache": "warm",
+  "network": "none",
+  "vars": {
+    "season": {
+      "path": "/events/seasons",
+      "value": "0"
+    }
+  },
+  "steps": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/predictions/leaderboards?board=points&period=season&key={season}&scope=global",
+        "status": 200
+      }
+    }
+  ],
+  "complete_when": {
+    "route": "/predictions/leaderboards",
+    "min_count": 1
+  },
+  "expect_routes": [
+    "/predictions/leaderboards"
+  ],
+  "iterations": 30,
+  "warmup": 5
+}

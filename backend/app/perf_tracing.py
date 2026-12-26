@@ -19,7 +19,8 @@ import json
 import os
 import re
 import threading
-from collections.abc import Callable, Iterator, Mapping, Sequence
+import time
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import lru_cache
@@ -96,20 +97,19 @@ def _trace_dir() -> str | None:
 @lru_cache(maxsize=1)
 def _tracer_provider(trace_dir: str) -> TracerProvider:
     from opentelemetry.sdk.resources import Resource
+    from opentelemetry.sdk.trace import SpanProcessor
     from opentelemetry.sdk.trace import TracerProvider as SdkTracerProvider
-    from opentelemetry.sdk.trace.export import (
-        SimpleSpanProcessor,
-        SpanExporter,
-        SpanExportResult,
-    )
     from opentelemetry.sdk.trace.sampling import ALWAYS_ON
 
     span_file = _SpanFile(trace_dir)
 
-    class FileExporter(SpanExporter):
-        def export(self, spans: Sequence[ReadableSpan]) -> SpanExportResult:
-            written = [span_file.write(span) for span in spans]
-            return SpanExportResult.SUCCESS if all(written) else SpanExportResult.FAILURE
+    # Writes each span as it ends, not in batches: a run may end by killing the process.
+    class FileProcessor(SpanProcessor):
+        def on_start(self, span: ReadableSpan, parent_context: object = None) -> None:
+            span_file.start(span)
+
+        def on_end(self, span: ReadableSpan) -> None:
+            span_file.end(span)
 
     # Always on: the SDK's default follows the caller's sampling flag and the
     # OTEL_TRACES_SAMPLER variable, and a request missing from the evidence
@@ -117,31 +117,56 @@ def _tracer_provider(trace_dir: str) -> TracerProvider:
     provider = SdkTracerProvider(
         sampler=ALWAYS_ON, resource=Resource.get_empty(), shutdown_on_exit=False
     )
-    # Not the batching processor: a run may end by killing the process.
-    provider.add_span_processor(SimpleSpanProcessor(FileExporter()))
+    provider.add_span_processor(FileProcessor())
     return provider
 
 
+class _Clock:
+    """Nanoseconds since 1970 that never go back.
+
+    The SDK times spans with the wall clock, which Docker Desktop corrects while
+    a run is going on, so a span could end before it started.
+    """
+
+    def __init__(self) -> None:
+        self._offset = time.time_ns() - time.perf_counter_ns()
+
+    def now(self) -> int:
+        return self._offset + time.perf_counter_ns()
+
+
 class _SpanFile:
-    """This process's span file. A failed write never raises."""
+    """This process's span file, and the clock its spans are timed with.
+
+    A failed write never raises.
+    """
 
     def __init__(self, trace_dir: str) -> None:
         self._trace_dir = trace_dir
+        self._clock = _Clock()
+        # The start of every span that is still running. The SDK passes a copy of
+        # the span at its end, so the key is the span's ids.
+        self._starts: dict[tuple[str, str], int] = {}
         self._lock = threading.Lock()
         self._pid: int | None = None
         self._descriptor = -1
         self._failure_logged = False
 
-    def write(self, span: ReadableSpan) -> bool:
+    def start(self, span: ReadableSpan) -> None:
+        with self._lock:
+            self._starts[_ids(span)] = self._clock.now()
+
+    def end(self, span: ReadableSpan) -> None:
+        end_ns = self._clock.now()
         try:
-            line = json.dumps(_record(span)).encode() + b"\n"
+            with self._lock:
+                start_ns = self._starts.pop(_ids(span))
+            line = json.dumps(_record(span, start_ns, end_ns)).encode() + b"\n"
             with self._lock:
                 if os.write(self._open(), line) != len(line):
                     raise OSError("the span was written in part")
         except Exception as exc:  # noqa: BLE001  # tracing never fails a request
             self._log_failure(exc)
-            return False
-        return True
 
     def _open(self) -> int:
         # Keyed by pid, so a forked child does not write to its parent's file.
@@ -164,24 +189,30 @@ class _SpanFile:
         )
 
 
-def _record(span: ReadableSpan) -> dict[str, Any]:
+def _ids(span: ReadableSpan) -> tuple[str, str]:
+    """The trace id and the span id, as they are written."""
+    context = span.get_span_context()
+    if context is None:
+        raise ValueError("a span has no context")
+    return f"{context.trace_id:032x}", f"{context.span_id:016x}"
+
+
+def _record(span: ReadableSpan, start_ns: int, end_ns: int) -> dict[str, Any]:
     """What is written of a span. Its events and status description are not.
 
     The name is safe to write: FastAPI builds it from a known method and the
     route template, never the path, and the names used here are constants.
     """
-    context = span.get_span_context()
-    if context is None:
-        raise ValueError("a finished span has no context")
+    trace_id, span_id = _ids(span)
     attributes: Mapping[str, Any] = span.attributes or {}
     return {
-        "trace_id": f"{context.trace_id:032x}",
-        "span_id": f"{context.span_id:016x}",
+        "trace_id": trace_id,
+        "span_id": span_id,
         "parent_id": f"{span.parent.span_id:016x}" if span.parent else None,
         "name": span.name,
         "clock": "backend",
-        "start_ns": span.start_time,
-        "end_ns": span.end_time,
+        "start_ns": start_ns,
+        "end_ns": end_ns,
         "status": "error" if span.status.status_code is StatusCode.ERROR else "ok",
         "attributes": {k: v for k, v in attributes.items() if k in ALLOWED_ATTRIBUTES},
     }

@@ -1,0 +1,268 @@
+{
+  "schema": 1,
+  "scenarios": {
+    "api-feed-guest": {
+      "weight": 1,
+      "expect_spans": {
+        "/feed": ["fastapi.endpoint", "db.query"]
+      },
+      "budgets": [
+        {"metric": "statements", "route": "/feed", "max": 9, "level": "hard"},
+        {"metric": "response_bytes", "route": "/feed", "max": 3800, "level": "warn"}
+      ]
+    },
+    "api-feed-user": {
+      "weight": 1,
+      "expect_spans": {
+        "/feed": ["fastapi.endpoint", "db.query"]
+      },
+      "budgets": [
+        {"metric": "statements", "route": "/feed", "max": 18, "level": "hard"},
+        {"metric": "response_bytes", "route": "/feed", "max": 3800, "level": "warn"}
+      ]
+    },
+    "api-leaderboard": {
+      "weight": 1,
+      "expect_spans": {
+        "/predictions/leaderboards": ["fastapi.endpoint", "db.query"]
+      },
+      "budgets": [
+        {"metric": "statements", "route": "/predictions/leaderboards", "max": 7, "level": "hard"},
+        {"metric": "response_bytes", "route": "/predictions/leaderboards", "max": 12500, "level": "warn"}
+      ]
+    },
+    "api-search-posts": {
+      "weight": 1,
+      "expect_spans": {
+        "/search/posts": ["fastapi.endpoint", "db.query"]
+      },
+      "budgets": [
+        {"metric": "statements", "route": "/search/posts", "max": 7, "level": "hard"},
+        {"metric": "response_bytes", "route": "/search/posts", "max": 14000, "level": "warn"}
+      ]
+    },
+    "feed-more": {
+      "weight": 5,
+      "expect_spans": {
+        "/feed": ["fastapi.endpoint", "db.query"]
+      },
+      "budgets": [
+        {"metric": "statements", "route": "/feed", "max": 18, "level": "hard"},
+        {"metric": "response_bytes", "route": "/feed", "max": 3800, "level": "warn"}
+      ]
+    },
+    "game-open": {
+      "weight": 3,
+      "expect_spans": {
+        "/events/games/{game_id}": ["fastapi.endpoint", "db.query"],
+        "/predictions/games/{nba_game_id}": ["fastapi.endpoint", "db.query"],
+        "/predictions/model": ["fastapi.endpoint", "db.query"]
+      },
+      "budgets": [
+        {"metric": "statements", "route": "/events/games/{game_id}", "max": 3, "level": "hard"},
+        {"metric": "response_bytes", "route": "/events/games/{game_id}", "max": 1400, "level": "warn"},
+        {"metric": "statements", "route": "/predictions/games/{nba_game_id}", "max": 7, "level": "hard"},
+        {"metric": "statements", "route": "/predictions/model", "max": 3, "level": "hard"}
+      ]
+    },
+    "home-guest-cold": {
+      "weight": 5,
+      "expect_spans": {
+        "/feed": ["fastapi.endpoint", "db.query"],
+        "/predictions/model": ["fastapi.endpoint", "db.query"]
+      },
+      "budgets": [
+        {"metric": "js_bytes", "max": 188000, "level": "hard"},
+        {"metric": "statements", "route": "/feed", "max": 9, "level": "hard"},
+        {"metric": "response_bytes", "route": "/feed", "max": 3800, "level": "warn"},
+        {"metric": "statements", "route": "/predictions/model", "max": 3, "level": "hard"}
+      ]
+    },
+    "home-guest-mobile": {
+      "weight": 10,
+      "expect_spans": {
+        "/events/games/recent": ["fastapi.endpoint", "db.query"],
+        "/feed": ["fastapi.endpoint", "db.query"],
+        "/predictions/model": ["fastapi.endpoint", "db.query"]
+      },
+      "budgets": [
+        {"metric": "js_bytes", "max": 188000, "level": "hard"},
+        {"metric": "statements", "route": "/events/games/recent", "max": 4, "level": "hard"},
+        {"metric": "response_bytes", "route": "/events/games/recent", "max": 2000, "level": "warn"},
+        {"metric": "statements", "route": "/feed", "max": 9, "level": "hard"},
+        {"metric": "response_bytes", "route": "/feed", "max": 3800, "level": "warn"},
+        {"metric": "statements", "route": "/predictions/model", "max": 3, "level": "hard"}
+      ]
+    },
+    "home-user": {
+      "weight": 10,
+      "expect_spans": {
+        "/events/games/recent": ["fastapi.endpoint", "db.query"],
+        "/feed": ["fastapi.endpoint", "db.query"],
+        "/notifications": ["fastapi.endpoint", "db.query"],
+        "/predictions/model": ["fastapi.endpoint", "db.query"],
+        "/users/me": ["fastapi.endpoint", "db.query"]
+      },
+      "budgets": [
+        {"metric": "statements", "route": "/events/games/recent", "max": 4, "level": "hard"},
+        {"metric": "response_bytes", "route": "/events/games/recent", "max": 2000, "level": "warn"},
+        {"metric": "statements", "route": "/feed", "max": 18, "level": "hard"},
+        {"metric": "response_bytes", "route": "/feed", "max": 3800, "level": "warn"},
+        {"metric": "statements", "route": "/notifications", "max": 4, "level": "hard"},
+        {"metric": "statements", "route": "/predictions/model", "max": 3, "level": "hard"},
+        {"metric": "statements", "route": "/users/me", "max": 5, "level": "hard"}
+      ]
+    },
+    "pick-make": {
+      "weight": 2,
+      "expect_spans": {
+        "/predictions/picks/{nba_game_id}": ["fastapi.endpoint", "db.query"]
+      },
+      "budgets": [
+        {"metric": "statements", "route": "/predictions/picks/{nba_game_id}", "max": 10, "level": "hard"}
+      ]
+    },
+    "player-open": {
+      "weight": 2,
+      "expect_spans": {
+        "/events/players/{player_id}": ["fastapi.endpoint", "db.query"],
+        "/events/players/{player_id}/games": ["fastapi.endpoint", "db.query"],
+        "/predictions/model": ["fastapi.endpoint", "db.query"]
+      },
+      "budgets": [
+        {"metric": "statements", "route": "/events/players/{player_id}", "max": 4, "level": "hard"},
+        {"metric": "response_bytes", "route": "/events/players/{player_id}", "max": 2700, "level": "warn"},
+        {"metric": "statements", "route": "/events/players/{player_id}/games", "max": 3, "level": "hard"},
+        {"metric": "response_bytes", "route": "/events/players/{player_id}/games", "max": 40300, "level": "warn"},
+        {"metric": "statements", "route": "/predictions/model", "max": 3, "level": "hard"}
+      ]
+    },
+    "post-create": {
+      "weight": 2,
+      "expect_spans": {
+        "/posts": ["fastapi.endpoint", "db.query"]
+      },
+      "budgets": [
+        {"metric": "statements", "route": "/posts", "max": 11, "level": "hard"}
+      ]
+    },
+    "post-like": {
+      "weight": 3,
+      "expect_spans": {
+        "/feed": ["fastapi.endpoint", "db.query"],
+        "/posts/{post_id}/like": ["fastapi.endpoint", "db.query"]
+      },
+      "budgets": [
+        {"metric": "statements", "route": "/feed", "max": 18, "level": "hard"},
+        {"metric": "response_bytes", "route": "/feed", "max": 3800, "level": "warn"},
+        {"metric": "statements", "route": "/posts/{post_id}/like", "max": 12, "level": "hard"}
+      ]
+    },
+    "rankings-open": {
+      "weight": 2,
+      "expect_spans": {
+        "/notifications": ["fastapi.endpoint", "db.query"],
+        "/predictions/leaderboards": ["fastapi.endpoint", "db.query"],
+        "/predictions/model": ["fastapi.endpoint", "db.query"],
+        "/users/me": ["fastapi.endpoint", "db.query"]
+      },
+      "budgets": [
+        {"metric": "statements", "route": "/notifications", "max": 4, "level": "hard"},
+        {"metric": "statements", "route": "/predictions/leaderboards", "max": 7, "level": "hard"},
+        {"metric": "response_bytes", "route": "/predictions/leaderboards", "max": 12500, "level": "warn"},
+        {"metric": "statements", "route": "/predictions/model", "max": 3, "level": "hard"},
+        {"metric": "statements", "route": "/users/me", "max": 5, "level": "hard"}
+      ]
+    },
+    "records-top": {
+      "weight": 1,
+      "expect_spans": {
+        "/events/records": ["fastapi.endpoint", "db.query"],
+        "/events/records/holders": ["fastapi.endpoint", "db.query"],
+        "/predictions/model": ["fastapi.endpoint", "db.query"]
+      },
+      "budgets": [
+        {"metric": "js_bytes", "max": 210000, "level": "hard"},
+        {"metric": "statements", "route": "/events/records", "max": 1, "level": "hard"},
+        {"metric": "response_bytes", "route": "/events/records", "max": 43200, "level": "warn"},
+        {"metric": "statements", "route": "/events/records/holders", "max": 16, "level": "hard"},
+        {"metric": "response_bytes", "route": "/events/records/holders", "max": 18500, "level": "warn"},
+        {"metric": "statements", "route": "/predictions/model", "max": 3, "level": "hard"}
+      ]
+    },
+    "schedule-open": {
+      "weight": 3,
+      "expect_spans": {
+        "/events/seasons/{season}/schedule": ["fastapi.endpoint", "db.query"],
+        "/notifications": ["fastapi.endpoint", "db.query"],
+        "/predictions/games": ["fastapi.endpoint", "db.query"],
+        "/predictions/model": ["fastapi.endpoint", "db.query"],
+        "/users/me": ["fastapi.endpoint", "db.query"]
+      },
+      "budgets": [
+        {"metric": "statements", "route": "/events/seasons/{season}/schedule", "max": 5, "level": "hard"},
+        {"metric": "response_bytes", "route": "/events/seasons/{season}/schedule", "max": 41000, "level": "warn"},
+        {"metric": "statements", "route": "/notifications", "max": 4, "level": "hard"},
+        {"metric": "statements", "route": "/predictions/games", "max": 13, "level": "hard"},
+        {"metric": "response_bytes", "route": "/predictions/games", "max": 3200, "level": "warn"},
+        {"metric": "statements", "route": "/predictions/model", "max": 3, "level": "hard"},
+        {"metric": "statements", "route": "/users/me", "max": 5, "level": "hard"}
+      ]
+    },
+    "search-open": {
+      "weight": 2,
+      "expect_spans": {
+        "/events/players": ["fastapi.endpoint", "db.query"],
+        "/predictions/model": ["fastapi.endpoint", "db.query"],
+        "/search/accounts": ["fastapi.endpoint", "db.query"],
+        "/search/posts": ["fastapi.endpoint", "db.query"]
+      },
+      "budgets": [
+        {"metric": "statements", "route": "/events/players", "max": 1, "level": "hard"},
+        {"metric": "statements", "route": "/predictions/model", "max": 3, "level": "hard"},
+        {"metric": "statements", "route": "/search/accounts", "max": 1, "level": "hard"},
+        {"metric": "statements", "route": "/search/posts", "max": 7, "level": "hard"},
+        {"metric": "response_bytes", "route": "/search/posts", "max": 14000, "level": "warn"}
+      ]
+    },
+    "season-open": {
+      "weight": 1,
+      "expect_spans": {
+        "/events/seasons": ["fastapi.endpoint", "db.query"],
+        "/events/seasons/{season}/champion": ["fastapi.endpoint", "db.query"],
+        "/events/seasons/{season}/standings": ["fastapi.endpoint", "db.query"],
+        "/events/teams": ["fastapi.endpoint", "db.query"],
+        "/predictions/model": ["fastapi.endpoint", "db.query"],
+        "/ratings/teams": ["fastapi.endpoint", "db.query"]
+      },
+      "budgets": [
+        {"metric": "statements", "route": "/events/seasons", "max": 1, "level": "hard"},
+        {"metric": "statements", "route": "/events/seasons/{season}/champion", "max": 2, "level": "hard"},
+        {"metric": "statements", "route": "/events/seasons/{season}/standings", "max": 3, "level": "hard"},
+        {"metric": "response_bytes", "route": "/events/seasons/{season}/standings", "max": 6300, "level": "warn"},
+        {"metric": "statements", "route": "/events/teams", "max": 1, "level": "hard"},
+        {"metric": "response_bytes", "route": "/events/teams", "max": 9500, "level": "warn"},
+        {"metric": "statements", "route": "/predictions/model", "max": 3, "level": "hard"},
+        {"metric": "statements", "route": "/ratings/teams", "max": 1, "level": "hard"}
+      ]
+    },
+    "thread-open": {
+      "weight": 3,
+      "expect_spans": {
+        "/events/games/recent": ["fastapi.endpoint", "db.query"],
+        "/feed": ["fastapi.endpoint", "db.query"],
+        "/feed/thread/{post_id}": ["fastapi.endpoint", "db.query"],
+        "/predictions/model": ["fastapi.endpoint", "db.query"]
+      },
+      "budgets": [
+        {"metric": "statements", "route": "/events/games/recent", "max": 4, "level": "hard"},
+        {"metric": "response_bytes", "route": "/events/games/recent", "max": 2000, "level": "warn"},
+        {"metric": "statements", "route": "/feed", "max": 9, "level": "hard"},
+        {"metric": "response_bytes", "route": "/feed", "max": 3800, "level": "warn"},
+        {"metric": "statements", "route": "/feed/thread/{post_id}", "max": 11, "level": "hard"},
+        {"metric": "response_bytes", "route": "/feed/thread/{post_id}", "max": 2100, "level": "warn"},
+        {"metric": "statements", "route": "/predictions/model", "max": 3, "level": "hard"}
+      ]
+    }
+  }
+}
