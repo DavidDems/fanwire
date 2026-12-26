@@ -18,3 +18,4 @@ type: changelog
 - 2026-11-28 | 1.10.0 | `agent-guard` admits `.ai/graph.json` on an `agent/*` PR as task bookkeeping, since docs-lint holds it to a fresh build; the baselines stay forbidden | [graph reference](docs/docgraph.md)
 - 2026-12-19 | 1.11.0 | `code_agent` may write `frontend/vite.config.ts`, build code a unit's build-level test pins (FRONTEND-085) | [permissions](docs/permissions.md)
 - 2026-12-26 | 1.12.0 | `test_agent` may write `perf/tests/**`; `code_agent` is denied it and the performance budgets, scenarios, approved baselines and k6 workload, which CODEOWNERS now covers (ADR 0061) | [permissions](docs/permissions.md)
+- 2026-12-26 | 1.12.1 | `metrics-publish` collects a unit whose recorded PR merged into a track branch, instead of failing the whole nightly batch | [metrics reference](docs/metrics.md)

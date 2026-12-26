@@ -226,7 +226,19 @@ def _state(root, task):
     return value
 
 
-def _closed_task_pr(pr, repo):
+def _into_main(ref):
+    return ref == "main"
+
+
+def _into_track(ref):
+    return isinstance(ref, str) and bool(ref) and ref != "main"
+
+
+def _into_any(ref):
+    return _into_main(ref) or _into_track(ref)
+
+
+def _closed_task_pr(pr, repo, base=_into_main):
     if not isinstance(pr, dict):
         raise PublishError("invalid PR source")
     try:
@@ -234,7 +246,7 @@ def _closed_task_pr(pr, repo):
             pr.get("state") == "closed"
             and bool(pr.get("merged_at"))
             and pr["base"]["repo"]["full_name"] == repo
-            and pr["base"].get("ref") == "main"
+            and base(pr["base"].get("ref"))
             and pr["head"]["repo"]["full_name"] == repo
             and isinstance(pr["head"]["ref"], str)
             and pr["head"]["ref"].startswith("agent/")
@@ -243,18 +255,18 @@ def _closed_task_pr(pr, repo):
         return False
 
 
-def _eligible(pr, repo):
+def _eligible(pr, repo, base=_into_main):
     # Detail/event responses must positively confirm merged, independently of
     # the merge timestamp. List-pulls responses do not carry that boolean.
-    return _closed_task_pr(pr, repo) and pr.get("merged") is True
+    return _closed_task_pr(pr, repo, base) and pr.get("merged") is True
 
 
 def _listed_merge(pr, repo):
     return _closed_task_pr(pr, repo) and pr.get("merged", True) is True
 
 
-def _identity(pr, repo, task, number):
-    if not _eligible(pr, repo) or pr["head"]["ref"] != f"agent/{task}":
+def _identity(pr, repo, task, number, base):
+    if not _eligible(pr, repo, base) or pr["head"]["ref"] != f"agent/{task}":
         raise PublishError("PR source identity mismatch")
     if _number(pr.get("number")) != number:
         raise PublishError("PR source number mismatch")
@@ -407,9 +419,13 @@ def _collect_batch(
         task = _task_id(pr["head"]["ref"].removeprefix("agent/"))
         number = _number(pr.get("number"))
         task_state = _state(root, task)
+        base = _into_main
         if task_state.get("pr") not in {None, number}:
-            raise PublishError("task PR identity mismatch")
-        candidates.append((task, task_state, number))
+            # The branch landing on main after its own PR merged into a track
+            # branch: the unit is measured by that recorded PR. A recorded PR
+            # into main would be a second landing, and _identity rejects it.
+            number, base = task_state["pr"], _into_track
+        candidates.append((task, task_state, number, base))
     elif backfilled:
         tasks = root / ".ai/tasks"
         if tasks.is_symlink() or (root / ".ai").is_symlink():
@@ -425,12 +441,17 @@ def _collect_batch(
                     continue
                 task_state = _state(root, task)
                 if task_state.get("pr") is not None or task_state.get("mode", "auto") == "auto":
-                    candidates.append((task, task_state, task_state.get("pr")))
+                    # Main's state naming a PR is the evidence that the unit
+                    # landed, so that PR may target a track branch. A PR found
+                    # by discovery has no such evidence and must target main.
+                    number = task_state.get("pr")
+                    base = _into_main if number is None else _into_any
+                    candidates.append((task, task_state, number, base))
     else:
         raise PublishError("unsupported metric event")
     existing = _store(existing_root) if existing_root is not None else {}
     pending = []
-    for task, task_state, number in candidates:
+    for task, task_state, number, base in candidates:
         if task in existing:
             old = existing[task]
             if (number is not None and old["pr"] != number) or old["mode"] != task_state.get(
@@ -438,7 +459,7 @@ def _collect_batch(
             ):
                 raise PublishError("existing metric and task identity disagree")
         else:
-            pending.append((task, task_state, number))
+            pending.append((task, task_state, number, base))
     if not pending:
         return []
     if backfilled:
@@ -452,7 +473,7 @@ def _collect_batch(
         staged = Path(temp) / "records"
         staged.mkdir()
         completed = []
-        for task, task_state, number in pending:
+        for task, task_state, number, base in pending:
             if number is None:
                 query = urlencode(
                     {
@@ -504,7 +525,7 @@ def _collect_batch(
             if backfilled and isinstance(detail, dict) and detail.get("merged") is False:
                 continue
             metrics.diagnostic_context(
-                partial(_identity, detail, repo, task, number),
+                partial(_identity, detail, repo, task, number, base),
                 PublishError,
                 source="publisher",
                 stage="pr-detail",
