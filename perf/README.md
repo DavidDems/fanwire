@@ -134,6 +134,10 @@ $env:PERF_TRACE_DIR = "/var/task/perf-traces"; powershell -File perf/run.ps1 -Pr
 Tracing adds work to every request, so do not compare a traced run's latency
 with an untraced one.
 
+Most of that work is the file write when the directory is a Docker Desktop mount
+on Windows. A directory inside the container, such as `/tmp`, costs far less, but
+its files go when the container does, so copy them out first.
+
 Each backend process appends to its own file, `spans-<pid>.jsonl`, and writes a
 span as soon as it finishes. If a write fails, the process logs one warning and
 keeps serving requests. A line is one JSON object with these keys:
