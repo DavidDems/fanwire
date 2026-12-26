@@ -318,6 +318,70 @@ def test_catchup_skips_existing_records_and_unknown_units_marks_backfilled(
     assert calls == [("github", f"repos/{REPO}/pulls/18"), ("collect", "UNIT-002", 18, True)]
 
 
+TRACK_BASE = {"ref": "outstanding-track-1", "repo": {"full_name": REPO}}
+
+
+@pytest.mark.parametrize("event_name", ["schedule", "pull_request_target"])
+def test_unit_built_on_a_track_branch_is_measured_by_its_recorded_pr(
+    publisher, tmp_path, event_name
+):
+    # The unit was reviewed in PR 17 into a track branch, then the same branch
+    # was landed on main by PR 40. State keeps naming 17.
+    root, out = tmp_path / "tools", tmp_path / "batch"
+    state(root)
+    _, collect, calls = sources(root)
+
+    def github(endpoint):
+        assert endpoint == f"repos/{REPO}/pulls/17"
+        return pull(base=TRACK_BASE)
+
+    assert publisher.collect_batch(
+        root,
+        out,
+        repo=REPO,
+        event_name=event_name,
+        event=event(pull(pr=40)),
+        github=github,
+        collect=collect,
+    ) == [TASK]
+    assert calls == [("collect", TASK, 17, event_name == "schedule")]
+
+
+@pytest.mark.parametrize(
+    "kind", ["second_main_pr", "fork_head", "other_repo", "other_task", "missing_ref", "open"]
+)
+def test_landing_event_rejects_a_recorded_pr_that_is_not_the_units_track_pr(
+    publisher, tmp_path, kind
+):
+    root, out = tmp_path / "tools", tmp_path / "batch"
+    state(root)
+    changes = {
+        "second_main_pr": {},
+        "fork_head": {
+            "base": TRACK_BASE,
+            "head": {"ref": f"agent/{TASK}", "repo": {"full_name": "fork/repo"}},
+        },
+        "other_repo": {"base": {"ref": "track", "repo": {"full_name": "other/repo"}}},
+        "other_task": {
+            "base": TRACK_BASE,
+            "head": {"ref": "agent/OTHER-001", "repo": {"full_name": REPO}},
+        },
+        "missing_ref": {"base": {"repo": {"full_name": REPO}}},
+        "open": {"base": TRACK_BASE, "state": "open", "merged": False, "merged_at": None},
+    }[kind]
+    with pytest.raises(publisher.PublishError):
+        publisher.collect_batch(
+            root,
+            out,
+            repo=REPO,
+            event_name="pull_request_target",
+            event=event(pull(pr=40)),
+            github=lambda endpoint: pull(**changes),
+            collect=lambda *a, **k: pytest.fail("a mismatched PR was collected"),
+        )
+    assert not out.exists()
+
+
 def test_catchup_limit_bounds_attempts_even_when_no_candidate_is_merged(publisher, tmp_path):
     root, out = tmp_path / "tools", tmp_path / "batch"
     state(root)
