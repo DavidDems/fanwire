@@ -21,7 +21,7 @@ import {
   type PredictionModelRow,
 } from "./api";
 import { wholePercent } from "./figures";
-import { modelLineText, plural } from "./modelLine";
+import { modelLineText } from "./modelLine";
 import {
   monthLabel,
   periodOptions,
@@ -49,6 +49,9 @@ const DEFAULT_SCOPE: Scope = "global";
 
 const EM_DASH = "—";
 
+const BEAT_MODEL_EXPLAINED =
+  "Every settled pick made with a prediction from us counts. Net is a player's wins minus our prediction's wins on the same picks.";
+
 /**
  * `/rankings` (FRONTEND-066, ADR 0038 item 4, ADR 0040 items 1 and 2): the
  * leaderboards, public. A guest reads the global boards; only Following needs
@@ -59,9 +62,8 @@ const EM_DASH = "—";
  * (Points, this Eastern month, Global; Beat the model is season-only), which
  * is never written, and every control replaces the history entry.
  *
- * Every figure is the response's: the minimum is never the frontend's, and
- * "N more picks to qualify" is `me.picks_to_qualify`. A 404 is the flag off,
- * so the address reads as the app's not-found view.
+ * Every figure is the response's, Net included. A 404 is the flag off, so
+ * the address reads as the app's not-found view.
  */
 export function RankingsPage() {
   const { status } = useAuth();
@@ -253,7 +255,9 @@ function BoardRead({
 
   return (
     <>
-      <p className={styles.minimum}>{minimumLine(choice, first.minimum)}</p>
+      {points ? null : (
+        <p className={styles.explained}>{BEAT_MODEL_EXPLAINED}</p>
+      )}
       {!empty || first.me !== null ? (
         <BoardTable
           choice={choice}
@@ -265,7 +269,7 @@ function BoardRead({
       {empty ? (
         <EmptyState>
           {choice.scope === "global"
-            ? "No one has qualified for this board yet."
+            ? "No settled picks on this board yet."
             : "No settled picks from you or the people you follow yet."}
         </EmptyState>
       ) : null}
@@ -310,17 +314,6 @@ function ghostPlace(
   return last.next_before_rank === null ? { row, at: entries.length } : null;
 }
 
-/** The minimum line: the response's number, never the frontend's. */
-function minimumLine(choice: BoardChoice, minimum: number): string {
-  if (choice.scope === "following") return "No minimum on Following.";
-  const when = choice.period === "month" ? "this month" : "this season";
-  const what =
-    choice.board === "beat_model"
-      ? `${plural(minimum, "pick")} against our prediction`
-      : plural(minimum, "settled pick");
-  return `Global rankings list players with at least ${what} ${when}.`;
-}
-
 /** "Points · November 2026 · Global". */
 function captionOf(choice: BoardChoice): string {
   const board = BOARDS.find((each) => each.id === choice.board)?.label ?? "";
@@ -340,25 +333,27 @@ interface Figures {
   won: number;
   lost: number;
   accuracy: number | null;
+  /** Our prediction's record on the same picks, on Beat the model. */
+  model_won?: number | null;
+  model_lost?: number | null;
 }
 
-/** Net wins, `won − lost`: "+3", "0" or "−2" (U+2212). */
-function netText(won: number, lost: number): string {
-  const net = won - lost;
+/** Net wins over our prediction: "+3", "0" or "−2" (U+2212). */
+function netText(net: number): string {
   if (net > 0) return `+${net}`;
   if (net < 0) return `−${-net}`;
   return "0";
 }
 
 function FigureCells({ board, figures }: { board: Board; figures: Figures }) {
+  const beatModel = board === "beat_model";
   return (
     <>
-      <td>
-        {board === "beat_model"
-          ? netText(figures.won, figures.lost)
-          : String(figures.points)}
-      </td>
+      <td>{beatModel ? netText(figures.points) : String(figures.points)}</td>
       <td>{`${figures.won}–${figures.lost}`}</td>
+      {beatModel ? (
+        <td>{`${figures.model_won}–${figures.model_lost}`}</td>
+      ) : null}
       <td>
         {figures.accuracy === null
           ? EM_DASH
@@ -457,6 +452,9 @@ function BoardTable({
             label={choice.board === "beat_model" ? "Net" : "Points"}
           />
           <ColumnHeader label="W–L" />
+          {choice.board === "beat_model" ? (
+            <ColumnHeader label="Model W–L" />
+          ) : null}
           <ColumnHeader label="Accuracy" />
         </tr>
       </thead>
@@ -490,28 +488,12 @@ function PinnedRow({
   me: PredictionBoardMe;
   tied: boolean;
 }) {
-  const global = choice.scope === "global";
-  let note: ReactNode = null;
-  if (global && me.needs_verified_email) {
-    note = (
-      <Note>
-        <Link to="/settings">
-          Verify your email to appear on the leaderboard
-        </Link>
-      </Note>
-    );
-  } else if (global && me.rank === null && me.picks_to_qualify > 0) {
-    note = (
-      <Note>{`${plural(me.picks_to_qualify, "more pick")} to qualify`}</Note>
-    );
-  }
   return (
     <tr>
       <RankCell rank={me.rank} tied={tied} />
       <th scope="row" className={styles.player}>
         <ProfileLink id={me.user.id} username={me.user.username} />{" "}
         <VisuallyHidden>(you)</VisuallyHidden>
-        {note}
       </th>
       <FigureCells board={choice.board} figures={me} />
     </tr>

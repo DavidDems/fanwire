@@ -134,7 +134,6 @@ def _board_counts(api, viewer) -> dict[str, int]:
 
 def test_boards_issue_the_same_statements_for_3_and_60_users(reads_world, reads_api):
     engine = reads_world.engine
-    # The viewer is below the minimum in both, so `me` costs the same.
     viewer = support.add_member(engine, "viewer")
     support.add_record(engine, user_id=viewer.id, team_id=reads_world.home, won=2, lost=1)
 
@@ -144,8 +143,8 @@ def test_boards_issue_the_same_statements_for_3_and_60_users(reads_world, reads_
     body = reads_api.get(
         "/predictions/leaderboards?board=points&period=month&key=2027-01", as_=viewer
     ).json()
-    assert len(body["entries"]) == 3
-    assert body["me"]["rank"] is None
+    assert len(body["entries"]) == 4
+    assert body["me"]["rank"] is not None
 
     many = _qualifiers(reads_world, 57, prefix="many")
     support.follow(engine, viewer.id, *many)
@@ -155,6 +154,6 @@ def test_boards_issue_the_same_statements_for_3_and_60_users(reads_world, reads_
     ).json()
     assert len(body["entries"]) == 50
     assert body["next_before_rank"] is not None
-    assert body["me"]["rank"] is None
+    assert body["me"]["rank"] is not None
 
     assert large == small

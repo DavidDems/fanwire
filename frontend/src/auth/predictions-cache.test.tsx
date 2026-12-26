@@ -59,8 +59,8 @@ const A_ME: BoardMe = {
   won: 3,
   lost: 1,
   accuracy: 0.75,
-  picks_to_qualify: 0,
-  needs_verified_email: false,
+  model_won: null,
+  model_lost: null,
 };
 const B_ME: BoardMe = {
   rank: 8,
@@ -75,8 +75,8 @@ const B_ME: BoardMe = {
   won: 5,
   lost: 2,
   accuracy: 0.7143,
-  picks_to_qualify: 0,
-  needs_verified_email: false,
+  model_won: null,
+  model_lost: null,
 };
 
 const A_GAME = testPredictionGame({
@@ -188,11 +188,12 @@ function board(me: BoardMe | null, following: boolean): Board {
               won: 7,
               lost: 2,
               accuracy: 0.7778,
+              model_won: null,
+              model_lost: null,
             },
           ]
         : [],
     me,
-    minimum: 15,
     model_row: null,
     next_before_rank: null,
   };

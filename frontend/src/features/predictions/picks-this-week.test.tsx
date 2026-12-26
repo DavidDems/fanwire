@@ -24,9 +24,8 @@
  * - **The month rank**: `GET /predictions/leaderboards?board=points&period=
  *   month&key=<ET month>&scope=global`, exactly those four keys. "12th this
  *   month" (`ordinal()`, `rank.ts`), "Tied for 12th this month" when another
- *   loaded entry shares the rank, "5 more picks to qualify this month" when
- *   `me.rank` is null and `me.picks_to_qualify` is 5, "Verify your email to
- *   appear on the leaderboard" when `me.needs_verified_email` is true.
+ *   loaded entry shares the rank, and no line at all while `me.rank` is null
+ *   (no settled pick this month).
  * - **Two links** end it: "Rankings" to `/rankings` and "All your picks" to
  *   `/profile/<own id>#picks`.
  * - **States.** Either read answering 404 (predictions off) renders nothing
@@ -168,7 +167,6 @@ function boardAt(rank: number, tied: boolean): PredictionBoardOut {
       testEntry(rank + (tied ? 2 : 1), boardUser(68, "fastbreak"), figures),
     ],
     me: testMe({ rank }),
-    minimum: 17,
     model_row: null,
     next_before_rank: null,
   };
@@ -185,7 +183,6 @@ function boardWithMe(me: Parameters<typeof testMe>[0]): PredictionBoardOut {
       }),
     ],
     me: testMe(me),
-    minimum: 17,
     model_row: null,
     next_before_rank: null,
   };
@@ -438,33 +435,17 @@ describe("the month rank", { timeout: WHOLE_APP_TIMEOUT }, () => {
     await waitFor(() => expectLine(found, "Tied for 12th this month"));
   });
 
-  it("counts the picks still to qualify when unranked", async () => {
-    clockAt(NOV_28_NOON);
-    openHome({
-      board: leaderboardIs(boardWithMe({ rank: null, picks_to_qualify: 5 })),
-    });
-
-    const found = await readyCard();
-    await waitFor(() =>
-      expectLine(found, "5 more picks to qualify this month"),
-    );
-  });
-
-  it("asks for a verified email when the board needs one", async () => {
+  it("shows no standing line while the viewer has no settled pick this month", async () => {
     clockAt(NOV_28_NOON);
     openHome({
       board: leaderboardIs(
-        boardWithMe({
-          rank: null,
-          picks_to_qualify: 0,
-          needs_verified_email: true,
-        }),
+        boardWithMe({ rank: null, points: 0, won: 0, lost: 0, accuracy: null }),
       ),
     });
 
     const found = await readyCard();
-    await waitFor(() =>
-      expectLine(found, "Verify your email to appear on the leaderboard"),
+    expect(found.textContent).not.toMatch(
+      /this month|to qualify|verify your email/i,
     );
   });
 });

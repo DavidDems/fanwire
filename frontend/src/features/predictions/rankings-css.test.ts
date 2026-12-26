@@ -11,8 +11,7 @@
  *   `?line=`): a tint, an inset rule and a bold name, never the tint alone
  *   (`wiki/CodeContext/FrontendUI/accessibility.md`: no state by colour alone).
  * - `.ghost`: "Our prediction", styled apart by a dashed rule and muted text.
- * - `.note`: a player cell's muted second line ("if it picked every game",
- *   "N more picks to qualify", the verify line).
+ * - `.note`: a player cell's muted second line ("if it picked every game").
  * - `.loadMore`: "Load more", full width.
  *
  * It also passes the shared scanner (`test/module-css.ts`: no raw colours,

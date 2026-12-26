@@ -23,7 +23,8 @@
  *   `board`, `period` (month|season), `key` and `scope`, plus `before_rank`
  *   on Load more. A guest never requests a following board.
  * - The table (a `ScrollTable`) is named by its caption ("Points · November
- *   2026 · Global"); columns Rank, Player, Points|Net, W–L, Accuracy; the
+ *   2026 · Global"); columns Rank, Player, Points, W–L, Accuracy, or on
+ *   Beat the model Rank, Player, Net, W–L, Model W–L, Accuracy; the
  *   player cell is the row header with a link to `/profile/<id>`.
  * - Ties: a visible "T-2" that is `aria-hidden`, beside visually hidden
  *   "Tied for 2nd". Unranked: "—" with hidden "Not ranked".
@@ -66,7 +67,6 @@ import {
   EMPTY_FOLLOWING,
   EMPTY_GLOBAL,
   NEXT_CURSOR,
-  POINTS_MONTH_FOLLOWING,
   POINTS_MONTH_GLOBAL,
   POINTS_MONTH_PAGE_1,
   POINTS_MONTH_PAGE_2,
@@ -92,21 +92,17 @@ const OCTOBER_GLOBAL = "Points · October 2026 · Global";
 const SEASON_GLOBAL = "Points · 2026–27 season · Global";
 const BEAT_GLOBAL = "Beat the model · 2026–27 season · Global";
 const NOVEMBER_FOLLOWING = "Points · November 2026 · Following";
-const MINIMUM_MONTH =
-  "Global rankings list players with at least 17 settled picks this month.";
-const MINIMUM_SEASON =
-  "Global rankings list players with at least 53 settled picks this season.";
-const MINIMUM_BEAT =
-  "Global rankings list players with at least 11 picks against our prediction this season.";
-const NO_MINIMUM = "No minimum on Following.";
-const VERIFY = "Verify your email to appear on the leaderboard";
-const EMPTY_GLOBAL_TEXT = "No one has qualified for this board yet.";
+const EXPLAINED =
+  "Every settled pick made with a prediction from us counts. Net is a player's wins minus our prediction's wins on the same picks.";
+const EMPTY_GLOBAL_TEXT = "No settled picks on this board yet.";
 const EMPTY_FOLLOWING_TEXT =
   "No settled picks from you or the people you follow yet.";
 const GUEST_FOLLOWING = "Sign in to see your friends";
 
 const POINTS_HEADERS = ["Rank", "Player", "Points", "W–L", "Accuracy"];
-const BEAT_HEADERS = ["Rank", "Player", "Net", "W–L", "Accuracy"];
+const BEAT_HEADERS = ["Rank", "Player", "Net", "W–L", "Model W–L", "Accuracy"];
+/** What a member once had to do to be listed, none of it asked any more. */
+const GATES = /to qualify|at least|minimum|verify your email/i;
 
 /** The guest's view of `POINTS_MONTH_GLOBAL`, each row's visible cells. */
 const NOVEMBER_ROWS = [
@@ -442,17 +438,15 @@ describe("the read and its query", () => {
 // --- The controls and the address ---------------------------------------------
 
 describe("the controls", () => {
-  it("are, in order, the Board bar, the Period select and the Scope bar, then the minimum line and the table", async () => {
+  it("are, in order, the Board bar, the Period select and the Scope bar, then the table", async () => {
     const { table: board } = await openOn(PATH, "anonymous", NOVEMBER_GLOBAL);
 
     const boardBar = tablist("Board");
     const period = periodSelect();
     const scopeBar = tablist("Scope");
-    const minimum = elementWithText(main(), MINIMUM_MONTH);
     expect(follows(boardBar, period)).toBe(true);
     expect(follows(period, scopeBar)).toBe(true);
-    expect(follows(scopeBar, minimum)).toBe(true);
-    expect(follows(minimum, board)).toBe(true);
+    expect(follows(scopeBar, board)).toBe(true);
   });
 
   it("label their tabs and options exactly, with the defaults selected", async () => {
@@ -608,7 +602,7 @@ describe("the table", () => {
     expect(columnHeaders(board)).toEqual(POINTS_HEADERS);
   });
 
-  it("heads Beat the model with Rank, Player, Net, W–L and Accuracy", async () => {
+  it("heads Beat the model with Rank, Player, Net, W–L, Model W–L and Accuracy", async () => {
     const { table: board } = await openOn(
       `${PATH}?board=beat_model`,
       "anonymous",
@@ -674,7 +668,7 @@ describe("the table", () => {
     expect(elementsWithText(first.cells[0], /Tied/)).toEqual([]);
   });
 
-  it("writes Net on Beat the model as won − lost: +3, 0 and −2 (U+2212), never the points", async () => {
+  it("writes Beat the model's Net (+3, 0 and −2, U+2212) beside both records on the same picks", async () => {
     const { table: board } = await openOn(
       `${PATH}?board=beat_model`,
       "anonymous",
@@ -682,40 +676,52 @@ describe("the table", () => {
     );
 
     expect(visibleRows(bodyRows(board))).toEqual([
-      ["T-1", "zonepress", "+3", "9–6", "60%"],
-      ["T-1", "courtvision", "+3", "8–5", "62%"],
-      ["3", "benchmob", "0", "5–5", "50%"],
-      ["4", "fastbreak", "−2", "7–9", "44%"],
+      ["T-1", "zonepress", "+3", "9–6", "6–9", "60%"],
+      ["T-1", "courtvision", "+3", "8–5", "5–8", "62%"],
+      ["3", "benchmob", "0", "6–4", "6–4", "60%"],
+      ["4", "fastbreak", "−2", "7–9", "9–7", "44%"],
     ]);
     expectTied(bodyRows(board)[0].cells[0], "T-1", "Tied for 1st");
   });
 });
 
-// --- The minimum --------------------------------------------------------------
+// --- Who is on a board ---------------------------------------------------------
 
-describe("the minimum line", () => {
-  it.each([
-    [PATH, NOVEMBER_GLOBAL, MINIMUM_MONTH],
-    [`${PATH}?period=2026-27`, SEASON_GLOBAL, MINIMUM_SEASON],
-    [`${PATH}?board=beat_model`, BEAT_GLOBAL, MINIMUM_BEAT],
-  ])("states the response's minimum at %s", async (path, caption, line) => {
-    const { table: board } = await openOn(path, "anonymous", caption);
-
-    const minimum = elementWithText(main(), line);
-    expect(follows(minimum, board)).toBe(true);
-  });
-
-  it('reads "No minimum on Following." on a following board', async () => {
+describe("the line above the table", () => {
+  it("explains Net on Beat the model", async () => {
     const { table: board } = await openOn(
-      `${PATH}?scope=following`,
-      "member",
-      NOVEMBER_FOLLOWING,
+      `${PATH}?board=beat_model`,
+      "anonymous",
+      BEAT_GLOBAL,
     );
 
-    expect(follows(elementWithText(main(), NO_MINIMUM), board)).toBe(true);
-    expect(elementsWithText(main(), /Global rankings list/)).toEqual([]);
+    expect(follows(elementWithText(main(), EXPLAINED), board)).toBe(true);
+  });
+
+  it.each([
+    [PATH, NOVEMBER_GLOBAL],
+    [`${PATH}?period=2026-27`, SEASON_GLOBAL],
+    [`${PATH}?scope=following`, NOVEMBER_FOLLOWING],
+  ])("is not there on Points at %s", async (path, caption) => {
+    await openOn(path, "member", caption);
+
+    expect(elementsWithText(main(), EXPLAINED)).toEqual([]);
   });
 });
+
+it.each([
+  [PATH, NOVEMBER_GLOBAL],
+  [`${PATH}?period=2026-27`, SEASON_GLOBAL],
+  [`${PATH}?board=beat_model`, BEAT_GLOBAL],
+  [`${PATH}?scope=following`, NOVEMBER_FOLLOWING],
+])(
+  "asks nothing of a player before listing them at %s",
+  async (path, caption) => {
+    await openOn(path, "member", caption);
+
+    expect(main().textContent).not.toMatch(GATES);
+  },
+);
 
 // --- The viewer's row ---------------------------------------------------------
 
@@ -758,55 +764,25 @@ describe("the viewer's pinned row", () => {
     expect(board.querySelectorAll('[aria-current="true"]')).toHaveLength(0);
   });
 
-  it('reads an unranked viewer as "—" with hidden "Not ranked", and "23 more picks to qualify"', async () => {
+  it('reads a viewer with no settled pick as "—" with hidden "Not ranked", and nothing else', async () => {
     const { table: board } = await openOn(
-      `${PATH}?period=2026-27`,
+      PATH,
       "member",
-      SEASON_GLOBAL,
+      NOVEMBER_GLOBAL,
+      always({
+        ...POINTS_MONTH_GLOBAL,
+        me: testMe({ rank: null, points: 0, won: 0, lost: 0, accuracy: null }),
+      }),
     );
 
     const [pinned] = board.tBodies[0].rows;
     expect(visibleRows([pinned])).toEqual([
-      ["—", `${VIEWER_NAME} 23 more picks to qualify`, "163", "30–23", "57%"],
+      ["—", VIEWER_NAME, "0", "0–0", "—"],
     ]);
     expectHidden(pinned.cells[0], "Not ranked");
-    const note = elementWithText(rowHeader(pinned), "23 more picks to qualify");
-    expect(carries(note, styles.note, rowHeader(pinned))).toBe(true);
   });
 
-  it('writes "1 more pick to qualify" at one', async () => {
-    const board1 = {
-      ...POINTS_MONTH_GLOBAL,
-      me: testMe({ rank: null, picks_to_qualify: 1 }),
-    };
-    const { table: board } = await openOn(
-      PATH,
-      "member",
-      NOVEMBER_GLOBAL,
-      always(board1),
-    );
-
-    expect(visibleText(rowHeader(board.tBodies[0].rows[0]))).toBe(
-      `${VIEWER_NAME} 1 more pick to qualify`,
-    );
-  });
-
-  it("shows no qualifying line when nothing is left to qualify", async () => {
-    const board0 = {
-      ...POINTS_MONTH_GLOBAL,
-      me: testMe({ rank: null, picks_to_qualify: 0 }),
-    };
-    const { table: board } = await openOn(
-      PATH,
-      "member",
-      NOVEMBER_GLOBAL,
-      always(board0),
-    );
-
-    expect(visibleText(rowHeader(board.tBodies[0].rows[0]))).toBe(VIEWER_NAME);
-  });
-
-  it("writes the pinned row's Net on Beat the model", async () => {
+  it("writes the pinned row's Net and both records on Beat the model", async () => {
     const { table: board } = await openOn(
       `${PATH}?board=beat_model`,
       "member",
@@ -814,60 +790,15 @@ describe("the viewer's pinned row", () => {
     );
 
     expect(visibleRows([board.tBodies[0].rows[0]])).toEqual([
-      ["—", `${VIEWER_NAME} 5 more picks to qualify`, "+2", "4–2", "67%"],
+      ["2", VIEWER_NAME, "+1", "4–2", "3–3", "67%"],
     ]);
   });
 
-  it("asks an unverified viewer to verify, linking to /settings, in place of the picks line", async () => {
-    const unverified = {
-      ...POINTS_MONTH_GLOBAL,
-      me: testMe({
-        rank: null,
-        picks_to_qualify: 4,
-        needs_verified_email: true,
-      }),
-    };
-    const { table: board } = await openOn(
-      PATH,
-      "member",
-      NOVEMBER_GLOBAL,
-      always(unverified),
-    );
-
-    const header = rowHeader(board.tBodies[0].rows[0]);
-    expect(visibleText(header)).toBe(`${VIEWER_NAME} ${VERIFY}`);
-    const verify = elementWithText(header, VERIFY);
-    expect(carries(verify, styles.note, header)).toBe(true);
-    expect(
-      within(header)
-        .getAllByRole("link")
-        .some((link) => link.getAttribute("href") === "/settings"),
-    ).toBe(true);
-    expect(elementsWithText(main(), /more picks? to qualify/)).toEqual([]);
-  });
-
-  it("never asks for a verified email on a following board", async () => {
-    const following = {
-      ...POINTS_MONTH_FOLLOWING,
-      me: testMe({ rank: 2, needs_verified_email: true }),
-    };
-    const { table: board } = await openOn(
-      `${PATH}?scope=following`,
-      "member",
-      NOVEMBER_FOLLOWING,
-      always(following),
-    );
-
-    expect(elementsWithText(main(), VERIFY)).toEqual([]);
-    expect(visibleText(rowHeader(board.tBodies[0].rows[0]))).toBe(VIEWER_NAME);
-  });
-
-  it("pins no row for a guest, who sees the board and the minimum line", async () => {
+  it("pins no row for a guest, who sees the board", async () => {
     const { table: board } = await openOn(PATH, "anonymous", NOVEMBER_GLOBAL);
 
     expect(visibleRows(bodyRows(board))).toEqual(NOVEMBER_ROWS);
     expect(elementsWithText(main(), "(you)")).toEqual([]);
-    expect(elementsWithText(main(), MINIMUM_MONTH)).toHaveLength(1);
   });
 });
 

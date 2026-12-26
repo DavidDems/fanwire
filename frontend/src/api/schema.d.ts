@@ -2678,6 +2678,10 @@ export interface components {
             accuracy: number | null;
             /** Lost */
             lost: number;
+            /** Model Lost */
+            model_lost: number | null;
+            /** Model Won */
+            model_won: number | null;
             /** Points */
             points: number;
             /** Rank */
@@ -2692,10 +2696,10 @@ export interface components {
             accuracy: number | null;
             /** Lost */
             lost: number;
-            /** Needs Verified Email */
-            needs_verified_email: boolean;
-            /** Picks To Qualify */
-            picks_to_qualify: number;
+            /** Model Lost */
+            model_lost: number | null;
+            /** Model Won */
+            model_won: number | null;
             /** Points */
             points: number;
             /** Rank */
@@ -2709,8 +2713,6 @@ export interface components {
             /** Entries */
             entries: components["schemas"]["PredictionBoardEntryOut"][];
             me: components["schemas"]["PredictionBoardMeOut"] | null;
-            /** Minimum */
-            minimum: number;
             model_row: components["schemas"]["PredictionModelRowOut"] | null;
             /** Next Before Rank */
             next_before_rank: string | null;
@@ -3572,6 +3574,10 @@ export interface components {
         VsModelOut: {
             /** Lost */
             lost: number;
+            /** Model Lost */
+            model_lost: number;
+            /** Model Won */
+            model_won: number;
             /** Won */
             won: number;
         };

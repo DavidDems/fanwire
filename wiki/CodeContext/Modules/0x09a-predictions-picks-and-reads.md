@@ -35,18 +35,18 @@ type: reference
 
 **`GET /me/picks`**: the caller's picks, newest id first, 25 a page. `state=open` is status open; `settled` is won, lost or void. `before_id` pages, and `next_before_id` is null on the last page. The team refs come from one `game_outcomes` call per page. A pick whose game is gone has null refs and `lock_at` at 00:00 US Eastern on its `game_date`.
 
-**`GET /users/{id}/record`**: 404 for an unknown or deactivated user (`get_public_profiles`). It counts settled picks only: won, lost, voided, points (the ledger's sum, filtered by `season` too), accuracy won/(won + lost) or null, and `vs_model` over picks with `model_prob < 0.5`.
+**`GET /users/{id}/record`**: 404 for an unknown or deactivated user (`get_public_profiles`). It counts settled picks only: won, lost, voided, points (the ledger's sum, filtered by `season` too), accuracy won/(won + lost) or null, and `vs_model` `{won, lost, model_won, model_lost}`, the user's record and our prediction's over the same picks (`HAS_PREDICTION`, `MODEL_WON` in `service.py`, shared with the board below).
 
 **Boards** (`boards.py`), one rows statement:
 - `points` ranks by the ledger's sum in the period.
-- `beat_model` ranks by won − lost over settled picks with `model_prob < 0.5` (no prediction, or exactly 0.5, does not count). It is season-only: a month is 422 `beat_model_is_season_only`.
+- `beat_model` ranks by the user's wins minus our prediction's over the same settled picks, agreed or not ([[wiki/GeneralContext/Decisions/0060-open-rankings-and-beat-the-model|ADR 0060]]). Only picks with a `model_prob` count. The model's side is the one above 0.5, or home at exactly 0.5. Each row carries `model_won` and `model_lost` (null on `points`). It is season-only: a month is 422 `beat_model_is_season_only`.
 - A month key is `YYYY-MM` over game dates, filtered on its season (August starts one) so the indexes serve it. A season key is `YYYY-YY` with consecutive years. A malformed key is 422 `bad_key`.
-- **Global** lists active users with a verified email (`verified_user_ids`) who meet the minimum. **Following** lists the viewer and `active_followed_user_ids`, with no minimum and no email rule; a guest gets 401 `sign_in_required`.
+- **Global** lists every active user (`inactive_user_ids` leaves out the rest) with a won or lost pick in the period; **Following** the viewer and `active_followed_user_ids`, the same way. No minimum and no email rule. A guest on Following gets 401 `sign_in_required`.
 - The filter runs **before** ranking, so a hidden user holds no rank. Ranks are competition ranks on points (1, 2, 2, 4).
 - Order is points, then accuracy (rounded to 4, null last), then the case-folded username, then the id. Never time.
 - 50 a page. `next_before_rank` is the URL-safe, unpadded base64 of the compact JSON `[points, accuracy4, username_cf, user_id]`. The next page is the rows after that key, so a tie split across pages keeps its rank and no row repeats. A cursor that does not decode is 422 `bad_cursor`.
-- `me` (null for a guest) is computed whether or not the viewer qualifies, with `picks_to_qualify` = max(0, minimum − settled picks) and `needs_verified_email`. `model_row` is described below.
-- **The ghost row** (`PREDICTIONS-010`, `boards._model_row`), on `board=points` only: the featured model's `final` predictions in the period, as a player who picked every game. It takes home when the stored `home_win_prob >= 0.5` (compared on the `Decimal`), else away; it won when that side won; its points are `ScoringRule.points_if_correct` at that side's own p, which is always ≥ 0.5, so it never earns an upset bonus. A month is the US Eastern date of `tipoff_at` (a `tipoff_at` range from 00:00 ET on the 1st), a season the row's `season`. `accuracy` is won / (won + lost), null at 0. It is never an entry, moves no rank and shows whatever the minimum; a featured model with nothing in the period gets a zero row. Null on Beat the model and with no featured model. One grouped statement.
+- `me` (null for a guest) is the viewer's row on whatever page it falls; with no counted pick it is zeros with a null `rank`. `model_row` is described below.
+- **The ghost row** (`PREDICTIONS-010`, `boards._model_row`), on `board=points` only: the featured model's `final` predictions in the period, as a player who picked every game. It takes home when the stored `home_win_prob >= 0.5` (compared on the `Decimal`), else away; it won when that side won; its points are `ScoringRule.points_if_correct` at that side's own p, which is always ≥ 0.5, so it never earns an upset bonus. A month is the US Eastern date of `tipoff_at` (a `tipoff_at` range from 00:00 ET on the 1st), a season the row's `season`. `accuracy` is won / (won + lost), null at 0. It is never an entry, moves no rank and shows with no entries too; a featured model with nothing in the period gets a zero row. Null on Beat the model and with no featured model. One grouped statement.
 
 **Hidden open picks** (ADR 0040 item 4): an open pick shows only in its owner's `my_pick` and `/me/picks`, and in `community` after the lock. Boards and records count won and lost picks only.
 
@@ -54,7 +54,7 @@ type: reference
 
 **Season ratings** (`FRONTEND-080`, `ratings.py`): `GET /predictions/seasons/{season}/ratings` (guests too; season `^\d{4}-\d{2}$`) answers `{model_key, season, teams: [{team_id, rating}]}` for the featured model: each team's latest `team_ratings.rating_after` in that season (by `game_date`, then `nba_game_id`), rounded to a whole number; Elo needs no rescaling. No rows: `teams: []`; no featured model: also `model_key` null. Two statements (the model, then one `DISTINCT ON`) whatever the number of teams. Stats joins it to the standings by team id, since `events/` may not read predictions' tables.
 
-**Statement counts** are fixed per request: `/games` is the same for 1 game and 30 (signed in adds at most the one my-picks statement), and `/leaderboards` the same for 3 qualifying users and 60 (the ghost row adds one on points boards). `tests/predictions/test_statement_counts.py` pins them.
+**Statement counts** are fixed per request: `/games` is the same for 1 game and 30 (signed in adds at most the one my-picks statement), and `/leaderboards` the same for 3 users and 60 (the ghost row adds one on points boards). `tests/predictions/test_statement_counts.py` pins them.
 
 **Measured** (`scripts/measure_predictions_boards.py`, 2026-11-30): 10,000 users (90 % verified, 50 follows each), 1,000,000 settled picks and 520,000 ledger rows, seeded in 141 s. 50 warm calls each, on an i5-1145G7 with 7.7 GB RAM, Postgres 18 in Docker:
 
@@ -66,3 +66,5 @@ type: reference
 | points/month/following | 12 ms | 15 ms |
 
 **Over budget:** the two season boards pass ADR 0038's 300 ms. The human decided on 2026-11-30 to record this and finish the unit; materializing the season boards is a follow-up unit. On the season board the rows statement is about 165 ms, `verified_user_ids` with ~10,000 ids about 50 ms, and fetching and sorting in Python 60–75 ms.
+
+**After ADR 0060** (2026-12-25; every user listed, no email check), on 3,000 users and 300,000 picks, same database, old code then new, p95: points/month/global 157 to 78 ms, points/season/global 170 to 113 ms, beat_model/season/global 148 to 117 ms, points/month/following 22 to 28 ms. The 10,000-user table above was not measured again.
