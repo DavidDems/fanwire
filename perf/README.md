@@ -185,9 +185,10 @@ Everything is written to `perf/results/`, which is git-ignored:
 - `tokens.json` and `jwks.json` come from the latest mint.
 
 A `load` baseline stored before 2026-12-26 is stale: `postgres-perf` has since
-preloaded `pg_stat_statements` and turned on `track_io_timing`
-([ADR 0061](../wiki/GeneralContext/Decisions/0061-performance-measurement-infrastructure.md)).
-Delete it and run `load` once.
+preloaded `pg_stat_statements` and turned on `track_io_timing`, and predictions
+are now on. Do not delete it until a `load` run passes. On 2026-12-26 `main`
+failed the feed's own threshold (p95 701 ms against 500, one run), and a failed
+run stores no baseline. Once one passes, delete the file and run `load` again.
 
 The baseline is per machine. That is the point, because the gate compares the
 same hardware. A baseline copied from another machine means
