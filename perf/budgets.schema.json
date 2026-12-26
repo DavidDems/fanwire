@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "perf/budgets.json",
+  "description": "What each scenario may cost and how much it counts in the ranking. Read by python -m perf.check and python -m perf.report.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "scenarios"],
+  "properties": {
+    "schema": { "const": 1 },
+    "scenarios": {
+      "description": "One entry per scenario id. Every scenario named here must be in a checked run.",
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/scenario" }
+    }
+  },
+  "$defs": {
+    "scenario": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["weight", "expect_spans", "budgets"],
+      "properties": {
+        "weight": {
+          "description": "Multiplies the scenario's times in the bottleneck ranking.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "expect_spans": {
+          "description": "Per route template, the names of the backend spans that its requests must produce.",
+          "type": "object",
+          "additionalProperties": { "type": "array", "items": { "type": "string" } }
+        },
+        "budgets": { "type": "array", "items": { "$ref": "#/$defs/budget" } }
+      }
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["metric", "max", "level"],
+      "properties": {
+        "metric": {
+          "description": "statements and response_bytes are per request and need a route. js_bytes is per page and takes none. duration_ms is for one route, or for the whole iteration without one.",
+          "enum": ["statements", "response_bytes", "js_bytes", "duration_ms"]
+        },
+        "route": { "description": "A route template, such as /users/{user_id}.", "type": "string" },
+        "max": {
+          "description": "The largest value allowed. A count is judged by its largest sample, duration_ms by its median.",
+          "type": "number",
+          "minimum": 0
+        },
+        "level": {
+          "description": "Over the maximum, hard fails the check, warn prints a warning and info a note.",
+          "enum": ["hard", "warn", "info"]
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "metric": { "enum": ["statements", "response_bytes"] } } },
+          "then": { "required": ["route"] }
+        },
+        {
+          "if": { "properties": { "metric": { "const": "js_bytes" } } },
+          "then": { "not": { "required": ["route"] } }
+        },
+        {
+          "if": { "properties": { "metric": { "const": "duration_ms" } } },
+          "then": { "properties": { "level": { "enum": ["warn", "info"] } } }
+        }
+      ]
+    }
+  }
+}

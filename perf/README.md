@@ -5,6 +5,9 @@ latency per endpoint. For the `load` profile it fails when either one regresses
 past a set percentage against **the previous `load` run on the same machine**. It runs entirely locally and
 generates no AWS or Cognito traffic. Unit PERF-001.
 
+The load test finds what is slow. To see why, [measure a scenario](#measuring-a-scenario)
+with `perf/measure.ps1`, on the same local stack.
+
 ## What it measures, and what it does not
 
 It measures the application and database code paths: slow queries, N+1s, missing
@@ -38,7 +41,9 @@ sets the regression limit for `load` (default 20). The script works in Windows P
    and waits for `/health`. `backend-perf` serves on host port
    `${BACKEND_PERF_PORT:-8002}`.
 3. It seeds the database with `backend/scripts/seed_perf.py`: 300 users, 30
-   teams, 600 games, 20,500 posts, plus follows, likes and game mentions.
+   teams, 600 games, 20,500 posts, plus follows, likes and game mentions. It also
+   adds a current season: 60 finished games in the last 30 days, 40 scheduled games
+   in the next 7 days and, for each user, 20 to 40 settled picks and 5 open ones.
 4. It runs `fanwire.js` in the compose `k6` service.
 5. For `load` only, it compares the run with the baseline using
    `backend/scripts/perf_compare.py`. For `smoke` and `stress` it prints that the
@@ -115,28 +120,20 @@ A traced run records what each backend request spent its time on: the request
 itself, FastAPI's own steps, the wait for a database connection (`db.connect`)
 and every SQL statement (`db.query`). `backend/app/perf_tracing.py` does it.
 
+`perf/measure.ps1` (below) switches it on, copies the spans into its evidence and
+joins them to its own. `perf/run.ps1` leaves it off, so k6 measures the untraced
+app: tracing adds work to every request, so never compare a traced run's latency
+with an untraced one.
+
 Two variables switch it on, and both are needed:
 
 - `ENVIRONMENT` must be exactly `perf`. `backend-perf` always sets it.
-- `PERF_TRACE_DIR` is the directory the traces go to. It must already exist.
+- `PERF_TRACE_DIR` is the directory in the container that the traces go to. It must
+  already exist. `measure.ps1` uses `/tmp`: on a Docker Desktop mount on Windows the
+  file writes alone would add 10 to 20 ms to a request with many statements.
 
 With `PERF_TRACE_DIR` unset or empty, nothing is traced. With it set and any
 other `ENVIRONMENT`, the backend refuses to start.
-
-`docker-compose.yml` passes `PERF_TRACE_DIR` through to `backend-perf` and mounts
-`./perf/results/traces` at `/var/task/perf-traces`. So set it to that path before
-the run, and clear it afterwards:
-
-```powershell
-$env:PERF_TRACE_DIR = "/var/task/perf-traces"; powershell -File perf/run.ps1 -Profile smoke; Remove-Item Env:PERF_TRACE_DIR
-```
-
-Tracing adds work to every request, so do not compare a traced run's latency
-with an untraced one.
-
-Most of that work is the file write when the directory is a Docker Desktop mount
-on Windows. A directory inside the container, such as `/tmp`, costs far less, but
-its files go when the container does, so copy them out first.
 
 Each backend process appends to its own file, `spans-<pid>.jsonl`, and writes a
 span as soon as it finishes. If a write fails, the process logs one warning and
@@ -183,6 +180,7 @@ Everything is written to `perf/results/`, which is git-ignored:
   - To re-baseline, for example after a deliberate change or on new hardware,
     delete the file and run again.
 - `tokens.json` and `jwks.json` come from the latest mint.
+- `runs/` holds the evidence of `measure.ps1`, and `bundle/` its latest frontend build.
 
 A `load` baseline stored before 2026-12-26 is stale: `postgres-perf` has since
 preloaded `pg_stat_statements` and turned on `track_io_timing`
@@ -198,6 +196,129 @@ The comparison fails when any endpoint's p95 or p99 is more than
 endpoint in the baseline is missing from the run. An endpoint that is new in the
 run passes, and is reported as new. Local runs are noisy, so run `load` on a
 quiet machine.
+
+## Measuring a scenario
+
+`run.ps1` says that an endpoint is slow. `measure.ps1` shows why: it runs a
+scenario, through the API or in a real Chrome, and records every request, backend
+span and SQL statement of it.
+
+```powershell
+powershell -File perf/measure.ps1
+```
+
+It needs Docker and Node 22, and Chrome for browser scenarios.
+
+| Parameter            | Meaning                                                             |
+|----------------------|---------------------------------------------------------------------|
+| `-Scenario <id,...>` | the scenarios to run (default: all)                                 |
+| `-Iterations <n>`    | overrides the number of iterations in every file                    |
+| `-Seasons <n>`       | seasons of synthetic games and box scores to seed (default 5)       |
+| `-ScenarioDir <dir>` | where the scenario files are (default `perf/scenarios`)             |
+| `-Out <dir>`         | the directory to create for the evidence; it must not exist yet     |
+
+It checks the scenario files, starts the same stack as `run.ps1` with tracing on,
+seeds and analyses the database, runs the scenarios one after the other, writes the evidence and removes
+the stack again, even after a failure. For browser scenarios it first builds the
+production frontend into `perf/results/bundle/` and serves it with Vite's preview
+server. If `frontend/node_modules` is missing, it runs `npm ci` there.
+
+It exits non-zero when a step fails, an iteration does not complete within 30 s, a
+route in `expect_routes` was not requested or has no backend span, a page asks for a
+host other than this machine, or the backend could not write its spans. The evidence
+of a failed scenario is still written, and each problem is printed with the
+scenario's name.
+
+### The evidence
+
+Each run creates one directory, `perf/results/runs/<UTC time>-<commit>/`, and never
+writes into an existing one:
+
+- `spans.jsonl`: the runner's and the backend's spans ([Reading a trace](#reading-a-trace)).
+- `run.json`:
+
+| Key          | Value |
+|--------------|-------|
+| `schema`     | 1 |
+| `meta`       | commit, dirty tree, start time, machine, images, Postgres version, uvicorn workers, seeded row counts and instrumentation version. A value that could not be read is null, with the reason under `unavailable`. |
+| `scenarios`  | what ran, with the SHA-256 of each file |
+| `samples`    | one per iteration: `completed`, `duration_ms`, `trace_id`, `requests` and, in a browser, `page` |
+| `statements` | per scenario, from `pg_stat_statements`: the normalised text, calls, total and mean time, and rows. Counted from the end of the warm-up to the end of the scenario. |
+
+- **An incomplete sample** has `completed: false`, and its duration is the time until
+  it gave up. Leave it out of every timing.
+- **A request** has a route template and never a URL. `unmatched` is an API request that
+  fits no template in `backend/openapi.json`. In a browser, anything outside `/api/` is
+  one of the page's own files and is named by its type, such as `static:document`,
+  `static:script` or `static:font`. `measured: false` marks a request from before the
+  measurement, which has a trace of its own. Leave those out of every total.
+  `response_bytes` is the decoded body, and null when it did not arrive whole.
+- **`page`** has the first byte, first and largest contentful paint, layout shift
+  (CLS), long-task time, and JavaScript and total bytes. The bytes are the measured
+  requests' network bytes, headers included, so a file from the browser cache counts 0.
+  A metric that the browser did not report is null, and so are the three load metrics
+  when the measurement did not include a page load.
+
+No token, request or response body, or URL is written.
+
+### Adding a scenario
+
+A scenario is one JSON file in `perf/scenarios/`, named after its `id`. Every key is
+required, and an unknown one is refused; `perf/scenarios.schema.json` describes them.
+For example, `perf/scenarios/search-from-game.json`:
+
+```json
+{
+  "id": "search-from-game",
+  "version": 1,
+  "title": "Search for posts, coming from a game",
+  "kind": "browser",
+  "auth": "user",
+  "cache": "warm",
+  "network": "none",
+  "vars": {
+    "game_id": { "path": "/api/events/games?limit=1", "value": "0.id" }
+  },
+  "steps": [
+    { "goto": "/games/{game_id}" },
+    { "wait": { "route": "/events/games/{game_id}", "min_count": 1 } },
+    { "goto": "/search?q=dunk", "measure": true }
+  ],
+  "complete_when": { "selector": "main article", "min_count": 1 },
+  "expect_routes": ["/search/posts"],
+  "iterations": 20,
+  "warmup": 2
+}
+```
+
+- `kind` is `browser`, or `api` for requests sent by the runner itself.
+- `auth` is `guest`, or `user` for `perf-user-1`.
+- `cache`: `cold` starts every iteration with an empty browser cache. `warm` keeps one
+  cache for the whole scenario, so give it at least one `warmup` iteration.
+- `network`: `slow-mobile` is 1.6 Mbit/s down, 750 kbit/s up and 150 ms latency.
+- `vars` are read once, each from the JSON answer of a GET that is not measured. In a
+  browser scenario the path starts with `/api`. `{name}` then stands for the value in
+  any path, selector, text or body, and `{unique}` for a text that never repeats.
+- `steps` in a browser are `goto` (a path), `click` (a selector), `type` (`selector`
+  and `text`), `scroll-end` (`true`) and `wait`. In an `api` scenario they are `request`
+  (`method`, `path`, `status` and an optional JSON `body`) and `wait`. Selectors are CSS.
+- `measure: true` marks the step that starts the measurement. Without it, the first
+  step does.
+- `complete_when`, and `wait`, is a number of visible elements (`selector`) or of
+  finished responses with a status below 400 (`route`, a template). Responses are
+  counted from the start of the measurement. The measurement ends when all steps are
+  done and `complete_when` holds. Choose something that is not on the page before the
+  measured step.
+- Let the requests of earlier steps finish, with a `wait`, before a measured `goto`: a
+  page that is left cuts its requests off, and the backend may still be busy with them.
+- `expect_routes` are the templates that the scenario must request.
+- Raise `version` when you change a file: runs of different versions are not comparable.
+
+An `api` scenario has `cache` `warm` and `network` `none`, and its step looks like this:
+
+```json
+{ "request": { "method": "GET", "path": "/feed?limit=20", "status": 200 } }
+```
 
 ## Reading a trace
 
@@ -235,3 +356,57 @@ p95 is null, because it would just be the slowest sample; the reason is given be
 `typical` names the median trace, and `slow` the p95 trace, or the slowest one below 20
 samples. Read component times from those two traces. Never add up percentiles of
 components: the sum describes no request that happened.
+
+## Reports, comparisons and budgets
+
+Three commands read a run directory, which holds `run.json` and `spans.jsonl`. Run them
+from the repository root. They need no install, and none of them changes the run.
+
+```powershell
+python -m perf.report perf/results/runs/<run> --out perf/results/report
+python -m perf.compare perf/results/runs/<base run> perf/results/runs/<head run>
+python -m perf.check perf/results/runs/<run> --budgets perf/budgets.json
+```
+
+| Command | Result | Exit code 1 |
+|---------|--------|-------------|
+| `report` | `summary.md` (start here), `bottlenecks.json` and one `waterfall-<scenario>.txt` per scenario | never |
+| `compare` | one line per value: scenario, route, base, head and change | the runs measured different things: another scenario file, iteration count, seeded database or instrumentation version |
+| `check` | one line per problem | a count is over its `hard` budget, or something budgeted is missing from the run |
+
+Exit code 2 always means that a file or the call itself is not valid.
+
+- **Counts** (`statements`, `response_bytes`, `js_bytes`) are judged by the largest sample.
+  A `hard` budget also fails when a sample did not report the value.
+- **Timings** (`duration_ms`) are judged by the median and can only warn. `compare` says
+  `within noise` when the head's median lies between the fastest and the slowest base sample.
+- `perf/budgets.schema.json` describes the budgets file. `report` takes only the weights
+  from it, and uses weight 1 for a scenario that is not in it.
+
+`python -m perf.check --shrunk <base repo dir> <head repo dir>` compares the scenarios and
+budgets of two checkouts. It exits 1 and names each case in which the head measures less or
+allows more than the base.
+
+### Reading a bottleneck
+
+An entry of `bottlenecks.json` is also a row of the first ranking in `summary.md`:
+
+| Key | Meaning |
+|-----|---------|
+| `id` | the same in every run for the same scenario, component, route and statement |
+| `component` | `statement`, `connection`, `handler`, `framework`, `network`, and `browser` or `runner` for the time outside every request |
+| `route`, `fingerprint` | the request's route template, and the statement's `db.query.fingerprint`; null where they do not apply |
+| `critical_path_ms` | how long the typical iteration was waiting for exactly this |
+| `weight`, `score` | the scenario's weight in `perf/budgets.json`, and the time multiplied by it |
+| `trace_ids` | the traces the time was read from; the scenario's waterfall draws the same one |
+
+Start with the highest score, find it in the waterfall, and check the statement counts for
+the route. The ranking says where the time went. It is not a prediction of what a fix gains.
+
+A value's `kind` says how far to trust it: `measured`, `derived` (calculated from measured
+values), `estimated` (depends on where a backend step is placed inside its request),
+`uninstrumented` (nothing recorded it) or `uncorrelated` (recorded, but it fits nowhere).
+
+To keep an opinion about a bottleneck, add its id and a text to `perf/annotations.json`, for
+example `{"<id>": "Probably the missing index"}`. The report shows it under a heading that
+calls it opinion. It changes no score and no order.
