@@ -1,7 +1,7 @@
 {
   "id": "pick-make",
   "version": 1,
-  "title": "A signed-in user picks a winner",
+  "title": "A signed-in user picks the other team in the first open game",
   "kind": "browser",
   "auth": "user",
   "cache": "warm",
@@ -13,12 +13,12 @@
     },
     {
       "wait": {
-        "selector": "main [role='radiogroup']:not(:has([aria-checked='true']))",
+        "selector": "main [role='radiogroup'] [role='radio'][aria-checked='false']",
         "min_count": 1
       }
     },
     {
-      "click": "main [role='radiogroup']:not(:has([aria-checked='true'])) [role='radio']",
+      "click": "main [role='radiogroup'] [role='radio'][aria-checked='false']",
       "measure": true
     }
   ],

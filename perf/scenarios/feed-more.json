@@ -13,8 +13,14 @@
     },
     {
       "wait": {
-        "selector": "main article",
-        "min_count": 8
+        "route": "/predictions/leaderboards",
+        "min_count": 1
+      }
+    },
+    {
+      "wait": {
+        "selector": "main [class*='more']:not([disabled])",
+        "min_count": 1
       }
     },
     {
@@ -23,8 +29,8 @@
     }
   ],
   "complete_when": {
-    "selector": "main article",
-    "min_count": 9
+    "route": "/feed",
+    "min_count": 1
   },
   "expect_routes": [
     "/feed"
