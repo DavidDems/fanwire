@@ -16,6 +16,7 @@ from sqlalchemy import event
 from app.db import Base, make_engine, make_session_factory
 from app.events.models import Game, Player, PlayerGameStats, Team
 from app.events.service import RatingGame, RatingLine, rating_games
+from tests.clear_tables import clear_tables
 
 STATS = (
     "field_goals_made",
@@ -42,7 +43,7 @@ def session(postgres_url):
     Base.metadata.create_all(engine)
     with make_session_factory(engine)() as session:
         yield session
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

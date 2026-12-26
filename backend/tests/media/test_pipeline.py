@@ -31,6 +31,7 @@ from app.media.pipeline import (
     MediaRejected,
 )
 from app.users.models import User
+from tests.clear_tables import clear_tables
 
 QUARANTINE_BUCKET = "fanwire-test-quarantine"
 PUBLIC_BUCKET = "fanwire-test-public"
@@ -80,7 +81,7 @@ def session_factory(postgres_url):
     engine = make_engine(postgres_url)
     Base.metadata.create_all(engine)
     yield make_session_factory(engine)
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

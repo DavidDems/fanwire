@@ -37,6 +37,7 @@ from app.posts.models import Post
 from app.posts.service import like_post
 from app.users.dependencies import get_optional_current_user
 from app.users.models import Follow, User
+from tests.clear_tables import clear_tables
 
 
 @pytest.fixture()
@@ -44,7 +45,7 @@ def engine(postgres_url):
     engine = make_engine(postgres_url)
     Base.metadata.create_all(engine)
     yield engine
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

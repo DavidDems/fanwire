@@ -30,6 +30,7 @@ from app.posts.service import (
     unlike_post,
 )
 from app.users.models import User
+from tests.clear_tables import clear_tables
 
 # report_post takes the reporter's rate limiter (POSTS-010); these tests are
 # about everything else, so it always allows.
@@ -41,7 +42,7 @@ def session_factory(postgres_url):
     engine = make_engine(postgres_url)
     Base.metadata.create_all(engine)
     yield make_session_factory(engine)
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

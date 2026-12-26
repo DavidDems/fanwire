@@ -30,11 +30,12 @@ from datetime import date
 
 import pytest
 
-from app.db import Base, make_session_factory
+from app.db import make_session_factory
 from app.feed.views import assemble_post_views
 from app.posts.data_link import DataLink
 from app.posts.service import query_feed_posts
 from app.predictions.models import Pick
+from tests.clear_tables import clear_tables
 from tests.events.players_support import (
     add_game,
     add_line,
@@ -66,7 +67,7 @@ _WORD = "countword"
 def engine(postgres_url):
     engine = make_players_engine(postgres_url)
     yield engine
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

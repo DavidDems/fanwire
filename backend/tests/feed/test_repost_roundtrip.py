@@ -27,6 +27,7 @@ from app.posts.routes import router as posts_router
 from app.search.routes import router as search_router
 from app.users.dependencies import get_current_user, get_optional_current_user
 from app.users.models import Follow, User
+from tests.clear_tables import clear_tables
 
 
 class NeverRejects(ModerationCheck):
@@ -39,7 +40,7 @@ def session_factory(postgres_url):
     engine = make_engine(postgres_url)
     Base.metadata.create_all(engine)
     yield make_session_factory(engine)
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

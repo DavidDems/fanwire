@@ -21,6 +21,7 @@ from app.dependencies import get_settings
 from app.events.models import Game, Player, PlayerGameStats, Team
 from app.ratings.params import DEFAULT_PARAMS, RatingParams
 from app.ratings.replay import replay
+from tests.clear_tables import clear_tables
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
 if str(BACKEND_ROOT) not in sys.path:
@@ -122,7 +123,7 @@ def seeded(postgres_url, monkeypatch):
     get_settings.cache_clear()
     yield engine
     get_settings.cache_clear()
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

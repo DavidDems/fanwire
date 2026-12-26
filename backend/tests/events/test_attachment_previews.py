@@ -20,8 +20,9 @@ from datetime import date, datetime
 
 import pytest
 
-from app.db import Base, make_session_factory
+from app.db import make_session_factory
 from app.events.service import TeamRef, player_detail
+from tests.clear_tables import clear_tables
 from tests.events.eras_support import ERAS_READ
 from tests.events.players_support import (
     add_game,
@@ -38,7 +39,7 @@ from tests.events.players_support import (
 def engine(postgres_url):
     engine = make_players_engine(postgres_url)
     yield engine
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

@@ -20,6 +20,7 @@ from sqlalchemy.exc import IntegrityError
 from app.db import Base, make_engine, make_session_factory
 from app.dependencies import get_session
 from app.users.models import User
+from tests.clear_tables import clear_tables
 
 DAY = date(2027, 1, 15)
 NEXT_DAY = date(2027, 1, 16)
@@ -30,7 +31,7 @@ def session_factory(postgres_url):
     engine = make_engine(postgres_url)
     Base.metadata.create_all(engine)
     yield make_session_factory(engine)
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

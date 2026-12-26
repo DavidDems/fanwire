@@ -45,6 +45,7 @@ from app.posts.routes import router as posts_router
 from app.users.dependencies import get_current_user
 from app.users.models import User
 from app.users.routes import router as users_router
+from tests.clear_tables import clear_tables
 
 _BACKEND_DIR = Path(__file__).resolve().parents[2]
 _CONSUMER_SEAM = "app.notifications.local_dispatch.handle_domain_event"
@@ -297,7 +298,7 @@ def engine(postgres_url, monkeypatch):
     # Close the app's own pool first: drop_all must not wait on its connections.
     _get_session_factory().kw["bind"].dispose()
     _clear_caches()
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

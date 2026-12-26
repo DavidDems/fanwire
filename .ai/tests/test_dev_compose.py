@@ -50,3 +50,13 @@ def test_no_bare_name_masks_an_env_file_value(backend_dev):
         f"bare environment names {bare} are unset in the container when the host "
         "shell lacks them, and outrank backend/.env"
     )
+
+
+def test_the_backend_suite_runs_files_side_by_side_with_a_cap():
+    """One worker per file at a time: a file's tests share its database. The cap is for a
+    developer's computer, where one worker per processor would start as many PostgreSQLs."""
+    if not COMPOSE.exists():
+        pytest.skip("docker-compose.yml not present")
+    backend = COMPOSE.read_text(encoding="utf-8").split("\n  backend-test:\n", 1)[1]
+    options = backend.split("PYTEST_ADDOPTS: ", 1)[1].splitlines()[0].split()
+    assert {"auto", "--maxprocesses=4", "--dist=loadfile"} <= set(options)

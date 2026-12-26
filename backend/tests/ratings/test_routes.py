@@ -15,9 +15,10 @@ from pathlib import Path
 import pytest
 from sqlalchemy import event
 
-from app.db import Base, make_session_factory
+from app.db import make_session_factory
 from app.ratings import params as params_module
 from app.ratings.params import STARTING_PARAMS
+from tests.clear_tables import clear_tables
 from tests.events.players_support import make_players_engine
 from tests.ratings.routes_support import make_client, seed
 
@@ -28,7 +29,7 @@ RATINGS_APP_DIR = Path(__file__).resolve().parents[2] / "app" / "ratings"
 def engine(postgres_url):
     engine = make_players_engine(postgres_url)
     yield engine
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

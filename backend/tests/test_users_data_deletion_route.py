@@ -12,6 +12,7 @@ from app.dependencies import get_session
 from app.main import app as main_app
 from app.users.auth import FakeTokenVerifier, VerifiedIdentity
 from app.users.dependencies import get_token_verifier
+from tests.clear_tables import clear_tables
 
 TOKEN = {"Authorization": "Bearer unchanged-token"}
 
@@ -21,7 +22,7 @@ def session_factory(postgres_url):
     engine = make_engine(postgres_url)
     Base.metadata.create_all(engine)
     yield make_session_factory(engine)
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

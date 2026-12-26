@@ -23,6 +23,7 @@ from app.db import Base, make_engine, make_session_factory
 from app.dependencies import get_session
 from app.events.models import Game, Player, PlayerGameStats, Team
 from app.events.routes import router
+from tests.clear_tables import clear_tables
 from tests.events.eras_support import ERAS_READ
 
 COUNTING_STATS = (
@@ -50,7 +51,7 @@ def engine(postgres_url):
     engine = make_engine(postgres_url)
     Base.metadata.create_all(engine)
     yield engine
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

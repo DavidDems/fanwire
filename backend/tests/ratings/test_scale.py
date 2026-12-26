@@ -68,8 +68,9 @@ def _synthetic(rng: random.Random) -> list[RatingGame]:
 
 def test_sixty_thousand_games_replay_under_thirty_seconds():
     games = _synthetic(random.Random(1))
-    started = time.perf_counter()
+    # Processor time: files run side by side, and waiting for a turn is not the replay's cost.
+    started = time.process_time()
     run = replay(games, DEFAULT_PARAMS)
-    elapsed = time.perf_counter() - started
+    elapsed = time.process_time() - started
     assert len(run.teams) == TEAMS
     assert elapsed < LIMIT_SECONDS, f"{elapsed:.1f} s"

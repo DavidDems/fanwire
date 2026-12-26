@@ -25,9 +25,10 @@ import pytest
 from fastapi import routing
 from fastapi.routing import APIRoute
 
-from app.db import Base, make_session_factory
+from app.db import make_session_factory
 from app.main import app
 from app.users import dependencies as user_dependencies
+from tests.clear_tables import clear_tables
 from tests.events.players_support import make_client, make_players_engine
 
 SUMMARY = "/events/records"
@@ -191,7 +192,7 @@ def test_the_catalog_records_carry_exactly_the_catalog_fields(live):
 def client(postgres_url):
     engine = make_players_engine(postgres_url)
     yield make_client(make_session_factory(engine))
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

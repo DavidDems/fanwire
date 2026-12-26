@@ -36,6 +36,7 @@ from app.posts.models import Post, PostLike
 from app.users.auth import FakeTokenVerifier, VerifiedIdentity
 from app.users.dependencies import get_optional_current_user, get_token_verifier
 from app.users.models import Follow, User
+from tests.clear_tables import clear_tables
 
 PAGE_FIELDS = {"items", "next_cursor", "end", "reset"}
 
@@ -45,7 +46,7 @@ def session_factory(postgres_url):
     engine = make_engine(postgres_url)
     Base.metadata.create_all(engine)
     yield make_session_factory(engine)
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

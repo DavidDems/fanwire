@@ -15,6 +15,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.db import Base, make_engine, make_session_factory
 from app.events.models import Game, Player, PlayerGameStats, Team
+from tests.clear_tables import clear_tables
 
 
 @pytest.fixture()
@@ -22,7 +23,7 @@ def session_factory(postgres_url):
     engine = make_engine(postgres_url)
     Base.metadata.create_all(engine)
     yield make_session_factory(engine)
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 
