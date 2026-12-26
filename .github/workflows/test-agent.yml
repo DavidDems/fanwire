@@ -307,10 +307,11 @@ jobs:
         run: pip install -e ".[dev]"
       - name: Audit for known CVEs (blocks on any unignored finding)
         working-directory: backend
-        # No ignores. The one there was (PYSEC-2026-1325, ecdsa) went with
-        # python-jose, which pulled ecdsa in; JWT verification is PyJWT since
-        # 2026-10-06 (wiki/CodeContext/Modules/0x01-users.md).
-        run: pip-audit
+        # One ignore, agreed by the human on 2026-12-26: CVE-2026-137940, a crash
+        # in Pillow's ImageMath, which the backend never uses. Pillow 13.0.0 is
+        # the newest release and has no fix; drop the ignore once one is out.
+        # .ai/tests/test_pip_audit_ignores.py pins the list and the reason.
+        run: pip-audit --ignore-vuln CVE-2026-137940
 
   # `backend/openapi.json` is the committed frontend/backend contract, and
   # `frontend/src/api/schema.d.ts` is the TypeScript generated from it. Either
