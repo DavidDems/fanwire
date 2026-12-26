@@ -3,8 +3,9 @@
 404 {"detail": "User not found"} for an unknown or deactivated user (the
 users module's get_public_profiles). Otherwise settled picks only: won,
 lost and voided are status counts, points the ledger's sum, accuracy
-won / (won + lost) or null, and vs_model {won, lost} over the settled picks
-whose model_prob is below 0.5. An open pick is never counted, whoever asks.
+won / (won + lost) or null, and vs_model the user's record and our
+prediction's {won, lost, model_won, model_lost} over the same settled picks,
+every one with a model_prob. An open pick is never counted, whoever asks.
 """
 
 from __future__ import annotations
@@ -16,13 +17,14 @@ import pytest
 from tests.predictions import support
 
 _NOT_FOUND = {"detail": "User not found"}
+_NO_COMPARISON = {"won": 0, "lost": 0, "model_won": 0, "model_lost": 0}
 _ZERO = {
     "won": 0,
     "lost": 0,
     "voided": 0,
     "points": 0,
     "accuracy": None,
-    "vs_model": {"won": 0, "lost": 0},
+    "vs_model": _NO_COMPARISON,
 }
 
 
@@ -78,7 +80,7 @@ def test_settled_picks_only(reads_world, reads_api):
         "voided": 1,
         "points": 30,
         "accuracy": 0.6,
-        "vs_model": {"won": 0, "lost": 0},
+        "vs_model": _NO_COMPARISON,
     }
 
 
@@ -111,7 +113,7 @@ def test_points_are_the_ledgers_sum(reads_world, reads_api):
     assert (record["won"], record["lost"]) == (1, 1)
 
 
-def test_vs_model_counts_only_settled_picks_below_one_half(reads_world, reads_api, prediction):
+def test_vs_model_compares_every_settled_pick_with_a_prediction(reads_world, reads_api, prediction):
     user = support.add_member(reads_world.engine, "fan")
     model = {"prediction_id": prediction}
     _add(reads_world, user, won=2, model_prob="0.4000", **model)
@@ -121,7 +123,8 @@ def test_vs_model_counts_only_settled_picks_below_one_half(reads_world, reads_ap
     _add(reads_world, user, won=4, lost=1)
     _add(reads_world, user, void=2, open_=5, model_prob="0.2000", **model)
     record = _record(reads_api, user.id)
-    assert record["vs_model"] == {"won": 2, "lost": 1}
+    # At 0.5 the model is on the home side, the side these picks took.
+    assert record["vs_model"] == {"won": 6, "lost": 4, "model_won": 5, "model_lost": 5}
     assert (record["won"], record["lost"], record["voided"]) == (10, 5, 2)
 
 
@@ -146,7 +149,7 @@ def test_season_filters_every_figure(reads_world, reads_api, prediction):
         "voided": 1,
         "points": 10,
         "accuracy": 0.25,
-        "vs_model": {"won": 1, "lost": 3},
+        "vs_model": {"won": 1, "lost": 3, "model_won": 3, "model_lost": 1},
     }
     assert _record(reads_api, user.id, "season=2026-27") == {
         "won": 2,
@@ -154,7 +157,7 @@ def test_season_filters_every_figure(reads_world, reads_api, prediction):
         "voided": 0,
         "points": 30,
         "accuracy": 1.0,
-        "vs_model": {"won": 0, "lost": 0},
+        "vs_model": _NO_COMPARISON,
     }
     everything = _record(reads_api, user.id)
     assert (everything["won"], everything["lost"], everything["points"]) == (3, 3, 40)

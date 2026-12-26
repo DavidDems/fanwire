@@ -4382,6 +4382,28 @@
             "title": "Lost",
             "type": "integer"
           },
+          "model_lost": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Lost"
+          },
+          "model_won": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Won"
+          },
           "points": {
             "title": "Points",
             "type": "integer"
@@ -4404,7 +4426,9 @@
           "points",
           "won",
           "lost",
-          "accuracy"
+          "accuracy",
+          "model_won",
+          "model_lost"
         ],
         "title": "PredictionBoardEntryOut",
         "type": "object"
@@ -4426,13 +4450,27 @@
             "title": "Lost",
             "type": "integer"
           },
-          "needs_verified_email": {
-            "title": "Needs Verified Email",
-            "type": "boolean"
+          "model_lost": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Lost"
           },
-          "picks_to_qualify": {
-            "title": "Picks To Qualify",
-            "type": "integer"
+          "model_won": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Won"
           },
           "points": {
             "title": "Points",
@@ -4464,8 +4502,8 @@
           "won",
           "lost",
           "accuracy",
-          "picks_to_qualify",
-          "needs_verified_email"
+          "model_won",
+          "model_lost"
         ],
         "title": "PredictionBoardMeOut",
         "type": "object"
@@ -4488,10 +4526,6 @@
                 "type": "null"
               }
             ]
-          },
-          "minimum": {
-            "title": "Minimum",
-            "type": "integer"
           },
           "model_row": {
             "anyOf": [
@@ -4518,7 +4552,6 @@
         "required": [
           "entries",
           "me",
-          "minimum",
           "model_row",
           "next_before_rank"
         ],
@@ -7177,6 +7210,14 @@
             "title": "Lost",
             "type": "integer"
           },
+          "model_lost": {
+            "title": "Model Lost",
+            "type": "integer"
+          },
+          "model_won": {
+            "title": "Model Won",
+            "type": "integer"
+          },
           "won": {
             "title": "Won",
             "type": "integer"
@@ -7184,7 +7225,9 @@
         },
         "required": [
           "won",
-          "lost"
+          "lost",
+          "model_won",
+          "model_lost"
         ],
         "title": "VsModelOut",
         "type": "object"

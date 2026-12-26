@@ -34,8 +34,8 @@ import styles from "./PicksThisWeek.module.css";
  *
  * **The month rank** is the month's global points board, the Rankings page's
  * read and key, its first page only: "12th this month", "Tied for 12th this
- * month" when another loaded entry shares the rank, the picks still to
- * qualify, or the verified email the board needs.
+ * month" when another loaded entry shares the rank, and no line until a pick
+ * has settled this month.
  *
  * Either read answering 404 is predictions off: the card renders nothing.
  * Loading holds its height with `Skeleton` lines; a failure is an alert and
@@ -137,13 +137,7 @@ function OpenCount({ games }: { games: PredictionGame[] }) {
 /** The viewer's line on the month board, or `null` when it has none. */
 function standingText(board: PredictionBoard): string | null {
   const { me } = board;
-  if (me === null) return null;
-  if (me.needs_verified_email)
-    return "Verify your email to appear on the leaderboard";
-  if (me.rank === null)
-    return me.picks_to_qualify > 0
-      ? `${me.picks_to_qualify} more ${me.picks_to_qualify === 1 ? "pick" : "picks"} to qualify this month`
-      : null;
+  if (me === null || me.rank === null) return null;
   const { rank } = me;
   const tied = board.entries.some(
     (entry) => entry.rank === rank && entry.user.id !== me.user.id,

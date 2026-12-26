@@ -77,7 +77,7 @@ standards that apply on every change are listed in
 - Settlement decides each pick from the final score: won, lost, or void for a postponed, cancelled or changed game. Points are signed entries in a ledger, so a corrected score is a new entry, never an edit, and settlement is safe to rerun ([[wiki/CodeContext/Modules/0x09a-predictions-schema|0x09a]])
 - An open pick is visible only to its owner; after the lock everyone sees the community split. A pick can be shared in a post
 - "Our prediction" is written before tip-off and never changed after it, beside its honest record ([ADR 0039](../Decisions/0039-our-prediction-disclosure-and-immutability.md))
-- Leaderboards rank points by calendar month and by season (a pick belongs to its game's US Eastern date), plus a season "Beat the model" board; Global needs a verified email and a minimum of settled picks, Following has none
+- Leaderboards rank points by calendar month and by season (a pick belongs to its game's US Eastern date), plus a season "Beat the model" board: the user's record beside our prediction's on the same picks, ranked by the difference in wins. One settled pick lists any active account, verified email or not ([ADR 0060](../Decisions/0060-open-rankings-and-beat-the-model.md))
 - One switch, `PREDICTIONS_ENABLED`: off, every `/predictions` route answers 404 like an unknown path
 - Picks settle by themselves after each sports-data load and daily at 15:00 UTC (track 40)
 - One accepted gap in production ([ADR 0049](../Decisions/0049-predictions-ui-first.md)): until track 41, there are no forecasts ("Our prediction" is absent and every pick is worth 10)
