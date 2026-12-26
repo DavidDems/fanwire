@@ -58,7 +58,12 @@ class TestThePublisher:
 
     def test_only_the_job_that_runs_no_app_code_can_write(self, publish):
         assert "\npermissions: {}\n" in publish
-        assert job_names(publish) == ["measure", "publish", "publish-suites"]
+        assert job_names(publish) == [
+            "measure",
+            "publish",
+            "publish-suites",
+            "publish-live",
+        ]
         measure, write = job_block(publish, "measure"), job_block(publish, "publish")
         assert re.findall(r"^      ([\w-]+): (\w+)", measure.split("steps:")[0], re.MULTILINE)[
             0
@@ -89,9 +94,10 @@ class TestThePublisher:
         assert [title for title in holders if "download-artifact" not in title] == [
             "Push to perf-data",
             "Push to perf-data",
+            "Push to perf-data",
         ]
         pushes = [line for line in live_lines(publish) if re.search(r"\bgit\b.*\bpush\b", line)]
-        assert len(pushes) == 2
+        assert len(pushes) == 3
         assert all(p.endswith('push "$REMOTE" HEAD:refs/heads/perf-data') for p in pushes)
         assert "--force" not in publish and "+HEAD" not in publish
 
@@ -192,3 +198,26 @@ class TestTheSuiteTimes:
         live = "\n".join(live_lines(block))
         for runs_app_code in ("measure.ps1", "docker", "npm", "pip install", "pytest"):
             assert runs_app_code not in live
+
+
+class TestTheColdStart:
+    def test_the_deployed_image_is_checked_and_required(self, gate):
+        assert "cold-start" in _timeouts_and_needs(gate)["gate"][1]
+        block = job_block(gate, "cold-start")
+        assert "target: lambda" in block
+        assert "python -m perf.cold_start" in block
+        assert "continue-on-error" not in "\n".join(live_lines(block))
+
+    def test_the_live_probe_runs_once_a_day_and_nothing_else_does_then(self, publish):
+        daily = "github.event.schedule == '17 9 * * *'"
+        assert "    - cron: \"17 9 * * *\"" in publish
+        assert daily in job_block(publish, "publish-live").split("steps:")[0]
+        for name in ("measure", "publish"):
+            condition = job_block(publish, name).split("steps:")[0]
+            assert daily.replace("==", "!=") in condition
+
+    def test_the_live_probe_makes_three_reads_of_one_public_address(self, publish):
+        body = step(publish, "Time the live site")
+        assert body.count("https://") == 1
+        assert "https://fanwire.daviddems.com/api/health/version" in body
+        assert "--calls 3" in body
