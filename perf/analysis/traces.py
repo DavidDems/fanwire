@@ -2,7 +2,7 @@
 
 import json
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from operator import attrgetter
 from pathlib import Path
@@ -87,6 +87,18 @@ def exclusive_ns(span: Span) -> int:
             uncovered += min(child.start_ns, span.end_ns) - covered_to
         covered_to = max(covered_to, min(child.end_ns, span.end_ns))
     return uncovered + span.end_ns - covered_to
+
+
+def walk(top: Span) -> Iterator[tuple[int, Span]]:
+    """The span and everything below it, each parent first, with the depth. Siblings by start."""
+    pending = [(0, top)]
+    while pending:
+        depth, span = pending.pop()
+        yield depth, span
+        later_first = sorted(
+            span.children, key=lambda child: (child.start_ns, child.span_id), reverse=True
+        )
+        pending.extend((depth + 1, child) for child in later_first)
 
 
 def _parse(line: bytes) -> Record:
