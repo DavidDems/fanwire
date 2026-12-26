@@ -1,0 +1,34 @@
+{
+  "id": "pick-make",
+  "version": 1,
+  "title": "A signed-in user picks a winner",
+  "kind": "browser",
+  "auth": "user",
+  "cache": "warm",
+  "network": "none",
+  "vars": {},
+  "steps": [
+    {
+      "goto": "/schedule"
+    },
+    {
+      "wait": {
+        "selector": "main [role='radiogroup']:not(:has([aria-checked='true']))",
+        "min_count": 1
+      }
+    },
+    {
+      "click": "main [role='radiogroup']:not(:has([aria-checked='true'])) [role='radio']",
+      "measure": true
+    }
+  ],
+  "complete_when": {
+    "route": "/predictions/picks/{nba_game_id}",
+    "min_count": 1
+  },
+  "expect_routes": [
+    "/predictions/picks/{nba_game_id}"
+  ],
+  "iterations": 3,
+  "warmup": 1
+}

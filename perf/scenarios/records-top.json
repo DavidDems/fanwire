@@ -1,0 +1,25 @@
+{
+  "id": "records-top",
+  "version": 1,
+  "title": "A guest opens the record book for the first time",
+  "kind": "browser",
+  "auth": "guest",
+  "cache": "cold",
+  "network": "none",
+  "vars": {},
+  "steps": [
+    {
+      "goto": "/stats/records"
+    }
+  ],
+  "complete_when": {
+    "route": "/events/records/holders",
+    "min_count": 1
+  },
+  "expect_routes": [
+    "/events/records",
+    "/events/records/holders"
+  ],
+  "iterations": 5,
+  "warmup": 1
+}

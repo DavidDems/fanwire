@@ -1,0 +1,34 @@
+{
+  "id": "post-like",
+  "version": 1,
+  "title": "A signed-in user likes a post in the feed",
+  "kind": "browser",
+  "auth": "user",
+  "cache": "warm",
+  "network": "none",
+  "vars": {},
+  "steps": [
+    {
+      "goto": "/"
+    },
+    {
+      "wait": {
+        "selector": "main article button[aria-label='Like']",
+        "min_count": 1
+      }
+    },
+    {
+      "click": "main article button[aria-label='Like']",
+      "measure": true
+    }
+  ],
+  "complete_when": {
+    "route": "/posts/{post_id}/like",
+    "min_count": 1
+  },
+  "expect_routes": [
+    "/posts/{post_id}/like"
+  ],
+  "iterations": 5,
+  "warmup": 1
+}

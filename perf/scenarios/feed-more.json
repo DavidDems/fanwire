@@ -1,0 +1,34 @@
+{
+  "id": "feed-more",
+  "version": 1,
+  "title": "A signed-in user loads more of the feed",
+  "kind": "browser",
+  "auth": "user",
+  "cache": "warm",
+  "network": "none",
+  "vars": {},
+  "steps": [
+    {
+      "goto": "/"
+    },
+    {
+      "wait": {
+        "selector": "main article",
+        "min_count": 8
+      }
+    },
+    {
+      "click": "main button:text-is('Load more')",
+      "measure": true
+    }
+  ],
+  "complete_when": {
+    "selector": "main article",
+    "min_count": 9
+  },
+  "expect_routes": [
+    "/feed"
+  ],
+  "iterations": 5,
+  "warmup": 1
+}
