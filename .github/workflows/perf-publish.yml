@@ -3,7 +3,7 @@ name: perf-publish
 # Measures `main` with the local perf stack and files the report on the
 # `perf-data` branch (ADR 0061 item 7). No AWS or Cognito traffic.
 #
-# Two jobs, so that the one that runs the app's code never holds a write token
+# `measure` and `publish` are two jobs, so that the one that runs the app's code never holds a write token
 # and the one that can write runs only perf/publish.py and git.
 #
 # It cannot start itself: a push made with the workflow's own token starts no
@@ -23,6 +23,10 @@ on:
   schedule:
     # Weekly, with more iterations: the run to read percentiles from.
     - cron: "41 5 * * 1"
+  workflow_run:
+    workflows: [test-agent]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       scenario:
@@ -40,6 +44,7 @@ concurrency:
 
 jobs:
   measure:
+    if: github.event_name != 'workflow_run'
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -111,7 +116,7 @@ jobs:
   publish:
     needs: measure
     if: >-
-      !cancelled() && github.ref == 'refs/heads/main' &&
+      !cancelled() && github.event_name != 'workflow_run' && github.ref == 'refs/heads/main' &&
       (github.event_name != 'workflow_dispatch' || inputs.scenario == '')
     permissions:
       contents: write
@@ -146,6 +151,74 @@ jobs:
           cd "$RUNNER_TEMP/data"
           git add --all
           git -c user.name=perf-publish -c user.email=perf-publish@users.noreply.github.com commit --quiet -m "perf: report for ${GITHUB_SHA:0:12}"
+      - name: Push to perf-data
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          auth="$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+          git -C "$RUNNER_TEMP/data" push "$REMOTE" HEAD:refs/heads/perf-data
+
+  # How long the test suites took (perf/README.md, "Timing the tests"). It measures
+  # nothing: it files the timings that a finished test-agent run of `main` kept. A
+  # pull request's run never passes the `if`, because its branch could have written
+  # those files. It can write, so it runs only perf/suite_report.py, perf/publish.py
+  # and git, all from `main`.
+  publish-suites:
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.conclusion != 'cancelled'
+    permissions:
+      actions: read
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      REMOTE: https://github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: suite-times-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/times
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - name: Write the report
+        env:
+          MEASURED_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          python3 -m perf.suite_report "$RUNNER_TEMP"/times/*.json --out "$RUNNER_TEMP/report" --commit "$MEASURED_SHA"
+          cat "$RUNNER_TEMP/report/summary.md" >> "$GITHUB_STEP_SUMMARY"
+      # Exit code 2 means the branch does not exist yet. Any other failure is
+      # a network error, and must not be taken for an empty history.
+      - name: Get the perf-data branch
+        run: |
+          set -euo pipefail
+          status=0
+          git ls-remote --exit-code --heads "$REMOTE" refs/heads/perf-data || status=$?
+          case "$status" in
+            0) git clone --quiet --depth 1 --branch perf-data "$REMOTE" "$RUNNER_TEMP/data" ;;
+            2) git init --quiet --initial-branch perf-data "$RUNNER_TEMP/data" ;;
+            *) echo "::error::could not read the perf-data branch"; exit 1 ;;
+          esac
+      - name: File the report
+        env:
+          MEASURED_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          python3 -I perf/publish.py --suites "$RUNNER_TEMP/report" "$RUNNER_TEMP/data"
+          cd "$RUNNER_TEMP/data"
+          git add --all
+          git -c user.name=perf-publish -c user.email=perf-publish@users.noreply.github.com commit --quiet -m "perf: suite times for ${MEASURED_SHA:0:12}"
       - name: Push to perf-data
         env:
           TOKEN: ${{ github.token }}

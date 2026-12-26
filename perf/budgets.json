@@ -42,7 +42,7 @@
       ]
     },
     "feed-more": {
-      "weight": 5,
+      "weight": 3,
       "expect_spans": {
         "/feed": ["fastapi.endpoint", "db.query"]
       },
@@ -66,7 +66,7 @@
       ]
     },
     "home-guest-cold": {
-      "weight": 5,
+      "weight": 10,
       "expect_spans": {
         "/feed": ["fastapi.endpoint", "db.query"],
         "/predictions/model": ["fastapi.endpoint", "db.query"]
@@ -114,7 +114,7 @@
       ]
     },
     "pick-make": {
-      "weight": 2,
+      "weight": 10,
       "expect_spans": {
         "/predictions/picks/{nba_game_id}": ["fastapi.endpoint", "db.query"]
       },
@@ -123,7 +123,7 @@
       ]
     },
     "player-open": {
-      "weight": 2,
+      "weight": 3,
       "expect_spans": {
         "/events/players/{player_id}": ["fastapi.endpoint", "db.query"],
         "/events/players/{player_id}/games": ["fastapi.endpoint", "db.query"],
@@ -137,8 +137,18 @@
         {"metric": "statements", "route": "/predictions/model", "max": 3, "level": "hard"}
       ]
     },
+    "player-ratings-open": {
+      "weight": 5,
+      "expect_spans": {
+        "/ratings/players": ["fastapi.endpoint", "db.query"]
+      },
+      "budgets": [
+        {"metric": "statements", "route": "/ratings/players", "max": 4, "level": "hard"},
+        {"metric": "response_bytes", "route": "/ratings/players", "max": 9100, "level": "warn"}
+      ]
+    },
     "post-create": {
-      "weight": 2,
+      "weight": 1,
       "expect_spans": {
         "/posts": ["fastapi.endpoint", "db.query"]
       },
@@ -147,7 +157,7 @@
       ]
     },
     "post-like": {
-      "weight": 3,
+      "weight": 1,
       "expect_spans": {
         "/feed": ["fastapi.endpoint", "db.query"],
         "/posts/{post_id}/like": ["fastapi.endpoint", "db.query"]
@@ -159,7 +169,7 @@
       ]
     },
     "rankings-open": {
-      "weight": 2,
+      "weight": 5,
       "expect_spans": {
         "/notifications": ["fastapi.endpoint", "db.query"],
         "/predictions/leaderboards": ["fastapi.endpoint", "db.query"],
@@ -175,7 +185,7 @@
       ]
     },
     "records-top": {
-      "weight": 1,
+      "weight": 3,
       "expect_spans": {
         "/events/records": ["fastapi.endpoint", "db.query"],
         "/events/records/holders": ["fastapi.endpoint", "db.query"],
@@ -191,7 +201,7 @@
       ]
     },
     "schedule-open": {
-      "weight": 3,
+      "weight": 10,
       "expect_spans": {
         "/events/seasons/{season}/schedule": ["fastapi.endpoint", "db.query"],
         "/notifications": ["fastapi.endpoint", "db.query"],
@@ -210,7 +220,7 @@
       ]
     },
     "search-open": {
-      "weight": 2,
+      "weight": 1,
       "expect_spans": {
         "/events/players": ["fastapi.endpoint", "db.query"],
         "/predictions/model": ["fastapi.endpoint", "db.query"],
@@ -226,7 +236,7 @@
       ]
     },
     "season-open": {
-      "weight": 1,
+      "weight": 5,
       "expect_spans": {
         "/events/seasons": ["fastapi.endpoint", "db.query"],
         "/events/seasons/{season}/champion": ["fastapi.endpoint", "db.query"],
@@ -247,7 +257,7 @@
       ]
     },
     "thread-open": {
-      "weight": 3,
+      "weight": 1,
       "expect_spans": {
         "/events/games/recent": ["fastapi.endpoint", "db.query"],
         "/feed": ["fastapi.endpoint", "db.query"],

@@ -144,6 +144,22 @@ jobs:
           cache-to: type=gha,mode=max,scope=backend-test
       - name: Run backend test suite
         run: docker compose run --rm backend-test
+      # Information only: neither step can change the suite's verdict.
+      - name: Show where the test time went
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          python3 -m perf.suite_report perf/results/suites/backend.json --out "$RUNNER_TEMP/suite-report"
+          cat "$RUNNER_TEMP/suite-report/summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the test timings
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: suite-times-backend
+          path: perf/results/suites/backend.json
+          if-no-files-found: ignore
+          retention-days: 14
 
   frontend-test:
     needs: changes
@@ -164,6 +180,22 @@ jobs:
           cache-to: type=gha,mode=max,scope=frontend-test
       - name: Run frontend test suite
         run: docker compose run --rm frontend-test
+      # Information only: neither step can change the suite's verdict.
+      - name: Show where the test time went
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          python3 -m perf.suite_report perf/results/suites/frontend.json --out "$RUNNER_TEMP/suite-report"
+          cat "$RUNNER_TEMP/suite-report/summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the test timings
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: suite-times-frontend
+          path: perf/results/suites/frontend.json
+          if-no-files-found: ignore
+          retention-days: 14
 
   # Static checks (handoff.md §10, D5). `tsc` used to run first in deploy.yml,
   # after merge, and ruff, mypy and eslint only when a session ran them by hand,

@@ -21,6 +21,10 @@ From two full local runs on 2026-12-26 with the dataset of `perf/README.md`. Ret
 | Every signed-in request first asks PostgreSQL whether the `account_authorities` table exists; a like asks three times | about 1 ms each time, `ready()` in `backend/app/users/lifecycle.py` | Measured. It is a deliberate migration guard: ask before removing it |
 | The record holders' route runs 16 statements | `records-top`, `/events/records/holders` | Measured, when the answer is not cached |
 
+**In production, look at cold starts first.** From the [AWS runbook](performance-aws-runbook.md), 19 to 26 December 2026: 195 of 3,610 API invocations started a new container, about 2.2 s each (median). The slowest 5 % of calls took 3.7 to 6.1 s on six of the seven days, while the median was 60 to 80 ms on most. The database was about 4 % busy. The local runs cannot show this.
+
+**The test suites are a bottleneck of their own**, because every change waits for them. `backend-test` takes 17 to 33 minutes on GitHub, and no other job takes more than about 6. The newest times are in [`latest-suites/summary.md`](https://github.com/DavidDems/fanwire/blob/perf-data/latest-suites/summary.md), and `perf/README.md` "Timing the tests" says how to read them. The same steps apply: evidence, cause, one change, compare. The proof is the suite's time over several runs with the same number of tests passing.
+
 ## 1. Choose from evidence
 
 1. Read the newest report: [`latest/summary.md` on the `perf-data` branch](https://github.com/DavidDems/fanwire/blob/perf-data/latest/summary.md). If that branch does not exist yet, make a report with step 2.

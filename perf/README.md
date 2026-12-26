@@ -390,7 +390,7 @@ allows more than the base.
 
 ### The budgets in this repository
 
-`perf/budgets.json` covers the 19 scenarios in `perf/scenarios/`. Its numbers come from
+`perf/budgets.json` covers the 20 scenarios in `perf/scenarios/`. Its numbers come from
 three measured runs of 2026-12-26 (Windows, Docker Desktop):
 
 - `statements`, `hard`: the largest number that any request of the route ran. The feed's
@@ -406,8 +406,10 @@ three measured runs of 2026-12-26 (Windows, Docker Desktop):
 - No `duration_ms` yet: a limit needs a history from one kind of computer, which the runs on
   `main` now collect.
 
-The weights are a guess at how often people make each journey, not a measurement. Correct
-them from production's request counts (`performance-aws-runbook.md` in the wiki).
+The weights are how the repository's owner sees people use the app (2026-12-26), not a
+measurement: 10 for opening home, the schedule and making picks, 5 for the stats tables and
+the rankings, and 1 for posts, threads, likes and search. Pages nobody named, such as one
+game or one player, have 3. Expect posting to grow, and correct the weights when it does.
 
 ### In CI
 
@@ -444,3 +446,29 @@ values), `estimated` (depends on where a backend step is placed inside its reque
 To keep an opinion about a bottleneck, add its id and a text to `perf/annotations.json`, for
 example `{"<id>": "Probably the missing index"}`. The report shows it under a heading that
 calls it opinion. It changes no score and no order.
+
+## Timing the tests
+
+Every run of the two test containers, here and in CI, also writes how long each test file took
+and in which phase, to `perf/results/suites/backend.json` or `frontend.json`. `perf/suites/`
+holds the pytest plugin and the vitest reporter that `docker-compose.yml` loads for it. They
+only observe: a timing that cannot be written never changes a suite's result.
+
+```powershell
+python -m perf.suite_report perf/results/suites/backend.json --out perf/results/suite-report
+```
+
+`summary.md` there has the total, the time per phase, and the slowest files and tests. Add
+`--against <an earlier suites.json>` for a before and after.
+
+- Backend phases: `setup` and `teardown` are fixtures, such as creating a database or
+  migrating it, and `call` is the tests themselves. Frontend phases: `environment` (jsdom),
+  `setup`, `import` and `tests`.
+- The frontend runs files side by side, so its phases add up to more than the suite took.
+- A run overwrites the last one, and a run of some files times only those. A frontend run
+  with arguments of its own is not timed.
+- In CI, each test job shows the report in the run's summary. After a run on `main`,
+  `perf-publish.yml` adds it to the `perf-data` branch under `suites/`.
+- Nothing blocks on these times. The same suite takes 17 to 33 minutes on GitHub's computers,
+  so compare several runs, or two on one computer.
+- Making a suite faster must not remove, skip or weaken a test.

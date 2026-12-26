@@ -80,9 +80,7 @@ def timings(suite="backend", wall=100.0, files=None, passed=True):
         "started_at": "2026-12-26T10:11:12Z",
         "wall_s": wall,
         "files": [{"file": f, "tests": n, "phases": p} for f, n, p in files],
-        "tests": [
-            {"id": f"{f}::t", "file": f, "seconds": sum(p.values())} for f, _, p in files
-        ],
+        "tests": [{"id": f"{f}::t", "file": f, "seconds": sum(p.values())} for f, _, p in files],
     }
 
 
