@@ -157,3 +157,44 @@ class TestThePullRequestCheck:
         assert "write" not in "\n".join(live_lines(block))
         assert "secrets." not in block and "github.token" not in block
         assert re.search(r"^    timeout-minutes: \d+", block, re.MULTILINE)
+
+
+class TestTheSuiteTimes:
+    """How long the tests themselves take. It informs and never blocks."""
+
+    @pytest.fixture
+    def suites(self) -> str:
+        return (WORKFLOWS / "suite-times.yml").read_text(encoding="utf-8")
+
+    def test_both_suites_keep_their_timings_and_cannot_fail_for_them(self, gate):
+        for name in ("backend-test", "frontend-test"):
+            titled = {step_title(c): c for c in steps_in(job_block(gate, name))}
+            for title in ("Show where the test time went", "Keep the test timings"):
+                assert "continue-on-error: true" in titled[title], (name, title)
+                assert step_if(titled[title]) == "${{ !cancelled() }}", (name, title)
+
+    def test_it_publishes_only_finished_runs_of_main(self, suites):
+        assert "    workflows: [test-agent]\n    types: [completed]" in triggers(suites)
+        condition = job_block(suites, "publish").split("steps:")[0]
+        assert "github.event.workflow_run.event == 'push'" in condition
+        assert "github.event.workflow_run.head_branch == 'main'" in condition
+
+    def test_it_runs_no_app_code_and_pushes_one_branch(self, suites):
+        assert "\npermissions: {}\n" in suites
+        assert job_names(suites) == ["publish"]
+        block = job_block(suites, "publish")
+        assert dict(re.findall(r"^      ([\w-]+): (read|write)\b", block, re.MULTILINE)) == {
+            "actions": "read",
+            "contents": "write",
+        }
+        live = "\n".join(live_lines(block))
+        for runs_app_code in ("docker", "npm", "pip install", "pytest"):
+            assert runs_app_code not in live
+        pushes = [line for line in live_lines(suites) if re.search(r"\bgit\b.*\bpush\b", line)]
+        assert len(pushes) == 1
+        assert pushes[0].endswith('push "$REMOTE" HEAD:refs/heads/perf-data')
+        assert "--force" not in suites and "+HEAD" not in suites
+
+    def test_it_never_writes_beside_the_other_publisher(self, suites, publish):
+        group = "\nconcurrency:\n  group: perf-publish\n"
+        assert group in suites and group in publish
