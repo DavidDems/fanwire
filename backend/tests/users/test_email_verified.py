@@ -37,6 +37,7 @@ from app.users.service import (
     soft_delete_user,
     sync_email_verified,
 )
+from tests.clear_tables import clear_tables
 from tests.events.players_support import recorded_statements
 
 RECENT_AUTH_TIME = int(datetime.now(UTC).timestamp())
@@ -50,7 +51,7 @@ def db(postgres_url):
     engine = make_engine(postgres_url)
     Base.metadata.create_all(engine)
     yield SimpleNamespace(engine=engine, factory=make_session_factory(engine))
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

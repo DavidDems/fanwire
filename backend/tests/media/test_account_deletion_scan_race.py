@@ -25,6 +25,7 @@ from app.media import lambda_handler
 from app.media.models import Media, MediaStatus
 from app.media.pipeline import ImageUploadPipeline
 from app.users.models import AccountAuthority, User
+from tests.clear_tables import clear_tables
 
 WAIT_SECONDS = 15
 QUARANTINE = "race-quarantine"
@@ -240,7 +241,7 @@ def race(postgres_url, monkeypatch):
     for worker in workers:
         worker.thread.join(WAIT_SECONDS)
     assert all(not worker.thread.is_alive() for worker in workers), "worker leaked beyond test"
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
     get_settings.cache_clear()
 

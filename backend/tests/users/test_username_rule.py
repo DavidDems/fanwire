@@ -43,6 +43,7 @@ from app.users.dependencies import (
 from app.users.models import Follow, User
 from app.users.routes import router as users_router
 from app.users.schemas import CreateUserRequest
+from tests.clear_tables import clear_tables
 
 USERNAME_MSG = (
     "Use 1 to 30 letters, numbers, underscores or dots, "
@@ -115,7 +116,7 @@ def session_factory(postgres_url):
     engine = make_engine(postgres_url)
     Base.metadata.create_all(engine)
     yield make_session_factory(engine)
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

@@ -21,10 +21,11 @@ from datetime import UTC, date, datetime
 
 import pytest
 
-from app.db import Base, make_session_factory
+from app.db import make_session_factory
 from app.events.service import game_ids_for_team
 from app.posts.models import EventMention, Post
 from app.users.models import Follow
+from tests.clear_tables import clear_tables
 from tests.events.players_support import (
     add_game,
     add_line,
@@ -46,7 +47,7 @@ from tests.feed.data_link_support import (
 def engine(postgres_url):
     engine = make_players_engine(postgres_url)
     yield engine
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

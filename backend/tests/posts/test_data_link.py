@@ -31,7 +31,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
-from app.db import Base, make_session_factory
+from app.db import make_session_factory
 from app.dependencies import get_event_bus, get_session
 from app.eventbus import InMemoryEventPublisher, PostEventBus
 from app.main import app as main_app
@@ -42,6 +42,7 @@ from app.posts.moderation import ModerationCheck, ModerationContext
 from app.users.auth import FakeTokenVerifier, VerifiedIdentity
 from app.users.dependencies import get_token_verifier
 from app.users.service import create_user
+from tests.clear_tables import clear_tables
 from tests.events.players_support import (
     add_game,
     add_line,
@@ -72,7 +73,7 @@ RECENT_AUTH_TIME = int(datetime.now(UTC).timestamp())
 def session_factory(postgres_url):
     engine = make_players_engine(postgres_url)
     yield make_session_factory(engine)
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

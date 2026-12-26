@@ -29,6 +29,7 @@ from app.events import load_handler, nba_history
 from app.events.dataset import DatasetError
 from app.events.errors import UnrecognizedTeamError
 from app.events.models import Game, PlayerGameStats, Team
+from tests.clear_tables import clear_tables
 from tests.events.schedule_support import SCHEDULE_HEADER, schedule_row, write_csv
 from tests.events.test_nba_history import (
     BOS,
@@ -57,7 +58,7 @@ def engine(postgres_url):
     engine = make_engine(postgres_url)
     Base.metadata.create_all(engine)
     yield engine
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

@@ -42,6 +42,7 @@ from app.users.auth import FakeTokenVerifier, VerifiedIdentity
 from app.users.dependencies import get_token_verifier
 from app.users.models import Follow, User
 from app.users.service import create_user, soft_delete_user
+from tests.clear_tables import clear_tables
 
 TOKEN = {"Authorization": "Bearer unchanged-token"}
 NOT_FOUND = {"detail": "Post not found"}
@@ -58,7 +59,7 @@ def session_factory(postgres_url):
     engine = make_engine(postgres_url)
     Base.metadata.create_all(engine)
     yield make_session_factory(engine)
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

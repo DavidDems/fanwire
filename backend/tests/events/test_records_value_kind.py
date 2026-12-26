@@ -31,10 +31,11 @@ from typing import Any
 
 import pytest
 
-from app.db import Base, make_session_factory
+from app.db import make_session_factory
 from app.events.models import PlayerGameStats
 from app.events.records import RECORDS, RECORDS_BY_ID, RecordDefinition
 from app.main import app
+from tests.clear_tables import clear_tables
 from tests.events.players_support import (
     COUNTING_STATS,
     add_game,
@@ -168,7 +169,7 @@ def test_entries_and_holders_carry_the_nullable_figures(schemas, name):
 def engine(postgres_url):
     engine = make_players_engine(postgres_url)
     yield engine
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

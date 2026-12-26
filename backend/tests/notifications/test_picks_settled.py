@@ -31,6 +31,7 @@ import app.dependencies as app_dependencies
 from app.db import Base, make_engine, make_session_factory
 from app.dependencies import get_event_bus, get_session, get_settings
 from app.users.models import User
+from tests.clear_tables import clear_tables
 
 _BACKEND_DIR = Path(__file__).resolve().parents[2]
 _OPENAPI_PATH = _BACKEND_DIR / "openapi.json"
@@ -42,7 +43,7 @@ def session_factory(postgres_url):
     engine = make_engine(postgres_url)
     Base.metadata.create_all(engine)
     yield make_session_factory(engine)
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 
@@ -564,7 +565,7 @@ def local_stack(postgres_url, monkeypatch):
     # The app's own pool first: drop_all must not wait on its connections.
     app_dependencies._get_session_factory().kw["bind"].dispose()
     _clear_caches()
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

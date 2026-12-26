@@ -464,7 +464,7 @@ python -m perf.suite_report perf/results/suites/backend.json --out perf/results/
 - Backend phases: `setup` and `teardown` are fixtures, such as creating a database or
   migrating it, and `call` is the tests themselves. Frontend phases: `environment` (jsdom),
   `setup`, `import` and `tests`.
-- The frontend runs files side by side, so its phases add up to more than the suite took.
+- Both suites run files side by side, so the phases add up to more than the suite took.
 - A run overwrites the last one, and a run of some files times only those. A frontend run
   with arguments of its own is not timed.
 - In CI, each test job shows the report in the run's summary. After a run on `main`,

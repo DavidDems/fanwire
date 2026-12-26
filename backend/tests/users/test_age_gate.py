@@ -27,6 +27,7 @@ from app.users.auth import VerifiedIdentity
 from app.users.dependencies import get_current_identity, get_current_user
 from app.users.models import User
 from app.users.routes import router
+from tests.clear_tables import clear_tables
 
 # The age gate is evaluated against today's date in UTC (handoff.md §10, D5:
 # ruff's DTZ011, once CI ran ruff), so this suite's "today" has to be the same
@@ -56,7 +57,7 @@ def session_factory(postgres_url):
     engine = make_engine(postgres_url)
     Base.metadata.create_all(engine)
     yield make_session_factory(engine)
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

@@ -23,6 +23,7 @@ from app.ratings.models import PlayerRating, PlayerSeasonRating, TeamSeasonRatin
 from app.ratings.params import STARTING_PARAMS
 from app.ratings.replay import replay
 from app.ratings.service import RatingsNotFittedError, refresh_ratings
+from tests.clear_tables import clear_tables
 from tests.events.players_support import add_game, add_line, add_player, add_team
 
 SEASONS = ("1979-80", "1981-82", "1982-83")
@@ -33,7 +34,7 @@ def engine(postgres_url):
     engine = make_engine(postgres_url)
     Base.metadata.create_all(engine)
     yield engine
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 
@@ -241,7 +242,7 @@ def _statements_for(postgres_url: str, players_per_team: int) -> int:
                 event.remove(engine, "before_cursor_execute", record)
             return len(statements)
     finally:
-        Base.metadata.drop_all(engine)
+        clear_tables(engine)
         engine.dispose()
 
 

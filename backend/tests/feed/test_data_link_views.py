@@ -22,7 +22,7 @@ from itertools import count
 import pytest
 from sqlalchemy import update
 
-from app.db import Base, make_session_factory
+from app.db import make_session_factory
 from app.events.models import Game, Player, PlayerGameStats
 from app.events.service import (
     game_final_previews,
@@ -30,6 +30,7 @@ from app.events.service import (
     player_game_previews,
 )
 from app.posts.models import EventMention, Post
+from tests.clear_tables import clear_tables
 from tests.events.players_support import (
     add_game,
     add_line,
@@ -67,7 +68,7 @@ def _word() -> str:
 def engine(postgres_url):
     engine = make_players_engine(postgres_url)
     yield engine
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

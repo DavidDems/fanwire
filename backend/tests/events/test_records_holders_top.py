@@ -26,7 +26,8 @@ from typing import Any
 
 import pytest
 
-from app.db import Base, make_session_factory
+from app.db import make_session_factory
+from tests.clear_tables import clear_tables
 from tests.events.eras_support import ERAS_READ
 from tests.events.players_support import make_client, make_players_engine
 from tests.events.records_support import RECORD_IDS, build_fixture, recorded_queries
@@ -71,7 +72,7 @@ STATEMENT_SIZES: tuple[tuple[str, ...], ...] = (
 def engine(postgres_url):
     engine = make_players_engine(postgres_url)
     yield engine
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

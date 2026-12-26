@@ -49,9 +49,10 @@ from datetime import date
 
 import pytest
 
-from app.db import Base, make_session_factory
+from app.db import make_session_factory
 from app.events.record_totals import rebuild_record_totals
 from app.main import app
+from tests.clear_tables import clear_tables
 from tests.events.players_support import (
     add_line,
     add_player,
@@ -72,7 +73,7 @@ OLD_RULE_SEASON = "2019-20"
 def engine(postgres_url):
     engine = make_players_engine(postgres_url)
     yield engine
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

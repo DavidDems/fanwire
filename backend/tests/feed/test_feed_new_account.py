@@ -30,6 +30,7 @@ from app.feed.routes import router
 from app.posts.models import EventMention, Post
 from app.users.dependencies import get_optional_current_user
 from app.users.models import User
+from tests.clear_tables import clear_tables
 
 _LONG_AGO = datetime(2020, 1, 1, tzinfo=UTC)
 
@@ -39,7 +40,7 @@ def session_factory(postgres_url):
     engine = make_engine(postgres_url)
     Base.metadata.create_all(engine)
     yield make_session_factory(engine)
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

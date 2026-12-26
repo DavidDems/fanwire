@@ -47,8 +47,11 @@ services:
       AWS_SECRET_ACCESS_KEY: local
       # Every run writes how long each test file took to
       # perf/results/suites/backend.json (perf/README.md, "Timing the tests").
+      # Files run side by side, each worker with its own PostgreSQL. A file stays
+      # on one worker, because its tests share a database. At most 4 workers, so
+      # that a computer with many processors keeps its memory.
       PYTHONPATH: /suites
-      PYTEST_ADDOPTS: -p pytest_timings
+      PYTEST_ADDOPTS: -p pytest_timings -n auto --maxprocesses=4 --dist=loadfile
       SUITE_TIMES: /suite-times/backend.json
     # docker-outside-of-docker: a handful of tests (e.g. test_db_session.py)
     # use testcontainers to spin up their own ephemeral Postgres rather than
