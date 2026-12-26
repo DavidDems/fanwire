@@ -8,7 +8,7 @@
       },
       "budgets": [
         {"metric": "statements", "route": "/feed", "max": 9, "level": "hard"},
-        {"metric": "response_bytes", "route": "/feed", "max": 3200, "level": "warn"}
+        {"metric": "response_bytes", "route": "/feed", "max": 3800, "level": "warn"}
       ]
     },
     "api-feed-user": {
@@ -17,8 +17,8 @@
         "/feed": ["fastapi.endpoint", "db.query"]
       },
       "budgets": [
-        {"metric": "statements", "route": "/feed", "max": 17, "level": "hard"},
-        {"metric": "response_bytes", "route": "/feed", "max": 3200, "level": "warn"}
+        {"metric": "statements", "route": "/feed", "max": 18, "level": "hard"},
+        {"metric": "response_bytes", "route": "/feed", "max": 3800, "level": "warn"}
       ]
     },
     "api-leaderboard": {
@@ -47,7 +47,7 @@
         "/feed": ["fastapi.endpoint", "db.query"]
       },
       "budgets": [
-        {"metric": "statements", "route": "/feed", "max": 17, "level": "hard"},
+        {"metric": "statements", "route": "/feed", "max": 18, "level": "hard"},
         {"metric": "response_bytes", "route": "/feed", "max": 3800, "level": "warn"}
       ]
     },
@@ -68,16 +68,13 @@
     "home-guest-cold": {
       "weight": 5,
       "expect_spans": {
-        "/events/games/recent": ["fastapi.endpoint", "db.query"],
         "/feed": ["fastapi.endpoint", "db.query"],
         "/predictions/model": ["fastapi.endpoint", "db.query"]
       },
       "budgets": [
         {"metric": "js_bytes", "max": 188000, "level": "hard"},
-        {"metric": "statements", "route": "/events/games/recent", "max": 4, "level": "hard"},
-        {"metric": "response_bytes", "route": "/events/games/recent", "max": 2000, "level": "warn"},
         {"metric": "statements", "route": "/feed", "max": 9, "level": "hard"},
-        {"metric": "response_bytes", "route": "/feed", "max": 3200, "level": "warn"},
+        {"metric": "response_bytes", "route": "/feed", "max": 3800, "level": "warn"},
         {"metric": "statements", "route": "/predictions/model", "max": 3, "level": "hard"}
       ]
     },
@@ -93,7 +90,7 @@
         {"metric": "statements", "route": "/events/games/recent", "max": 4, "level": "hard"},
         {"metric": "response_bytes", "route": "/events/games/recent", "max": 2000, "level": "warn"},
         {"metric": "statements", "route": "/feed", "max": 9, "level": "hard"},
-        {"metric": "response_bytes", "route": "/feed", "max": 3200, "level": "warn"},
+        {"metric": "response_bytes", "route": "/feed", "max": 3800, "level": "warn"},
         {"metric": "statements", "route": "/predictions/model", "max": 3, "level": "hard"}
       ]
     },
@@ -109,8 +106,8 @@
       "budgets": [
         {"metric": "statements", "route": "/events/games/recent", "max": 4, "level": "hard"},
         {"metric": "response_bytes", "route": "/events/games/recent", "max": 2000, "level": "warn"},
-        {"metric": "statements", "route": "/feed", "max": 17, "level": "hard"},
-        {"metric": "response_bytes", "route": "/feed", "max": 3200, "level": "warn"},
+        {"metric": "statements", "route": "/feed", "max": 18, "level": "hard"},
+        {"metric": "response_bytes", "route": "/feed", "max": 3800, "level": "warn"},
         {"metric": "statements", "route": "/notifications", "max": 4, "level": "hard"},
         {"metric": "statements", "route": "/predictions/model", "max": 3, "level": "hard"},
         {"metric": "statements", "route": "/users/me", "max": 5, "level": "hard"}
@@ -143,12 +140,9 @@
     "post-create": {
       "weight": 2,
       "expect_spans": {
-        "/feed": ["fastapi.endpoint", "db.query"],
         "/posts": ["fastapi.endpoint", "db.query"]
       },
       "budgets": [
-        {"metric": "statements", "route": "/feed", "max": 17, "level": "hard"},
-        {"metric": "response_bytes", "route": "/feed", "max": 3200, "level": "warn"},
         {"metric": "statements", "route": "/posts", "max": 11, "level": "hard"}
       ]
     },
@@ -159,7 +153,7 @@
         "/posts/{post_id}/like": ["fastapi.endpoint", "db.query"]
       },
       "budgets": [
-        {"metric": "statements", "route": "/feed", "max": 17, "level": "hard"},
+        {"metric": "statements", "route": "/feed", "max": 18, "level": "hard"},
         {"metric": "response_bytes", "route": "/feed", "max": 3800, "level": "warn"},
         {"metric": "statements", "route": "/posts/{post_id}/like", "max": 12, "level": "hard"}
       ]
@@ -264,7 +258,7 @@
         {"metric": "statements", "route": "/events/games/recent", "max": 4, "level": "hard"},
         {"metric": "response_bytes", "route": "/events/games/recent", "max": 2000, "level": "warn"},
         {"metric": "statements", "route": "/feed", "max": 9, "level": "hard"},
-        {"metric": "response_bytes", "route": "/feed", "max": 3200, "level": "warn"},
+        {"metric": "response_bytes", "route": "/feed", "max": 3800, "level": "warn"},
         {"metric": "statements", "route": "/feed/thread/{post_id}", "max": 11, "level": "hard"},
         {"metric": "response_bytes", "route": "/feed/thread/{post_id}", "max": 2100, "level": "warn"},
         {"metric": "statements", "route": "/predictions/model", "max": 3, "level": "hard"}

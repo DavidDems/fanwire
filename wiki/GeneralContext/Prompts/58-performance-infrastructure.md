@@ -21,10 +21,11 @@ You are a Director (`AGENTS.md` "Agent system"). Name every restricted-tree edit
 
 Verify with `git log origin/main` and `gh pr list`.
 
-- PERF-002 (backend tracing, #403) and PERF-003 (trace analysis, #401) are built.
-- A minted token gives a signed-in page in a real browser (proven; PERF-004's brief has the recipe).
-- On `main`, the `load` profile fails its own limit on the feed: p95 701 ms against 500 (one run, one machine). Nobody has looked for the cause yet.
-- Briefs 54 and 55 are still changing the home feed, so the home baseline must be retaken when they finish.
+- Every deliverable below is built. PERF-002 (#403) and PERF-003 (#401) are on `main`; the rest is in open pull requests, to merge in this order: #405, #407, #408, #409, #410, then the CI and scenarios one. #406 (AWS runbook) goes any time after #405.
+- **Left for a session after those merges:** see that `perf-counts` passes on a real runner and that `perf-publish` creates the `perf-data` branch; set `duration_ms` budgets from its history; then retire this brief.
+- **Left for the human:** the AWS runbook. No AWS command has been run.
+- What the first runs showed, and how a session uses it: `wiki/GeneralContext/Architecture/performance-optimization.md`.
+- Briefs 54 and 55 were still changing the home feed on 2026-12-26, so retake the home baseline when they finish.
 
 ## Deliverables, in order
 

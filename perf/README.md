@@ -391,11 +391,14 @@ allows more than the base.
 ### The budgets in this repository
 
 `perf/budgets.json` covers the 19 scenarios in `perf/scenarios/`. Its numbers come from
-measured runs of 2026-12-26 (Windows, Docker Desktop):
+three measured runs of 2026-12-26 (Windows, Docker Desktop):
 
-- `statements`, `hard`: the largest number that any request of the route ran. A `/feed` page
-  may use two more than most pages do, because the feed's order is random and a page with a
-  repost needs them.
+- `statements`, `hard`: the largest number that any request of the route ran. The feed's
+  order is random, so `/feed` has the most that a page of the seeded posts can need: 7 for a
+  guest and 15 signed in, 2 more when the page has a repost or a reply, and 1 more when the
+  viewer reposted one of its posts. One query per post would add at least 4.
+- Only routes that every iteration requested have a budget: a budgeted route that is missing
+  from a run fails it.
 - `js_bytes`, `hard`: 3% above the measured value, on the three scenarios that start with an
   empty cache. A feature that needs more JavaScript raises the number in its own pull request,
   where a reviewer sees it.
