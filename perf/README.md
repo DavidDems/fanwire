@@ -109,6 +109,63 @@ and at least one request. The whole run must also keep `http_req_failed` under
 1%. These limits are deliberately generous, because the real gate is the `load`
 comparison.
 
+## Tracing a run
+
+A traced run records what each backend request spent its time on: the request
+itself, FastAPI's own steps, the wait for a database connection (`db.connect`)
+and every SQL statement (`db.query`). `backend/app/perf_tracing.py` does it.
+
+Two variables switch it on, and both are needed:
+
+- `ENVIRONMENT` must be exactly `perf`. `backend-perf` always sets it.
+- `PERF_TRACE_DIR` is the directory the traces go to. It must already exist.
+
+With `PERF_TRACE_DIR` unset or empty, nothing is traced. With it set and any
+other `ENVIRONMENT`, the backend refuses to start.
+
+`docker-compose.yml` passes `PERF_TRACE_DIR` through to `backend-perf` and mounts
+`./perf/results/traces` at `/var/task/perf-traces`. So set it to that path before
+the run, and clear it afterwards:
+
+```powershell
+$env:PERF_TRACE_DIR = "/var/task/perf-traces"; powershell -File perf/run.ps1 -Profile smoke; Remove-Item Env:PERF_TRACE_DIR
+```
+
+Tracing adds work to every request, so do not compare a traced run's latency
+with an untraced one.
+
+Each backend process appends to its own file, `spans-<pid>.jsonl`, and writes a
+span as soon as it finishes. If a write fails, the process logs one warning and
+keeps serving requests. A line is one JSON object with these keys:
+
+| Key | Value |
+|-----|-------|
+| `trace_id` | the request's trace, taken from its `traceparent` header if it has one |
+| `span_id` | this span |
+| `parent_id` | the span it ran under, or `null` |
+| `name` | for example `GET /events/games/{game_id}`, `fastapi.endpoint` or `db.query` |
+| `clock` | always `backend` |
+| `start_ns`, `end_ns` | nanoseconds since 1970, on the backend's clock |
+| `status` | `ok` or `error` |
+| `attributes` | only the ones listed below |
+
+These are the only attributes written:
+
+- `http.request.method`
+- `http.route`: the template, such as `/users/{user_id}`
+- `http.response.status_code`
+- `code.function.name`
+- `error.type`: the exception's class name
+- `db.query.text`: the statement with every string and number replaced by `?`,
+  comments removed, and an `IN` list of values shortened to `in (...)`
+- `db.query.fingerprint`: the first 16 hex characters of that text's SHA-256, the
+  same for one statement whatever its values
+- `db.response.rows`: the row count, when the driver reports one
+
+Never recorded: the path with its ids, the query string, headers, cookies, the
+request or response body, statement parameters, exception messages and span
+events.
+
 ## Results and the baseline
 
 Everything is written to `perf/results/`, which is git-ignored:
