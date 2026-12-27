@@ -352,9 +352,11 @@ def test_prefetch_jwks_fills_the_cache_the_token_verifier_reads(fakes):
     assert fakes.jwks_fetches == 1
 
 
-def test_warm_up_builds_each_cached_client_once(fakes, cold_start):
+def test_warm_up_builds_only_the_event_bus_client(fakes, cold_start):
+    """Uploads, sign-up and account deletion build the S3 and Cognito clients when they need
+    them: every cold start paid for both, and no page load uses either."""
     cold_start.warm_up()
-    assert fakes.clients == Counter({"events": 1, "s3": 1, "cognito-idp": 1})
+    assert fakes.clients == Counter({"events": 1})
 
     first = (
         app_dependencies.get_event_bus(),
@@ -380,6 +382,7 @@ def test_warm_up_then_two_requests_do_each_piece_of_work_once(fakes, cold_start)
     assert fakes.engines_made == 1
     assert fakes.checkouts == 1
     assert fakes.jwks_fetches == 1
+    # The two the warm-up leaves out are built by the first use and kept.
     assert fakes.clients == Counter({"events": 1, "s3": 1, "cognito-idp": 1})
     assert fakes.logger.failures() == []
 

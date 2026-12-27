@@ -22,11 +22,10 @@ from collections import Counter
 import pytest
 
 import app.dependencies as app_dependencies
-import app.media.dependencies as media_dependencies
 import app.users.dependencies as users_dependencies
 from tests.test_cold_start import ColdStartFakes
 
-ALL_CLIENTS = Counter({"events": 1, "s3": 1, "cognito-idp": 1})
+WARMED_CLIENTS = Counter({"events": 1})
 
 
 @pytest.fixture
@@ -70,7 +69,7 @@ def test_a_failing_settings_step_is_logged_and_the_later_steps_still_run(fakes, 
     assert fakes.engines_made == 1
     assert fakes.checkouts == 1
     assert fakes.jwks_fetches == 1
-    assert fakes.clients == ALL_CLIENTS
+    assert fakes.clients == WARMED_CLIENTS
 
 
 def test_a_failing_database_step_is_logged_and_the_later_steps_still_run(fakes, cold_start):
@@ -80,7 +79,7 @@ def test_a_failing_database_step_is_logged_and_the_later_steps_still_run(fakes, 
 
     _assert_logged_once_without_secret(fakes, "database")
     assert fakes.jwks_fetches == 1
-    assert fakes.clients == ALL_CLIENTS
+    assert fakes.clients == WARMED_CLIENTS
 
     # The request path then builds the engine lazily, as today.
     fakes.fail_database = False
@@ -95,7 +94,7 @@ def test_a_failing_jwks_step_is_logged_and_the_later_steps_still_run(fakes, cold
 
     _assert_logged_once_without_secret(fakes, "jwks")
     assert fakes.engines_made == 1
-    assert fakes.clients == ALL_CLIENTS
+    assert fakes.clients == WARMED_CLIENTS
 
     # The request path then fetches the JWKS lazily, as today.
     fakes.fail_jwks = False
@@ -104,7 +103,7 @@ def test_a_failing_jwks_step_is_logged_and_the_later_steps_still_run(fakes, cold
     assert fakes.jwks_fetches == 2
 
 
-def test_a_failing_clients_step_is_logged_and_the_request_path_builds_them_lazily(
+def test_a_failing_clients_step_is_logged_and_the_request_path_builds_it_lazily(
     fakes, cold_start
 ):
     fakes.fail_clients = True
@@ -117,9 +116,7 @@ def test_a_failing_clients_step_is_logged_and_the_request_path_builds_them_lazil
     assert fakes.checkouts == 1
     assert fakes.jwks_fetches == 1
 
-    # Nothing failed got cached: the request path builds each client lazily.
+    # Nothing failed got cached: the request path builds the client lazily.
     fakes.fail_clients = False
     app_dependencies.get_event_bus()
-    media_dependencies.get_s3_client()
-    users_dependencies.get_cognito_client()
-    assert fakes.clients == ALL_CLIENTS
+    assert fakes.clients == WARMED_CLIENTS
