@@ -311,3 +311,46 @@ describe("DeferredAuthService passes the inner service's failures through unchan
     expect((caught as AuthError).code).toBe("NotAuthorizedException");
   });
 });
+
+describe("DeferredAuthService answers a visitor who loaded the page as a guest itself", () => {
+  it("restores nothing and has no token, without waiting for the load", async () => {
+    const service = new DeferredAuthService(() => pending().promise, true);
+
+    await expect(service.refreshSession()).resolves.toBeNull();
+    await expect(service.getIdToken()).resolves.toBeNull();
+  });
+
+  it("still starts the load at construction, so a sign-in finds it ready", () => {
+    const loader = vi.fn(() => pending().promise);
+
+    new DeferredAuthService(loader, true);
+
+    expect(loader).toHaveBeenCalledTimes(1);
+  });
+
+  it("waits for the loaded service when a session was stored", async () => {
+    const inner = fakeInner();
+    inner.getIdToken.mockResolvedValue("stored-token");
+    const load = pending();
+    const service = new DeferredAuthService(() => load.promise, false);
+    let answered = false;
+
+    const call = service.getIdToken().finally(() => {
+      answered = true;
+    });
+    await settle();
+    expect(answered).toBe(false);
+
+    load.resolve(inner);
+    await expect(call).resolves.toBe("stored-token");
+  });
+
+  it("asks the loaded service once it is there, since a sign-in went through it", async () => {
+    const inner = fakeInner();
+    inner.getIdToken.mockResolvedValue("in-memory-token");
+    const service = new DeferredAuthService(() => Promise.resolve(inner), true);
+    await settle();
+
+    await expect(service.getIdToken()).resolves.toBe("in-memory-token");
+  });
+});

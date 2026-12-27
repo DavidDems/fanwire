@@ -200,7 +200,11 @@ compose's `MediaWidget` and `components/ui/Avatar`.
   for the game and player details, which resolves to the same chunks. The
   feed, search, the thread modal, `DetailModal` and the shell stay eager.
   `BackgroundRoutes` wraps the page alone in one
-  `<Suspense fallback={<StatusLine>…}>`; the profile route adds its own
+  `<Suspense fallback={<StatusLine>…}>`. When the app opens on that line,
+  `LazyPage` keeps it up as ordinary content and brings the page in as a
+  transition: React holds a page that replaces a fallback for up to 300 ms, and
+  its data requests with it (`lazy-page-arrival.test.tsx`). On the first render
+  only, as a page on screen would lose its state. The profile route adds its own
   (`FRONTEND-033`, [[0x08b-frontend-auth#profile-and-follow-frontend-003]]). `DetailModal` has its own around
   its `<Outlet />`, so a lazy detail never unmounts the dialog. `lazy-routes.test.ts` pins this through the static import
   graph from `main.tsx`.

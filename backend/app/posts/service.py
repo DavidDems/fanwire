@@ -14,7 +14,7 @@ users.User) -- plus media/'s public read function
 app.media.service.processed_media_for_posts (see the repost toggle below),
 and nothing else cross-module.
 
-query_feed_posts/query_feed_lane/like_counts/liked_post_ids/reply_counts/
+query_feed_posts/query_feed_lanes/like_counts/liked_post_ids/reply_counts/
 repost_counts/reposted_post_ids/posts_by_ids/mentioned_game_ids_by_post/
 replies_to are
 this module's public read interface for feed/ (a later unit, per
@@ -44,16 +44,24 @@ posts are deleted, never by reading the column themselves.
 
 from __future__ import annotations
 
-from collections.abc import Collection
+import math
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from functools import lru_cache
 from typing import Any, Literal
 
 from sqlalchemy import (
+    BigInteger,
+    BindParameter,
     ColumnElement,
+    DateTime,
     Double,
+    Integer,
+    Select,
     Text,
     and_,
+    bindparam,
     case,
     cast,
     delete,
@@ -63,6 +71,7 @@ from sqlalchemy import (
     or_,
     select,
     tuple_,
+    union_all,
     update,
 )
 from sqlalchemy.orm import Session, aliased
@@ -306,7 +315,9 @@ def _in_feed_pool() -> ColumnElement[bool]:
     return and_(or_(Post.is_reply.is_(False), has_a_like), _visible())
 
 
-def _relevant_to_games(game_ids: Collection[int]) -> list[ColumnElement[bool]]:
+def _relevant_to_games(
+    game_ids: Collection[int] | BindParameter[Any],
+) -> list[ColumnElement[bool]]:
     """A post is relevant to a game through a legacy EventMention, a
     game_final link or a player_game link to a line in it (POSTS-006); a
     player_career link never counts. The mention is an IN subquery, not a
@@ -321,7 +332,7 @@ def _relevant_to_games(game_ids: Collection[int]) -> list[ColumnElement[bool]]:
 @dataclass(frozen=True)
 class FeedWeights:
     """The home feed's weight constants (ADR 0056 items 4, 5), handed to
-    query_feed_lane by feed/, which owns their values (app.feed.weights):
+    query_feed_lanes by feed/, which owns their values (app.feed.weights):
     w = (1 + like ln(1+likes) + reply ln(1+replies) + repost ln(1+reposts))
     x max(recency_floor, 0.5^(age_hours / half_life_hours))
     x fresh_boost (under fresh_hours) x team_boost (team-linked)."""
@@ -334,6 +345,16 @@ class FeedWeights:
     fresh_hours: float
     fresh_boost: float
     team_boost: float
+
+
+@dataclass(frozen=True)
+class FeedLane:
+    """One lane to read: the pool's posts by `author_ids` and not by
+    `exclude_author_ids` (None: no restriction), after the (key, id) `after`."""
+
+    author_ids: Collection[int] | None = None
+    exclude_author_ids: Collection[int] | None = None
+    after: tuple[str, int] | None = None
 
 
 @dataclass(frozen=True)
@@ -358,39 +379,63 @@ def _float8(value: Any) -> ColumnElement[float]:
     return cast(value, Double())
 
 
-def query_feed_lane(
-    session: Session,
-    *,
-    seed: int,
-    author_ids: Collection[int] | None,
-    exclude_author_ids: Collection[int] | None,
-    boosted_game_ids: Collection[int] | None,
-    weights: FeedWeights,
-    now: datetime,
-    after: tuple[str, int] | None,
-    limit: int,
-) -> list[FeedCandidate]:
-    """One lane of the home feed's seeded weighted-random sequence (ADR
-    0056): query_feed_posts' pool, restricted to `author_ids` and without
-    `exclude_author_ids` (None: no restriction), in ascending (key, id)
-    after `after`, at most `limit` rows.
+def _constant(value: float) -> ColumnElement[float]:
+    return literal(value, Double())
 
-    key = -ln(u) / w, u = (|hashtextextended(seed || ':' || id, 0)| + 1)
-    / 9.3e18 (cast to float8 before abs: abs of the minimum bigint
-    overflows), w FeedWeights' formula at `now`. Counts: every like, as
-    like_counts; direct replies and reposts (plain and quote), only
-    _visible() ones, as reply_counts and repost_counts. A text-less repost
-    is weighed by its original's counts (media is not consulted: posts/ has
-    no SQL view of media/). team_linked: relevant to one of
-    `boosted_game_ids`, as query_feed_posts' mentioned_game_ids matches.
 
-    The key leaves SQL as text and `after`'s key is cast back to float8 in
-    SQL, so a continuation compares exactly what the previous read ranked
-    by. One statement; the counts are grouped aggregates hash-joined to the
-    pool, one pass over each table."""
-    if author_ids is not None and not author_ids:
-        return []
+#: An hour past the age where a post reaches the recency floor, so that
+#: rounding cannot move a post across it.
+_FLOOR_SLACK_HOURS = 1
 
+
+def _recency_times(weights: FeedWeights, now: datetime) -> dict[str, datetime]:
+    """_recency's parameters: its clock, and the two ages as timestamps."""
+    times = {"now": now, "fresh_since": now - timedelta(hours=weights.fresh_hours)}
+    if weights.recency_floor > 0:
+        hours_to_floor = weights.half_life_hours * math.log2(1 / weights.recency_floor)
+        times["at_floor_before"] = now - timedelta(hours=hours_to_floor + _FLOOR_SLACK_HOURS)
+    return times
+
+
+def _recency(weights: FeedWeights) -> ColumnElement[float]:
+    """FeedWeights' recency factor, without the fresh boost. The exact age is
+    numeric arithmetic, the dearest part of a weight, so it is computed only
+    for posts still above the floor."""
+    now = bindparam("now", type_=DateTime(timezone=True))
+    age_hours = func.greatest(
+        _constant(0.0), _float8(func.extract("epoch", now - Post.created_at)) / 3600.0
+    )
+    recency: ColumnElement[float] = func.greatest(
+        _constant(weights.recency_floor),
+        func.power(_constant(0.5), age_hours / _constant(weights.half_life_hours)),
+    )
+    if weights.recency_floor > 0:
+        at_floor_before = bindparam("at_floor_before", type_=DateTime(timezone=True))
+        recency = case(
+            (Post.created_at < at_floor_before, _constant(weights.recency_floor)), else_=recency
+        )
+    return recency
+
+
+def _ids_parameter(name: str) -> BindParameter[Any]:
+    return bindparam(name, type_=BigInteger(), expanding=True)
+
+
+@dataclass(frozen=True)
+class _LaneShape:
+    """Which of a FeedLane's conditions its SQL has; the values are parameters."""
+
+    author_ids: bool
+    exclude_author_ids: bool
+    after: bool
+
+
+@lru_cache(maxsize=32)
+def _feed_lanes_statement(
+    shapes: tuple[_LaneShape, ...], boosted: bool, weights: FeedWeights
+) -> Select[Any]:
+    """query_feed_lanes' statement. Kept once built: on a pool of 1,000
+    posts, building it takes about as long as running it."""
     counted_id = case(
         (
             and_(
@@ -402,9 +447,8 @@ def query_feed_lane(
         ),
         else_=Post.id,
     )
-    # Counts as three grouped aggregates, hash-joined on counted_id: one pass
-    # over each table per read. Per-row LATERAL probes were ~10x slower on a
-    # 20k-post pool, mostly from JIT compiling the probe plan.
+    # Grouped aggregates, hash-joined on counted_id: per-row LATERAL probes
+    # were ~10x slower on a 20k-post pool.
     response = aliased(Post)
     likes = (
         select(PostLike.post_id.label("pid"), func.count().label("n"))
@@ -423,86 +467,155 @@ def query_feed_lane(
         .group_by(response.original_post_id)
         .subquery("reposts")
     )
-    team_linked = or_(*_relevant_to_games(boosted_game_ids)) if boosted_game_ids else false()
+    team_linked = (
+        or_(*_relevant_to_games(_ids_parameter("boosted_game_ids"))) if boosted else false()
+    )
+    hashed = func.hashtextextended(
+        bindparam("seed_prefix", type_=Text()) + cast(Post.id, Text()), 0
+    )
+    u = (func.abs(_float8(hashed)) + 1.0) / _constant(_HASH_SCALE)
 
-    pool = (
+    counted = (
         select(
             Post.id.label("id"),
-            Post.created_at.label("created_at"),
+            Post.author_id.label("author_id"),
             func.coalesce(likes.c.n, 0).label("likes"),
             func.coalesce(replies.c.n, 0).label("replies"),
             func.coalesce(reposts.c.n, 0).label("reposts"),
             team_linked.label("team_linked"),
+            _recency(weights).label("recency"),
+            (Post.created_at > bindparam("fresh_since", type_=DateTime(timezone=True))).label(
+                "fresh"
+            ),
+            (-func.ln(u)).label("unweighted_key"),
         )
         .select_from(Post)
         .outerjoin(likes, likes.c.pid == counted_id)
         .outerjoin(replies, replies.c.pid == counted_id)
         .outerjoin(reposts, reposts.c.pid == counted_id)
         .where(_in_feed_pool())
+        .subquery("counted")
     )
-    if author_ids is not None:
-        pool = pool.where(Post.author_id.in_(author_ids))
-    if exclude_author_ids:
-        pool = pool.where(Post.author_id.not_in(exclude_author_ids))
-    counted = pool.subquery("counted")
-
-    def constant(value: float) -> ColumnElement[float]:
-        return literal(value, Double())
-
-    age_hours = func.greatest(
-        constant(0.0),
-        _float8(func.extract("epoch", literal(now) - counted.c.created_at)) / 3600.0,
-    )
-    recency = func.greatest(
-        constant(weights.recency_floor),
-        func.power(constant(0.5), age_hours / constant(weights.half_life_hours)),
-    )
+    # The order of these factors is part of the cursor's contract: another one
+    # can change a key's last digit, and an open sequence would skip a post.
     weight = (
         (
             1.0
-            + constant(weights.like) * func.ln(1.0 + _float8(counted.c.likes))
-            + constant(weights.reply) * func.ln(1.0 + _float8(counted.c.replies))
-            + constant(weights.repost) * func.ln(1.0 + _float8(counted.c.reposts))
+            + _constant(weights.like) * func.ln(1.0 + _float8(counted.c.likes))
+            + _constant(weights.reply) * func.ln(1.0 + _float8(counted.c.replies))
+            + _constant(weights.repost) * func.ln(1.0 + _float8(counted.c.reposts))
         )
-        * recency
-        * case(
-            (age_hours < constant(weights.fresh_hours), constant(weights.fresh_boost)), else_=1.0
-        )
-        * case((counted.c.team_linked, constant(weights.team_boost)), else_=1.0)
+        * counted.c.recency
+        * case((counted.c.fresh, _constant(weights.fresh_boost)), else_=1.0)
+        * case((counted.c.team_linked, _constant(weights.team_boost)), else_=1.0)
     )
-    weighted = select(counted, weight.label("weight")).subquery("weighted")
+    weighted = (
+        select(counted, weight.label("weight"))
+        .cte("weighted")
+        .prefix_with("MATERIALIZED", dialect="postgresql")
+    )
 
-    hashed = func.hashtextextended(literal(f"{seed}:", Text()) + cast(weighted.c.id, Text()), 0)
-    u = (func.abs(_float8(hashed)) + 1.0) / constant(_HASH_SCALE)
-    keyed = select(weighted, (-func.ln(u) / weighted.c.weight).label("key")).subquery("keyed")
+    def read(index: int, shape: _LaneShape) -> Select[Any]:
+        key = weighted.c.unweighted_key / weighted.c.weight
+        stmt = select(literal(index).label("lane"), weighted, key.label("key"))
+        if shape.author_ids:
+            stmt = stmt.where(weighted.c.author_id.in_(_ids_parameter(f"author_ids_{index}")))
+        if shape.exclude_author_ids:
+            stmt = stmt.where(
+                weighted.c.author_id.not_in(_ids_parameter(f"exclude_author_ids_{index}"))
+            )
+        if shape.after:
+            after_key = bindparam(f"after_key_{index}", type_=Text())
+            after_id = bindparam(f"after_id_{index}", type_=BigInteger())
+            stmt = stmt.where(tuple_(key, weighted.c.id) > tuple_(_float8(after_key), after_id))
+        return stmt.order_by(key, weighted.c.id).limit(bindparam("lane_limit", type_=Integer()))
 
-    stmt = select(
-        Post,
-        cast(keyed.c.key, Text()),
-        keyed.c.weight,
-        keyed.c.likes,
-        keyed.c.replies,
-        keyed.c.reposts,
-        keyed.c.team_linked,
-    ).join(keyed, keyed.c.id == Post.id)
-    if after is not None:
-        after_key, after_id = after
-        stmt = stmt.where(
-            tuple_(keyed.c.key, keyed.c.id) > tuple_(_float8(literal(after_key, Text())), after_id)
+    keyed = union_all(*(read(index, shape) for index, shape in enumerate(shapes))).subquery("keyed")
+    return (
+        select(
+            keyed.c.lane,
+            Post,
+            cast(keyed.c.key, Text()),
+            keyed.c.weight,
+            keyed.c.likes,
+            keyed.c.replies,
+            keyed.c.reposts,
+            keyed.c.team_linked,
         )
-    rows = session.execute(stmt.order_by(keyed.c.key, keyed.c.id).limit(limit)).all()
-    return [
-        FeedCandidate(
-            post=post,
-            key=key,
-            weight=weight_value,
-            likes=like_count,
-            replies=reply_count,
-            reposts=repost_count,
-            team_linked=bool(linked),
+        .join(keyed, keyed.c.id == Post.id)
+        .order_by(keyed.c.lane, keyed.c.key, keyed.c.id)
+    )
+
+
+def query_feed_lanes(
+    session: Session,
+    *,
+    seed: int,
+    lanes: Sequence[FeedLane],
+    boosted_game_ids: Collection[int] | None,
+    weights: FeedWeights,
+    now: datetime,
+    limit: int,
+) -> list[list[FeedCandidate]]:
+    """Lanes of the home feed's seeded weighted-random sequence (ADR 0056):
+    for each of `lanes`, query_feed_posts' pool restricted as the lane says,
+    in ascending (key, id) after its `after`, at most `limit` rows.
+
+    key = -ln(u) / w, u = (|hashtextextended(seed || ':' || id, 0)| + 1)
+    / 9.3e18 (cast to float8 before abs: abs of the minimum bigint
+    overflows), w FeedWeights' formula at `now`. Counts: every like, as
+    like_counts; direct replies and reposts (plain and quote), only
+    _visible() ones, as reply_counts and repost_counts. A text-less repost
+    is weighed by its original's counts (media is not consulted: posts/ has
+    no SQL view of media/). team_linked: relevant to one of
+    `boosted_game_ids`, as query_feed_posts' mentioned_game_ids matches.
+
+    The key leaves SQL as text and `after`'s key is cast back to float8 in
+    SQL, so a continuation compares exactly what the previous read ranked
+    by.
+
+    One statement, however many lanes: the pool is weighed once, in a
+    materialized CTE of narrow rows, and each lane sorts its part of it. The
+    counts are grouped aggregates hash-joined to the pool, one pass over each
+    table; the posts themselves are fetched only for the rows returned."""
+    parameters: dict[str, Any] = {
+        "seed_prefix": f"{seed}:",
+        "lane_limit": limit,
+        **_recency_times(weights, now),
+    }
+    if boosted_game_ids:
+        parameters["boosted_game_ids"] = list(boosted_game_ids)
+    shapes = []
+    for index, lane in enumerate(lanes):
+        if lane.author_ids is not None:
+            parameters[f"author_ids_{index}"] = list(lane.author_ids)
+        if lane.exclude_author_ids:
+            parameters[f"exclude_author_ids_{index}"] = list(lane.exclude_author_ids)
+        if lane.after is not None:
+            parameters[f"after_key_{index}"], parameters[f"after_id_{index}"] = lane.after
+        shapes.append(
+            _LaneShape(
+                author_ids=lane.author_ids is not None,
+                exclude_author_ids=bool(lane.exclude_author_ids),
+                after=lane.after is not None,
+            )
         )
-        for post, key, weight_value, like_count, reply_count, repost_count, linked in rows
-    ]
+    statement = _feed_lanes_statement(tuple(shapes), bool(boosted_game_ids), weights)
+    rows = session.execute(statement, parameters).all()
+    read_lanes: list[list[FeedCandidate]] = [[] for _ in lanes]
+    for index, post, key, weight_value, like_count, reply_count, repost_count, linked in rows:
+        read_lanes[index].append(
+            FeedCandidate(
+                post=post,
+                key=key,
+                weight=weight_value,
+                likes=like_count,
+                replies=reply_count,
+                reposts=repost_count,
+                team_linked=bool(linked),
+            )
+        )
+    return read_lanes
 
 
 def like_counts(session: Session, post_ids: Collection[int]) -> dict[int, int]:
@@ -594,7 +707,7 @@ def _visible(post: Any = Post) -> ColumnElement[bool]:
     """The one visibility rule every read applies: the owner has not
     deleted the post and its author is not deactivated. Recovering an
     account lifts only the second half, so a deleted post stays gone.
-    `post` is Post or an alias of it (query_feed_lane's counts)."""
+    `post` is Post or an alias of it (query_feed_lanes' counts)."""
     return and_(post.deleted_at.is_(None), _live_author(post))
 
 

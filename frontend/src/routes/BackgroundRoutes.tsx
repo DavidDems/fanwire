@@ -1,4 +1,11 @@
-import { Suspense } from "react";
+import {
+  Suspense,
+  startTransition,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   matchRoutes,
   useLocation,
@@ -40,17 +47,46 @@ export function flowOnly(route: RouteObject): RouteObject {
   return { ...route, handle } as RouteObject;
 }
 
-function isFlowOnly(route: RouteObject): boolean {
-  const handle: unknown = route.handle;
-  return (
-    typeof handle === "object" &&
-    handle !== null &&
-    (handle as OverlayHandle).flowOnly === true
-  );
+function isFlowOnly({ handle }: RouteObject): boolean {
+  return (handle as OverlayHandle | undefined)?.flowOnly === true;
 }
 
 /** What the feed's address looks like when there is no page to keep underneath. */
 const FEED: Partial<Location> = { pathname: "/" };
+
+/**
+ * The page, behind a loading line while its chunks load.
+ *
+ * React holds back a page that replaces a Suspense fallback until the fallback
+ * has been up for 300 ms, and the page asks for its data only once it is on
+ * screen. So when the app opens on the fallback, the same line takes its place
+ * as ordinary content, and the page follows as a transition: React keeps the
+ * line until the chunks are here, then shows the page at once.
+ *
+ * On the first render only: later there is a page on screen, which would lose
+ * its state to the line.
+ */
+function LazyPage({ page }: { page: ReactNode }) {
+  const [lineOnly, setLineOnly] = useState(false);
+  const fallback = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    if (fallback.current === null) return;
+    setLineOnly(true);
+    startTransition(() => setLineOnly(false));
+  }, []);
+
+  return (
+    <Suspense
+      fallback={
+        <StatusLine>
+          <span ref={fallback}>Loading…</span>
+        </StatusLine>
+      }
+    >
+      {lineOnly ? <StatusLine>Loading…</StatusLine> : page}
+    </Suspense>
+  );
+}
 
 /**
  * The page in `main`, and a modal over it when the address is a modal's —
@@ -79,9 +115,9 @@ const FEED: Partial<Location> = { pathname: "/" };
  * this position is the re-mount this exists to avoid.
  *
  * **One Suspense for the lazy pages** (`FRONTEND-015`): a page's chunk is
- * waited for behind a loading line in `main`. It sits around the page alone,
- * so a lazy page never takes the modal over it down with it; the modal has
- * its own, inside its dialog (`DetailModal`).
+ * waited for behind a loading line in `main` (`LazyPage`). It sits around the
+ * page alone, so a lazy page never takes the modal over it down with it; the
+ * modal has its own, inside its dialog (`DetailModal`).
  *
  * Mounted as the layout's one splat child, so the pages and overlays stay data
  * in `routes.tsx` and `AppLayout` keeps its plain `<Outlet />`.
@@ -90,8 +126,8 @@ export function BackgroundRoutes({ pages, overlays }: BackgroundRoutesProps) {
   const location = useLocation();
   const matched = useRoutes(overlays);
   const inFlow = useIsFlowEntry();
-  const flowOnlyMatch = (matchRoutes(overlays, location) ?? []).some(
-    ({ route }) => isFlowOnly(route),
+  const flowOnlyMatch = matchRoutes(overlays, location)?.some(({ route }) =>
+    isFlowOnly(route),
   );
   const overlay = flowOnlyMatch && !inFlow ? null : matched;
   const background = useFlowBackground();
@@ -100,7 +136,7 @@ export function BackgroundRoutes({ pages, overlays }: BackgroundRoutesProps) {
 
   return (
     <>
-      <Suspense fallback={<StatusLine>Loading…</StatusLine>}>{page}</Suspense>
+      <LazyPage page={page} />
       <ModalFlowScope>{overlay}</ModalFlowScope>
     </>
   );

@@ -1,4 +1,4 @@
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, type ComponentType } from "react";
 import { Navigate, type RouteObject } from "react-router-dom";
 
 import { ProfileLoading } from "../features/profile/ProfileLoading";
@@ -18,93 +18,73 @@ import { NotFoundView } from "./views";
  * Every page but the first paint loads as its own chunk (FRONTEND-015): the
  * feed, search, the thread modal and the shell stay in the main one (the
  * composer's chunk is loaded by `ComposeModal`, inside its dialog). Each
- * page is a named export, so `lazy` is handed an adapter to a default one.
- * `BackgroundRoutes` holds the one Suspense they wait behind.
+ * page is a named export, and `React.lazy` wants a default one: `lazyPage`
+ * adapts them. `BackgroundRoutes` holds the one Suspense they wait behind.
  */
-const NotificationsPage = lazy(() =>
-  import("../features/notifications/NotificationsPage").then((m) => ({
-    default: m.NotificationsPage,
-  })),
+function lazyPage(load: () => Promise<ComponentType>) {
+  return lazy(() => load().then((page) => ({ default: page })));
+}
+
+const NotificationsPage = lazyPage(() =>
+  import("../features/notifications/NotificationsPage").then(
+    (m) => m.NotificationsPage,
+  ),
 );
-const HistoryPage = lazy(() =>
-  import("../features/history/HistoryPage").then((m) => ({
-    default: m.HistoryPage,
-  })),
+const HistoryPage = lazyPage(() =>
+  import("../features/history/HistoryPage").then((m) => m.HistoryPage),
 );
-const AccountSettings = lazy(() =>
-  import("../features/account/AccountSettings").then((m) => ({
-    default: m.AccountSettings,
-  })),
+const AccountSettings = lazyPage(() =>
+  import("../features/account/AccountSettings").then((m) => m.AccountSettings),
 );
-const ProfilePage = lazy(() =>
-  import("../features/profile/ProfilePage").then((m) => ({
-    default: m.ProfilePage,
-  })),
+const ProfilePage = lazyPage(() =>
+  import("../features/profile/ProfilePage").then((m) => m.ProfilePage),
 );
-const GamePage = lazy(() =>
-  import("../features/games/GamePage").then((m) => ({ default: m.GamePage })),
+const GamePage = lazyPage(() =>
+  import("../features/games/GamePage").then((m) => m.GamePage),
 );
-const PlayerPage = lazy(() =>
-  import("../features/players/PlayerPage").then((m) => ({
-    default: m.PlayerPage,
-  })),
+const PlayerPage = lazyPage(() =>
+  import("../features/players/PlayerPage").then((m) => m.PlayerPage),
 );
-const PlayerStatsPage = lazy(() =>
-  import("../features/players/PlayerStatsPage").then((m) => ({
-    default: m.PlayerStatsPage,
-  })),
+const PlayerStatsPage = lazyPage(() =>
+  import("../features/players/PlayerStatsPage").then((m) => m.PlayerStatsPage),
 );
-const StatsPage = lazy(() =>
-  import("../features/stats/StatsPage").then((m) => ({ default: m.StatsPage })),
+const StatsPage = lazyPage(() =>
+  import("../features/stats/StatsPage").then((m) => m.StatsPage),
 );
-const SeasonsTab = lazy(() =>
-  import("../features/stats/SeasonsTab").then((m) => ({
-    default: m.SeasonsTab,
-  })),
+const SeasonsTab = lazyPage(() =>
+  import("../features/stats/SeasonsTab").then((m) => m.SeasonsTab),
 );
-const RecordsTab = lazy(() =>
-  import("../features/stats/RecordsTab").then((m) => ({
-    default: m.RecordsTab,
-  })),
+const RecordsTab = lazyPage(() =>
+  import("../features/stats/RecordsTab").then((m) => m.RecordsTab),
 );
-const PlayersTab = lazy(() =>
-  import("../features/stats/PlayersTab").then((m) => ({
-    default: m.PlayersTab,
-  })),
+const PlayersTab = lazyPage(() =>
+  import("../features/stats/PlayersTab").then((m) => m.PlayersTab),
 );
-const SchedulePage = lazy(() =>
-  import("../features/schedule/SchedulePage").then((m) => ({
-    default: m.SchedulePage,
-  })),
+const SchedulePage = lazyPage(() =>
+  import("../features/schedule/SchedulePage").then((m) => m.SchedulePage),
 );
-const ModelRecordPage = lazy(() =>
-  import("../features/predictions/ModelRecordPage").then((m) => ({
-    default: m.ModelRecordPage,
-  })),
+const ModelRecordPage = lazyPage(() =>
+  import("../features/predictions/ModelRecordPage").then(
+    (m) => m.ModelRecordPage,
+  ),
 );
-const RankingsPage = lazy(() =>
-  import("../features/predictions/RankingsPage").then((m) => ({
-    default: m.RankingsPage,
-  })),
+const RankingsPage = lazyPage(() =>
+  import("../features/predictions/RankingsPage").then((m) => m.RankingsPage),
 );
-const SignInPage = lazy(() =>
-  import("../auth/SignInPage").then((m) => ({ default: m.SignInPage })),
+const SignInPage = lazyPage(() =>
+  import("../auth/SignInPage").then((m) => m.SignInPage),
 );
-const SignUpPage = lazy(() =>
-  import("../auth/SignUpPage").then((m) => ({ default: m.SignUpPage })),
+const SignUpPage = lazyPage(() =>
+  import("../auth/SignUpPage").then((m) => m.SignUpPage),
 );
-const ConfirmPage = lazy(() =>
-  import("../auth/ConfirmPage").then((m) => ({ default: m.ConfirmPage })),
+const ConfirmPage = lazyPage(() =>
+  import("../auth/ConfirmPage").then((m) => m.ConfirmPage),
 );
-const ForgotPasswordPage = lazy(() =>
-  import("../auth/ForgotPasswordPage").then((m) => ({
-    default: m.ForgotPasswordPage,
-  })),
+const ForgotPasswordPage = lazyPage(() =>
+  import("../auth/ForgotPasswordPage").then((m) => m.ForgotPasswordPage),
 );
-const ProfileSetupPage = lazy(() =>
-  import("../auth/ProfileSetupPage").then((m) => ({
-    default: m.ProfileSetupPage,
-  })),
+const ProfileSetupPage = lazyPage(() =>
+  import("../auth/ProfileSetupPage").then((m) => m.ProfileSetupPage),
 );
 
 /**
