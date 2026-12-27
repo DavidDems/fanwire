@@ -84,7 +84,13 @@ def _postgres_server():
     second: the suite's cost scaled with the number of FILES, not with the
     amount of testing in them.
     """
-    with PostgresContainer("postgres:18-alpine") as pg:
+    # Its data is thrown away with it, so it need not survive a crash: no waiting for the disk.
+    # No autovacuum: it would run at any moment, and clear_tables.py relies on it staying off.
+    server = PostgresContainer("postgres:18-alpine").with_command(
+        "postgres -c fsync=off -c synchronous_commit=off -c full_page_writes=off"
+        " -c autovacuum=off"
+    )
+    with server as pg:
         yield pg
 
 

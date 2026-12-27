@@ -93,7 +93,7 @@ Moved to [[wiki/CodeContext/Standards/build-deployment-post-deploy|After a deplo
 ## Local dev (`docker-compose.yml`)
 `postgres` (`postgres:18-alpine`, real Postgres matching RDS's 18, not sqlite) backs the one-shot `backend-test` and `frontend-test`; `backend-dev` is the browser-clickable dev API on `http://localhost:8001`; a `perf` profile adds `postgres-perf`, `backend-perf` and `k6`. Dev/test tooling only, never deployed.
 
-`backend-test` runs up to four test files side by side (`pytest-xdist`), each worker with its own PostgreSQL. Tests in one file run in order on one worker and share a database, so a file must never depend on another file. Between tests, a fixture empties the tables with `tests/clear_tables.py`. Only a file whose tests change the tables themselves uses `Base.metadata.drop_all`, which costs about 0.5 s a test. Add `-n 0` to run without workers, for example to use a debugger.
+`backend-test` runs up to four test files side by side (`pytest-xdist`), each worker with its own PostgreSQL. Tests in one file run in order on one worker and share a database, so a file must never depend on another file. Between tests, a fixture empties the tables with `tests/clear_tables.py`. Only a file whose tests change the tables themselves uses `Base.metadata.drop_all`, which costs about 0.5 s a test. A file whose tests all need the same costly rows builds them once with `tests/saved_rows.py`; each test still gets its own copy. That PostgreSQL runs with `fsync` and autovacuum off (`tests/conftest.py`), for tests only. Add `-n 0` to run without workers, for example to use a debugger.
 
 ## Parts
 - [[wiki/CodeContext/Standards/build-deployment-packages|Packages]] — backend, frontend and infra dependencies; why CDK is TypeScript.
