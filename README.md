@@ -3,6 +3,14 @@
 Written by `.github/workflows/perf-publish.yml`. Do not edit by hand.
 How to read them: `perf/README.md` on `main`.
 
+## The first call to the live site each day
+
+Milliseconds, from a GitHub computer. The difference is about what a cold start costs.
+
+| When | First call | Next calls |
+| --- | ---: | ---: |
+| 2026-12-27T16:11:00Z | 3781 | 88 |
+
 ## The app ([latest](latest/summary.md))
 
 - [20261227T015900Z-ff7fadd66057](runs/20261227T015900Z-ff7fadd66057/summary.md)
