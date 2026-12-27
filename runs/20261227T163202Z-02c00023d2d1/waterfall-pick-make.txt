@@ -1,0 +1,27 @@
+pick-make at commit 02c00023d2d170cd25c18e4f58347bc32c9624d7
+Trace 2a3bded43597868cc80ae3090e47d777, 57.51 ms: the completed iteration with the median duration.
+
+Each line is one step, below and to the right of the step that started it. Times are in
+milliseconds, and the start counts from the start of the iteration. Every time taken is
+measured. The kind is that of the start: the browser and the backend have different
+clocks, so a backend step's start is estimated by placing it in the middle of its request.
+The bars show the iteration only: a step that outlasts it is cut off at the right edge.
+
+     start       time  kind       |                                        |  step
+      0.00      57.51  measured   |########################################|  the whole iteration
+     34.53      22.96  measured   |                        ############### |    request PUT /predictions/picks/{nba_game_id}
+     36.75      18.52  estimated  |                         #############  |      PUT /predictions/picks/{nba_game_id}
+     38.69       4.05  estimated  |                          ###           |        fastapi.dependencies
+     39.60       0.26  estimated  |                           #            |          db.connect
+     40.11       0.74  estimated  |                           #            |          db.query 63673a857a581565 SELECT pg_catalog.pg_class.relname FROM pg_catalog.pg_class JOIN pg_catalog.pg_namespace ON pg_ca...
+     41.34       0.28  estimated  |                            #           |          db.query c424fbe9cef7d909 SELECT account_authorities.id, account_authorities.issuer, account_authorities.cognito_sub, accou...
+     42.07       0.25  estimated  |                             #          |          db.query ef2fb35cdd8a76ca SELECT users.id, users.cognito_sub, users.username, users.description, users.date_of_birth, users...
+     42.84      11.88  estimated  |                             #########  |        fastapi.endpoint
+     44.85       1.38  estimated  |                               #        |          db.query 060ffb3ecbf439d6 SELECT games.id, games.nba_game_id, games.home_team_id, games.away_team_id, games.date, games.sea...
+     46.75       0.40  estimated  |                                #       |          db.query 8687ff34ed2e072c SELECT teams.id, teams.nba_team_id, teams.name, teams.abbreviation, teams.conference, teams.divis...
+     49.24       0.58  estimated  |                                  #     |          db.query 4804884ecd6b7bae SELECT scheduled_games.id, scheduled_games.nba_game_id, scheduled_games.season, scheduled_games.d...
+     50.31       0.35  estimated  |                                  #     |          db.query 8dbbbdbadd5eae29 SELECT pg_advisory_xact_lock(hashtextextended(%(key)s, ?))
+     50.87       0.55  estimated  |                                   #    |          db.query becce2e7014b7977 SELECT count(*) FROM picks WHERE user_id = %(user_id)s AND updated_at > now() - interval ?
+     52.12       0.37  estimated  |                                    #   |          db.query d4a8ab549f980851 SELECT model_predictions.id, model_predictions.home_win_prob FROM model_predictions JOIN predicti...
+     52.87       1.19  estimated  |                                    #   |          db.query a0bc57044f11f57a INSERT INTO picks (user_id, nba_game_id, season, game_date, picked_side, picked_team_id, model_pr...
+     54.82       0.11  estimated  |                                      # |        fastapi.serialization
