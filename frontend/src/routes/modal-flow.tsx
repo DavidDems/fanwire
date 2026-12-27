@@ -65,11 +65,10 @@ interface ModalFlow {
  * flow's shape is a flow with no origin at its first detail.
  */
 function flowOf(location: Location): ModalFlow {
-  const state: unknown = location.state;
-  if (typeof state !== "object" || state === null) {
-    return { background: null, depth: 1 };
-  }
-  const { background, depth } = state as Record<string, unknown>;
+  const { background, depth } = (location.state ?? {}) as Record<
+    string,
+    unknown
+  >;
   return {
     background: isLocation(background) ? background : null,
     depth:
@@ -81,9 +80,8 @@ function flowOf(location: Location): ModalFlow {
 
 function isLocation(value: unknown): value is Location {
   return (
-    typeof value === "object" &&
-    value !== null &&
-    typeof (value as { pathname?: unknown }).pathname === "string"
+    typeof (value as { pathname?: unknown } | null | undefined)?.pathname ===
+    "string"
   );
 }
 
@@ -230,11 +228,8 @@ export function useComposeLinkState(): ComposeState {
 export function useComposeClose(): () => void {
   const location = useLocation();
   const navigate = useNavigate();
-  const state: unknown = location.state;
-  const inApp =
-    typeof state === "object" &&
-    state !== null &&
-    (state as Record<string, unknown>).composeOpenedInApp === true;
+  const state = location.state as Partial<ComposeState> | null;
+  const inApp = state?.composeOpenedInApp === true;
   // Set while a close is under way, so a second press does not step back twice.
   const leavingRef = useRef(false);
 
