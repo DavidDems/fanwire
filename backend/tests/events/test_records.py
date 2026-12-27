@@ -51,6 +51,7 @@ from tests.events.records_support import (
     expected_window,
     normalize,
 )
+from tests.saved_rows import SavedRows
 
 ENTRY_KEYS = {"rank", "value", "team", "player", "season", "game"}
 CACHE_CONTROL = "public, max-age=300"
@@ -81,12 +82,14 @@ def client(session_factory):
     return make_client(session_factory)
 
 
+@pytest.fixture(scope="module")
+def saved_rows():
+    return SavedRows()
+
+
 @pytest.fixture()
-def fixture(session_factory):
-    with session_factory() as session:
-        fx = build_fixture(session)
-        session.commit()
-    return fx
+def fixture(engine, saved_rows):
+    return saved_rows.load(engine, build_fixture)
 
 
 def _catalog(client) -> dict:
@@ -312,11 +315,8 @@ def test_a_bench_player_with_only_dnp_finals_lines_has_no_title(client, fixture)
 
 
 @pytest.fixture()
-def capped(session_factory):
-    with session_factory() as session:
-        expected = build_career_cap(session)
-        session.commit()
-    return expected
+def capped(engine, saved_rows):
+    return saved_rows.load(engine, build_career_cap)
 
 
 def _triples(body: dict) -> list[tuple[int, int, int]]:

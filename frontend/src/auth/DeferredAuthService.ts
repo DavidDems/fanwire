@@ -18,6 +18,10 @@ import type {
  *
  * - The load starts in the constructor, so session restore begins at module
  *   load as before and the chunk arrives in parallel with the first render.
+ * - Until it is loaded, a visitor who loaded the page with no stored session
+ *   (`guest`) is answered here: no session, no token. That is what the real
+ *   service would answer, so a guest's first requests do not wait for the
+ *   chunk. A sign-in loads the service, which answers from then on.
  * - Every async method awaits the loaded service and delegates, arguments and
  *   result unchanged; a rejection (an `AuthError`) reaches the caller as the
  *   same object.
@@ -29,12 +33,14 @@ import type {
  */
 export class DeferredAuthService implements AuthService {
   private readonly loader: () => Promise<AuthService>;
+  private readonly guest: boolean;
   private loaded: AuthService | null = null;
   private loading: Promise<AuthService> | null = null;
   private signOutWhenLoaded = false;
 
-  constructor(loader: () => Promise<AuthService>) {
+  constructor(loader: () => Promise<AuthService>, guest = false) {
     this.loader = loader;
+    this.guest = guest;
     // Nothing may be waiting on this first load; a failure is handled by the
     // next call retrying, not reported as an unhandled rejection here.
     this.service().catch(() => undefined);
@@ -102,10 +108,12 @@ export class DeferredAuthService implements AuthService {
   }
 
   async refreshSession(): Promise<AuthSession | null> {
+    if (this.guest && !this.loaded) return null;
     return (await this.service()).refreshSession();
   }
 
   async getIdToken(): Promise<string | null> {
+    if (this.guest && !this.loaded) return null;
     return (await this.service()).getIdToken();
   }
 

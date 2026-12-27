@@ -510,7 +510,13 @@ export const MODEL_RECORD_OTHER: PredictionModelOut = {
     accuracy: 0.6289,
     small_sample: false,
     calibration: [
-      { low: 0.5, high: 0.55, n: 70, mean_forecast: 0.5234, observed: 40.5 / 70 },
+      {
+        low: 0.5,
+        high: 0.55,
+        n: 70,
+        mean_forecast: 0.5234,
+        observed: 40.5 / 70,
+      },
       { low: 0.9, high: 1.0, n: 58, mean_forecast: 0.9412, observed: 40 / 58 },
     ],
   },
@@ -650,9 +656,18 @@ function gameNotFound(): Response {
   return HttpResponse.json({ detail: "Game not found" }, { status: 404 });
 }
 
+/** The days from `from` to `to`, both included. */
+function daysBetween(from: string, to: string): string[] {
+  const days: string[] = [];
+  for (let at = Date.parse(from); at <= Date.parse(to); at += 86_400_000)
+    days.push(new Date(at).toISOString().slice(0, 10));
+  return days;
+}
+
 /**
- * `GET /predictions/games`: the games of the day in `date_from` (a record by
- * day, or a function of it); a day it has none of answers no games.
+ * `GET /predictions/games`: the games of the days from `date_from` to
+ * `date_to` (a record by day, or a function of it), in day order; a day it has
+ * none of adds no games.
  */
 export function predictionDayStub(
   days:
@@ -665,7 +680,10 @@ export function predictionDayStub(
     typeof days === "function" ? days : (day: string) => days[day] ?? [];
   return predictionsStub("get", "*/predictions/games", (request) =>
     HttpResponse.json<PredictionGamesOut>({
-      games: gamesOf(request.query.get("date_from") ?? ""),
+      games: daysBetween(
+        request.query.get("date_from") ?? "",
+        request.query.get("date_to") ?? "",
+      ).flatMap(gamesOf),
     }),
   );
 }

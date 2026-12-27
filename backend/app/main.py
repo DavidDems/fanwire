@@ -1,20 +1,23 @@
 import tomllib
 from pathlib import Path
 
-from fastapi import FastAPI
-from mangum import Mangum
+from app.startup_gc import collector_paused
 
-from app.cold_start import warm_up_if_lambda
-from app.events.routes import router as events_router
-from app.feed.routes import router as feed_router
-from app.media.routes import router as media_router
-from app.notifications.routes import router as notifications_router
-from app.perf_tracing import telemetry_config
-from app.posts.routes import router as posts_router
-from app.predictions.routes import router as predictions_router
-from app.ratings.routes import router as ratings_router
-from app.search.routes import router as search_router
-from app.users.routes import router as users_router
+with collector_paused():
+    from fastapi import FastAPI
+    from mangum import Mangum
+
+    from app.cold_start import warm_up_if_lambda
+    from app.events.routes import router as events_router
+    from app.feed.routes import router as feed_router
+    from app.media.routes import router as media_router
+    from app.notifications.routes import router as notifications_router
+    from app.perf_tracing import telemetry_config
+    from app.posts.routes import router as posts_router
+    from app.predictions.routes import router as predictions_router
+    from app.ratings.routes import router as ratings_router
+    from app.search.routes import router as search_router
+    from app.users.routes import router as users_router
 
 # Fanwire configures no OpenTelemetry (Lambda logs and Powertools are its
 # observability), so FastAPI's native instrumentation is switched off rather

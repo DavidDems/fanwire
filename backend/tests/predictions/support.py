@@ -19,12 +19,8 @@ from app.db import Base, make_engine, make_session_factory
 from app.events.models import Game, ScheduledGame, Team
 from app.predictions import models
 from app.users.models import User
+from tests.clear_tables import clear_tables
 from tests.predictions import db_clock
-
-_TABLES = (
-    "points_ledger, picks, model_predictions, team_ratings, prediction_backtests, "
-    "prediction_models, games, scheduled_games, users, teams"
-)
 
 
 def create_schema(postgres_url: str) -> SimpleNamespace:
@@ -42,9 +38,8 @@ def drop_schema(db: SimpleNamespace) -> None:
 
 
 def reset(engine: Engine) -> None:
-    """Empty every table the tests touch. TRUNCATE fires no row trigger."""
-    with engine.begin() as conn:
-        conn.execute(text(f"TRUNCATE {_TABLES} RESTART IDENTITY CASCADE"))
+    """Empty every table, firing no row trigger."""
+    clear_tables(engine)
 
 
 def add_teams(engine: Engine) -> tuple[int, int]:

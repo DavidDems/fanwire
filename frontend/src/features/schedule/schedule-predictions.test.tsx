@@ -21,14 +21,15 @@
  *   a card with an undecided team even when the API sent a forecast.
  * - **Flag off**: with every predictions read answering 404, the page's text
  *   and its link names are main's, exactly (recorded below from main).
- * - **One read per visible day** (`date_from` = `date_to` = the day): 5 at
- *   1248 px, 1 at 360 px; moving one day reads the new day once, and nothing
- *   else.
+ * - **One read for the visible days** (`date_from` the first, `date_to` the
+ *   last): one of 5 days at 1248 px, one of 1 day at 360 px, one per season
+ *   when the days straddle two; a move reads only the days that came into
+ *   view, together.
  * - No forecast copy says tip, lock, odds or bet; no margin is shown.
  */
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { RequestHandler } from "msw";
+import { HttpResponse, http, type RequestHandler } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderAppAt, type AppRender } from "../../test/app-route";
@@ -187,9 +188,13 @@ async function openWith(
   return opened;
 }
 
-/** The days the day reads asked for, in order (`date_from`). */
-function daysRead(stub: PredictionsStub): (string | null)[] {
-  return stub.requests.map((request) => request.query.get("date_from"));
+/** What each read asked for, in order: its season, first day and last day. */
+function rangesRead(stub: PredictionsStub): (string | null)[][] {
+  return stub.requests.map(({ query }) => [
+    query.get("season"),
+    query.get("date_from"),
+    query.get("date_to"),
+  ]);
 }
 
 /** No forecast line of either kind anywhere under `root`. */
@@ -355,7 +360,7 @@ describe("renders nothing", () => {
     at(WIDE);
     const stub = predictionDayStub();
     stub.refuse(500);
-    await openWith("/schedule", stub, 5);
+    await openWith("/schedule", stub);
 
     expectNoForecast(main());
     expect(within(main()).queryAllByRole("alert")).toEqual([]);
@@ -432,7 +437,7 @@ describe("with the flag off (every predictions read 404)", () => {
     at(WIDE);
     const stub = predictionDayStub();
     stub.refuse(404, "Not Found");
-    await openWith("/schedule", stub, 5);
+    await openWith("/schedule", stub);
 
     expect(textOf(main())).toBe(MAIN_TEXT);
     const links = within(main()).getAllByRole("link");
@@ -445,7 +450,7 @@ describe("with the flag off (every predictions read 404)", () => {
   it("while with data the same page differs (so the comparison is not vacuous)", async () => {
     at(WIDE);
     const stub = predictionDayStub();
-    await openWith("/schedule", stub, 5);
+    await openWith("/schedule", stub);
     await waitFor(() => expect(textOf(main())).toMatch(/We gave NYK 55 %/));
 
     expect(textOf(main())).not.toBe(MAIN_TEXT);
@@ -462,27 +467,36 @@ describe("with the flag off (every predictions read 404)", () => {
   });
 });
 
-/* ------------------------------------------------- one read per visible day */
+/* -------------------------------------------- one read for the visible days */
 
-describe("one predictions read per visible day", () => {
-  it("5 at 1248 px, one per day, date_from = date_to", async () => {
+describe("one predictions read for the visible days", () => {
+  it("1 at 1248 px, from the first day to the last", async () => {
     at(WIDE);
     const stub = predictionDayStub();
-    await openWith("/schedule", stub, 5);
+    await openWith("/schedule", stub);
 
-    expect(stub.requests).toHaveLength(5);
-    expect([...daysRead(stub)].sort()).toEqual([
-      "2026-11-05",
-      "2026-11-06",
-      "2026-11-07",
-      "2026-11-08",
-      "2026-11-09",
-    ]);
-    for (const request of stub.requests) {
-      expect(request.method).toBe("GET");
-      expect(request.path).toMatch(/\/predictions\/games$/);
-      expect(request.query.get("date_to")).toBe(request.query.get("date_from"));
-    }
+    expect(rangesRead(stub)).toEqual([["2026-27", "2026-11-05", "2026-11-09"]]);
+    expect(stub.requests[0].method).toBe("GET");
+    expect(stub.requests[0].path).toMatch(/\/predictions\/games$/);
+  });
+
+  it("each day's cards show that day's forecasts from the one read", async () => {
+    at(WIDE);
+    const stub = predictionDayStub({
+      [SCHEDULE_TODAY]: NOV_7_PREDICTIONS,
+      "2026-11-09": [
+        {
+          ...PREDICTION_NO_FORECAST,
+          our_prediction: testOurPrediction({ home_win_prob: 0.6449 }),
+        },
+      ],
+    });
+    await openWith("/schedule", stub);
+
+    expect(textOf(cell("Today"))).toMatch(/We gave NYK 55 %/);
+    expect(textOf(cell("Mon 9 Nov"))).toMatch(/Our prediction/);
+    expectNoForecast(cell("Yesterday"));
+    expect(stub.requests).toHaveLength(1);
   });
 
   it("1 at 360 px, for today", async () => {
@@ -490,8 +504,63 @@ describe("one predictions read per visible day", () => {
     const stub = predictionDayStub();
     await openWith("/schedule", stub);
 
-    expect(daysRead(stub)).toEqual([SCHEDULE_TODAY]);
-    expect(stub.requests[0].query.get("date_to")).toBe(SCHEDULE_TODAY);
+    expect(rangesRead(stub)).toEqual([
+      ["2026-27", SCHEDULE_TODAY, SCHEDULE_TODAY],
+    ]);
+  });
+
+  it("one day that keeps failing leaves the other days' forecasts, which arrive on the retry", async () => {
+    at(WIDE);
+    const asked: string[] = [];
+    const failing = http.get("*/predictions/games", ({ request }) => {
+      const query = new URL(request.url).searchParams;
+      const from = query.get("date_from") ?? "";
+      const to = query.get("date_to") ?? "";
+      asked.push(`${from}..${to}`);
+      if (from <= "2026-11-06" && "2026-11-06" <= to)
+        return HttpResponse.json({ detail: "boom" }, { status: 500 });
+      return HttpResponse.json({
+        games: from === SCHEDULE_TODAY ? NOV_7_PREDICTIONS : [],
+      });
+    });
+    const schedule = scheduleStub();
+    // The app's client retries a failed read and the test client does not, so
+    // that is set on another page, before the schedule makes its queries.
+    const app = renderAppAt("/unrelated", "anonymous", [
+      schedule.handler,
+      failing,
+    ]);
+    app.queryClient.setDefaultOptions({ queries: { retry: 1, retryDelay: 5 } });
+    await act(() => app.router.navigate("/schedule"));
+    await screen.findByRole("heading", { level: 1, name: "Schedule" });
+    await loaded(schedule);
+
+    await waitFor(() =>
+      expect(textOf(cell("Today"))).toMatch(/We gave NYK 55 %/),
+    );
+    await predictionsSettled(app.queryClient, () => asked.length, 6);
+
+    expect(textOf(cell("Today"))).toMatch(/Our prediction BOS 64 %/);
+    expect(gamesIn("Yesterday")).toHaveLength(1);
+    expectNoForecast(cell("Yesterday"));
+    expect(within(main()).queryAllByRole("alert")).toEqual([]);
+    expect(asked[0]).toBe("2026-11-05..2026-11-09");
+    expect(asked.slice(1).sort()).toEqual(
+      ["05", "06", "07", "08", "09"].map(
+        (day) => `2026-11-${day}..2026-11-${day}`,
+      ),
+    );
+  });
+
+  it("one per season when the days straddle 1 August", async () => {
+    at(WIDE);
+    const stub = predictionDayStub();
+    await openWith("/schedule?date=2026-08-01", stub, 2);
+
+    expect(rangesRead(stub).sort()).toEqual([
+      ["2025-26", "2026-07-30", "2026-07-31"],
+      ["2026-27", "2026-08-01", "2026-08-03"],
+    ]);
   });
 
   it("Next day at 360 px reads the new day once, and nothing else", async () => {
@@ -504,22 +573,42 @@ describe("one predictions read per visible day", () => {
     await waitFor(() => expect(textOf(headingOf(cells()[0]))).toBe("Tomorrow"));
     await predictionsSettled(app.queryClient, () => stub.requests.length, 2);
 
-    expect(daysRead(stub)).toEqual([SCHEDULE_TODAY, "2026-11-08"]);
+    expect(rangesRead(stub).slice(1)).toEqual([
+      ["2026-27", "2026-11-08", "2026-11-08"],
+    ]);
   });
 
   it("Next day at 1248 px reads only the day that came into view", async () => {
     at(WIDE);
     const stub = predictionDayStub();
-    const { app } = await openWith("/schedule", stub, 5);
+    const { app } = await openWith("/schedule", stub);
     const user = userEvent.setup();
 
     await user.click(within(main()).getByRole("button", { name: "Next day" }));
     await waitFor(() =>
       expect(textOf(headingOf(cells()[4]))).toBe("Tue 10 Nov"),
     );
-    await predictionsSettled(app.queryClient, () => stub.requests.length, 6);
+    await predictionsSettled(app.queryClient, () => stub.requests.length, 2);
 
-    expect(stub.requests).toHaveLength(6);
-    expect(daysRead(stub).slice(5)).toEqual(["2026-11-10"]);
+    expect(rangesRead(stub).slice(1)).toEqual([
+      ["2026-27", "2026-11-10", "2026-11-10"],
+    ]);
+  });
+
+  it("choosing the last day at 1248 px reads the two days that came into view, together", async () => {
+    at(WIDE);
+    const stub = predictionDayStub();
+    const { app } = await openWith("/schedule", stub);
+    const user = userEvent.setup();
+
+    await user.click(within(main()).getByRole("button", { name: "Mon 9 Nov" }));
+    await waitFor(() =>
+      expect(textOf(headingOf(cells()[4]))).toBe("Wed 11 Nov"),
+    );
+    await predictionsSettled(app.queryClient, () => stub.requests.length, 2);
+
+    expect(rangesRead(stub).slice(1)).toEqual([
+      ["2026-27", "2026-11-10", "2026-11-11"],
+    ]);
   });
 });

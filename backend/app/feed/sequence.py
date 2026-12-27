@@ -1,15 +1,16 @@
 """The home feed's seeded weighted-random sequence (ADR 0056), one page at a
 time.
 
-Two lanes, each read from posts/ in ascending (key, id) by
-app.posts.service.query_feed_lane: `followed` (the viewer's active followed
+Two lanes, each read from posts/ in ascending (key, id), both by one call of
+app.posts.service.query_feed_lanes: `followed` (the viewer's active followed
 ids plus the viewer) and `other` (everyone else). A guest, or a viewer who
 follows nobody active, has only `other`. Position p takes the lane
 app.feed.weights.lane_for_position names; a dry lane is refilled from the
-other. A page reads each lane once, at most as many rows as the page can
-take: a fixed number of statements per page, whatever its size. A page that
-comes up short has emptied both lanes and ends the sequence `exhausted`; a
-pool that is an exact multiple of the page size ends on one empty page.
+other. A page reads both lanes in one statement, at most as many rows of each
+as the page can take: a fixed number of statements per page, whatever its
+size. A page that comes up short has emptied both lanes and ends the sequence
+`exhausted`; a pool that is an exact multiple of the page size ends on one
+empty page.
 
 feed/ supplies what posts/ does not own: the followed ids
 (app.users.service), the viewer's team's game ids (app.events.service), the
@@ -32,7 +33,7 @@ from app.events.service import game_ids_for_team
 from app.feed.cursor import HomeFeedCursor
 from app.feed.weights import FEED_WEIGHTS, SEQUENCE_CAP, Lane, lane_for_position
 from app.posts.models import Post
-from app.posts.service import FeedCandidate, query_feed_lane
+from app.posts.service import FeedCandidate, FeedLane, query_feed_lanes
 from app.users.models import User
 from app.users.service import active_followed_user_ids
 
@@ -93,34 +94,22 @@ def home_feed_batch(
     )
     count = min(limit, SEQUENCE_CAP - cursor.position)
 
-    def read(
-        after: tuple[str, int] | None,
-        *,
-        author_ids: Collection[int] | None,
-        exclude_author_ids: Collection[int] | None,
-    ) -> deque[FeedCandidate]:
-        return deque(
-            query_feed_lane(
-                session,
-                seed=cursor.seed,
-                author_ids=author_ids,
-                exclude_author_ids=exclude_author_ids,
-                boosted_game_ids=boosted_game_ids,
-                weights=FEED_WEIGHTS,
-                now=cursor.minted_at,
-                after=after,
-                limit=count,
-            )
-        )
-
-    lanes: dict[Lane, deque[FeedCandidate]] = {
-        "followed": (
-            read(cursor.followed_after, author_ids=followed, exclude_author_ids=None)
-            if followed
-            else deque()
-        ),
-        "other": read(cursor.other_after, author_ids=None, exclude_author_ids=followed),
+    lanes: dict[Lane, FeedLane] = {
+        "other": FeedLane(exclude_author_ids=followed, after=cursor.other_after)
     }
+    if followed:
+        lanes["followed"] = FeedLane(author_ids=followed, after=cursor.followed_after)
+    reads = query_feed_lanes(
+        session,
+        seed=cursor.seed,
+        lanes=list(lanes.values()),
+        boosted_game_ids=boosted_game_ids,
+        weights=FEED_WEIGHTS,
+        now=cursor.minted_at,
+        limit=count,
+    )
+    candidates: dict[Lane, deque[FeedCandidate]] = {"followed": deque(), "other": deque()}
+    candidates.update((lane, deque(read)) for lane, read in zip(lanes, reads, strict=True))
     last: dict[Lane, tuple[str, int] | None] = {
         "followed": cursor.followed_after,
         "other": cursor.other_after,
@@ -129,11 +118,11 @@ def home_feed_batch(
     posts: list[Post] = []
     for position in range(cursor.position, cursor.position + count):
         lane = lane_for_position(position)
-        if not lanes[lane]:
+        if not candidates[lane]:
             lane = "other" if lane == "followed" else "followed"
-            if not lanes[lane]:
+            if not candidates[lane]:
                 break
-        candidate = lanes[lane].popleft()
+        candidate = candidates[lane].popleft()
         posts.append(candidate.post)
         last[lane] = (candidate.key, candidate.post.id)
 

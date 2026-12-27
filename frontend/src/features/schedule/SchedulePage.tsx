@@ -59,8 +59,9 @@ type SeasonResult = UseQueryResult<ScheduleOut | null>;
  * is the same card with its Eastern start time and no link.
  *
  * **Our prediction** (`FRONTEND-062`): each day cell reads that day's
- * forecasts (one read per visible day, kept while the day stays on screen),
- * and a card with one carries its line. Nothing waits for them: pending, a
+ * forecasts (its own query, kept while the day stays on screen; the days that
+ * come into view together share one request), and a card with one carries its
+ * line. Nothing waits for them: pending, a
  * 404 (the flag off) or a failure shows the cards as they are, with no alert.
  */
 export function SchedulePage() {
