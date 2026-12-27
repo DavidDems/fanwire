@@ -38,6 +38,7 @@ from app.eventbus import EventBridgePublishError, EventPublisher, PostEventBus
 from app.events import load_handler
 from app.events.dataset import DatasetError
 from app.events.models import Game
+from tests.clear_tables import clear_tables
 
 _BACKEND_DIR = Path(__file__).resolve().parents[2]
 FIXTURE_DIR = _BACKEND_DIR / "tests" / "fixtures" / "nba_data"
@@ -103,7 +104,7 @@ def engine(postgres_url: str) -> Any:
     engine = make_engine(postgres_url)
     Base.metadata.create_all(engine)
     yield engine
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

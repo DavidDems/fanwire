@@ -46,6 +46,7 @@ from tests.events.players_support import (
 )
 from tests.events.records_library import LIBRARY_IDS
 from tests.events.records_support import RECORD_IDS, build_fixture, rebuild_totals
+from tests.saved_rows import SavedRows
 
 VALUE_KINDS = frozenset({"count", "win_loss", "made_total", "shot_pct", "average"})
 NEW_FIELDS = ("wins", "losses", "made", "attempted", "pct")
@@ -309,12 +310,14 @@ def _build_shapes(session) -> ShapesFixture:
     )
 
 
+@pytest.fixture(scope="module")
+def saved_rows():
+    return SavedRows()
+
+
 @pytest.fixture()
-def shapes(session_factory) -> ShapesFixture:
-    with session_factory() as session:
-        fx = _build_shapes(session)
-        session.commit()
-    return fx
+def shapes(engine, saved_rows) -> ShapesFixture:
+    return saved_rows.load(engine, _build_shapes)
 
 
 def _figures(entry: dict) -> dict[str, Any]:
@@ -404,11 +407,8 @@ def test_a_count_record_leaves_every_new_figure_null(client, shapes, record_id):
 
 
 @pytest.fixture()
-def fixture(session_factory):
-    with session_factory() as session:
-        fx = build_fixture(session)
-        session.commit()
-    return fx
+def fixture(engine, saved_rows):
+    return saved_rows.load(engine, build_fixture)
 
 
 def _check_shape(record_id: str, kind: str, entry: dict) -> None:

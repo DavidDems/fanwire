@@ -31,6 +31,7 @@ from tests.clear_tables import clear_tables
 from tests.events.eras_support import ERAS_READ
 from tests.events.players_support import make_client, make_players_engine
 from tests.events.records_support import RECORD_IDS, build_fixture, recorded_queries
+from tests.saved_rows import SavedRows
 
 HOLDERS = "/events/records/holders"
 TOP = 3
@@ -86,12 +87,14 @@ def client(session_factory):
     return make_client(session_factory)
 
 
+@pytest.fixture(scope="module")
+def saved_rows():
+    return SavedRows()
+
+
 @pytest.fixture()
-def fixture(session_factory):
-    with session_factory() as session:
-        fx = build_fixture(session)
-        session.commit()
-    return fx
+def fixture(engine, saved_rows):
+    return saved_rows.load(engine, build_fixture)
 
 
 def _holders(client, ids) -> dict[str, Any]:
