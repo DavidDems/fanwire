@@ -5695,6 +5695,7 @@
     {"source": "wiki/GeneralContext/Architecture/business-rules.md", "target": "wiki/GeneralContext/Decisions/0060-open-rankings-and-beat-the-model.md", "kind": "link"},
     {"source": "wiki/GeneralContext/Architecture/business-rules.md", "target": "wiki/GeneralContext/Prompts/53-ball-knowledge.md", "kind": "link"},
     {"source": "wiki/GeneralContext/Architecture/business-rules.md", "target": "wiki/GeneralContext/index.md", "kind": "link"},
+    {"source": "wiki/GeneralContext/Architecture/cold-start-load-baseline.md", "target": "wiki/CodeContext/Modules/0x08b-frontend-auth.md", "kind": "link"},
     {"source": "wiki/GeneralContext/Architecture/cold-start-load-baseline.md", "target": "wiki/GeneralContext/Decisions/0052-ui-review-verdicts.md", "kind": "link"},
     {"source": "wiki/GeneralContext/Architecture/cold-start-load-baseline.md", "target": "wiki/GeneralContext/Decisions/0057-cold-start-load-order.md", "kind": "link"},
     {"source": "wiki/GeneralContext/Architecture/deploy-traps.md", "target": ".github/workflows/deploy.yml", "kind": "mention"},
