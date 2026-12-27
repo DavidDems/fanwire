@@ -1,3 +1,4 @@
+import * as fs from 'fs';
 import * as path from 'path';
 import * as cdk from 'aws-cdk-lib';
 import * as apigwv2 from 'aws-cdk-lib/aws-apigatewayv2';
@@ -900,7 +901,9 @@ export class AppStack extends cdk.Stack {
    * so CloudFront traffic almost never invokes it. Runs outside the VPC
    * (needs only Secrets Manager) and reads the secret once while the
    * function loads (Lambda init), before any call, so the first call after
-   * a cold start does no AWS call; a failed read fails init and Lambda
+   * a cold start does no AWS call. It signs that one request with Python's
+   * standard library, because importing boto3 was most of its cold start.
+   * A failed read, after one retry of a network failure, fails init and Lambda
    * retries it on the next invocation. The value is in neither git, the
    * template, nor this function's config.
    */
@@ -928,21 +931,7 @@ export class AppStack extends cdk.Stack {
     const fn = new lambda.Function(this, 'OriginVerifyAuthorizer', {
       runtime: lambda.Runtime.PYTHON_3_15,
       handler: 'index.handler',
-      code: lambda.Code.fromInline(
-        [
-          'import hmac, os',
-          'import boto3',
-          '',
-          "_expected = boto3.client('secretsmanager').get_secret_value(",
-          "    SecretId=os.environ['ORIGIN_VERIFY_SECRET_ARN'])['SecretString']",
-          '',
-          '',
-          'def handler(event, context):',
-          `    got = (event.get('headers') or {}).get('${ORIGIN_VERIFY_HEADER}', '')`,
-          "    return {'isAuthorized': hmac.compare_digest(got.encode(), _expected.encode())}",
-          '',
-        ].join('\n'),
-      ),
+      code: lambda.Code.fromInline(fs.readFileSync(path.join(__dirname, 'origin-verify-authorizer.py'), 'utf8')),
       role,
       logGroup,
       timeout: cdk.Duration.seconds(5),
