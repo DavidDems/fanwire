@@ -40,13 +40,8 @@ export function flowOnly(route: RouteObject): RouteObject {
   return { ...route, handle } as RouteObject;
 }
 
-function isFlowOnly(route: RouteObject): boolean {
-  const handle: unknown = route.handle;
-  return (
-    typeof handle === "object" &&
-    handle !== null &&
-    (handle as OverlayHandle).flowOnly === true
-  );
+function isFlowOnly({ handle }: RouteObject): boolean {
+  return (handle as OverlayHandle | undefined)?.flowOnly === true;
 }
 
 /** What the feed's address looks like when there is no page to keep underneath. */
@@ -90,8 +85,8 @@ export function BackgroundRoutes({ pages, overlays }: BackgroundRoutesProps) {
   const location = useLocation();
   const matched = useRoutes(overlays);
   const inFlow = useIsFlowEntry();
-  const flowOnlyMatch = (matchRoutes(overlays, location) ?? []).some(
-    ({ route }) => isFlowOnly(route),
+  const flowOnlyMatch = matchRoutes(overlays, location)?.some(({ route }) =>
+    isFlowOnly(route),
   );
   const overlay = flowOnlyMatch && !inFlow ? null : matched;
   const background = useFlowBackground();
