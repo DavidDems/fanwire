@@ -1,5 +1,5 @@
 """FEED-004 (ADR 0056 items 1, 2, 4, 5, 7, 11, 14): app.posts.service.
-query_feed_lane, the home feed's pool read beside query_feed_posts.
+query_feed_lanes, the home feed's pool read beside query_feed_posts.
 
 One lane's candidates in ascending (key, id), key = -ln(u) / w with
 u = (|hashtextextended(seed || ':' || id, 0)| + 1) / 9.3e18 and w the weight
@@ -27,9 +27,10 @@ from app.media.models import Media, MediaStatus
 from app.posts.models import EventMention, Post, PostLike
 from app.posts.service import (
     FeedCandidate,
+    FeedLane,
     FeedWeights,
     like_counts,
-    query_feed_lane,
+    query_feed_lanes,
     query_feed_posts,
 )
 from app.users.models import User
@@ -89,17 +90,16 @@ def _lane(
     after: tuple[str, int] | None = None,
     limit: int = 100,
 ) -> list[FeedCandidate]:
-    return query_feed_lane(
+    [candidates] = query_feed_lanes(
         session,
         seed=seed,
-        author_ids=author_ids,
-        exclude_author_ids=exclude_author_ids,
+        lanes=[FeedLane(author_ids, exclude_author_ids, after)],
         boosted_game_ids=boosted_game_ids,
         weights=weights,
         now=NOW,
-        after=after,
         limit=limit,
     )
+    return candidates
 
 
 def _ids(candidates: list[FeedCandidate]) -> list[int]:
@@ -294,6 +294,60 @@ def test_after_continues_exactly_where_a_read_stopped(session_factory, mixed_poo
     assert _ids(head) + _ids(tail) == whole
 
 
+#: The key as the first release of the sequence wrote it (ADR 0056). A cursor
+#: holds this text, so another way to compute it may not change one digit.
+_KEY_AS_CURSORS_HOLD_IT = text("""
+    SELECT CAST(
+        -ln((abs(CAST(hashtextextended(:prefix || CAST(id AS text), 0) AS float8)) + 1.0::float8)
+            / 9.3e18::float8)
+        / (
+            (1.0::float8 + 1.0::float8 * ln(1.0::float8 + CAST(:likes AS float8))
+                + 1.5::float8 * ln(1.0::float8 + CAST(:replies AS float8))
+                + 1.5::float8 * ln(1.0::float8 + CAST(:reposts AS float8)))
+            * greatest(0.1::float8, power(0.5::float8, age_hours / 72.0::float8))
+            * CASE WHEN age_hours < 24.0::float8 THEN 1.5::float8 ELSE 1.0::float8 END
+        ) AS text)
+    FROM (
+        SELECT id, greatest(0.0::float8,
+            CAST(extract(epoch FROM CAST(:now AS timestamptz) - created_at) AS float8)
+                / 3600.0::float8) AS age_hours
+        FROM posts WHERE id = :id
+    ) AS aged
+""")
+
+_MICROSECOND_HOURS = 1 / 3_600_000_000
+
+
+def test_each_key_is_digit_for_digit_the_one_cursors_hold(session_factory, mixed_pool):
+    """Around the two ages where the weight changes shape: the end of the
+    fresh boost (24 hours) and the recency floor (72 x log2(10) hours)."""
+    floor = 72 * math.log2(10)
+    ages = [-5, 0, 0.123456, 24 - _MICROSECOND_HOURS, 24, 24 + _MICROSECOND_HOURS, 100.7]
+    ages += [floor + shift for shift in (-1, -1e-6, 0, 1e-6, 0.5, 1 - 1e-6, 1, 1 + 1e-6, 2, 9000)]
+    with session_factory() as session:
+        author = _user(session, "aged_author")
+        for age in ages:
+            _post(session, author, hours_old=age)
+        candidates = _lane(session, seed=17)
+        expected = [
+            session.scalar(
+                _KEY_AS_CURSORS_HOLD_IT,
+                {
+                    "prefix": "17:",
+                    "id": c.post.id,
+                    "likes": c.likes,
+                    "replies": c.replies,
+                    "reposts": c.reposts,
+                    "now": NOW,
+                },
+            )
+            for c in candidates
+        ]
+
+    assert len(candidates) > len(ages)
+    assert [c.key for c in candidates] == expected
+
+
 def test_after_the_last_candidate_is_empty(session_factory, mixed_pool):
     with session_factory() as session:
         last = _lane(session, seed=5)[-1]
@@ -337,6 +391,50 @@ def test_the_two_lanes_partition_the_whole_pool(session_factory, mixed_pool):
     assert followed and other
     assert followed | other == whole
     assert not followed & other
+
+
+def test_lanes_read_together_are_the_lanes_read_alone(session_factory, mixed_pool):
+    first, _, _ = mixed_pool
+    with session_factory() as session:
+        start = _lane(session, seed=9, exclude_author_ids={first})[1]
+        after = (start.key, start.post.id)
+        followed, nobody, other = query_feed_lanes(
+            session,
+            seed=9,
+            lanes=[
+                FeedLane(author_ids={first}),
+                FeedLane(author_ids=set()),
+                FeedLane(exclude_author_ids={first}, after=after),
+            ],
+            boosted_game_ids=None,
+            weights=FEED_WEIGHTS,
+            now=NOW,
+            limit=3,
+        )
+
+        assert followed == _lane(session, seed=9, author_ids={first}, limit=3)
+        assert nobody == []
+        assert other == _lane(session, seed=9, exclude_author_ids={first}, after=after, limit=3)
+    assert len(followed) == len(other) == 3
+
+
+def test_a_liked_reply_that_is_also_a_blank_repost_is_admitted_by_its_own_like(
+    session_factory,
+):
+    """Its counts are its original's; its place in the pool is its own."""
+    with session_factory() as session:
+        author = _user(session, "both_author")
+        original = _post(session, author)
+        _like(session, original, author)
+        both = {"text": None, "is_reply": True, "is_repost": True}
+        both |= {"parent_post_id": original.id, "original_post_id": original.id}
+        liked, unliked = _post(session, author, **both), _post(session, author, **both)
+        _like(session, liked, author)
+
+        ids = _ids(_lane(session))
+
+    assert liked.id in ids
+    assert unliked.id not in ids
 
 
 def test_an_empty_author_set_is_an_empty_lane(session_factory, mixed_pool):
