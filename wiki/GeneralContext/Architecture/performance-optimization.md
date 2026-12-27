@@ -14,7 +14,7 @@ From two full local runs on 2026-12-26 with the dataset of `perf/README.md`. Ret
 
 | Finding | Evidence | State |
 | --- | --- | --- |
-| On a slow phone connection, a first visit to home takes 1.75 s, of which about 1.1 s is waiting for JavaScript | `home-guest-mobile`: 182 kB of JavaScript over the network | Measured. No cause examined |
+| On a slow phone connection, a first visit to home takes 1.75 s, of which about 1.1 s is waiting for JavaScript | `home-guest-mobile`: 182 kB of JavaScript over the network | Cause: a guest's feed request waited for the entry. Since 2026-12-27 `index.html` sends it (four cards at 1.31 s instead of 1.74 s). The scenario is now version 2 and ends later, so its times are a new series |
 | The feed's two ranking queries take most of a feed request | about 90 ms and 30 ms of a 150 ms request, `api-feed-user` | Measured. No query plan read yet |
 | With 20 visitors at once, the `load` profile fails its own limit on the feed | p95 701 ms on `main` and 730 ms with these changes, against 500; the median was 505 ms in the second run | Measured, one computer. Cause unknown |
 | The season and record pages wait about 250 ms before they ask for data | an empty gap in the waterfalls of `season-open` and `records-top` | React's 300 ms hold after a loading placeholder fits it. Hypothesis |
