@@ -293,9 +293,9 @@ describe('origin-verify authorizer: unchanged properties', () => {
     expect(p.IdentitySource).toEqual([`$request.header.${ORIGIN_VERIFY_HEADER}`]);
   });
 
-  test('the HTTP API authorizer uses simple responses and a 5-minute results cache', () => {
+  test('the HTTP API authorizer uses simple responses and a 1-hour results cache', () => {
     const p = props(httpAuthorizer);
     expect(p.EnableSimpleResponses).toBe(true);
-    expect(p.AuthorizerResultTtlInSeconds).toBe(300);
+    expect(p.AuthorizerResultTtlInSeconds).toBe(3600);
   });
 });

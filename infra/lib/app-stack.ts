@@ -364,7 +364,10 @@ export class AppStack extends cdk.Stack {
         authorizerName: 'origin-verify',
         identitySource: [`$request.header.${ORIGIN_VERIFY_HEADER}`],
         responseTypes: [HttpLambdaResponseType.SIMPLE],
-        resultsCacheTtl: cdk.Duration.minutes(5),
+        // The longest API Gateway allows. A refusal is kept as long, so rotating
+        // the secret or changing the authorizer ends with a cache reset
+        // (incident-runbook-response.md, sequence E).
+        resultsCacheTtl: cdk.Duration.hours(1),
       }),
     });
     const stage = new apigwv2.HttpStage(this, 'DefaultStage', {
@@ -897,7 +900,7 @@ export class AppStack extends cdk.Stack {
    * execute-api calls are refused: API Gateway requires the
    * `x-origin-verify` header (no header = 401 without invoking anything)
    * and this function compares it, in constant time, with the secret
-   * CloudFront injects. Results are cached per header value for 5 minutes,
+   * CloudFront injects. Results are cached per header value for 1 hour,
    * so CloudFront traffic almost never invokes it. Runs outside the VPC
    * (needs only Secrets Manager) and reads the secret once while the
    * function loads (Lambda init), before any call, so the first call after
