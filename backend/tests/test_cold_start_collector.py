@@ -1,4 +1,4 @@
-"""Loading the Api on Lambda runs no garbage collection, and leaves none for the first request.
+"""Importing the Api on Lambda runs no garbage collection, and leaves none for the first request.
 
 Loading creates hundreds of thousands of objects that live as long as the container. Python's
 collector walked them again and again while they were being made. Pausing it alone would only
@@ -6,20 +6,26 @@ move that walk into the first request, where Lambda gives far less processor tim
 loaded objects are also frozen: no later collection walks them.
 """
 
+import gc
 import json
 import os
 import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
+from app.startup_gc import collector_paused
+
 BACKEND_ROOT = Path(__file__).resolve().parent.parent
 
 LOAD = """
-import gc, json
+import gc, json, sys
 started = 0
 def count(phase, info):
     global started
-    started += phase == "start"
+    # app.main has `app` once its imports are done.
+    started += phase == "start" and not hasattr(sys.modules.get("app.main"), "app")
 gc.callbacks.append(count)
 import app.main
 print(json.dumps({"collections": started, "enabled": gc.isenabled(), "frozen": gc.get_freeze_count()}))
@@ -52,15 +58,25 @@ def _load_main(**extra: str) -> dict[str, int]:
     return json.loads(done.stdout.splitlines()[-1])
 
 
-def test_loading_on_lambda_collects_nothing_and_freezes_what_it_loaded():
+def test_importing_on_lambda_collects_nothing_and_freezes_what_it_loaded():
     loaded = _load_main(AWS_LAMBDA_FUNCTION_NAME="fanwire-Api")
     assert loaded["collections"] == 0
     assert loaded["enabled"], "requests are collected as usual"
     assert loaded["frozen"] > 0
 
 
-def test_loading_anywhere_else_leaves_the_collector_alone():
+def test_importing_anywhere_else_leaves_the_collector_alone():
     loaded = _load_main()
     assert loaded["collections"] > 0
     assert loaded["enabled"]
     assert loaded["frozen"] == 0
+
+
+def test_a_failed_import_switches_the_collector_on_again(monkeypatch):
+    monkeypatch.setenv("AWS_LAMBDA_FUNCTION_NAME", "fanwire-Api")
+    frozen = gc.get_freeze_count()
+    with pytest.raises(ImportError), collector_paused():
+        assert not gc.isenabled()
+        raise ImportError("a module that does not load")
+    assert gc.isenabled()
+    assert gc.get_freeze_count() == frozen, "a failed load is not kept alive"
