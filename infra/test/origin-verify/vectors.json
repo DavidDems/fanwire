@@ -1,0 +1,44 @@
+{
+  "botocore": "1.43.127",
+  "awsPostVanilla": "AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE/20150830/us-east-1/service/aws4_request, SignedHeaders=host;x-amz-date, Signature=5da7c1a2acd57cee7505fc6676e4e544621c30862966e37dddb68e92efbe5d6b",
+  "cases": [
+    {
+      "name": "with a session token, as in Lambda",
+      "now": "20261227T120000Z",
+      "env": {
+        "AWS_REGION": "ca-central-1",
+        "AWS_ACCESS_KEY_ID": "AKIAIOSFODNN7EXAMPLE",
+        "AWS_SECRET_ACCESS_KEY": "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY",
+        "AWS_SESSION_TOKEN": "IQoJb3JpZ2luX2VjEXAMPLE//////////wEaDGNhLWNlbnRyYWwtMSJ+TOKEN/with+every/base64==character",
+        "ORIGIN_VERIFY_SECRET_ARN": "arn:aws:secretsmanager:ca-central-1:123456789012:secret:OriginVerify-a1b2c3"
+      },
+      "body": "{\"SecretId\": \"arn:aws:secretsmanager:ca-central-1:123456789012:secret:OriginVerify-a1b2c3\"}",
+      "authorization": "AWS4-HMAC-SHA256 Credential=AKIAIOSFODNN7EXAMPLE/20261227/ca-central-1/secretsmanager/aws4_request, SignedHeaders=content-type;host;x-amz-date;x-amz-security-token;x-amz-target, Signature=568e5eddeb2791bd867695a49740240114d5b59a01b109e67a7589d7305ed209"
+    },
+    {
+      "name": "without a session token",
+      "now": "20261227T120000Z",
+      "env": {
+        "AWS_REGION": "ca-central-1",
+        "AWS_ACCESS_KEY_ID": "AKIAIOSFODNN7EXAMPLE",
+        "AWS_SECRET_ACCESS_KEY": "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY",
+        "ORIGIN_VERIFY_SECRET_ARN": "arn:aws:secretsmanager:ca-central-1:123456789012:secret:OriginVerify-a1b2c3"
+      },
+      "body": "{\"SecretId\": \"arn:aws:secretsmanager:ca-central-1:123456789012:secret:OriginVerify-a1b2c3\"}",
+      "authorization": "AWS4-HMAC-SHA256 Credential=AKIAIOSFODNN7EXAMPLE/20261227/ca-central-1/secretsmanager/aws4_request, SignedHeaders=content-type;host;x-amz-date;x-amz-target, Signature=5d3b5c05a3ae70130bf28dedf6c8f42d4f59f25eda9e73b968519250dba567ae"
+    },
+    {
+      "name": "another region, one-digit month, day and time",
+      "now": "20270102T030405Z",
+      "env": {
+        "AWS_REGION": "us-east-1",
+        "AWS_ACCESS_KEY_ID": "AKIAIOSFODNN7EXAMPLE",
+        "AWS_SECRET_ACCESS_KEY": "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY",
+        "AWS_SESSION_TOKEN": "IQoJb3JpZ2luX2VjEXAMPLE//////////wEaDGNhLWNlbnRyYWwtMSJ+TOKEN/with+every/base64==character",
+        "ORIGIN_VERIFY_SECRET_ARN": "arn:aws:secretsmanager:us-east-1:123456789012:secret:OriginVerify-a1b2c3"
+      },
+      "body": "{\"SecretId\": \"arn:aws:secretsmanager:us-east-1:123456789012:secret:OriginVerify-a1b2c3\"}",
+      "authorization": "AWS4-HMAC-SHA256 Credential=AKIAIOSFODNN7EXAMPLE/20270102/us-east-1/secretsmanager/aws4_request, SignedHeaders=content-type;host;x-amz-date;x-amz-security-token;x-amz-target, Signature=5903deadfaffbe0d0681076eb7871b7d6ea95a3b8d9c674c1313163e994e7b8a"
+    }
+  ]
+}
