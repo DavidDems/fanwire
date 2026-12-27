@@ -371,8 +371,10 @@ class FeedCandidate:
     team_linked: bool
 
 
-#: u = (|hash| + 1) / HASH_SCALE lies in (0, 1): |hash| <= 2^63 < 9.3e18 - 1.
-_HASH_SCALE = 9.3e18
+#: u = (|hash| + 1) / HASH_SCALE lies in (0, 1]: as float8, 2^63 + 1 is 2^63.
+#: Exactly the hash's range: a larger scale keeps u below 1, which adds a
+#: constant to every -ln(u) and so favours heavy posts beyond their weight.
+_HASH_SCALE = 2.0**63
 
 
 def _float8(value: Any) -> ColumnElement[float]:
@@ -562,7 +564,7 @@ def query_feed_lanes(
     in ascending (key, id) after its `after`, at most `limit` rows.
 
     key = -ln(u) / w, u = (|hashtextextended(seed || ':' || id, 0)| + 1)
-    / 9.3e18 (cast to float8 before abs: abs of the minimum bigint
+    / 2^63 (cast to float8 before abs: abs of the minimum bigint
     overflows), w FeedWeights' formula at `now`. Counts: every like, as
     like_counts; direct replies and reposts (plain and quote), only
     _visible() ones, as reply_counts and repost_counts. A text-less repost
