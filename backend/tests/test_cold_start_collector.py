@@ -24,8 +24,9 @@ import gc, json, sys
 started = 0
 def count(phase, info):
     global started
-    # app.main has `app` once its imports are done.
-    started += phase == "start" and not hasattr(sys.modules.get("app.main"), "app")
+    # While app.main imports: FastAPI comes first, and `app` exists once they are done.
+    importing = "fastapi" in sys.modules and not hasattr(sys.modules.get("app.main"), "app")
+    started += phase == "start" and importing
 gc.callbacks.append(count)
 import app.main
 print(json.dumps({"collections": started, "enabled": gc.isenabled(), "frozen": gc.get_freeze_count()}))
