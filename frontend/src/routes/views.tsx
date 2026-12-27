@@ -1,5 +1,3 @@
-import type { ReactNode } from "react";
-
 /**
  * The shell's own views — now only the not-found page.
  *
@@ -10,21 +8,6 @@ import type { ReactNode } from "react";
  * feature, and talks to no API.
  */
 
-function Page({
-  heading,
-  children,
-}: {
-  heading: string;
-  children?: ReactNode;
-}) {
-  return (
-    <section>
-      <h1>{heading}</h1>
-      {children}
-    </section>
-  );
-}
-
 /**
  * The application's own catch-all. Without it react-router renders its built-in
  * error element, whose "404 Not Found" heading reads green to a test while the
@@ -32,8 +15,9 @@ function Page({
  */
 export function NotFoundView() {
   return (
-    <Page heading="Not found">
+    <section>
+      <h1>Not found</h1>
       <p>There is no page at this address.</p>
-    </Page>
+    </section>
   );
 }

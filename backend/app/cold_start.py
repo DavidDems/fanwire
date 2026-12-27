@@ -5,7 +5,8 @@ building everything lazily inside the handler: the settings (and so the
 database secret), the engine's first connection, Cognito's JWKS and the
 boto3 clients. Lambda's init phase runs before the first request, so
 app.main calls warm_up_if_lambda() at module level and the request path
-then finds each piece already built in its own cached accessor.
+then finds each piece already built in its own cached accessor. The S3 and
+Cognito clients are the exception: the two routes that use them build them.
 
 It is a warm-up, not a requirement: each step runs in its own try/except, a
 failure is logged (step name and exception type only, never the message,
@@ -29,8 +30,7 @@ from aws_lambda_powertools import Logger
 # same top-level cross-cutting wiring, and the warm-up must fill that exact
 # cache for the request path to find it.
 from app.dependencies import _get_session_factory, get_event_bus, get_settings
-from app.media.dependencies import get_s3_client
-from app.users.dependencies import get_cognito_client, prefetch_jwks
+from app.users.dependencies import prefetch_jwks
 
 logger = Logger()
 
@@ -53,14 +53,14 @@ def _warm_jwks() -> None:
 
 
 def _warm_clients() -> None:
+    # Not S3's or Cognito's: only POST /media/uploads and a sign-up check use those,
+    # and building both took every cold start about 80 ms of processor time.
     get_event_bus()
-    get_s3_client()
-    get_cognito_client()
 
 
 def warm_up() -> None:
     """Builds the settings, one pooled database connection, the JWKS and the
-    boto3 clients through their cached accessors. Each later step asks for
+    event bus's client through their cached accessors. Each later step asks for
     the settings itself, so a failed settings step doesn't stop them."""
     # The processor time so far is Python starting and the imports.
     times = {"load_cpu_ms": round(time.process_time() * 1000)}
@@ -82,7 +82,7 @@ def warm_up() -> None:
     database = Thread(target=run, args=("database", _warm_database))
     database.start()
     run("jwks", _warm_jwks)
-    # On one thread only: boto3's default session is not safe to share while it builds clients.
+    # On one thread only: boto3's default session is not safe to share while it builds a client.
     run("clients", _warm_clients)
     database.join()
     times["warm_up_ms"] = _ms_since(started)

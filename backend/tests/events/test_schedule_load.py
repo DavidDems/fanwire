@@ -28,6 +28,7 @@ from app.db import Base, make_engine, make_session_factory
 from app.events import nba_history
 from app.events.errors import UnrecognizedPlayerError, UnrecognizedTeamError
 from app.events.models import Game, Player, PlayerGameStats, Team
+from tests.clear_tables import clear_tables
 from tests.events.schedule_support import (
     FIXTURE_DIR,
     SCHEDULE_25_26,
@@ -55,7 +56,7 @@ def engine(postgres_url):
     engine = make_engine(postgres_url)
     Base.metadata.create_all(engine)
     yield engine
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 

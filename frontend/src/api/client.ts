@@ -1,6 +1,7 @@
 import createClient, { type Client, type Middleware } from "openapi-fetch";
 
 import { config } from "../config";
+import { takeEarlyFeed } from "../first-load";
 import type { paths } from "./schema";
 
 /**
@@ -56,10 +57,18 @@ function authorization(provider: TokenProvider): Middleware {
   };
 }
 
+/**
+ * Answers a request `index.html` already made. After `authorization`, because
+ * whether the request carries a token decides whether the answer is its own.
+ */
+const earlyFeed: Middleware = {
+  onRequest: ({ request }) => takeEarlyFeed(request),
+};
+
 /** Build an independent client around one provider — the seam a test double comes in through. */
 export function createApiClient(provider: TokenProvider): ApiClient {
   const client = createClient<paths>({ baseUrl: resolveBaseUrl(config.apiBaseUrl) });
-  client.use(authorization(provider));
+  client.use(authorization(provider), earlyFeed);
   return client;
 }
 

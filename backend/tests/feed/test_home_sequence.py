@@ -25,7 +25,7 @@ from datetime import UTC, date, datetime
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import delete
+from sqlalchemy import delete, event
 
 from app.db import Base, make_engine, make_session_factory
 from app.dependencies import get_session
@@ -293,6 +293,32 @@ def test_paging_gives_what_one_request_of_the_combined_length_gives(client, big_
 
     assert walked == _ids(whole)
     assert len(walked) == step * pages
+
+
+def test_a_page_weighs_the_pool_once_for_both_lanes(client, big_world, session_factory):
+    """Weighing reads every post, like, reply and repost, so it is a page's
+    dearest step: one statement, on the first page and on the next."""
+    statements: list[str] = []
+
+    def record(conn, cursor, statement, parameters, context, executemany):
+        statements.append(statement)
+
+    def weighings() -> int:
+        count = sum("hashtextextended" in statement for statement in statements)
+        statements.clear()
+        return count
+
+    engine = session_factory.kw["bind"]
+    event.listen(engine, "before_cursor_execute", record)
+    try:
+        cursor = _get(client)["next_cursor"]
+        first_page = weighings()
+        _get(client, cursor=cursor)
+        next_page = weighings()
+    finally:
+        event.remove(engine, "before_cursor_execute", record)
+
+    assert (first_page, next_page) == (1, 1)
 
 
 def test_two_requests_without_a_cursor_get_different_orders(client, session_factory):

@@ -14,6 +14,7 @@ from __future__ import annotations
 import pytest
 
 from app.db import Base, make_session_factory
+from tests.clear_tables import clear_tables
 from tests.events.eras_support import ERAS_READ, NEW, OLD, build_world
 from tests.events.players_support import make_client, make_players_engine
 from tests.events.seasons_support import statements_for
@@ -24,7 +25,7 @@ from tests.events.test_eras_api import SURFACES
 def engine(postgres_url):
     engine = make_players_engine(postgres_url)
     yield engine
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 
