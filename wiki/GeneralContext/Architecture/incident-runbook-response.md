@@ -103,7 +103,18 @@ aws cognito-idp admin-disable-user --user-pool-id ca-central-1_eSfPUMRq8 --usern
 
 **E. Rotate a secret.** Three exist, all in `Fanwire-Data`:
 - `OriginVerify` — the header CloudFront adds so the HTTP API rejects direct calls. CloudFront sends the value
-  it was deployed with, so after rotating, redeploy `Fanwire-Cdn`; until then `/api/*` is unreachable.
+  it was deployed with, warm authorizer containers keep the value they loaded, and API Gateway keeps each
+  answer, a refusal too, for 1 hour. So after rotating, in this order (`/api/*` can refuse calls until the end):
+  1. Redeploy `Fanwire-Cdn`. CloudFormation reads the secret again only when the distribution itself changes, so
+     change one of its properties (its comment, say) in the same deploy.
+  2. Replace the authorizer's containers; any configuration change does it:
+     ```powershell
+     aws lambda update-function-configuration --function-name PASTE_AUTHORIZER_FUNCTION_NAME --description "origin-verify, secret rotated" --region ca-central-1 --profile fanwire-workload
+     ```
+  3. Clear the kept answers. The old value stops working here:
+     ```powershell
+     aws apigatewayv2 reset-authorizers-cache --api-id PASTE_API_ID --stage-name '$default' --region ca-central-1 --profile fanwire-workload
+     ```
 - `KaggleApiToken` — the Kaggle token `SportsDataRefresh` reads. If it leaks, expire it at kaggle.com → Settings → API,
   create a new one and store it in `fanwire/kaggle-api-token`.
 - The RDS master secret. Each database function reads it once per cold start (ADR 0045,

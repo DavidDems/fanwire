@@ -56,7 +56,7 @@ Savings are estimates on this profile, per cold load unless marked; each unit me
 | 4 | `modulepreload` for the auth chunk | ~0.8 s, warm and cold | none | spec'd (FRONTEND-085) |
 | 5 | A medium image variant (about 800 px) for feed cards, reprocessing existing uploads | ~2 s on LCP, warm and cold | small: one more S3 object per image and a one-off reprocessing run | owner's option |
 | 6 | Api 1,024 MB and authorizer 256 MB | roughly halves both cold starts' CPU-bound parts | about double the cost per millisecond, offset by shorter runs | owner's option |
-| 7 | Authorizer cache of 1 hour instead of 5 minutes | removes the authorizer from visits within the hour | none, but a rotated origin secret stays accepted for up to an hour | owner's option |
+| 7 | Authorizer cache of 1 hour instead of 5 minutes | removes the authorizer from visits within the hour | none, but a rotated origin secret stays accepted for up to an hour unless the cache is reset | done 2026-12-27 |
 | 8 | Check the origin header in the Api instead of an authorizer | removes the authorizer chain entirely | none, but direct `execute-api` calls would then invoke the Api function | owner's option |
 | — | Provisioned concurrency or a proxy | removes cold starts | ongoing monthly charge | excluded by ADR 0051 item 4 |
 
