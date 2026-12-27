@@ -42,6 +42,8 @@ ADR 0057 item 13 listed candidates. What the data says:
 5. **Images set the LCP.** The card renders `s3_key_public`, the original upload: 269 KB for a 412 px card. The thumbnail is 200 px on its long edge, too small for 720 device pixels. On this profile the image alone takes 2.9 s after the feed answers.
 6. **The 3.7 s before the cold HTML's DNS lookup is the measuring machine.** In the cold runs `domainLookupStart` comes 3.7 s after `fetchStart`, and the server answers in one round trip. That gap is not the site; it is excluded from the causes and kept in the table so the after column is measured the same way. The 1 s DNS lookup in the signed-in cold run is real for a first visit.
 
+**Since 2026-12-27 a guest's `GET /feed` does not wait for the entry**: a script in `index.html` sends it, so it overlaps with the bundle's download, and with a cold start when there is one. The auth chunk's preload (rank 4) is now only for a visitor with a stored session ([0x08b](../../CodeContext/Modules/0x08b-frontend-auth.md)).
+
 ## Fixes, ranked
 
 Savings are estimates on this profile, per cold load unless marked; each unit measures its own.

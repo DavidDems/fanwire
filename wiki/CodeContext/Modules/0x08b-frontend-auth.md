@@ -26,17 +26,23 @@ reads the tree from disk and enforces both halves, and that no module under
   `CognitoAuthService` to `DeferredAuthService` as a dynamic import, so the
   SDK, its `buffer` polyfill and `@aws-crypto` become a lazy chunk, leaving the
   entry room under ADR 0041's raw cap (554.8 kB raw before, 465.5 kB after).
-  The load starts in the constructor, at module load, so session restore is not
-  delayed. The chunk also downloads beside the entry (`FRONTEND-085`): a build
-  plugin in `vite.config.ts` names it in a `<link rel="modulepreload">` in the
-  built `index.html`, found by the module it holds, never by a hard-coded hash,
-  and fails the build unless exactly one chunk holds it. The chunks it imports
-  statically and the entry does not already load (today the `AuthError` chunk)
-  are preloaded too (`FRONTEND-089`), or the browser finds them only when it
-  runs. Without it the browser
-  found the chunk only once the entry had run, about 0.8 s later on a throttled
-  phone (`cold-start-load-baseline.md` cause 4). Every async method awaits the loaded service and delegates
-  unchanged; an `AuthError` reaches the caller as the same object. `signOut()`
+  The load starts in the constructor, at module load. A visitor who loaded the
+  page as a guest does not wait for it: until the service is loaded,
+  `refreshSession` and `getIdToken` answer `null` themselves.
+- **An inline script in the built `index.html` starts what the entry would only
+  ask for once it had run** (`firstLoad` in `vite.config.ts`, hand-over in
+  `src/first-load.ts`, pinned by `src/test/auth-preload.test.ts`). It reads the
+  SDK's `LastAuthUser` key. *Stored*: it preloads the auth chunk and that
+  chunk's own static imports, found by the module they hold, never by a
+  hard-coded hash (`FRONTEND-085`, `FRONTEND-089`), and asks the API nothing.
+  *Not stored, at `/`*: it sends the guest's first `GET /feed`, and `apiClient`
+  takes that answer instead of asking, once, and never for a request that
+  carries a token. A guest gets no auth preload, because it competes with the
+  entry for bandwidth. The site sends no Content-Security-Policy; one that
+  restricts scripts must allow this script by hash. The dev server has
+  no such script.
+- **`DeferredAuthService`**: every async method awaits the loaded service and
+  delegates unchanged; an `AuthError` reaches the caller as the same object. `signOut()`
   stays synchronous: it runs at once when loaded, otherwise as soon as a load
   succeeds, before any call that waited on it. A failed load rejects its
   waiting calls and is not cached, so the next call retries and a dropped chunk
