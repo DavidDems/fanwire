@@ -28,3 +28,7 @@ frontend/src/api/schema.d.ts  text eol=lf
 # The generated docs graph (`agentctl docs graph`), compared byte-for-byte
 # with a fresh build, so a checkout must never translate its line endings.
 .ai/graph.json                text eol=lf
+
+# Inline Lambda source that ends up in the CloudFormation template (app-stack.ts):
+# the same bytes from a Windows checkout as from CI.
+infra/lib/*.py                text eol=lf
