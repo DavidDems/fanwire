@@ -4,6 +4,7 @@ import { RouterProvider, createBrowserRouter } from "react-router-dom";
 import { AuthProvider } from "./auth/AuthContext";
 import { DeferredAuthService } from "./auth/DeferredAuthService";
 import { installTokenProvider } from "./auth/tokenProvider";
+import { loadedAsGuest } from "./first-load";
 import { routes } from "./routes/routes";
 
 /**
@@ -32,12 +33,15 @@ const router = createBrowserRouter(routes);
  * The one place in the app that chooses an implementation of `AuthService`:
  * `CognitoAuthService`, loaded through `DeferredAuthService` so the Cognito SDK
  * is a lazy chunk rather than part of the entry (`FRONTEND-051`). The load
- * starts here, at module load, in parallel with the first render. Everything
+ * starts here, at module load, in parallel with the first render; a visitor
+ * with no stored session does not wait for it. Everything
  * else — every page, hook and guard — depends on the interface, and nothing
  * anywhere branches on environment to pick a different one.
  */
-const authService = new DeferredAuthService(() =>
-  import("./auth/CognitoAuthService").then((m) => new m.CognitoAuthService()),
+const authService = new DeferredAuthService(
+  () =>
+    import("./auth/CognitoAuthService").then((m) => new m.CognitoAuthService()),
+  loadedAsGuest(),
 );
 
 // `apiClient`'s token provider reads from the same service the pages use, so a
