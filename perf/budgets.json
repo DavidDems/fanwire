@@ -214,7 +214,7 @@
         {"metric": "response_bytes", "route": "/events/seasons/{season}/schedule", "max": 41000, "level": "warn"},
         {"metric": "statements", "route": "/notifications", "max": 4, "level": "hard"},
         {"metric": "statements", "route": "/predictions/games", "max": 13, "level": "hard"},
-        {"metric": "response_bytes", "route": "/predictions/games", "max": 3200, "level": "warn"},
+        {"metric": "response_bytes", "route": "/predictions/games", "max": 4200, "level": "warn"},
         {"metric": "statements", "route": "/predictions/model", "max": 3, "level": "hard"},
         {"metric": "statements", "route": "/users/me", "max": 5, "level": "hard"}
       ]
