@@ -423,7 +423,7 @@ describe('App stack: triggers', () => {
       IdentitySource: ['$request.header.x-origin-verify'],
       EnableSimpleResponses: true,
       AuthorizerPayloadFormatVersion: '2.0',
-      AuthorizerResultTtlInSeconds: 300,
+      AuthorizerResultTtlInSeconds: 3600,
     });
     const routes = Object.values(resourcesOfType(raw(), 'AWS::ApiGatewayV2::Route'));
     expect(routes.length).toBeGreaterThan(0);
