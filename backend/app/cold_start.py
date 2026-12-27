@@ -11,11 +11,17 @@ It is a warm-up, not a requirement: each step runs in its own try/except, a
 failure is logged (step name and exception type only, never the message,
 which can carry a connect string or the database password) and that piece
 is left to the lazy path, as before. warm_up() never raises.
+
+The database connection and Cognito's JWKS are both mostly waiting, so they
+run at the same time. One "cold start" log line reports each step's time.
 """
 
 from __future__ import annotations
 
 import os
+import time
+from collections.abc import Callable
+from threading import Thread
 
 from aws_lambda_powertools import Logger
 
@@ -56,12 +62,12 @@ def warm_up() -> None:
     """Builds the settings, one pooled database connection, the JWKS and the
     boto3 clients through their cached accessors. Each later step asks for
     the settings itself, so a failed settings step doesn't stop them."""
-    for step, warm in (
-        ("settings", _warm_settings),
-        ("database", _warm_database),
-        ("jwks", _warm_jwks),
-        ("clients", _warm_clients),
-    ):
+    # The processor time so far is Python starting and the imports.
+    times = {"load_cpu_ms": round(time.process_time() * 1000)}
+    started = time.perf_counter()
+
+    def run(step: str, warm: Callable[[], None]) -> None:
+        step_started = time.perf_counter()
         try:
             warm()
         except Exception as exc:  # noqa: BLE001  # a warm-up step never stops init
@@ -69,6 +75,22 @@ def warm_up() -> None:
                 "cold start warm-up step failed",
                 extra={"step": step, "exception_type": type(exc).__name__},
             )
+        times[f"{step}_ms"] = _ms_since(step_started)
+
+    # First and alone: every other step reads them, and they hold the database secret.
+    run("settings", _warm_settings)
+    database = Thread(target=run, args=("database", _warm_database))
+    database.start()
+    run("jwks", _warm_jwks)
+    # On one thread only: boto3's default session is not safe to share while it builds clients.
+    run("clients", _warm_clients)
+    database.join()
+    times["warm_up_ms"] = _ms_since(started)
+    logger.info("cold start", extra=times)
+
+
+def _ms_since(started: float) -> int:
+    return round((time.perf_counter() - started) * 1000)
 
 
 def warm_up_if_lambda() -> None:

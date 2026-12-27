@@ -2544,6 +2544,7 @@ NOT_A_CHECK = {
     "perf-advisory",
     "perf-tools-test",
     "perf-counts",
+    "cold-start",
     "pr-base",
     "gate",
 }

@@ -23,6 +23,8 @@ on:
   schedule:
     # Weekly, with more iterations: the run to read percentiles from.
     - cron: "41 5 * * 1"
+    # Daily, at a quiet hour: the live site's first call (publish-live only).
+    - cron: "17 9 * * *"
   workflow_run:
     workflows: [test-agent]
     types: [completed]
@@ -44,7 +46,7 @@ concurrency:
 
 jobs:
   measure:
-    if: github.event_name != 'workflow_run'
+    if: github.event_name != 'workflow_run' && github.event.schedule != '17 9 * * *'
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -116,7 +118,8 @@ jobs:
   publish:
     needs: measure
     if: >-
-      !cancelled() && github.event_name != 'workflow_run' && github.ref == 'refs/heads/main' &&
+      !cancelled() && github.event_name != 'workflow_run' &&
+      github.event.schedule != '17 9 * * *' && github.ref == 'refs/heads/main' &&
       (github.event_name != 'workflow_dispatch' || inputs.scenario == '')
     permissions:
       contents: write
@@ -219,6 +222,73 @@ jobs:
           cd "$RUNNER_TEMP/data"
           git add --all
           git -c user.name=perf-publish -c user.email=perf-publish@users.noreply.github.com commit --quiet -m "perf: suite times for ${MEASURED_SHA:0:12}"
+      - name: Push to perf-data
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          auth="$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+          git -C "$RUNNER_TEMP/data" push "$REMOTE" HEAD:refs/heads/perf-data
+
+  # What the first visitor after a quiet time waits for. Three reads a day of one
+  # public address, with no account: a time, not a load test. It holds no write token.
+  probe-live:
+    if: github.event.schedule == '17 9 * * *' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      row: ${{ steps.probe.outputs.row }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Time the live site
+        id: probe
+        run: |
+          set -euo pipefail
+          python3 -m perf.live_probe https://fanwire.daviddems.com/api/health/version --calls 3 --out "$RUNNER_TEMP/probe.json"
+          echo "row=$(cat "$RUNNER_TEMP/probe.json")" >> "$GITHUB_OUTPUT"
+
+  # As `publish`: runs only perf/publish.py and git, which refuses a row that
+  # holds anything but one time stamp and two whole numbers.
+  publish-live:
+    needs: probe-live
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      REMOTE: https://github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      # Exit code 2 means the branch does not exist yet. Any other failure is
+      # a network error, and must not be taken for an empty history.
+      - name: Get the perf-data branch
+        run: |
+          set -euo pipefail
+          status=0
+          git ls-remote --exit-code --heads "$REMOTE" refs/heads/perf-data || status=$?
+          case "$status" in
+            0) git clone --quiet --depth 1 --branch perf-data "$REMOTE" "$RUNNER_TEMP/data" ;;
+            2) git init --quiet --initial-branch perf-data "$RUNNER_TEMP/data" ;;
+            *) echo "::error::could not read the perf-data branch"; exit 1 ;;
+          esac
+      - name: File the times
+        env:
+          ROW: ${{ needs.probe-live.outputs.row }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$ROW" > "$RUNNER_TEMP/probe.json"
+          python3 -I perf/publish.py --live "$RUNNER_TEMP/probe.json" "$RUNNER_TEMP/data"
+          cd "$RUNNER_TEMP/data"
+          git add --all
+          git -c user.name=perf-publish -c user.email=perf-publish@users.noreply.github.com commit --quiet -m "perf: the live site's first call"
       - name: Push to perf-data
         env:
           TOKEN: ${{ github.token }}

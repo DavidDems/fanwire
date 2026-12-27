@@ -23,7 +23,9 @@ From two full local runs on 2026-12-26 with the dataset of `perf/README.md`. Ret
 
 **In production, look at cold starts first.** From the [AWS runbook](performance-aws-runbook.md), 19 to 26 December 2026: 195 of 3,610 API invocations started a new container, about 2.2 s each (median). The slowest 5 % of calls took 3.7 to 6.1 s on six of the seven days, while the median was 60 to 80 ms on most. The database was about 4 % busy. The local runs cannot show this.
 
-**The test suites are a bottleneck of their own**, because every change waits for them. `backend-test` takes 17 to 33 minutes on GitHub, and no other job takes more than about 6. The newest times are in [`latest-suites/summary.md`](https://github.com/DavidDems/fanwire/blob/perf-data/latest-suites/summary.md), and `perf/README.md` "Timing the tests" says how to read them. The same steps apply: evidence, cause, one change, compare. The proof is the suite's time over several runs with the same number of tests passing.
+Two automatic checks cover it. The `cold-start` job loads the Lambda image on each pull request that touches the backend or `perf/`, and fails if app files are uncompiled or too many modules load. Once a day `perf-publish.yml` times the live site's first call against the next ones, and [the `perf-data` branch](https://github.com/DavidDems/fanwire/blob/perf-data/README.md) lists the results. To see where a slow start went, read the Api log's `cold start` line: `load_cpu_ms` is Python and the imports, and the rest are the waits.
+
+**The test suites are a bottleneck of their own**, because every change waits for them. `backend-test` took 17 to 33 minutes on GitHub until #414, and 7 to 8 in its first two runs after it. The newest times are in [`latest-suites/summary.md`](https://github.com/DavidDems/fanwire/blob/perf-data/latest-suites/summary.md), and `perf/README.md` "Timing the tests" says how to read them. The same steps apply: evidence, cause, one change, compare. The proof is the suite's time over several runs with the same number of tests passing.
 
 ## 1. Choose from evidence
 

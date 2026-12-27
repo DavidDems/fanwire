@@ -418,6 +418,8 @@ game or one player, have 3. Expect posting to grow, and correct the weights when
 | A pull request that touches the app, `perf/` or the stack | `perf-counts` in `test-agent.yml`: measures the change, checks the budgets, then measures the base and compares | Yes, on a `hard` budget or a missing measurement. The comparison never does |
 | The same pull request | `--shrunk` against the base | Only on an `agent/*` branch. Elsewhere it warns, for the reviewer |
 | A push to `main`, weekly, or by hand | `perf-publish.yml`: measures `main` and adds the report to the `perf-data` branch | No |
+| A pull request that touches the backend or `perf/` | `cold-start` job: loads the Lambda image as a cold start does | On uncompiled app files or over 1,100 modules; never on time |
+| Daily | `perf-publish.yml` `publish-live`: times the live site's first call and the next two | No |
 
 The evidence of a pull request is an artifact for 14 days. `perf-data` keeps the last 100
 runs without their spans, and `latest/` is the newest. Runner computers differ from yours and

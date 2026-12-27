@@ -73,6 +73,8 @@ Least privilege per workflow:
 | `agent-orchestrator.yml` | write | write | write | Commits state; triggers CI and workers; opens the review PR. |
 | `perf-publish.yml` `measure` | read | — | — | Runs the app on `main` and measures it. Holds no write token. |
 | `perf-publish.yml` `publish` | write | — | — | Runs only `perf/publish.py` and git; pushes the report to `perf-data` and nothing else. |
+| `perf-publish.yml` `probe-live` | read | — | — | Daily. Reads one public address three times (`perf/live_probe.py`). Holds no write token. |
+| `perf-publish.yml` `publish-live` | write | — | — | Files that one row, as `publish`. |
 
 **Neither the model nor any code it writes ever runs where a GitHub token
 is.** The model runs in `agent-worker.yml`'s `run-model` job, which can only
