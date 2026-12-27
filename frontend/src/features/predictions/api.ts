@@ -95,17 +95,43 @@ export const predictionKeys = {
  * the code runs in cannot move the day.
  */
 function seasonOf(day: string): string {
-  const year = Number(day.slice(0, 4));
-  const month = Number(day.slice(5, 7));
-  const start = month >= 8 ? year : year - 1;
-  return `${start}-${String((start + 1) % 100).padStart(2, "0")}`;
+  const start = Number(day.slice(0, 4)) - (day.slice(5) < "08" ? 1 : 0);
+  return `${start}-${String(start + 1).slice(2)}`;
 }
 
-/** The games of one Eastern day, or `null` on a 404. */
-export function fetchPredictionDay(
+/** The days asked for in one go, and the request sent for each season's. */
+interface DaysAsked {
+  days: string[];
+  reads: Map<string, Promise<PredictionGame[] | null>>;
+}
+
+let asked: DaysAsked | null = null;
+
+/**
+ * One Eastern day's games, or `null` on a 404. Days asked for in the same go
+ * (the Schedule's visible days, on opening it and after a pick) share one
+ * request per season, from the first to the last, and each keeps its own
+ * query. **The answer may hold the other days' games too**: look a game up by
+ * its `nba_game_id`, as `useDayPredictions` does.
+ *
+ * When a shared request fails, its days all fail, and each query's retry, on
+ * its own timer, then asks for its day alone.
+ */
+export async function fetchPredictionDay(
   day: string,
 ): Promise<PredictionGame[] | null> {
-  return fetchPredictionDays(seasonOf(day), day, day);
+  const { days, reads }: DaysAsked = (asked ??= { days: [], reads: new Map() });
+  days.push(day);
+  await null; // Every day of this go is in `days` after this.
+  asked = null;
+
+  const season = seasonOf(day);
+  const span = days.filter((each) => seasonOf(each) === season).sort();
+  const read =
+    reads.get(season) ??
+    fetchPredictionDays(season, span[0], span[span.length - 1]);
+  reads.set(season, read);
+  return read;
 }
 
 /**

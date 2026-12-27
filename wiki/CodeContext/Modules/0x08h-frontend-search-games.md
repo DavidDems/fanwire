@@ -134,8 +134,9 @@ The item sits after Stats in the sidebar and in the phone bar. `main` takes
     Eastern wall-clock, whatever the viewer's zone) or "Time TBD".
   - No team records. A day with no game reads "No games".
   - **Our prediction** (`FRONTEND-062`, [[0x08l-frontend-predictions]]):
-    each cell reads its own day's forecasts (`useDayPredictions(day)`, one
-    read per visible day, so moving a day reads one new day). An upcoming
+    each cell has its own day's query (`useDayPredictions(day)`). Days that
+    come into view together share one request, so opening the page sends one
+    and moving a day asks for one new day. An upcoming
     card's `footer` is "Our prediction BOS 64 %", a final card's "We gave
     NYK 55 %" (part of the link's name). A card with an undecided team gets
     neither; nothing waits for the read, and a failed one shows no alert.

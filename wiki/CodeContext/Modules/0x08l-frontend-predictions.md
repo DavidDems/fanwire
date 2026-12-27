@@ -23,12 +23,18 @@ alias of the generated schema (`api/schema.d.ts`):
 Later units use these names and never spell a schema name.
 
 **Reads.**
-- `fetchPredictionDay(day)` sends one `GET /predictions/games` with
-  `season`, `date_from = date_to = day` and nothing else, and returns the
-  day's games. One read per visible schedule day, so moving a day reads one
-  new day. `season` (required by the route) is computed from the
-  `YYYY-MM-DD` text itself, a season starting 1 August, never through `Date`,
-  so the browser's zone can't move it.
+- `fetchPredictionDay(day)`: days asked for in the same go (one microtask)
+  share one `GET /predictions/games` with `season`, `date_from` and `date_to`,
+  one per season, from the first day to the last. So opening the schedule, or
+  refetching it after a pick, sends one request, and moving a day asks only
+  for the new day. Each day keeps its own cache entry.
+  - The entry holds the whole shared answer, other days' games included: look
+    a game up by `nba_game_id`, as `useDayPredictions` does.
+  - A shared request that fails, fails for all its days. Each query's retry
+    then asks for its day alone, so one bad day costs the others a retry
+    delay, not their forecasts.
+  - `season` comes from the `YYYY-MM-DD` text itself (it starts 1 August),
+    never through `Date`, so the browser's zone can't move it.
 - `fetchPredictionGame(nbaGameId)` and `fetchModelRecord()`.
 
 **Keys**, under `PREDICTIONS_KEY_ROOT` = `["predictions"]`:
