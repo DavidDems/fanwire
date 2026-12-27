@@ -3,7 +3,7 @@
 from datetime import UTC, date, datetime
 
 import pytest
-from sqlalchemy import func, inspect, select
+from sqlalchemy import func, inspect, select, text
 
 from app.db import Base, make_engine, make_session_factory
 from app.media.models import Media, MediaStatus
@@ -52,6 +52,32 @@ def test_ids_start_again_from_one(engine):
     assert _fill(engine) == [1, 2]
     clear_tables(engine)
     assert _fill(engine) == [1, 2]
+
+
+def test_an_id_used_by_a_row_that_never_stayed_starts_again_too(engine):
+    with make_session_factory(engine)() as session:
+        session.add(_user("rolled_back"))
+        session.flush()
+        session.rollback()
+    clear_tables(engine)
+    assert _fill(engine) == [1, 2]
+
+
+def test_a_table_that_grew_large_gives_its_space_back(engine):
+    def size():
+        with engine.connect() as connection:
+            return connection.scalar(text("SELECT pg_relation_size('users')"))
+
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO users (cognito_sub, username, date_of_birth) "
+                "SELECT 'sub-' || n, 'user_' || n, '1990-01-01' FROM generate_series(1, 20000) n"
+            )
+        )
+    assert size() > 1_000_000
+    clear_tables(engine)
+    assert size() == 0
 
 
 def test_the_tables_stay(engine):
