@@ -488,6 +488,30 @@ describe("choosing a side", () => {
     ).toBeInTheDocument();
   });
 
+  it("reads the five visible days again in one request at 1248 px", async () => {
+    at(WIDE);
+    const server = pickServer(NOV_7_PREDICTIONS);
+    const schedule = scheduleStub();
+    const app = renderAppAt("/schedule", "member", [
+      schedule.handler,
+      ...server.handlers,
+    ]);
+    await screen.findByRole("heading", { level: 1, name: "Schedule" });
+    await loaded(schedule);
+    await control();
+    const readsBefore = server.day.requests.length;
+    const user = userEvent.setup();
+
+    await user.click(tor());
+    await settled({ app, server });
+
+    expect(checkedStates()).toEqual(["true", "false"]);
+    const reads = server.day.requests.slice(readsBefore);
+    expect(reads).toHaveLength(1);
+    expect(reads[0].query.get("date_from")).toBe("2026-11-05");
+    expect(reads[0].query.get("date_to")).toBe("2026-11-09");
+  });
+
   it("changes the pick with a second PUT", async () => {
     const opened = await open(nov7With(PREDICTION_OPEN_HOME_PICK));
     await control();
@@ -1158,7 +1182,7 @@ describe("with the flag off (every predictions read 404)", () => {
     const app = renderAppAt("/schedule", as, [schedule.handler, day.handler]);
     await screen.findByRole("heading", { level: 1, name: "Schedule" });
     await loaded(schedule);
-    await predictionsSettled(app.queryClient, () => day.requests.length, 5);
+    await predictionsSettled(app.queryClient, () => day.requests.length);
     return app;
   }
 

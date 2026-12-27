@@ -11,7 +11,9 @@
  *   literally. No key carries the viewer.
  * - `fetchPredictionDay(day)`: one `GET /predictions/games` with `season` (the
  *   US Eastern season of `day`, starting 1 August), `date_from` and `date_to`
- *   both `day`, and nothing else; the day's games.
+ *   both `day`, and nothing else; the day's games. Days asked for in the same
+ *   go share one request per season, from the first to the last, and its
+ *   answer.
  * - `fetchPredictionGame(nbaGameId)`, `fetchModelRecord()`.
  * - The 404 switch: each read is `null` on a 404 and rejects on any other
  *   failure.
@@ -24,6 +26,7 @@
  *
  * The network is mocked with msw, never the client (`src/test/server.ts`).
  */
+import { HttpResponse, http } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { setTokenProvider } from "../../api/client";
@@ -36,6 +39,7 @@ import {
   MODEL_RECORD_LIVE_99,
   NOV_7_PREDICTIONS,
   PREDICTION_GAME_PAGE,
+  PREDICTION_NO_FORECAST,
   PREDICTION_OPEN_NO_PICK,
   PREDICTION_VOID_PICK_OPEN,
   PREDICTIONS_DAY,
@@ -182,6 +186,95 @@ describe("fetchPredictionDay", () => {
       expect(stub.requests[0].query.get("season")).toBe("2026-27");
     },
   );
+});
+
+describe("fetchPredictionDay, several days in the same go", () => {
+  const ranges = (stub: PredictionsStub) =>
+    stub.requests.map(({ query }) => [
+      query.get("season"),
+      query.get("date_from"),
+      query.get("date_to"),
+    ]);
+
+  it("sends one request for the days, whatever their order, and each gets its answer", async () => {
+    const stub = predictionDayStub({
+      "2026-11-07": NOV_7_PREDICTIONS,
+      "2026-11-09": [PREDICTION_NO_FORECAST],
+    });
+    server.use(stub.handler);
+
+    const answer = [...NOV_7_PREDICTIONS, PREDICTION_NO_FORECAST];
+    await expect(
+      Promise.all(
+        ["2026-11-09", "2026-11-07", "2026-11-08"].map(fetchPredictionDay),
+      ),
+    ).resolves.toEqual([answer, answer, answer]);
+    expect(ranges(stub)).toEqual([["2026-27", "2026-11-07", "2026-11-09"]]);
+  });
+
+  it("sends one request per season, from its first day asked for to its last", async () => {
+    const stub = predictionDayStub({});
+    server.use(stub.handler);
+
+    await Promise.all(
+      ["2026-07-31", "2026-08-01", "2026-08-02", "2026-08-05"].map(
+        fetchPredictionDay,
+      ),
+    );
+
+    expect(ranges(stub).sort()).toEqual([
+      ["2025-26", "2026-07-31", "2026-07-31"],
+      ["2026-27", "2026-08-01", "2026-08-05"],
+    ]);
+  });
+
+  it("is null for every day on a 404", async () => {
+    const stub = predictionDayStub();
+    stub.refuse(404, "Not Found");
+    server.use(stub.handler);
+
+    await expect(
+      Promise.all(["2026-11-07", "2026-11-08"].map(fetchPredictionDay)),
+    ).resolves.toEqual([null, null]);
+  });
+
+  it("after a failure each day is tried again on its own, so one bad day costs only itself", async () => {
+    const asked: string[] = [];
+    server.use(
+      http.get("*/predictions/games", ({ request }) => {
+        const query = new URL(request.url).searchParams;
+        const from = query.get("date_from") ?? "";
+        const to = query.get("date_to") ?? "";
+        asked.push(`${from}..${to}`);
+        return from <= "2026-11-08" && "2026-11-08" <= to
+          ? HttpResponse.json({ detail: "boom" }, { status: 500 })
+          : HttpResponse.json({
+              games: from === PREDICTIONS_DAY ? NOV_7_PREDICTIONS : [],
+            });
+      }),
+    );
+    const queries = createTestQueryClient();
+    const read = (day: string) =>
+      queries.fetchQuery({
+        ...predictionDayQuery(day),
+        retry: 1,
+        retryDelay: 5,
+      });
+
+    const [seventh, eighth, ninth] = await Promise.allSettled(
+      ["2026-11-07", "2026-11-08", "2026-11-09"].map(read),
+    );
+
+    expect(seventh).toEqual({ status: "fulfilled", value: NOV_7_PREDICTIONS });
+    expect(eighth.status).toBe("rejected");
+    expect(ninth).toEqual({ status: "fulfilled", value: [] });
+    expect(asked[0]).toBe("2026-11-07..2026-11-09");
+    expect(asked.slice(1).sort()).toEqual([
+      "2026-11-07..2026-11-07",
+      "2026-11-08..2026-11-08",
+      "2026-11-09..2026-11-09",
+    ]);
+  });
 });
 
 describe("fetchPredictionGame", () => {
