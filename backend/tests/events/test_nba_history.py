@@ -60,6 +60,7 @@ from app.db import Base, make_engine, make_session_factory
 from app.events import nba_history
 from app.events.errors import UnrecognizedPlayerError, UnrecognizedTeamError
 from app.events.models import Game, Player, PlayerGameStats, Team
+from tests.clear_tables import clear_tables
 
 _BACKEND_DIR = Path(__file__).resolve().parents[2]
 FIXTURE_DIR = _BACKEND_DIR / "tests" / "fixtures" / "nba_data"
@@ -78,7 +79,7 @@ def session_factory(postgres_url):
     engine = make_engine(postgres_url)
     Base.metadata.create_all(engine)
     yield make_session_factory(engine)
-    Base.metadata.drop_all(engine)
+    clear_tables(engine)
     engine.dispose()
 
 
@@ -965,6 +966,10 @@ def _run_cli(url: str, *args: str) -> subprocess.CompletedProcess[str]:
 @pytest.fixture()
 def migrated_url(postgres_url, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", postgres_url)
+    # The tests before this one leave their (empty) tables, which the migrations create.
+    engine = make_engine(postgres_url)
+    Base.metadata.drop_all(engine)
+    engine.dispose()
     config = Config(str(_BACKEND_DIR / "alembic.ini"))
     command.upgrade(config, "head")
     yield postgres_url
