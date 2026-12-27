@@ -2,35 +2,68 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin, type Rollup } from "vite";
 
+import { storedUserKey } from "./src/auth/stored-session.ts";
+import { FIRST_LOAD } from "./src/first-load.ts";
+
 // The module `App.tsx` imports dynamically to build the real auth service.
 const AUTH_MODULE = "src/auth/CognitoAuthService.ts";
 
-// Names the auth chunk in a `<link rel="modulepreload">` in the built
-// `index.html`, so the browser fetches it beside the entry. `App.tsx` imports
-// `CognitoAuthService` dynamically, which keeps the Cognito SDK out of the
-// entry's static closure (ADR 0041 entry cap) — but the browser then found the
-// chunk only after the 127 KB entry had downloaded and run: a second serial
-// round trip before any API call, ~0.8 s on the throttled warm load
-// (wiki/GeneralContext/Architecture/cold-start-load-baseline.md, cause 4). A
-// preload costs no entry bytes and leaves the import dynamic. The auth chunk's
-// static imports are preloaded too (FRONTEND-089): today it imports the
-// `AuthError` chunk, which the browser otherwise found only once the auth
-// module ran, one more round trip (PR #375's after-deploy measurement). Build
+// The inline script of the built `index.html`. The entry takes about a second on
+// a slow phone, and nothing it asks for can start before it has run
+// (wiki/GeneralContext/Architecture/cold-start-load-baseline.md, cause 4), so
+// this starts what the visitor is certain to need:
+//
+// - A stored session: the auth chunk, which every API call waits for.
+// - None, on the feed: its first batch, which `apiClient` then takes instead of
+//   asking (src/first-load.ts). No auth chunk, because nothing a guest
+//   sees waits for it and it would take bandwidth from the entry.
+function firstLoadScript(options: {
+  storedUserKey: string;
+  authChunks: string[];
+  feedUrl: string;
+}): string {
+  // `<` could end the script element.
+  const literal = (value: unknown) =>
+    JSON.stringify(value).replaceAll("<", "\\u003c");
+  return `(() => {
+  let user = null;
+  try { user = localStorage.getItem(${literal(options.storedUserKey)}); } catch {}
+  const firstLoad = window[${literal(FIRST_LOAD)}] = { guest: !user };
+  if (user) {
+    for (const href of ${literal(options.authChunks)}) {
+      document.head.append(Object.assign(document.createElement("link"), { rel: "modulepreload", crossOrigin: "", href }));
+    }
+  } else if (location.pathname === "/") {
+    const url = new URL(${literal(options.feedUrl)}, location.origin).href;
+    const answer = fetch(url);
+    answer.catch(() => {});
+    firstLoad.feed = { url, answer };
+  }
+})();`;
+}
+
+// Puts that script in the built `index.html`, right after the charset: a script
+// after a stylesheet waits for it. The auth chunk's static imports are named
+// too (FRONTEND-089), or the browser would find them only once the auth module
+// ran. `App.tsx` still imports `CognitoAuthService` dynamically, which keeps the
+// Cognito SDK out of the entry's static closure (ADR 0041 entry cap). Build
 // only: the dev server serves modules unbundled, so there is no chunk to name.
 // Throws unless exactly one chunk holds the module, so a rename or a split
 // fails the build instead of silently dropping the preload. Pinned by
 // src/test/auth-preload.test.ts.
-function preloadAuthChunk(): Plugin {
+function firstLoad(): Plugin {
   let base = "/";
+  let env: Record<string, string | undefined> = {};
   return {
-    name: "fanwire:preload-auth-chunk",
+    name: "fanwire:first-load",
     apply: "build",
     configResolved(config) {
       base = config.base;
+      env = config.env;
     },
     transformIndexHtml: {
       order: "post",
-      handler(_html, ctx) {
+      handler(html, ctx) {
         const bundle = ctx.bundle ?? {};
         const chunks = Object.values(bundle).filter(
           (file): file is Rollup.OutputChunk => file.type === "chunk",
@@ -42,7 +75,7 @@ function preloadAuthChunk(): Plugin {
         );
         if (auth.length !== 1) {
           throw new Error(
-            `preload-auth-chunk: expected one chunk holding ${AUTH_MODULE}, ` +
+            `first-load: expected one chunk holding ${AUTH_MODULE}, ` +
               `found ${auth.length}`,
           );
         }
@@ -56,7 +89,7 @@ function preloadAuthChunk(): Plugin {
             const chunk = bundle[name];
             if (chunk?.type !== "chunk") {
               throw new Error(
-                `preload-auth-chunk: ${name} is imported but not a chunk in the bundle`,
+                `first-load: ${name} is imported but not a chunk in the bundle`,
               );
             }
             seen.add(name);
@@ -68,17 +101,29 @@ function preloadAuthChunk(): Plugin {
         // those are subtracted from the bundle's own import graph rather than
         // parsed back out of the HTML: no dependence on Vite's tag format.
         const loaded = staticClosure(chunks.filter((chunk) => chunk.isEntry));
-        return [...staticClosure(auth)]
-          .filter((name) => !loaded.has(name))
-          .map((name) => ({
-            tag: "link",
-            attrs: {
-              rel: "modulepreload",
-              crossorigin: true,
-              href: `${base}${name}`,
-            },
-            injectTo: "head" as const,
-          }));
+        const { VITE_COGNITO_CLIENT_ID, VITE_API_BASE_URL } = env;
+        if (!VITE_COGNITO_CLIENT_ID || !VITE_API_BASE_URL) {
+          throw new Error(
+            "first-load: VITE_COGNITO_CLIENT_ID and VITE_API_BASE_URL must be " +
+              "set for a build (src/config.ts)",
+          );
+        }
+        const script = firstLoadScript({
+          storedUserKey: storedUserKey(VITE_COGNITO_CLIENT_ID),
+          authChunks: [...staticClosure(auth)]
+            .filter((name) => !loaded.has(name))
+            .map((name) => `${base}${name}`),
+          feedUrl: `${VITE_API_BASE_URL}/feed`,
+        });
+        const charset = '<meta charset="UTF-8" />';
+        if (!html.includes(charset)) {
+          throw new Error(`first-load: index.html has no ${charset}`);
+        }
+        // A function, so that a `$` in the script is not a pattern.
+        return html.replace(
+          charset,
+          () => `${charset}\n    <script>${script}</script>`,
+        );
       },
     },
   };
@@ -91,7 +136,7 @@ function preloadAuthChunk(): Plugin {
 // talks to one origin in either environment, so no CORS exists anywhere and
 // none should be added — to this file or to `backend-dev`.
 export default defineConfig({
-  plugins: [react(), preloadAuthChunk()],
+  plugins: [react(), firstLoad()],
   // `amazon-cognito-identity-js` bundles the `buffer` polyfill, which reads
   // Node's `global` at module load. Browsers have no `global`, so without a
   // rewrite the page renders empty (`ReferenceError: global is not defined`).
