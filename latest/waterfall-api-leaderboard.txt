@@ -1,5 +1,5 @@
-api-leaderboard at commit a3d2f16c046eccdf73cd7429a5109d86b2b32706
-Trace aa6582f5212b6f2acf83eefc045c60c6, 12.81 ms: the completed iteration with the median duration.
+api-leaderboard at commit 68f98ddc3678c6fe39bd422797705b7afa470263
+Trace 1713b31fb44c3034871d9890f302ef52, 16.19 ms: the completed iteration with the median duration.
 
 Each line is one step, below and to the right of the step that started it. Times are in
 milliseconds, and the start counts from the start of the iteration. Every time taken is
@@ -8,17 +8,17 @@ clocks, so a backend step's start is estimated by placing it in the middle of it
 The bars show the iteration only: a step that outlasts it is cut off at the right edge.
 
      start       time  kind       |                                        |  step
-      0.00      12.81  measured   |########################################|  the whole iteration
-      0.02      12.79  measured   |####################################### |    request GET /predictions/leaderboards
-      0.52      11.78  estimated  | #####################################  |      GET /predictions/leaderboards
-      0.64       2.91  estimated  |  #########                             |        fastapi.dependencies
-      1.40       0.15  estimated  |    #                                   |          db.connect
-      1.73       0.46  estimated  |     #                                  |          db.query 63673a857a581565 SELECT pg_catalog.pg_class.relname FROM pg_catalog.pg_class JOIN pg_catalog.pg_namespace ON pg_ca...
-      2.54       0.23  estimated  |       #                                |          db.query c424fbe9cef7d909 SELECT account_authorities.id, account_authorities.issuer, account_authorities.cognito_sub, accou...
-      3.03       0.24  estimated  |         #                              |          db.query e95365367b1322f8 SELECT users.id, users.cognito_sub, users.username, users.description, users.date_of_birth, users...
-      3.68       8.13  estimated  |           #########################    |        fastapi.endpoint
-      3.82       0.19  estimated  |           #                            |          db.query 4ed1f1c6e4e171aa SELECT users.id FROM users WHERE users.deleted_at IS NOT NULL
-      4.90       3.30  estimated  |               ##########               |          db.query fa02c80d4116816b WITH rec AS (SELECT picks.user_id AS user_id, count(*) FILTER (WHERE picks.status = %(status_1)s:...
-      9.39       0.80  estimated  |                             ##         |          db.query e9ddfdf037a90053 SELECT users.id, users.cognito_sub, users.username, users.description, users.date_of_birth, users...
-     11.22       0.44  estimated  |                                   #    |          db.query 37539108e76eff86 SELECT prediction_models.key, prediction_models.name, model_predictions.home_win_prob, model_pred...
-     11.92       0.15  estimated  |                                     #  |        fastapi.serialization
+      0.00      16.19  measured   |########################################|  the whole iteration
+      0.03      16.16  measured   |####################################### |    request GET /predictions/leaderboards
+      0.50      15.21  estimated  | #####################################  |      GET /predictions/leaderboards
+      0.63       3.64  estimated  | #########                              |        fastapi.dependencies
+      1.56       0.17  estimated  |   #                                    |          db.connect
+      1.96       0.57  estimated  |    ##                                  |          db.query 63673a857a581565 SELECT pg_catalog.pg_class.relname FROM pg_catalog.pg_class JOIN pg_catalog.pg_namespace ON pg_ca...
+      2.97       0.30  estimated  |       #                                |          db.query c424fbe9cef7d909 SELECT account_authorities.id, account_authorities.issuer, account_authorities.cognito_sub, accou...
+      3.61       0.35  estimated  |        #                               |          db.query e95365367b1322f8 SELECT users.id, users.cognito_sub, users.username, users.description, users.date_of_birth, users...
+      4.42      10.72  estimated  |          ###########################   |        fastapi.endpoint
+      4.60       0.27  estimated  |           #                            |          db.query 4ed1f1c6e4e171aa SELECT users.id FROM users WHERE users.deleted_at IS NOT NULL
+      6.01       4.12  estimated  |              ###########               |          db.query fa02c80d4116816b WITH rec AS (SELECT picks.user_id AS user_id, count(*) FILTER (WHERE picks.status = %(status_1)s:...
+     11.61       1.00  estimated  |                            ###         |          db.query e9ddfdf037a90053 SELECT users.id, users.cognito_sub, users.username, users.description, users.date_of_birth, users...
+     14.40       0.55  estimated  |                                   #    |          db.query 37539108e76eff86 SELECT prediction_models.key, prediction_models.name, model_predictions.home_win_prob, model_pred...
+     15.26       0.19  estimated  |                                     #  |        fastapi.serialization
