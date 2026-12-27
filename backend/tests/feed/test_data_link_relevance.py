@@ -6,7 +6,7 @@ one is. A player_career link never counts (a career isn't a fact about one
 team), nor does a link to another team's game.
 
 Relevance used to filter GET /feed; since ADR 0056 it only boosts a post's
-weight (app.posts.service.query_feed_lane's `team_linked`, fed
+weight (app.posts.service.query_feed_lanes' `team_linked`, fed
 app.events.service.game_ids_for_team), and the feed shows every post, each
 once. The boost's effect on the order is tests/posts/test_feed_pool.py's
 statistical test and tests/feed/test_home_sequence.py's route-level one.
@@ -147,18 +147,16 @@ def _feed_ids(session_factory, viewer) -> list[int]:
 def _team_linked(session_factory, viewer) -> dict[int, bool]:
     """Each pool post's `team_linked` under the viewer's preferred team."""
     from app.feed.weights import FEED_WEIGHTS
-    from app.posts.service import query_feed_lane
+    from app.posts.service import FeedLane, query_feed_lanes
 
     with session_factory() as session:
-        candidates = query_feed_lane(
+        [candidates] = query_feed_lanes(
             session,
             seed=1,
-            author_ids=None,
-            exclude_author_ids=None,
+            lanes=[FeedLane()],
             boosted_game_ids=game_ids_for_team(session, viewer.preferred_team_id),
             weights=FEED_WEIGHTS,
             now=datetime.now(UTC),
-            after=None,
             limit=100,
         )
     return {c.post.id: c.team_linked for c in candidates}

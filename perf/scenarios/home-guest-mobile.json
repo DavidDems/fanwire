@@ -1,6 +1,6 @@
 {
   "id": "home-guest-mobile",
-  "version": 1,
+  "version": 2,
   "title": "A guest opens the home page for the first time on a slow phone connection",
   "kind": "browser",
   "auth": "guest",
@@ -10,6 +10,12 @@
   "steps": [
     {
       "goto": "/"
+    },
+    {
+      "wait": {
+        "route": "/events/games/recent",
+        "min_count": 1
+      }
     }
   ],
   "complete_when": {
