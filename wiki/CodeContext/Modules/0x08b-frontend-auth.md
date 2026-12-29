@@ -38,9 +38,14 @@ reads the tree from disk and enforces both halves, and that no module under
   *Not stored, at `/`*: it sends the guest's first `GET /feed`, and `apiClient`
   takes that answer instead of asking, once, and never for a request that
   carries a token. A guest gets no auth preload, because it competes with the
-  entry for bandwidth. The site sends no Content-Security-Policy; one that
-  restricts scripts must allow this script by hash. The dev server has
-  no such script.
+  entry for bandwidth. *Either, at the address of a page with chunks of its
+  own*: it preloads exactly that page's scripts and stylesheets, once the entry
+  has downloaded, so they travel while it runs and never delay it. The build
+  reads the addresses from `routes.tsx` itself (`scripts/page-modules.ts`) and
+  fails on a route it cannot read. A page behind a `Require…` guard is
+  preloaded only for a stored session. The site sends no
+  Content-Security-Policy; one that restricts scripts must allow this script
+  by hash. The dev server has no such script.
 - **`DeferredAuthService`**: every async method awaits the loaded service and
   delegates unchanged; an `AuthError` reaches the caller as the same object. `signOut()`
   stays synchronous: it runs at once when loaded, otherwise as soon as a load
