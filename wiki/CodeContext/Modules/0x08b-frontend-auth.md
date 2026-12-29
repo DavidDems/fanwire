@@ -29,23 +29,18 @@ reads the tree from disk and enforces both halves, and that no module under
   The load starts in the constructor, at module load. A visitor who loaded the
   page as a guest does not wait for it: until the service is loaded,
   `refreshSession` and `getIdToken` answer `null` themselves.
-- **An inline script in the built `index.html` starts what the entry would only
-  ask for once it had run** (`firstLoad` in `vite.config.ts`, hand-over in
+- **An inline script in the built `index.html` starts what the entry would
+  ask for too late** (`firstLoad` in `vite.config.ts`, hand-over in
   `src/first-load.ts`, pinned by `src/test/auth-preload.test.ts`). It reads the
-  SDK's `LastAuthUser` key. *Stored*: it preloads the auth chunk and that
-  chunk's own static imports, found by the module they hold, never by a
-  hard-coded hash (`FRONTEND-085`, `FRONTEND-089`), and asks the API nothing.
+  SDK's `LastAuthUser` key. *Stored*: it preloads the auth chunk and its static
+  imports, found by module, never by hash (`FRONTEND-085`, `FRONTEND-089`).
   *Not stored, at `/`*: it sends the guest's first `GET /feed`, and `apiClient`
-  takes that answer instead of asking, once, and never for a request that
-  carries a token. A guest gets no auth preload, because it competes with the
-  entry for bandwidth. *Either, at the address of a page with chunks of its
-  own*: it preloads exactly that page's scripts and stylesheets, once the entry
-  has downloaded, so they travel while it runs and never delay it. The build
-  reads the addresses from `routes.tsx` itself (`scripts/page-modules.ts`) and
-  fails on a route it cannot read. A page behind a `Require…` guard is
-  preloaded only for a stored session. The site sends no
-  Content-Security-Policy; one that restricts scripts must allow this script
-  by hash. The dev server has no such script.
+  takes that answer once, never for a request with a token. A guest gets no
+  auth preload: it would slow the entry. *At a lazy page's address*: it
+  preloads that page's scripts and stylesheets once the entry has downloaded;
+  behind a `Require…` guard, only for a stored session. The build reads the
+  addresses from `routes.tsx` (`scripts/page-modules.ts`) or fails. A
+  Content-Security-Policy (none today) must allow this script by hash.
 - **`DeferredAuthService`**: every async method awaits the loaded service and
   delegates unchanged; an `AuthError` reaches the caller as the same object. `signOut()`
   stays synchronous: it runs at once when loaded, otherwise as soon as a load
