@@ -1,3 +1,4 @@
+import os
 import tomllib
 from pathlib import Path
 
@@ -24,8 +25,13 @@ with collector_paused():
 # than left to guess from the global providers: opentelemetry-api 1.46.0 made
 # that guess wrong and every request fail (tests/test_main_telemetry.py).
 # Only a local performance run turns tracing on (app.perf_tracing).
+#
+# The API docs and the schema document exist only on the dev server: without
+# `openapi_url` FastAPI serves neither. Read from the environment itself, because
+# Settings does not exist yet. scripts/export_openapi.py needs no route.
 app = FastAPI(
     title="fanwire",
+    openapi_url="/openapi.json" if os.environ.get("ENVIRONMENT") == "development" else None,
     telemetry=telemetry_config(),
 )
 
