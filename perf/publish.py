@@ -21,7 +21,8 @@ from typing import Any
 REQUIRED = ("run.json", "summary.md", "bottlenecks.json")
 SUITES_REQUIRED = ("suites.json", "summary.md")
 WATERFALL = re.compile(r"waterfall-[a-z0-9-]+\.txt")
-MAX_FILE_BYTES = 2_000_000
+# The weekly run (20 iterations) writes a run.json of 3.5 MB, a run of 5 iterations 1.2 MB.
+MAX_FILE_BYTES = 5_000_000
 LIVE = Path("live/cold-start.jsonl")
 LIVE_SHOWN = 30
 COMMIT = re.compile(r"[0-9a-f]{40}")
