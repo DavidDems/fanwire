@@ -2,7 +2,7 @@
 query_feed_lanes, the home feed's pool read beside query_feed_posts.
 
 One lane's candidates in ascending (key, id), key = -ln(u) / w with
-u = (|hashtextextended(seed || ':' || id, 0)| + 1) / 9.3e18 and w the weight
+u = (|hashtextextended(seed || ':' || id, 0)| + 1) / 2^63 and w the weight
 of app.feed.weights.post_weight, computed in SQL from the FeedWeights it is
 given. The hash is pinned against fixed numbers, and every candidate's key
 and weight are recomputed here in Python, so SQL and Python cannot drift.
@@ -112,7 +112,7 @@ def _hash(session, seed: int, post_id: int) -> int:
 
 def _expected_key(session, seed: int, post_id: int, weight: float) -> float:
     h = _hash(session, seed, post_id)
-    return -math.log((abs(float(h)) + 1) / 9.3e18) / weight
+    return -math.log((abs(float(h)) + 1) / 2.0**63) / weight
 
 
 def _age_hours(post: Post) -> float:
@@ -161,9 +161,9 @@ def test_hashtextextended_is_the_pinned_function(session_factory, value, expecte
 @pytest.mark.parametrize(
     ("value", "expected_key_at_weight_2"),
     [
-        ("1:1", 0.4954072136738334),
-        ("1:2", 1.9251701631372924),
-        ("7:42", 0.06411144299599453),
+        ("1:1", 0.4912703642860944),
+        ("1:2", 1.9210333137495534),
+        ("7:42", 0.059974593608255466),
     ],
 )
 def test_the_key_formula_on_fixed_hashes(session_factory, value, expected_key_at_weight_2):
@@ -172,6 +172,52 @@ def test_the_key_formula_on_fixed_hashes(session_factory, value, expected_key_at
         assert _expected_key(session, seed, post_id, 2.0) == pytest.approx(
             expected_key_at_weight_2, rel=1e-12
         )
+
+
+def _seed_with_draws(session, draws: dict[int, tuple[float, float]]) -> int:
+    """The first seed that gives each of these post ids a u between its two
+    bounds, as shares of the hash's range (2^63)."""
+    seeds = set(range(1, 200_001))
+    for post_id, (low, high) in draws.items():
+        seeds &= set(
+            session.scalars(
+                text("""
+                    SELECT seed FROM generate_series(1, 200000) AS seed
+                    WHERE abs(CAST(hashtextextended(seed || ':' || CAST(:id AS text), 0) AS float8))
+                        / power(2::float8, 63) BETWEEN :low AND :high
+                """),
+                {"id": str(post_id), "low": low, "high": high},
+            )
+        )
+    return min(seeds)
+
+
+def test_the_luckiest_draw_has_a_key_near_zero(session_factory):
+    """u reaches 1, so a key starts at 0 whatever the weight. A scale above
+    the hash's range adds the same amount to every -ln(u), which division by
+    the weight turns into a head start for heavy posts."""
+    with session_factory() as session:
+        post = _post(session, _user(session, "lucky_author"))
+        seed = _seed_with_draws(session, {post.id: (0.999, 1.0)})
+
+        [candidate] = _lane(session, seed=seed)
+
+    assert 0 <= float(candidate.key) * candidate.weight <= 0.0011
+
+
+def test_a_light_post_with_the_luckiest_draw_beats_a_popular_one(session_factory):
+    """The next post is chosen in proportion to its weight (ADR 0056 item 2),
+    so an old post nobody liked can come before a fresh, popular one."""
+    with session_factory() as session:
+        author = _user(session, "chance_author")
+        fans = [_user(session, f"chance_fan_{n}") for n in range(20)]
+        popular = _post(session, author, hours_old=1.0)
+        _like(session, popular, *fans)
+        light = _post(session, author, hours_old=1000.0)
+        # Light, weight 0.1: a key of 0.005 at most. Popular, weight 6: at least 0.008.
+        seed = _seed_with_draws(session, {light.id: (0.9995, 1.0), popular.id: (0.65, 0.95)})
+
+        assert _ids(_lane(session, seed=seed)) == [light.id, popular.id]
 
 
 # --- key and weight: SQL agrees with Python -----------------------------------
@@ -294,12 +340,12 @@ def test_after_continues_exactly_where_a_read_stopped(session_factory, mixed_poo
     assert _ids(head) + _ids(tail) == whole
 
 
-#: The key as the first release of the sequence wrote it (ADR 0056). A cursor
+#: The key as the sequence has written it since 2026-12-27 (ADR 0056). A cursor
 #: holds this text, so another way to compute it may not change one digit.
 _KEY_AS_CURSORS_HOLD_IT = text("""
     SELECT CAST(
         -ln((abs(CAST(hashtextextended(:prefix || CAST(id AS text), 0) AS float8)) + 1.0::float8)
-            / 9.3e18::float8)
+            / 9223372036854775808::float8)
         / (
             (1.0::float8 + 1.0::float8 * ln(1.0::float8 + CAST(:likes AS float8))
                 + 1.5::float8 * ln(1.0::float8 + CAST(:replies AS float8))
