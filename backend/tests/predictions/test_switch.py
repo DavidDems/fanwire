@@ -210,7 +210,8 @@ def test_flag_off_answers_not_found_to_a_bad_side(disabled, overrides, session_c
 
 
 def test_flag_off_route_is_still_in_the_schema(disabled):
-    paths = disabled().get("/openapi.json").json()["paths"]
+    disabled()
+    paths = app.openapi()["paths"]
     assert "/predictions/model" in paths
     assert "/predictions/seasons/{season}/ratings" in paths
 
