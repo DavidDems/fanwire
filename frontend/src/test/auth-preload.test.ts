@@ -13,6 +13,11 @@
  * - **None**: the first batch of the guest feed, when the page is the feed.
  *   No auth chunk: nothing a guest sees waits for it, and it would take
  *   bandwidth from the entry.
+ * - **Either, on a page with chunks of its own**: that page's scripts and
+ *   stylesheets, which the router would ask for only once the entry has run.
+ *   Exactly the files the page then loads, and not before the entry has
+ *   arrived, which they would slow down. A page behind a guard gets them only
+ *   for a stored session: a guest is sent to sign-in.
  *
  * The script is run here as built, in a context of its own.
  *
@@ -93,8 +98,10 @@ function inlineScript(): string {
 }
 
 interface Visit {
-  /** The modulepreload links the script added. */
+  /** The modulepreload links the script added at once. */
   preloads: string[];
+  /** The files it asked for once the entry had arrived: the page's. */
+  page: string[];
   /** Every URL it fetched, and with what options. */
   fetched: unknown[][];
   host: FirstLoadHost;
@@ -106,6 +113,9 @@ function visit(
   getItem: (key: string) => string | null,
 ): Visit {
   const preloads: string[] = [];
+  const page: string[] = [];
+  let entryArrived = false;
+  let watching: ((names: string[]) => void) | undefined;
   const fetched: unknown[][] = [];
   const window: Record<string, unknown> = {
     location: { pathname, origin: ORIGIN },
@@ -116,11 +126,15 @@ function visit(
       head: {
         append: (...links: Record<string, unknown>[]) => {
           for (const link of links) {
-            expect(link).toMatchObject({
-              rel: "modulepreload",
-              crossOrigin: "",
-            });
-            preloads.push(String(link.href));
+            const href = String(link.href);
+            // As Vite's own links are, or the browser fetches the file twice.
+            expect(link.crossOrigin).toBe("");
+            expect(link).toMatchObject(
+              href.endsWith(".css")
+                ? { rel: "preload", as: "style" }
+                : { rel: "modulepreload" },
+            );
+            (entryArrived ? page : preloads).push(href);
           }
         },
       },
@@ -131,14 +145,55 @@ function visit(
     },
   };
   window.window = window;
+  window.PerformanceObserver = class {
+    constructor(callback: (list: unknown, observer: unknown) => void) {
+      watching = (names) =>
+        callback({ getEntries: () => names.map((name) => ({ name })) }, this);
+    }
+    observe(options: unknown) {
+      expect(options).toEqual({ type: "resource", buffered: true });
+    }
+    disconnect() {
+      watching = undefined;
+    }
+  };
   runInContext(inlineScript(), createContext(window));
-  return { preloads, fetched, host: window as FirstLoadHost };
+  watching?.([`${ORIGIN}/assets/another.js`]);
+  entryArrived = true;
+  watching?.([`${ORIGIN}${href(entryChunk())}`]);
+  expect(watching, "stops watching").toBeUndefined();
+  return { preloads, page, fetched, host: window as FirstLoadHost };
 }
 
 const signedIn = (key: string) => (key === STORED_USER ? "a-user" : null);
 const guest = () => null;
 
 const href = (chunk: Rollup.OutputChunk) => `/${chunk.fileName}`;
+
+/** Every file `sources` (paths under `src/`) load that the entry has not. */
+function filesOf(...sources: string[]): string[] {
+  const files = (roots: Rollup.OutputChunk[]) =>
+    roots
+      .flatMap((root) => entryClosure(root, chunks()))
+      .flatMap((chunk) => [
+        chunk.fileName,
+        ...(chunk.viteMetadata?.importedCss ?? []),
+      ]);
+  const loaded = files([entryChunk()]);
+  const roots = sources.map((source) => {
+    const holding = chunks().filter((chunk) =>
+      chunk.moduleIds.some((id) =>
+        id.replaceAll("\\", "/").endsWith(`/src/${source}`),
+      ),
+    );
+    expect(holding, `one chunk holds ${source}`).toHaveLength(1);
+    return holding[0];
+  });
+  return [...new Set(files(roots))]
+    .filter((file) => !loaded.includes(file))
+    .map((file) => `/${file}`)
+    .sort();
+}
 
 beforeAll(async () => {
   const frontend = resolve(SRC_DIR, "..");
@@ -236,11 +291,59 @@ describe("the first load (FRONTEND-085, FRONTEND-089)", () => {
     expect(fetched).toHaveLength(1);
   });
 
-  it("starts nothing for a guest on a page that is not the feed", () => {
+  it("asks the API nothing for a guest on a page that is not the feed", () => {
     const { preloads, fetched, host } = visit("/stats/seasons", guest);
 
     expect(loadedAsGuest(host)).toBe(true);
     expect(preloads).toEqual([]);
     expect(fetched).toEqual([]);
+  });
+});
+
+describe("the page's own files", () => {
+  it.each([
+    ["/schedule", ["features/schedule/SchedulePage.tsx"]],
+    ["/Schedule/", ["features/schedule/SchedulePage.tsx"]],
+    ["/rankings", ["features/predictions/RankingsPage.tsx"]],
+    ["/games/29771", ["features/games/GamePage.tsx"]],
+    ["/players/5", ["features/players/PlayerPage.tsx"]],
+    ["/players/5/stats", ["features/players/PlayerStatsPage.tsx"]],
+    ["/profile/3", ["features/profile/ProfilePage.tsx"]],
+    [
+      "/stats/seasons",
+      ["features/stats/StatsPage.tsx", "features/stats/SeasonsTab.tsx"],
+    ],
+    [
+      "/stats/players",
+      ["features/stats/StatsPage.tsx", "features/stats/PlayersTab.tsx"],
+    ],
+  ])("are preloaded at %s, for a guest and a stored session", (at, sources) => {
+    const files = filesOf(...sources);
+    expect(files.some((file) => file.endsWith(".js"))).toBe(true);
+    expect(files.some((file) => file.endsWith(".css"))).toBe(true);
+
+    // Sorted lists, not Sets: a file asked for twice fails.
+    expect([...visit(at, guest).page].sort()).toEqual(files);
+    expect([...visit(at, signedIn).page].sort()).toEqual(files);
+  });
+
+  it("are preloaded behind a guard only for a stored session", () => {
+    expect(visit("/settings", guest).page).toEqual([]);
+    expect([...visit("/settings", signedIn).page].sort()).toEqual(
+      filesOf("features/account/AccountSettings.tsx"),
+    );
+  });
+
+  // The feed, search and the thread are in the entry; the rest has no page.
+  it.each([
+    "/",
+    "/search",
+    "/posts/12",
+    "/schedules",
+    "/games/1/x",
+    "/nowhere",
+  ])("are none at %s", (at) => {
+    expect(visit(at, guest).page).toEqual([]);
+    expect(visit(at, signedIn).page).toEqual([]);
   });
 });
