@@ -33,12 +33,26 @@ const cdn = (overrides: Record<string, unknown> = {}) => synthFanwire(overrides)
 const deployments = (overrides: Record<string, unknown> = {}) =>
   resourcesOfType(cdn(overrides), DEPLOYMENT_TYPE);
 
-/** The single deployment resource, or a failed expectation naming what was found instead. */
-function theDeployment(overrides: Record<string, unknown>): CfnResource {
-  const found = deployments(overrides);
-  expect(Object.keys(found)).toHaveLength(1);
-  return Object.values(found)[0]!;
+/** The deployment that uploads `file`, or a failed expectation naming what was found instead. */
+function deploymentOf(file: string, overrides: Record<string, unknown>): [id: string, resource: CfnResource] {
+  const found = Object.entries(deployments(overrides)).filter(([, r]) => selects(r, file));
+  expect({ file, uploadedBy: found.length }).toEqual({ file, uploadedBy: 1 });
+  return found[0]!;
 }
+
+/** `aws s3 sync`'s filters as the handler passes them: excludes, then includes, and the last match wins. */
+function selects(deployment: CfnResource, file: string): boolean {
+  const { Exclude = [], Include = [] } = (deployment.Properties ?? {}) as { Exclude?: string[]; Include?: string[] };
+  const matches = (pattern: string) =>
+    new RegExp(`^${pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`).test(file);
+  return Include.some(matches) || !Exclude.some(matches);
+}
+
+const cacheControl = (r: CfnResource) =>
+  (r.Properties?.SystemMetadata as Record<string, string> | undefined)?.['cache-control'];
+
+const HASHED = 'assets/index-DKkEEKG5.js';
+const FIXED_NAMES = ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'manifest.webmanifest', 'og-image.png'];
 
 beforeAll(() => {
   ensureFrontendDist();
@@ -88,33 +102,66 @@ describe('the deployFrontend flag is off unless asked for (criterion 1)', () => 
 });
 
 describe.each(Object.entries(DOMAIN_MODES_DEPLOYING))('deployFrontend=true (%s)', (_mode, overrides) => {
-  test('exactly one bucket deployment in Fanwire-Cdn (criterion 2)', () => {
-    expect(Object.keys(deployments(overrides))).toHaveLength(1);
-  });
+  const all = () => Object.values(deployments(overrides));
 
   test('it deploys the built SPA, not an empty asset (criterion 2)', () => {
-    const props = theDeployment(overrides).Properties ?? {};
-    expect(props.SourceObjectKeys).toEqual([expect.stringMatching(/^[0-9a-f]{64}\.zip$/)]);
-    expect(props.SourceBucketNames).toEqual([expect.stringContaining('cdk-')]);
+    expect(all().length).toBeGreaterThan(0);
+    for (const { Properties: props = {} } of all()) {
+      expect(props.SourceObjectKeys).toEqual([expect.stringMatching(/^[0-9a-f]{64}\.zip$/)]);
+      expect(props.SourceBucketNames).toEqual([expect.stringContaining('cdk-')]);
+    }
   });
 
   test('its destination is the frontend bucket, never the public-media bucket (criterion 3)', () => {
-    const props = theDeployment(overrides).Properties ?? {};
-    // The frontend bucket is imported into CdnStack, so the destination name
-    // renders as an Fn::Select/Fn::Split over Fanwire-Storage's exported ARN
-    // rather than a Ref to a local bucket.
-    const destination = JSON.stringify(props.DestinationBucketName);
-    expect(destination).toContain('FrontendBucket');
-    expect(destination).not.toContain('PublicMediaBucket');
-    expect(destination).not.toContain('QuarantineBucket');
+    for (const { Properties: props = {} } of all()) {
+      // The frontend bucket is imported into CdnStack, so the destination name
+      // renders as an Fn::Select/Fn::Split over Fanwire-Storage's exported ARN
+      // rather than a Ref to a local bucket.
+      const destination = JSON.stringify(props.DestinationBucketName);
+      expect(destination).toContain('FrontendBucket');
+      expect(destination).not.toContain('PublicMediaBucket');
+      expect(destination).not.toContain('QuarantineBucket');
+    }
   });
 
-  test('it invalidates this distribution at /* so a redeploy is not served from cache (criterion 4)', () => {
-    const props = theDeployment(overrides).Properties ?? {};
-    expect(props.DistributionPaths).toEqual(['/*']);
+  test('a browser keeps a hashed file for a year without asking again', () => {
+    const [, assets] = deploymentOf(HASHED, overrides);
+    expect(cacheControl(assets)).toBe('public, max-age=31536000, immutable');
+  });
+
+  test('a browser asks for index.html on every visit; the edge keeps it for a day, as without the header', () => {
+    const [, index] = deploymentOf('index.html', overrides);
+    expect(cacheControl(index)).toBe('public, max-age=0, s-maxage=86400, must-revalidate');
+  });
+
+  test.each(FIXED_NAMES)('a browser keeps %s, whose name never changes, for a day', (file) => {
+    expect(cacheControl(deploymentOf(file, overrides)[1])).toBe('public, max-age=86400');
+  });
+
+  test('index.html is uploaded last, so it never names a file that is not there yet', () => {
+    const [indexId, index] = deploymentOf('index.html', overrides);
+    const others = Object.keys(deployments(overrides)).filter((id) => id !== indexId);
+    expect(others.length).toBeGreaterThan(0);
+    expect(index.DependsOn).toEqual(expect.arrayContaining(others));
+  });
+
+  test('no deployment deletes a hashed file: a page opened before the deploy still loads its chunks', () => {
+    const pruning = all().filter((r) => r.Properties?.Prune !== false);
+    expect(pruning.filter((r) => selects(r, HASHED))).toEqual([]);
+    // A file with a fixed name that left the build is still removed.
+    expect(pruning.some((r) => selects(r, 'retired.txt'))).toBe(true);
+  });
+
+  test('the last deployment invalidates this distribution at /*, so a redeploy is not served from cache (criterion 4)', () => {
     const distributionIds = Object.keys(resourcesOfType(cdn(overrides), 'AWS::CloudFront::Distribution'));
     expect(distributionIds).toHaveLength(1);
-    expect(props.DistributionId).toEqual({ Ref: distributionIds[0] });
+    const [indexId, index] = deploymentOf('index.html', overrides);
+    expect(index.Properties?.DistributionPaths).toEqual(['/*']);
+    expect(index.Properties?.DistributionId).toEqual({ Ref: distributionIds[0] });
+    // Earlier, it would refill the edge with the old index.html.
+    for (const [id, r] of Object.entries(deployments(overrides))) {
+      if (id !== indexId) expect(r.Properties?.DistributionId).toBeUndefined();
+    }
   });
 
   test('it still synthesizes clean: no lookups, no error annotations', () => {
