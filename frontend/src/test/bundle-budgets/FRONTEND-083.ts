@@ -15,6 +15,7 @@ import type { UnitBudget } from "../bundle-budget";
  *
  * `RatingsPage` is gone and `ModelRecordPage` rewritten: both are declared in
  * `RATINGS-UI.ts` now, since two unfolded files may not declare one output.
+ * `PlayerPage` is in `RATINGS-TWEAKS.ts` for the same reason.
  */
 const budget: UnitBudget = {
   unit: "FRONTEND-083",
@@ -22,7 +23,6 @@ const budget: UnitBudget = {
   entryJsRawGrowth: 400,
   entryCssGzipGrowth: 50,
   changed: {
-    PlayerPage: 3600,
     "css:PlayerPage.css": 1500,
   },
   added: {
