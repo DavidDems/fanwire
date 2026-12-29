@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as cdk from 'aws-cdk-lib';
+import { AccessLogFormat } from 'aws-cdk-lib/aws-apigateway';
 import * as apigwv2 from 'aws-cdk-lib/aws-apigatewayv2';
 import { HttpLambdaAuthorizer, HttpLambdaResponseType } from 'aws-cdk-lib/aws-apigatewayv2-authorizers';
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
@@ -72,7 +73,7 @@ export const MIGRATION_FUNCTION_NAME = 'Fanwire-App-Migration';
 /**
  * Compute: the one shared backend Lambda image (build-deployment.md) run as
  * eight functions, the HTTP API in front of the API function, and every
- * trigger (SQS event source mappings, the two schedules). The migration runner
+ * trigger (SQS event source mappings, the three schedules). The migration runner
  * is deliberately the target of no trigger at all (`migrationRunner()`); the
  * sports data load is invoked only by the daily refresh function and by a
  * human (`sportsDataLoad()`, `sportsDataRefresh()`).
@@ -211,6 +212,29 @@ export class AppStack extends cdk.Stack {
         }),
         this.kmsStatement('SseKmsForUploads', ['kms:GenerateDataKey']),
         this.putEventsStatement(),
+      ],
+    });
+
+    // One container stays warm (ADR 0062 item 1): Lambda stops an idle one after some
+    // minutes, and the next visitor waits about two seconds for a new one. The event
+    // has the shape of the HTTP API's, for Mangum. /health reads no database.
+    new events.Rule(this, 'ApiKeepWarmSchedule', {
+      schedule: events.Schedule.rate(cdk.Duration.minutes(5)),
+      targets: [
+        new targets.LambdaFunction(api, {
+          retryAttempts: 0,
+          event: events.RuleTargetInput.fromObject({
+            version: '2.0',
+            rawPath: '/health',
+            rawQueryString: '',
+            headers: {},
+            requestContext: {
+              http: { method: 'GET', path: '/health', protocol: 'HTTP/1.1', sourceIp: '127.0.0.1' },
+              stage: '$default',
+            },
+            isBase64Encoded: false,
+          }),
+        }),
       ],
     });
 
@@ -376,7 +400,20 @@ export class AppStack extends cdk.Stack {
       autoDeploy: true,
       // Second layer behind WAF (security.md): account-wide caps for this API.
       throttle: { rateLimit: 50, burstLimit: 100 },
-      accessLogSettings: { destination: new apigwv2.LogGroupLogDestination(accessLogs) },
+      // No address, caller or path (ADR 0062 item 2). app.request_log names the route
+      // under the same request_id; lambda_ms includes a container's start.
+      accessLogSettings: {
+        destination: new apigwv2.LogGroupLogDestination(accessLogs),
+        format: AccessLogFormat.custom(
+          JSON.stringify({
+            request_id: '$context.requestId',
+            status: '$context.status',
+            total_ms: '$context.responseLatency',
+            lambda_ms: '$context.integrationLatency',
+            bytes: '$context.responseLength',
+          }),
+        ),
+      },
     });
 
     new cdk.CfnOutput(this, 'HttpApiEndpoint', {
