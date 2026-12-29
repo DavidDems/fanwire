@@ -1,0 +1,5966 @@
+{
+ "schema": 1,
+ "meta": {
+  "commit": "7a0346d37800d6aa97b113547609460faac5be1a",
+  "started_at": "2026-12-29T05:11:27Z"
+ },
+ "suites": {
+  "backend": {
+   "passed": true,
+   "wall_s": 347.753,
+   "tests": 5095,
+   "phases": {
+    "call": 642.4,
+    "setup": 442.7,
+    "teardown": 138.6
+   },
+   "files": [
+    {
+     "file": "tests/predictions/test_seed_dev_predictions.py",
+     "tests": 30,
+     "phases": {
+      "setup": 1.8146,
+      "call": 73.6161,
+      "teardown": 0.1637
+     }
+    },
+    {
+     "file": "tests/events/test_records_queries.py",
+     "tests": 19,
+     "phases": {
+      "setup": 1.3551,
+      "call": 50.0008,
+      "teardown": 1.245
+     }
+    },
+    {
+     "file": "tests/test_seed_perf_season.py",
+     "tests": 25,
+     "phases": {
+      "setup": 14.2361,
+      "call": 28.0171,
+      "teardown": 0.209
+     }
+    },
+    {
+     "file": "tests/test_seed_perf.py",
+     "tests": 18,
+     "phases": {
+      "setup": 15.2141,
+      "call": 26.7742,
+      "teardown": 0.1583
+     }
+    },
+    {
+     "file": "tests/events/test_records_value_kind.py",
+     "tests": 134,
+     "phases": {
+      "setup": 18.0422,
+      "call": 12.8035,
+      "teardown": 6.1433
+     }
+    },
+    {
+     "file": "tests/events/test_records.py",
+     "tests": 122,
+     "phases": {
+      "setup": 16.1442,
+      "call": 12.9811,
+      "teardown": 5.8701
+     }
+    },
+    {
+     "file": "tests/feed/test_home_sequence.py",
+     "tests": 59,
+     "phases": {
+      "setup": 4.247,
+      "call": 24.6401,
+      "teardown": 2.8162
+     }
+    },
+    {
+     "file": "tests/posts/test_feed_pool.py",
+     "tests": 60,
+     "phases": {
+      "setup": 9.8957,
+      "call": 9.2814,
+      "teardown": 2.8491
+     }
+    },
+    {
+     "file": "tests/predictions/test_measure_predictions_boards.py",
+     "tests": 14,
+     "phases": {
+      "setup": 6.0357,
+      "call": 15.3271,
+      "teardown": 0.0721
+     }
+    },
+    {
+     "file": "tests/ratings/test_scale.py",
+     "tests": 1,
+     "phases": {
+      "setup": 0.0009,
+      "call": 21.3596,
+      "teardown": 0.0002
+     }
+    },
+    {
+     "file": "tests/events/test_refresh_handler.py",
+     "tests": 68,
+     "phases": {
+      "setup": 14.5934,
+      "call": 3.6726,
+      "teardown": 0.1396
+     }
+    },
+    {
+     "file": "tests/test_generate_scale_fixture.py",
+     "tests": 17,
+     "phases": {
+      "setup": 4.8968,
+      "call": 12.5266,
+      "teardown": 0.0564
+     }
+    },
+    {
+     "file": "tests/events/test_nba_history.py",
+     "tests": 58,
+     "phases": {
+      "setup": 8.5348,
+      "call": 4.1491,
+      "teardown": 3.8296
+     }
+    },
+    {
+     "file": "tests/test_perf_tracing.py",
+     "tests": 21,
+     "phases": {
+      "setup": 10.9704,
+      "call": 5.4855,
+      "teardown": 0.0041
+     }
+    },
+    {
+     "file": "tests/events/test_load_handler.py",
+     "tests": 40,
+     "phases": {
+      "setup": 7.91,
+      "call": 3.6514,
+      "teardown": 2.1078
+     }
+    },
+    {
+     "file": "tests/test_mint_perf_tokens.py",
+     "tests": 13,
+     "phases": {
+      "setup": 1.6251,
+      "call": 11.4997,
+      "teardown": 0.0066
+     }
+    },
+    {
+     "file": "tests/test_migrations_drop_api_sports.py",
+     "tests": 10,
+     "phases": {
+      "setup": 6.4641,
+      "call": 0.781,
+      "teardown": 5.7817
+     }
+    },
+    {
+     "file": "tests/events/test_schedule_route.py",
+     "tests": 28,
+     "phases": {
+      "setup": 4.2051,
+      "call": 6.4594,
+      "teardown": 1.2271
+     }
+    },
+    {
+     "file": "tests/test_export_openapi.py",
+     "tests": 5,
+     "phases": {
+      "setup": 0.0061,
+      "call": 11.5647,
+      "teardown": 0.0035
+     }
+    },
+    {
+     "file": "tests/test_cold_start.py",
+     "tests": 18,
+     "phases": {
+      "setup": 0.0166,
+      "call": 10.8865,
+      "teardown": 0.0065
+     }
+    },
+    {
+     "file": "tests/posts/test_data_link.py",
+     "tests": 65,
+     "phases": {
+      "setup": 5.4878,
+      "call": 2.1828,
+      "teardown": 2.403
+     }
+    },
+    {
+     "file": "tests/events/test_load_handler_event.py",
+     "tests": 17,
+     "phases": {
+      "setup": 3.483,
+      "call": 5.516,
+      "teardown": 0.9463
+     }
+    },
+    {
+     "file": "tests/predictions/test_trigger.py",
+     "tests": 54,
+     "phases": {
+      "setup": 8.5167,
+      "call": 0.6027,
+      "teardown": 0.7095
+     }
+    },
+    {
+     "file": "tests/notifications/test_local_dispatch.py",
+     "tests": 24,
+     "phases": {
+      "setup": 1.2898,
+      "call": 7.301,
+      "teardown": 0.7602
+     }
+    },
+    {
+     "file": "tests/test_migrations_post_pick_link.py",
+     "tests": 10,
+     "phases": {
+      "setup": 2.7588,
+      "call": 6.0794,
+      "teardown": 0.1069
+     }
+    },
+    {
+     "file": "tests/events/test_schedule_load.py",
+     "tests": 47,
+     "phases": {
+      "setup": 2.3468,
+      "call": 4.5661,
+      "teardown": 1.9404
+     }
+    },
+    {
+     "file": "tests/predictions/test_models.py",
+     "tests": 66,
+     "phases": {
+      "setup": 6.4109,
+      "call": 1.0077,
+      "teardown": 1.3473
+     }
+    },
+    {
+     "file": "tests/events/test_load_conflicts.py",
+     "tests": 20,
+     "phases": {
+      "setup": 2.878,
+      "call": 4.7579,
+      "teardown": 0.9328
+     }
+    },
+    {
+     "file": "tests/events/test_eras_api.py",
+     "tests": 39,
+     "phases": {
+      "setup": 2.1172,
+      "call": 4.6541,
+      "teardown": 1.7494
+     }
+    },
+    {
+     "file": "tests/ratings/test_ratings_fit_script.py",
+     "tests": 7,
+     "phases": {
+      "setup": 6.3555,
+      "call": 1.7704,
+      "teardown": 0.337
+     }
+    },
+    {
+     "file": "tests/posts/test_soft_delete.py",
+     "tests": 37,
+     "phases": {
+      "setup": 1.9169,
+      "call": 4.7503,
+      "teardown": 1.6881
+     }
+    },
+    {
+     "file": "tests/results/test_results_sweep_aws.py",
+     "tests": 22,
+     "phases": {
+      "setup": 7.1,
+      "call": 1.0834,
+      "teardown": 0.0341
+     }
+    },
+    {
+     "file": "tests/users/test_avatar_profile.py",
+     "tests": 50,
+     "phases": {
+      "setup": 2.4839,
+      "call": 3.1629,
+      "teardown": 2.4239
+     }
+    },
+    {
+     "file": "tests/events/test_leader_boards.py",
+     "tests": 37,
+     "phases": {
+      "setup": 3.4939,
+      "call": 2.8404,
+      "teardown": 1.7177
+     }
+    },
+    {
+     "file": "tests/test_migrations_nba_ids.py",
+     "tests": 6,
+     "phases": {
+      "setup": 4.1984,
+      "call": 0.3656,
+      "teardown": 3.4717
+     }
+    },
+    {
+     "file": "tests/events/test_player_ranks.py",
+     "tests": 19,
+     "phases": {
+      "setup": 3.6048,
+      "call": 3.5149,
+      "teardown": 0.8428
+     }
+    },
+    {
+     "file": "tests/results/test_invoke_load.py",
+     "tests": 27,
+     "phases": {
+      "setup": 5.7407,
+      "call": 2.0688,
+      "teardown": 0.045
+     }
+    },
+    {
+     "file": "tests/posts/test_repost_routes.py",
+     "tests": 21,
+     "phases": {
+      "setup": 2.002,
+      "call": 4.7105,
+      "teardown": 1.1152
+     }
+    },
+    {
+     "file": "tests/test_migrations_elo_mov_1_verified.py",
+     "tests": 9,
+     "phases": {
+      "setup": 1.7819,
+      "call": 5.8708,
+      "teardown": 0.0817
+     }
+    },
+    {
+     "file": "tests/predictions/test_transactional_pick_limit.py",
+     "tests": 8,
+     "phases": {
+      "setup": 0.849,
+      "call": 6.4066,
+      "teardown": 0.052
+     }
+    },
+    {
+     "file": "tests/events/test_records_holders_top.py",
+     "tests": 15,
+     "phases": {
+      "setup": 2.5834,
+      "call": 3.9382,
+      "teardown": 0.7429
+     }
+    },
+    {
+     "file": "tests/test_account_deletion_reconciliation.py",
+     "tests": 17,
+     "phases": {
+      "setup": 1.2893,
+      "call": 5.2201,
+      "teardown": 0.7421
+     }
+    },
+    {
+     "file": "tests/ratings/test_routes.py",
+     "tests": 42,
+     "phases": {
+      "setup": 3.2729,
+      "call": 1.7658,
+      "teardown": 2.0876
+     }
+    },
+    {
+     "file": "tests/feed/test_data_link_views.py",
+     "tests": 24,
+     "phases": {
+      "setup": 2.4911,
+      "call": 3.5328,
+      "teardown": 0.9842
+     }
+    },
+    {
+     "file": "tests/events/test_leaders.py",
+     "tests": 32,
+     "phases": {
+      "setup": 2.4676,
+      "call": 3.0187,
+      "teardown": 1.5043
+     }
+    },
+    {
+     "file": "tests/media/test_pipeline.py",
+     "tests": 24,
+     "phases": {
+      "setup": 5.4586,
+      "call": 0.7569,
+      "teardown": 0.3207
+     }
+    },
+    {
+     "file": "tests/test_migrations_notification_picks_day.py",
+     "tests": 7,
+     "phases": {
+      "setup": 2.0202,
+      "call": 4.2673,
+      "teardown": 0.0812
+     }
+    },
+    {
+     "file": "tests/test_migrations_elo_mov_1.py",
+     "tests": 8,
+     "phases": {
+      "setup": 1.7154,
+      "call": 4.3043,
+      "teardown": 0.0818
+     }
+    },
+    {
+     "file": "tests/test_users_data_deletion_route.py",
+     "tests": 20,
+     "phases": {
+      "setup": 3.6033,
+      "call": 1.3405,
+      "teardown": 1.0406
+     }
+    },
+    {
+     "file": "tests/media/test_routes.py",
+     "tests": 12,
+     "phases": {
+      "setup": 2.9372,
+      "call": 2.3445,
+      "teardown": 0.6649
+     }
+    },
+    {
+     "file": "tests/notifications/test_lambda_handler.py",
+     "tests": 12,
+     "phases": {
+      "setup": 1.0214,
+      "call": 4.1662,
+      "teardown": 0.7278
+     }
+    },
+    {
+     "file": "tests/feed/test_feed_liked_replies.py",
+     "tests": 15,
+     "phases": {
+      "setup": 1.2366,
+      "call": 3.9261,
+      "teardown": 0.747
+     }
+    },
+    {
+     "file": "tests/results/test_results_sweep_cli.py",
+     "tests": 23,
+     "phases": {
+      "setup": 3.5579,
+      "call": 2.2922,
+      "teardown": 0.0325
+     }
+    },
+    {
+     "file": "tests/test_migrations_notification_like.py",
+     "tests": 7,
+     "phases": {
+      "setup": 1.822,
+      "call": 3.9751,
+      "teardown": 0.0765
+     }
+    },
+    {
+     "file": "tests/events/test_players.py",
+     "tests": 39,
+     "phases": {
+      "setup": 2.5048,
+      "call": 1.3312,
+      "teardown": 1.9359
+     }
+    },
+    {
+     "file": "tests/test_migrations_predictions.py",
+     "tests": 8,
+     "phases": {
+      "setup": 1.232,
+      "call": 4.4467,
+      "teardown": 0.0707
+     }
+    },
+    {
+     "file": "tests/events/test_eras_statements.py",
+     "tests": 17,
+     "phases": {
+      "setup": 1.1865,
+      "call": 3.791,
+      "teardown": 0.7422
+     }
+    },
+    {
+     "file": "tests/test_migrations_notification_picks_settled.py",
+     "tests": 7,
+     "phases": {
+      "setup": 1.6269,
+      "call": 3.5788,
+      "teardown": 0.0808
+     }
+    },
+    {
+     "file": "tests/feed/test_data_link_relevance.py",
+     "tests": 14,
+     "phases": {
+      "setup": 4.044,
+      "call": 0.5395,
+      "teardown": 0.5997
+     }
+    },
+    {
+     "file": "tests/predictions/test_picks.py",
+     "tests": 48,
+     "phases": {
+      "setup": 1.6003,
+      "call": 3.3055,
+      "teardown": 0.0636
+     }
+    },
+    {
+     "file": "tests/media/test_lambda_handler.py",
+     "tests": 6,
+     "phases": {
+      "setup": 2.6252,
+      "call": 1.6959,
+      "teardown": 0.5727
+     }
+    },
+    {
+     "file": "tests/test_migrations_username_lower.py",
+     "tests": 4,
+     "phases": {
+      "setup": 1.2792,
+      "call": 3.4041,
+      "teardown": 0.0668
+     }
+    },
+    {
+     "file": "tests/test_migrations_team_eras.py",
+     "tests": 5,
+     "phases": {
+      "setup": 1.258,
+      "call": 3.3939,
+      "teardown": 0.0769
+     }
+    },
+    {
+     "file": "tests/events/test_player_games.py",
+     "tests": 23,
+     "phases": {
+      "setup": 2.095,
+      "call": 1.5063,
+      "teardown": 1.1169
+     }
+    },
+    {
+     "file": "tests/events/test_attachment_previews.py",
+     "tests": 26,
+     "phases": {
+      "setup": 1.816,
+      "call": 1.6008,
+      "teardown": 1.2866
+     }
+    },
+    {
+     "file": "tests/events/test_game_list.py",
+     "tests": 34,
+     "phases": {
+      "setup": 2.1283,
+      "call": 0.7187,
+      "teardown": 1.8035
+     }
+    },
+    {
+     "file": "tests/test_migrations_post_line_game.py",
+     "tests": 6,
+     "phases": {
+      "setup": 0.149,
+      "call": 4.401,
+      "teardown": 0.0918
+     }
+    },
+    {
+     "file": "tests/results/test_upload.py",
+     "tests": 14,
+     "phases": {
+      "setup": 3.9802,
+      "call": 0.6221,
+      "teardown": 0.0179
+     }
+    },
+    {
+     "file": "tests/test_migrations_fix_tied_finals.py",
+     "tests": 5,
+     "phases": {
+      "setup": 1.3279,
+      "call": 3.0779,
+      "teardown": 0.0617
+     }
+    },
+    {
+     "file": "tests/notifications/test_picks_settled.py",
+     "tests": 36,
+     "phases": {
+      "setup": 1.8163,
+      "call": 1.0074,
+      "teardown": 1.5654
+     }
+    },
+    {
+     "file": "tests/media/test_dev_process_media.py",
+     "tests": 11,
+     "phases": {
+      "setup": 2.9794,
+      "call": 0.6484,
+      "teardown": 0.7369
+     }
+    },
+    {
+     "file": "tests/posts/test_pick_link.py",
+     "tests": 35,
+     "phases": {
+      "setup": 2.4772,
+      "call": 0.8183,
+      "teardown": 1.0324
+     }
+    },
+    {
+     "file": "tests/users/test_routes.py",
+     "tests": 28,
+     "phases": {
+      "setup": 1.629,
+      "call": 1.279,
+      "teardown": 1.4119
+     }
+    },
+    {
+     "file": "tests/test_migrations_plus_minus_nullable.py",
+     "tests": 5,
+     "phases": {
+      "setup": 1.2668,
+      "call": 2.9661,
+      "teardown": 0.0686
+     }
+    },
+    {
+     "file": "tests/notifications/test_routes.py",
+     "tests": 29,
+     "phases": {
+      "setup": 1.6895,
+      "call": 1.1966,
+      "teardown": 1.386
+     }
+    },
+    {
+     "file": "tests/events/test_records_catalog.py",
+     "tests": 14,
+     "phases": {
+      "setup": 2.0497,
+      "call": 1.5238,
+      "teardown": 0.6901
+     }
+    },
+    {
+     "file": "tests/test_migrations_players.py",
+     "tests": 6,
+     "phases": {
+      "setup": 1.1732,
+      "call": 1.835,
+      "teardown": 1.2334
+     }
+    },
+    {
+     "file": "tests/ratings/test_service.py",
+     "tests": 10,
+     "phases": {
+      "setup": 0.8951,
+      "call": 2.8286,
+      "teardown": 0.4699
+     }
+    },
+    {
+     "file": "tests/users/test_username_rule.py",
+     "tests": 54,
+     "phases": {
+      "setup": 1.8347,
+      "call": 0.7659,
+      "teardown": 1.5476
+     }
+    },
+    {
+     "file": "tests/predictions/test_boards.py",
+     "tests": 53,
+     "phases": {
+      "setup": 1.5964,
+      "call": 2.4789,
+      "teardown": 0.0651
+     }
+    },
+    {
+     "file": "tests/feed/test_history.py",
+     "tests": 22,
+     "phases": {
+      "setup": 1.3226,
+      "call": 1.8498,
+      "teardown": 0.9543
+     }
+    },
+    {
+     "file": "tests/events/test_load_handler_source.py",
+     "tests": 21,
+     "phases": {
+      "setup": 2.4993,
+      "call": 1.2037,
+      "teardown": 0.3679
+     }
+    },
+    {
+     "file": "tests/users/test_service.py",
+     "tests": 28,
+     "phases": {
+      "setup": 1.6055,
+      "call": 1.078,
+      "teardown": 1.3658
+     }
+    },
+    {
+     "file": "tests/feed/test_feed_deactivated_follows.py",
+     "tests": 7,
+     "phases": {
+      "setup": 0.8602,
+      "call": 2.8292,
+      "teardown": 0.3585
+     }
+    },
+    {
+     "file": "tests/events/test_recent_games.py",
+     "tests": 17,
+     "phases": {
+      "setup": 1.2372,
+      "call": 1.9007,
+      "teardown": 0.8779
+     }
+    },
+    {
+     "file": "tests/test_cold_start_collector.py",
+     "tests": 3,
+     "phases": {
+      "setup": 0.0017,
+      "call": 3.9826,
+      "teardown": 0.0008
+     }
+    },
+    {
+     "file": "tests/posts/test_routes.py",
+     "tests": 25,
+     "phases": {
+      "setup": 1.4738,
+      "call": 1.1973,
+      "teardown": 1.2786
+     }
+    },
+    {
+     "file": "tests/events/test_attachment_targets.py",
+     "tests": 24,
+     "phases": {
+      "setup": 2.4122,
+      "call": 0.4477,
+      "teardown": 1.0884
+     }
+    },
+    {
+     "file": "tests/search/test_routes.py",
+     "tests": 28,
+     "phases": {
+      "setup": 1.591,
+      "call": 0.8953,
+      "teardown": 1.3705
+     }
+    },
+    {
+     "file": "tests/users/test_dependencies.py",
+     "tests": 23,
+     "phases": {
+      "setup": 1.5849,
+      "call": 1.1804,
+      "teardown": 1.0805
+     }
+    },
+    {
+     "file": "tests/feed/test_data_link_queries.py",
+     "tests": 5,
+     "phases": {
+      "setup": 0.7754,
+      "call": 2.6034,
+      "teardown": 0.252
+     }
+    },
+    {
+     "file": "tests/events/test_upload_check.py",
+     "tests": 17,
+     "phases": {
+      "setup": 3.3354,
+      "call": 0.2586,
+      "teardown": 0.0203
+     }
+    },
+    {
+     "file": "tests/events/test_records_indexes.py",
+     "tests": 32,
+     "phases": {
+      "setup": 1.4216,
+      "call": 1.9554,
+      "teardown": 0.1175
+     }
+    },
+    {
+     "file": "tests/users/test_account_deletion_contract.py",
+     "tests": 12,
+     "phases": {
+      "setup": 0.9901,
+      "call": 2.0133,
+      "teardown": 0.4746
+     }
+    },
+    {
+     "file": "tests/test_migrations_post_data_link.py",
+     "tests": 5,
+     "phases": {
+      "setup": 0.1354,
+      "call": 3.2358,
+      "teardown": 0.0731
+     }
+    },
+    {
+     "file": "tests/events/test_player_detail.py",
+     "tests": 16,
+     "phases": {
+      "setup": 1.4859,
+      "call": 1.181,
+      "teardown": 0.739
+     }
+    },
+    {
+     "file": "tests/predictions/test_boards_paging.py",
+     "tests": 14,
+     "phases": {
+      "setup": 2.6683,
+      "call": 0.6811,
+      "teardown": 0.0508
+     }
+    },
+    {
+     "file": "tests/test_perf_tracing_database.py",
+     "tests": 23,
+     "phases": {
+      "setup": 3.316,
+      "call": 0.0088,
+      "teardown": 0.0336
+     }
+    },
+    {
+     "file": "tests/test_migrations_post_deleted_at.py",
+     "tests": 4,
+     "phases": {
+      "setup": 0.1199,
+      "call": 3.1243,
+      "teardown": 0.0598
+     }
+    },
+    {
+     "file": "tests/events/test_seasons.py",
+     "tests": 24,
+     "phases": {
+      "setup": 1.6847,
+      "call": 0.422,
+      "teardown": 1.1837
+     }
+    },
+    {
+     "file": "tests/test_migrations_record_totals.py",
+     "tests": 5,
+     "phases": {
+      "setup": 1.0174,
+      "call": 1.9196,
+      "teardown": 0.3368
+     }
+    },
+    {
+     "file": "tests/test_migrations_account_lifecycle.py",
+     "tests": 2,
+     "phases": {
+      "setup": 0.2943,
+      "call": 1.7514,
+      "teardown": 1.2172
+     }
+    },
+    {
+     "file": "tests/notifications/test_like_notification.py",
+     "tests": 18,
+     "phases": {
+      "setup": 1.2051,
+      "call": 1.222,
+      "teardown": 0.8161
+     }
+    },
+    {
+     "file": "tests/events/test_records_minimums.py",
+     "tests": 39,
+     "phases": {
+      "setup": 1.874,
+      "call": 1.2555,
+      "teardown": 0.1097
+     }
+    },
+    {
+     "file": "tests/events/test_prediction_reads.py",
+     "tests": 39,
+     "phases": {
+      "setup": 1.6257,
+      "call": 0.3899,
+      "teardown": 1.1989
+     }
+    },
+    {
+     "file": "tests/users/test_account_deactivation.py",
+     "tests": 18,
+     "phases": {
+      "setup": 1.1702,
+      "call": 1.2732,
+      "teardown": 0.7585
+     }
+    },
+    {
+     "file": "tests/feed/test_post_view_queries.py",
+     "tests": 5,
+     "phases": {
+      "setup": 0.8023,
+      "call": 2.0969,
+      "teardown": 0.2879
+     }
+    },
+    {
+     "file": "tests/test_migrations_scheduled_games.py",
+     "tests": 8,
+     "phases": {
+      "setup": 0.8821,
+      "call": 1.5101,
+      "teardown": 0.7319
+     }
+    },
+    {
+     "file": "tests/notifications/test_consumer.py",
+     "tests": 20,
+     "phases": {
+      "setup": 1.411,
+      "call": 0.7431,
+      "teardown": 0.9571
+     }
+    },
+    {
+     "file": "tests/feed/test_routes.py",
+     "tests": 18,
+     "phases": {
+      "setup": 1.2663,
+      "call": 0.9605,
+      "teardown": 0.8656
+     }
+    },
+    {
+     "file": "tests/feed/test_post_view_counts.py",
+     "tests": 17,
+     "phases": {
+      "setup": 1.2851,
+      "call": 0.905,
+      "teardown": 0.8685
+     }
+    },
+    {
+     "file": "tests/ratings/test_fit.py",
+     "tests": 10,
+     "phases": {
+      "setup": 0.0055,
+      "call": 3.0424,
+      "teardown": 0.003
+     }
+    },
+    {
+     "file": "tests/predictions/test_reads_games.py",
+     "tests": 40,
+     "phases": {
+      "setup": 1.371,
+      "call": 1.6074,
+      "teardown": 0.0594
+     }
+    },
+    {
+     "file": "tests/posts/test_rate_limit_routes.py",
+     "tests": 10,
+     "phases": {
+      "setup": 1.1243,
+      "call": 1.3348,
+      "teardown": 0.5444
+     }
+    },
+    {
+     "file": "tests/events/test_team_eras_db.py",
+     "tests": 19,
+     "phases": {
+      "setup": 1.4792,
+      "call": 0.3439,
+      "teardown": 1.0642
+     }
+    },
+    {
+     "file": "tests/posts/test_rate_limiter.py",
+     "tests": 21,
+     "phases": {
+      "setup": 1.3518,
+      "call": 0.4406,
+      "teardown": 1.0365
+     }
+    },
+    {
+     "file": "tests/posts/test_report_rate_limit_routes.py",
+     "tests": 10,
+     "phases": {
+      "setup": 1.0574,
+      "call": 1.2366,
+      "teardown": 0.4918
+     }
+    },
+    {
+     "file": "tests/predictions/test_settlement.py",
+     "tests": 28,
+     "phases": {
+      "setup": 1.2019,
+      "call": 1.5018,
+      "teardown": 0.0556
+     }
+    },
+    {
+     "file": "tests/users/test_email_verified.py",
+     "tests": 16,
+     "phases": {
+      "setup": 1.2352,
+      "call": 0.6756,
+      "teardown": 0.8173
+     }
+    },
+    {
+     "file": "tests/posts/test_dependencies.py",
+     "tests": 19,
+     "phases": {
+      "setup": 1.3869,
+      "call": 0.2744,
+      "teardown": 1.0567
+     }
+    },
+    {
+     "file": "tests/posts/test_report_rate_limiter.py",
+     "tests": 19,
+     "phases": {
+      "setup": 1.2937,
+      "call": 0.4669,
+      "teardown": 0.8991
+     }
+    },
+    {
+     "file": "tests/events/test_finals_rule.py",
+     "tests": 9,
+     "phases": {
+      "setup": 0.9027,
+      "call": 1.2935,
+      "teardown": 0.4374
+     }
+    },
+    {
+     "file": "tests/feed/test_replied_post.py",
+     "tests": 23,
+     "phases": {
+      "setup": 1.0769,
+      "call": 0.828,
+      "teardown": 0.6538
+     }
+    },
+    {
+     "file": "tests/feed/test_replied_post_routes.py",
+     "tests": 10,
+     "phases": {
+      "setup": 0.9554,
+      "call": 1.0118,
+      "teardown": 0.5579
+     }
+    },
+    {
+     "file": "tests/events/test_standings.py",
+     "tests": 10,
+     "phases": {
+      "setup": 1.2432,
+      "call": 0.7243,
+      "teardown": 0.5429
+     }
+    },
+    {
+     "file": "tests/notifications/test_email.py",
+     "tests": 5,
+     "phases": {
+      "setup": 1.9244,
+      "call": 0.3311,
+      "teardown": 0.2508
+     }
+    },
+    {
+     "file": "tests/test_database_authority_ratings.py",
+     "tests": 2,
+     "phases": {
+      "setup": 0.6039,
+      "call": 1.7504,
+      "teardown": 0.125
+     }
+    },
+    {
+     "file": "tests/test_perf_tracing_redaction.py",
+     "tests": 30,
+     "phases": {
+      "setup": 2.4124,
+      "call": 0.0085,
+      "teardown": 0.0353
+     }
+    },
+    {
+     "file": "tests/media/test_upload_rate_limiter.py",
+     "tests": 22,
+     "phases": {
+      "setup": 1.2257,
+      "call": 0.2424,
+      "teardown": 0.941
+     }
+    },
+    {
+     "file": "tests/events/test_game_detail.py",
+     "tests": 12,
+     "phases": {
+      "setup": 1.1909,
+      "call": 0.5794,
+      "teardown": 0.6202
+     }
+    },
+    {
+     "file": "tests/posts/test_feed_reads.py",
+     "tests": 14,
+     "phases": {
+      "setup": 1.1088,
+      "call": 0.4922,
+      "teardown": 0.688
+     }
+    },
+    {
+     "file": "tests/predictions/test_statement_counts.py",
+     "tests": 3,
+     "phases": {
+      "setup": 0.7237,
+      "call": 1.5106,
+      "teardown": 0.0485
+     }
+    },
+    {
+     "file": "tests/events/test_nba_history_eras.py",
+     "tests": 10,
+     "phases": {
+      "setup": 0.963,
+      "call": 0.8533,
+      "teardown": 0.4558
+     }
+    },
+    {
+     "file": "tests/predictions/test_live.py",
+     "tests": 21,
+     "phases": {
+      "setup": 1.1808,
+      "call": 1.0368,
+      "teardown": 0.0506
+     }
+    },
+    {
+     "file": "tests/notifications/test_repost_undo.py",
+     "tests": 8,
+     "phases": {
+      "setup": 1.0005,
+      "call": 0.906,
+      "teardown": 0.3561
+     }
+    },
+    {
+     "file": "tests/users/test_lifecycle.py",
+     "tests": 12,
+     "phases": {
+      "setup": 1.0199,
+      "call": 0.6086,
+      "teardown": 0.5777
+     }
+    },
+    {
+     "file": "tests/users/test_lifecycle_races.py",
+     "tests": 7,
+     "phases": {
+      "setup": 0.8183,
+      "call": 1.0084,
+      "teardown": 0.3505
+     }
+    },
+    {
+     "file": "tests/feed/test_feed_new_account.py",
+     "tests": 7,
+     "phases": {
+      "setup": 0.8498,
+      "call": 0.9425,
+      "teardown": 0.3832
+     }
+    },
+    {
+     "file": "tests/predictions/test_ghost_row.py",
+     "tests": 14,
+     "phases": {
+      "setup": 0.9389,
+      "call": 1.1719,
+      "teardown": 0.0486
+     }
+    },
+    {
+     "file": "tests/posts/test_models.py",
+     "tests": 13,
+     "phases": {
+      "setup": 1.0988,
+      "call": 0.3466,
+      "teardown": 0.6036
+     }
+    },
+    {
+     "file": "tests/test_clear_tables.py",
+     "tests": 6,
+     "phases": {
+      "setup": 0.7778,
+      "call": 1.1077,
+      "teardown": 0.1481
+     }
+    },
+    {
+     "file": "tests/test_settings.py",
+     "tests": 97,
+     "phases": {
+      "setup": 0.0569,
+      "call": 1.9421,
+      "teardown": 0.0208
+     }
+    },
+    {
+     "file": "tests/posts/test_like_event.py",
+     "tests": 9,
+     "phases": {
+      "setup": 0.863,
+      "call": 0.7011,
+      "teardown": 0.4448
+     }
+    },
+    {
+     "file": "tests/posts/test_spam_routes.py",
+     "tests": 9,
+     "phases": {
+      "setup": 1.1222,
+      "call": 0.4,
+      "teardown": 0.4724
+     }
+    },
+    {
+     "file": "tests/test_migrations_post_rate_limit_index.py",
+     "tests": 3,
+     "phases": {
+      "setup": 0.1239,
+      "call": 1.8169,
+      "teardown": 0.0391
+     }
+    },
+    {
+     "file": "tests/users/test_perf_verifier.py",
+     "tests": 13,
+     "phases": {
+      "setup": 0.9286,
+      "call": 0.7489,
+      "teardown": 0.2965
+     }
+    },
+    {
+     "file": "tests/test_migrations_records_indexes.py",
+     "tests": 10,
+     "phases": {
+      "setup": 0.1327,
+      "call": 1.7873,
+      "teardown": 0.0514
+     }
+    },
+    {
+     "file": "tests/feed/test_repost_roundtrip.py",
+     "tests": 5,
+     "phases": {
+      "setup": 0.8308,
+      "call": 0.8264,
+      "teardown": 0.2791
+     }
+    },
+    {
+     "file": "tests/events/test_insert_only.py",
+     "tests": 7,
+     "phases": {
+      "setup": 0.8155,
+      "call": 0.8244,
+      "teardown": 0.2831
+     }
+    },
+    {
+     "file": "tests/events/test_routes.py",
+     "tests": 11,
+     "phases": {
+      "setup": 1.0379,
+      "call": 0.2956,
+      "teardown": 0.5885
+     }
+    },
+    {
+     "file": "tests/test_migrations_player_game_indexes.py",
+     "tests": 10,
+     "phases": {
+      "setup": 0.1335,
+      "call": 1.7289,
+      "teardown": 0.0521
+     }
+    },
+    {
+     "file": "tests/users/test_username_case.py",
+     "tests": 12,
+     "phases": {
+      "setup": 0.915,
+      "call": 0.4309,
+      "teardown": 0.5436
+     }
+    },
+    {
+     "file": "tests/posts/test_service.py",
+     "tests": 8,
+     "phases": {
+      "setup": 0.9955,
+      "call": 0.4533,
+      "teardown": 0.4293
+     }
+    },
+    {
+     "file": "tests/notifications/test_picks_day.py",
+     "tests": 10,
+     "phases": {
+      "setup": 0.9768,
+      "call": 0.3574,
+      "teardown": 0.5406
+     }
+    },
+    {
+     "file": "tests/predictions/test_floor_1979.py",
+     "tests": 4,
+     "phases": {
+      "setup": 1.0414,
+      "call": 0.76,
+      "teardown": 0.0653
+     }
+    },
+    {
+     "file": "tests/feed/test_replied_post_queries.py",
+     "tests": 3,
+     "phases": {
+      "setup": 0.7169,
+      "call": 0.957,
+      "teardown": 0.1875
+     }
+    },
+    {
+     "file": "tests/events/test_record_totals.py",
+     "tests": 10,
+     "phases": {
+      "setup": 0.8718,
+      "call": 0.5847,
+      "teardown": 0.4025
+     }
+    },
+    {
+     "file": "tests/events/test_models_source_ids.py",
+     "tests": 15,
+     "phases": {
+      "setup": 1.0306,
+      "call": 0.2002,
+      "teardown": 0.5787
+     }
+    },
+    {
+     "file": "tests/events/test_floor_1979_api.py",
+     "tests": 5,
+     "phases": {
+      "setup": 1.3796,
+      "call": 0.1464,
+      "teardown": 0.2773
+     }
+    },
+    {
+     "file": "tests/test_migrations_post_likes_post_id_index.py",
+     "tests": 3,
+     "phases": {
+      "setup": 0.1382,
+      "call": 1.6189,
+      "teardown": 0.0405
+     }
+    },
+    {
+     "file": "tests/users/test_email_verified_migration.py",
+     "tests": 2,
+     "phases": {
+      "setup": 0.2207,
+      "call": 1.1539,
+      "teardown": 0.4226
+     }
+    },
+    {
+     "file": "tests/posts/test_search.py",
+     "tests": 12,
+     "phases": {
+      "setup": 0.9487,
+      "call": 0.2974,
+      "teardown": 0.5491
+     }
+    },
+    {
+     "file": "tests/events/test_champion.py",
+     "tests": 7,
+     "phases": {
+      "setup": 0.9406,
+      "call": 0.4657,
+      "teardown": 0.3871
+     }
+    },
+    {
+     "file": "tests/users/test_search.py",
+     "tests": 13,
+     "phases": {
+      "setup": 0.9827,
+      "call": 0.1486,
+      "teardown": 0.6473
+     }
+    },
+    {
+     "file": "tests/predictions/test_elo.py",
+     "tests": 27,
+     "phases": {
+      "setup": 0.0144,
+      "call": 1.7572,
+      "teardown": 0.0061
+     }
+    },
+    {
+     "file": "tests/events/test_models.py",
+     "tests": 13,
+     "phases": {
+      "setup": 1.0014,
+      "call": 0.2144,
+      "teardown": 0.5575
+     }
+    },
+    {
+     "file": "tests/test_migrations_report_upload_rate_limit_indexes.py",
+     "tests": 4,
+     "phases": {
+      "setup": 0.1206,
+      "call": 1.5355,
+      "teardown": 0.0466
+     }
+    },
+    {
+     "file": "tests/events/test_search.py",
+     "tests": 11,
+     "phases": {
+      "setup": 0.9532,
+      "call": 0.2951,
+      "teardown": 0.4495
+     }
+    },
+    {
+     "file": "tests/test_saved_rows.py",
+     "tests": 2,
+     "phases": {
+      "setup": 0.6841,
+      "call": 0.9404,
+      "teardown": 0.0678
+     }
+    },
+    {
+     "file": "tests/events/test_team_season.py",
+     "tests": 6,
+     "phases": {
+      "setup": 0.9722,
+      "call": 0.3535,
+      "teardown": 0.3512
+     }
+    },
+    {
+     "file": "tests/predictions/test_hidden_open_picks.py",
+     "tests": 8,
+     "phases": {
+      "setup": 0.7038,
+      "call": 0.9155,
+      "teardown": 0.0476
+     }
+    },
+    {
+     "file": "tests/test_database_authority.py",
+     "tests": 1,
+     "phases": {
+      "setup": 0.1191,
+      "call": 0.9061,
+      "teardown": 0.6342
+     }
+    },
+    {
+     "file": "tests/predictions/test_reads_me_picks.py",
+     "tests": 14,
+     "phases": {
+      "setup": 1.0223,
+      "call": 0.5796,
+      "teardown": 0.0481
+     }
+    },
+    {
+     "file": "tests/events/test_disputed_box_score_teams.py",
+     "tests": 8,
+     "phases": {
+      "setup": 0.8146,
+      "call": 0.454,
+      "teardown": 0.3535
+     }
+    },
+    {
+     "file": "tests/events/test_record_totals_loads.py",
+     "tests": 4,
+     "phases": {
+      "setup": 0.7113,
+      "call": 0.6613,
+      "teardown": 0.2216
+     }
+    },
+    {
+     "file": "tests/test_migrations.py",
+     "tests": 2,
+     "phases": {
+      "setup": 0.1205,
+      "call": 1.4246,
+      "teardown": 0.0455
+     }
+    },
+    {
+     "file": "tests/events/test_player_plus_minus.py",
+     "tests": 6,
+     "phases": {
+      "setup": 1.017,
+      "call": 0.2633,
+      "teardown": 0.3058
+     }
+    },
+    {
+     "file": "tests/users/test_models.py",
+     "tests": 11,
+     "phases": {
+      "setup": 0.9072,
+      "call": 0.1314,
+      "teardown": 0.5368
+     }
+    },
+    {
+     "file": "tests/events/test_floor_1979.py",
+     "tests": 12,
+     "phases": {
+      "setup": 0.7411,
+      "call": 0.5772,
+      "teardown": 0.2429
+     }
+    },
+    {
+     "file": "tests/predictions/test_batch_handler.py",
+     "tests": 14,
+     "phases": {
+      "setup": 0.8929,
+      "call": 0.5902,
+      "teardown": 0.0687
+     }
+    },
+    {
+     "file": "tests/test_database_authority_predictions.py",
+     "tests": 1,
+     "phases": {
+      "setup": 0.186,
+      "call": 0.8493,
+      "teardown": 0.4991
+     }
+    },
+    {
+     "file": "tests/test_account_deletion_handler.py",
+     "tests": 7,
+     "phases": {
+      "setup": 0.7489,
+      "call": 0.3971,
+      "teardown": 0.3726
+     }
+    },
+    {
+     "file": "tests/users/test_age_gate.py",
+     "tests": 6,
+     "phases": {
+      "setup": 0.9007,
+      "call": 0.2303,
+      "teardown": 0.3829
+     }
+    },
+    {
+     "file": "tests/predictions/test_model_record.py",
+     "tests": 15,
+     "phases": {
+      "setup": 1.0039,
+      "call": 0.449,
+      "teardown": 0.06
+     }
+    },
+    {
+     "file": "tests/events/test_games_rule_wording.py",
+     "tests": 4,
+     "phases": {
+      "setup": 0.7046,
+      "call": 0.5305,
+      "teardown": 0.2147
+     }
+    },
+    {
+     "file": "tests/posts/test_facade.py",
+     "tests": 7,
+     "phases": {
+      "setup": 0.8549,
+      "call": 0.2354,
+      "teardown": 0.3476
+     }
+    },
+    {
+     "file": "tests/feed/test_views.py",
+     "tests": 10,
+     "phases": {
+      "setup": 0.7756,
+      "call": 0.2912,
+      "teardown": 0.3688
+     }
+    },
+    {
+     "file": "tests/test_migrations_users_avatar.py",
+     "tests": 2,
+     "phases": {
+      "setup": 0.1353,
+      "call": 1.2428,
+      "teardown": 0.0458
+     }
+    },
+    {
+     "file": "tests/events/test_record_titles.py",
+     "tests": 7,
+     "phases": {
+      "setup": 0.9712,
+      "call": 0.0022,
+      "teardown": 0.4263
+     }
+    },
+    {
+     "file": "tests/feed/test_pick_link_views.py",
+     "tests": 7,
+     "phases": {
+      "setup": 0.7445,
+      "call": 0.5983,
+      "teardown": 0.0484
+     }
+    },
+    {
+     "file": "tests/users/test_auth.py",
+     "tests": 28,
+     "phases": {
+      "setup": 0.0856,
+      "call": 1.2976,
+      "teardown": 0.0073
+     }
+    },
+    {
+     "file": "tests/predictions/test_account_removal.py",
+     "tests": 7,
+     "phases": {
+      "setup": 0.9436,
+      "call": 0.1863,
+      "teardown": 0.2402
+     }
+    },
+    {
+     "file": "tests/events/test_rating_games.py",
+     "tests": 5,
+     "phases": {
+      "setup": 0.7904,
+      "call": 0.3109,
+      "teardown": 0.2538
+     }
+    },
+    {
+     "file": "tests/predictions/test_reads_ratings.py",
+     "tests": 16,
+     "phases": {
+      "setup": 0.9713,
+      "call": 0.3119,
+      "teardown": 0.0561
+     }
+    },
+    {
+     "file": "tests/media/test_upload_rate_limit_routes.py",
+     "tests": 7,
+     "phases": {
+      "setup": 0.7842,
+      "call": 0.1909,
+      "teardown": 0.3313
+     }
+    },
+    {
+     "file": "tests/predictions/test_reads_record.py",
+     "tests": 10,
+     "phases": {
+      "setup": 0.875,
+      "call": 0.368,
+      "teardown": 0.0516
+     }
+    },
+    {
+     "file": "tests/predictions/test_settlement_lock.py",
+     "tests": 8,
+     "phases": {
+      "setup": 0.8689,
+      "call": 0.2886,
+      "teardown": 0.0984
+     }
+    },
+    {
+     "file": "tests/predictions/test_predictions_run.py",
+     "tests": 5,
+     "phases": {
+      "setup": 0.7341,
+      "call": 0.4694,
+      "teardown": 0.0449
+     }
+    },
+    {
+     "file": "tests/users/test_account_created_at.py",
+     "tests": 5,
+     "phases": {
+      "setup": 0.8104,
+      "call": 0.1381,
+      "teardown": 0.281
+     }
+    },
+    {
+     "file": "tests/predictions/test_pick_link_service.py",
+     "tests": 16,
+     "phases": {
+      "setup": 0.8685,
+      "call": 0.3005,
+      "teardown": 0.0512
+     }
+    },
+    {
+     "file": "tests/test_account_deletion_shared_pick.py",
+     "tests": 3,
+     "phases": {
+      "setup": 0.7057,
+      "call": 0.3582,
+      "teardown": 0.1545
+     }
+    },
+    {
+     "file": "tests/predictions/test_batch_forecasts.py",
+     "tests": 5,
+     "phases": {
+      "setup": 0.7594,
+      "call": 0.3958,
+      "teardown": 0.0523
+     }
+    },
+    {
+     "file": "tests/media/test_models.py",
+     "tests": 6,
+     "phases": {
+      "setup": 0.8079,
+      "call": 0.0839,
+      "teardown": 0.3034
+     }
+    },
+    {
+     "file": "tests/events/test_nba_history_plus_minus.py",
+     "tests": 4,
+     "phases": {
+      "setup": 0.6566,
+      "call": 0.3247,
+      "teardown": 0.2079
+     }
+    },
+    {
+     "file": "tests/media/test_account_deletion_scan_race.py",
+     "tests": 2,
+     "phases": {
+      "setup": 0.6784,
+      "call": 0.3635,
+      "teardown": 0.1442
+     }
+    },
+    {
+     "file": "tests/predictions/test_rate_limit.py",
+     "tests": 17,
+     "phases": {
+      "setup": 0.8269,
+      "call": 0.2827,
+      "teardown": 0.063
+     }
+    },
+    {
+     "file": "tests/predictions/test_batch_ratings.py",
+     "tests": 4,
+     "phases": {
+      "setup": 0.7633,
+      "call": 0.2965,
+      "teardown": 0.0549
+     }
+    },
+    {
+     "file": "tests/notifications/test_models.py",
+     "tests": 5,
+     "phases": {
+      "setup": 0.7292,
+      "call": 0.0758,
+      "teardown": 0.2969
+     }
+    },
+    {
+     "file": "tests/test_migrations_users_data_deletion.py",
+     "tests": 1,
+     "phases": {
+      "setup": 0.118,
+      "call": 0.8848,
+      "teardown": 0.061
+     }
+    },
+    {
+     "file": "tests/posts/test_moderation.py",
+     "tests": 19,
+     "phases": {
+      "setup": 0.7334,
+      "call": 0.0967,
+      "teardown": 0.225
+     }
+    },
+    {
+     "file": "tests/predictions/test_predictions_run_forecast.py",
+     "tests": 2,
+     "phases": {
+      "setup": 0.7337,
+      "call": 0.2593,
+      "teardown": 0.0478
+     }
+    },
+    {
+     "file": "tests/media/test_service.py",
+     "tests": 4,
+     "phases": {
+      "setup": 0.7406,
+      "call": 0.0902,
+      "teardown": 0.2085
+     }
+    },
+    {
+     "file": "tests/posts/test_existing_post_ids.py",
+     "tests": 4,
+     "phases": {
+      "setup": 0.7877,
+      "call": 0.0093,
+      "teardown": 0.2347
+     }
+    },
+    {
+     "file": "tests/test_seed_dev.py",
+     "tests": 1,
+     "phases": {
+      "setup": 0.8656,
+      "call": 0.1248,
+      "teardown": 0.0379
+     }
+    },
+    {
+     "file": "tests/events/test_plus_minus_null_surfaces.py",
+     "tests": 3,
+     "phases": {
+      "setup": 0.7456,
+      "call": 0.0827,
+      "teardown": 0.1667
+     }
+    },
+    {
+     "file": "tests/notifications/test_channels.py",
+     "tests": 5,
+     "phases": {
+      "setup": 0.7239,
+      "call": 0.0313,
+      "teardown": 0.2267
+     }
+    },
+    {
+     "file": "tests/test_lock_keys.py",
+     "tests": 4,
+     "phases": {
+      "setup": 0.0016,
+      "call": 0.9564,
+      "teardown": 0.0008
+     }
+    },
+    {
+     "file": "tests/events/test_service.py",
+     "tests": 4,
+     "phases": {
+      "setup": 0.6576,
+      "call": 0.0453,
+      "teardown": 0.2513
+     }
+    },
+    {
+     "file": "tests/events/test_records_contract.py",
+     "tests": 16,
+     "phases": {
+      "setup": 0.6631,
+      "call": 0.1236,
+      "teardown": 0.1537
+     }
+    },
+    {
+     "file": "tests/events/test_records_plus_minus_null.py",
+     "tests": 2,
+     "phases": {
+      "setup": 0.5956,
+      "call": 0.1763,
+      "teardown": 0.1368
+     }
+    },
+    {
+     "file": "tests/events/test_player_names.py",
+     "tests": 2,
+     "phases": {
+      "setup": 0.6885,
+      "call": 0.0264,
+      "teardown": 0.144
+     }
+    },
+    {
+     "file": "tests/results/test_results_load.py",
+     "tests": 1,
+     "phases": {
+      "setup": 0.592,
+      "call": 0.155,
+      "teardown": 0.0821
+     }
+    },
+    {
+     "file": "tests/test_perf_compare.py",
+     "tests": 15,
+     "phases": {
+      "setup": 0.0159,
+      "call": 0.7925,
+      "teardown": 0.0041
+     }
+    },
+    {
+     "file": "tests/predictions/test_predictions_backtest_script.py",
+     "tests": 1,
+     "phases": {
+      "setup": 0.6875,
+      "call": 0.0465,
+      "teardown": 0.0477
+     }
+    },
+    {
+     "file": "tests/events/test_box_score_line_id.py",
+     "tests": 1,
+     "phases": {
+      "setup": 0.5046,
+      "call": 0.0658,
+      "teardown": 0.0954
+     }
+    },
+    {
+     "file": "tests/results/test_compare.py",
+     "tests": 30,
+     "phases": {
+      "setup": 0.0442,
+      "call": 0.6036,
+      "teardown": 0.0089
+     }
+    },
+    {
+     "file": "tests/test_users_data_deletion_contract.py",
+     "tests": 1,
+     "phases": {
+      "setup": 0.0005,
+      "call": 0.0002,
+      "teardown": 0.6276
+     }
+    },
+    {
+     "file": "tests/events/test_seasons_contract.py",
+     "tests": 8,
+     "phases": {
+      "setup": 0.6146,
+      "call": 0.0095,
+      "teardown": 0.0022
+     }
+    },
+    {
+     "file": "tests/test_migrations_unaccent.py",
+     "tests": 1,
+     "phases": {
+      "setup": 0.0718,
+      "call": 0.4634,
+      "teardown": 0.0242
+     }
+    },
+    {
+     "file": "tests/events/test_api_sports_retired.py",
+     "tests": 14,
+     "phases": {
+      "setup": 0.0073,
+      "call": 0.4947,
+      "teardown": 0.0027
+     }
+    },
+    {
+     "file": "tests/test_eventbus.py",
+     "tests": 7,
+     "phases": {
+      "setup": 0.0065,
+      "call": 0.446,
+      "teardown": 0.0013
+     }
+    },
+    {
+     "file": "tests/test_migrate.py",
+     "tests": 12,
+     "phases": {
+      "setup": 0.1265,
+      "call": 0.2613,
+      "teardown": 0.0341
+     }
+    },
+    {
+     "file": "tests/predictions/test_switch.py",
+     "tests": 37,
+     "phases": {
+      "setup": 0.036,
+      "call": 0.3499,
+      "teardown": 0.0108
+     }
+    },
+    {
+     "file": "tests/test_dependencies.py",
+     "tests": 14,
+     "phases": {
+      "setup": 0.1219,
+      "call": 0.0858,
+      "teardown": 0.1396
+     }
+    },
+    {
+     "file": "tests/events/test_records_library.py",
+     "tests": 198,
+     "phases": {
+      "setup": 0.2304,
+      "call": 0.0498,
+      "teardown": 0.0491
+     }
+    },
+    {
+     "file": "tests/test_moto_s3.py",
+     "tests": 1,
+     "phases": {
+      "setup": 0.0005,
+      "call": 0.0974,
+      "teardown": 0.2289
+     }
+    },
+    {
+     "file": "tests/test_settings_database_secret.py",
+     "tests": 8,
+     "phases": {
+      "setup": 0.0064,
+      "call": 0.3057,
+      "teardown": 0.0025
+     }
+    },
+    {
+     "file": "tests/test_db_session.py",
+     "tests": 1,
+     "phases": {
+      "setup": 0.1278,
+      "call": 0.031,
+      "teardown": 0.1483
+     }
+    },
+    {
+     "file": "tests/events/test_franchises.py",
+     "tests": 131,
+     "phases": {
+      "setup": 0.1979,
+      "call": 0.0556,
+      "teardown": 0.0349
+     }
+    },
+    {
+     "file": "tests/test_postgres_server.py",
+     "tests": 4,
+     "phases": {
+      "setup": 0.1401,
+      "call": 0.1045,
+      "teardown": 0.0339
+     }
+    },
+    {
+     "file": "tests/test_cold_start_parallel.py",
+     "tests": 3,
+     "phases": {
+      "setup": 0.0064,
+      "call": 0.2204,
+      "teardown": 0.0012
+     }
+    },
+    {
+     "file": "tests/ratings/test_evaluate.py",
+     "tests": 11,
+     "phases": {
+      "setup": 0.0054,
+      "call": 0.2161,
+      "teardown": 0.0024
+     }
+    },
+    {
+     "file": "tests/users/test_jwks.py",
+     "tests": 3,
+     "phases": {
+      "setup": 0.0033,
+      "call": 0.1736,
+      "teardown": 0.0007
+     }
+    },
+    {
+     "file": "tests/results/test_results_compare_cli.py",
+     "tests": 15,
+     "phases": {
+      "setup": 0.032,
+      "call": 0.115,
+      "teardown": 0.0056
+     }
+    },
+    {
+     "file": "tests/test_main_routes.py",
+     "tests": 12,
+     "phases": {
+      "setup": 0.0053,
+      "call": 0.1418,
+      "teardown": 0.0026
+     }
+    },
+    {
+     "file": "tests/results/test_sweep.py",
+     "tests": 26,
+     "phases": {
+      "setup": 0.0311,
+      "call": 0.1118,
+      "teardown": 0.0066
+     }
+    },
+    {
+     "file": "tests/results/test_csv_writer.py",
+     "tests": 26,
+     "phases": {
+      "setup": 0.0309,
+      "call": 0.0717,
+      "teardown": 0.0065
+     }
+    },
+    {
+     "file": "tests/results/test_source.py",
+     "tests": 85,
+     "phases": {
+      "setup": 0.0653,
+      "call": 0.0215,
+      "teardown": 0.0201
+     }
+    },
+    {
+     "file": "tests/results/test_ids.py",
+     "tests": 35,
+     "phases": {
+      "setup": 0.0352,
+      "call": 0.0553,
+      "teardown": 0.0093
+     }
+    },
+    {
+     "file": "tests/ratings/test_replay.py",
+     "tests": 13,
+     "phases": {
+      "setup": 0.0119,
+      "call": 0.0706,
+      "teardown": 0.0057
+     }
+    },
+    {
+     "file": "tests/events/test_dataset_plus_minus.py",
+     "tests": 56,
+     "phases": {
+      "setup": 0.0476,
+      "call": 0.0131,
+      "teardown": 0.0189
+     }
+    },
+    {
+     "file": "tests/ratings/test_computation.py",
+     "tests": 14,
+     "phases": {
+      "setup": 0.0075,
+      "call": 0.0687,
+      "teardown": 0.0022
+     }
+    },
+    {
+     "file": "tests/results/test_upload_boundary.py",
+     "tests": 4,
+     "phases": {
+      "setup": 0.0031,
+      "call": 0.074,
+      "teardown": 0.0012
+     }
+    },
+    {
+     "file": "tests/predictions/test_boundary.py",
+     "tests": 2,
+     "phases": {
+      "setup": 0.0012,
+      "call": 0.0726,
+      "teardown": 0.0005
+     }
+    },
+    {
+     "file": "tests/results/test_balldontlie.py",
+     "tests": 41,
+     "phases": {
+      "setup": 0.0353,
+      "call": 0.0233,
+      "teardown": 0.0105
+     }
+    },
+    {
+     "file": "tests/test_get_session_logging.py",
+     "tests": 6,
+     "phases": {
+      "setup": 0.0046,
+      "call": 0.0625,
+      "teardown": 0.0019
+     }
+    },
+    {
+     "file": "tests/predictions/test_scoring.py",
+     "tests": 49,
+     "phases": {
+      "setup": 0.0434,
+      "call": 0.0137,
+      "teardown": 0.0099
+     }
+    },
+    {
+     "file": "tests/events/test_kaggle_source.py",
+     "tests": 15,
+     "phases": {
+      "setup": 0.0236,
+      "call": 0.0297,
+      "teardown": 0.004
+     }
+    },
+    {
+     "file": "tests/test_settings_perf.py",
+     "tests": 18,
+     "phases": {
+      "setup": 0.0137,
+      "call": 0.0386,
+      "teardown": 0.004
+     }
+    },
+    {
+     "file": "tests/feed/test_weights.py",
+     "tests": 31,
+     "phases": {
+      "setup": 0.0327,
+      "call": 0.0071,
+      "teardown": 0.0142
+     }
+    },
+    {
+     "file": "tests/predictions/test_contract.py",
+     "tests": 56,
+     "phases": {
+      "setup": 0.0306,
+      "call": 0.0123,
+      "teardown": 0.0109
+     }
+    },
+    {
+     "file": "tests/predictions/test_elo_538_check.py",
+     "tests": 8,
+     "phases": {
+      "setup": 0.0218,
+      "call": 0.0289,
+      "teardown": 0.0026
+     }
+    },
+    {
+     "file": "tests/posts/test_spam_scorer.py",
+     "tests": 48,
+     "phases": {
+      "setup": 0.0274,
+      "call": 0.0144,
+      "teardown": 0.0091
+     }
+    },
+    {
+     "file": "tests/test_file_modes.py",
+     "tests": 1,
+     "phases": {
+      "setup": 0.0042,
+      "call": 0.0365,
+      "teardown": 0.0002
+     }
+    },
+    {
+     "file": "tests/results/test_window.py",
+     "tests": 27,
+     "phases": {
+      "setup": 0.0267,
+      "call": 0.0064,
+      "teardown": 0.0066
+     }
+    },
+    {
+     "file": "tests/test_cold_start_failures.py",
+     "tests": 4,
+     "phases": {
+      "setup": 0.0037,
+      "call": 0.0304,
+      "teardown": 0.0012
+     }
+    },
+    {
+     "file": "tests/predictions/test_metrics.py",
+     "tests": 26,
+     "phases": {
+      "setup": 0.0196,
+      "call": 0.0076,
+      "teardown": 0.0069
+     }
+    },
+    {
+     "file": "tests/predictions/test_lock_at.py",
+     "tests": 13,
+     "phases": {
+      "setup": 0.0255,
+      "call": 0.0054,
+      "teardown": 0.0028
+     }
+    },
+    {
+     "file": "tests/results/test_store.py",
+     "tests": 10,
+     "phases": {
+      "setup": 0.0164,
+      "call": 0.0139,
+      "teardown": 0.0027
+     }
+    },
+    {
+     "file": "tests/predictions/test_backtest.py",
+     "tests": 22,
+     "phases": {
+      "setup": 0.0148,
+      "call": 0.0125,
+      "teardown": 0.0045
+     }
+    },
+    {
+     "file": "tests/events/test_schedule_contract.py",
+     "tests": 16,
+     "phases": {
+      "setup": 0.0166,
+      "call": 0.0092,
+      "teardown": 0.0043
+     }
+    },
+    {
+     "file": "tests/test_health_version.py",
+     "tests": 3,
+     "phases": {
+      "setup": 0.0041,
+      "call": 0.0214,
+      "teardown": 0.0006
+     }
+    },
+    {
+     "file": "tests/test_alembic_env.py",
+     "tests": 2,
+     "phases": {
+      "setup": 0.001,
+      "call": 0.0239,
+      "teardown": 0.0006
+     }
+    },
+    {
+     "file": "tests/ratings/test_team_model.py",
+     "tests": 6,
+     "phases": {
+      "setup": 0.0032,
+      "call": 0.0181,
+      "teardown": 0.0012
+     }
+    },
+    {
+     "file": "tests/results/test_results_probe.py",
+     "tests": 7,
+     "phases": {
+      "setup": 0.0073,
+      "call": 0.013,
+      "teardown": 0.0022
+     }
+    },
+    {
+     "file": "tests/test_testcontainers_host.py",
+     "tests": 6,
+     "phases": {
+      "setup": 0.008,
+      "call": 0.0015,
+      "teardown": 0.009
+     }
+    },
+    {
+     "file": "tests/test_main_telemetry.py",
+     "tests": 3,
+     "phases": {
+      "setup": 0.0023,
+      "call": 0.0146,
+      "teardown": 0.0006
+     }
+    },
+    {
+     "file": "tests/predictions/test_settlement_contract.py",
+     "tests": 9,
+     "phases": {
+      "setup": 0.0076,
+      "call": 0.0076,
+      "teardown": 0.0021
+     }
+    },
+    {
+     "file": "tests/ratings/test_rule_variants.py",
+     "tests": 10,
+     "phases": {
+      "setup": 0.0095,
+      "call": 0.0045,
+      "teardown": 0.0023
+     }
+    },
+    {
+     "file": "tests/ratings/test_forecast.py",
+     "tests": 6,
+     "phases": {
+      "setup": 0.0064,
+      "call": 0.0066,
+      "teardown": 0.0029
+     }
+    },
+    {
+     "file": "tests/events/test_players_contract.py",
+     "tests": 3,
+     "phases": {
+      "setup": 0.0062,
+      "call": 0.0073,
+      "teardown": 0.0006
+     }
+    },
+    {
+     "file": "tests/ratings/test_report_era_check.py",
+     "tests": 5,
+     "phases": {
+      "setup": 0.005,
+      "call": 0.0024,
+      "teardown": 0.0031
+     }
+    },
+    {
+     "file": "tests/media/test_state.py",
+     "tests": 8,
+     "phases": {
+      "setup": 0.0048,
+      "call": 0.0029,
+      "teardown": 0.0016
+     }
+    },
+    {
+     "file": "tests/events/test_current_season_shared.py",
+     "tests": 6,
+     "phases": {
+      "setup": 0.0058,
+      "call": 0.0012,
+      "teardown": 0.0014
+     }
+    },
+    {
+     "file": "tests/ratings/test_yardstick.py",
+     "tests": 6,
+     "phases": {
+      "setup": 0.0036,
+      "call": 0.0024,
+      "teardown": 0.0024
+     }
+    },
+    {
+     "file": "tests/test_health.py",
+     "tests": 1,
+     "phases": {
+      "setup": 0.0005,
+      "call": 0.0072,
+      "teardown": 0.0003
+     }
+    },
+    {
+     "file": "tests/ratings/test_forecast_temperature.py",
+     "tests": 4,
+     "phases": {
+      "setup": 0.0056,
+      "call": 0.0009,
+      "teardown": 0.0007
+     }
+    },
+    {
+     "file": "tests/test_route_auth.py",
+     "tests": 4,
+     "phases": {
+      "setup": 0.0026,
+      "call": 0.0025,
+      "teardown": 0.0013
+     }
+    },
+    {
+     "file": "tests/ratings/test_params.py",
+     "tests": 4,
+     "phases": {
+      "setup": 0.0031,
+      "call": 0.0012,
+      "teardown": 0.0017
+     }
+    },
+    {
+     "file": "tests/test_logging_isolation.py",
+     "tests": 2,
+     "phases": {
+      "setup": 0.0047,
+      "call": 0.0008,
+      "teardown": 0.0005
+     }
+    },
+    {
+     "file": "tests/ratings/test_oracle_availability.py",
+     "tests": 2,
+     "phases": {
+      "setup": 0.0012,
+      "call": 0.0007,
+      "teardown": 0.0005
+     }
+    },
+    {
+     "file": "tests/ratings/test_params_fitted.py",
+     "tests": 1,
+     "phases": {
+      "setup": 0.0008,
+      "call": 0.0002,
+      "teardown": 0.0002
+     }
+    }
+   ],
+   "slowest_tests": [
+    {
+     "id": "tests/ratings/test_scale.py::test_sixty_thousand_games_replay_under_thirty_seconds",
+     "file": "tests/ratings/test_scale.py",
+     "seconds": 21.3606
+    },
+    {
+     "id": "tests/feed/test_home_sequence.py::test_the_viewers_preferred_team_boosts_its_posts",
+     "file": "tests/feed/test_home_sequence.py",
+     "seconds": 17.4958
+    },
+    {
+     "id": "tests/test_seed_perf_season.py::test_this_seed_runs_after_the_scale_fixture",
+     "file": "tests/test_seed_perf_season.py",
+     "seconds": 15.3029
+    },
+    {
+     "id": "tests/test_seed_perf.py::test_runs_in_development_too",
+     "file": "tests/test_seed_perf.py",
+     "seconds": 14.621
+    },
+    {
+     "id": "tests/test_seed_perf.py::test_seed_finishes_in_bulk_time",
+     "file": "tests/test_seed_perf.py",
+     "seconds": 14.3868
+    },
+    {
+     "id": "tests/test_seed_perf_season.py::test_adds_60_finished_games_in_the_last_30_days",
+     "file": "tests/test_seed_perf_season.py",
+     "seconds": 14.1135
+    },
+    {
+     "id": "tests/predictions/test_seed_dev_predictions.py::test_a_later_run_refeatures_dev_fixture_when_no_other_model_is",
+     "file": "tests/predictions/test_seed_dev_predictions.py",
+     "seconds": 9.4716
+    },
+    {
+     "id": "tests/predictions/test_seed_dev_predictions.py::test_a_later_run_leaves_another_featured_model_alone",
+     "file": "tests/predictions/test_seed_dev_predictions.py",
+     "seconds": 7.7169
+    },
+    {
+     "id": "tests/events/test_records.py::test_the_catalog_lists_the_registry_with_the_twelve_among_it",
+     "file": "tests/events/test_records.py",
+     "seconds": 6.3545
+    },
+    {
+     "id": "tests/test_export_openapi.py::test_export_writes_backend_openapi_json_identically_on_a_second_run",
+     "file": "tests/test_export_openapi.py",
+     "seconds": 5.7842
+    },
+    {
+     "id": "tests/events/test_records_value_kind.py::test_both_routes_return_each_records_value_kind",
+     "file": "tests/events/test_records_value_kind.py",
+     "seconds": 5.5885
+    },
+    {
+     "id": "tests/predictions/test_measure_predictions_boards.py::test_prints_p50_and_p95_for_every_board",
+     "file": "tests/predictions/test_measure_predictions_boards.py",
+     "seconds": 5.1456
+    },
+    {
+     "id": "tests/events/test_schedule_route.py::test_no_existing_route_changes_when_a_schedule_is_loaded",
+     "file": "tests/events/test_schedule_route.py",
+     "seconds": 5.136
+    },
+    {
+     "id": "tests/posts/test_feed_pool.py::test_hashtextextended_is_the_pinned_function[1:1--3452849985614690916]",
+     "file": "tests/posts/test_feed_pool.py",
+     "seconds": 5.0748
+    },
+    {
+     "id": "tests/predictions/test_models.py::test_server_defaults",
+     "file": "tests/predictions/test_models.py",
+     "seconds": 5.0379
+    },
+    {
+     "id": "tests/test_perf_tracing.py::test_a_trace_directory_outside_perf_stops_the_import[unset]",
+     "file": "tests/test_perf_tracing.py",
+     "seconds": 4.823
+    },
+    {
+     "id": "tests/predictions/test_seed_dev_predictions.py::test_unfeature_retires_dev_fixture_and_writes_no_prediction",
+     "file": "tests/predictions/test_seed_dev_predictions.py",
+     "seconds": 4.2924
+    },
+    {
+     "id": "tests/predictions/test_seed_dev_predictions.py::test_a_second_run_with_the_same_data_writes_nothing",
+     "file": "tests/predictions/test_seed_dev_predictions.py",
+     "seconds": 4.2712
+    },
+    {
+     "id": "tests/predictions/test_seed_dev_predictions.py::test_a_changed_team_or_tipoff_refreshes_the_open_row",
+     "file": "tests/predictions/test_seed_dev_predictions.py",
+     "seconds": 4.1921
+    },
+    {
+     "id": "tests/predictions/test_seed_dev_predictions.py::test_after_unfeature_another_model_can_be_featured",
+     "file": "tests/predictions/test_seed_dev_predictions.py",
+     "seconds": 4.1752
+    }
+   ]
+  },
+  "frontend": {
+   "passed": true,
+   "wall_s": 239.727,
+   "tests": 5148,
+   "phases": {
+    "tests": 288.9,
+    "environment": 232.5,
+    "setup": 74.3,
+    "import": 71.7
+   },
+   "files": [
+    {
+     "file": "src/features/stats/RecordsHome.test.tsx",
+     "tests": 61,
+     "phases": {
+      "environment": 0.713,
+      "setup": 0.221,
+      "import": 0.565,
+      "tests": 12.273
+     }
+    },
+    {
+     "file": "src/routes/AppLayout.test.tsx",
+     "tests": 174,
+     "phases": {
+      "environment": 0.88,
+      "setup": 0.275,
+      "import": 1.074,
+      "tests": 7.873
+     }
+    },
+    {
+     "file": "src/routes/sidebar-nav.test.tsx",
+     "tests": 135,
+     "phases": {
+      "environment": 0.842,
+      "setup": 0.319,
+      "import": 1.074,
+      "tests": 7.017
+     }
+    },
+    {
+     "file": "src/features/compose/AttachmentPicker.test.tsx",
+     "tests": 31,
+     "phases": {
+      "environment": 0.658,
+      "setup": 0.191,
+      "import": 0.378,
+      "tests": 7.62
+     }
+    },
+    {
+     "file": "src/features/schedule/schedule-picks.test.tsx",
+     "tests": 64,
+     "phases": {
+      "environment": 0.879,
+      "setup": 0.267,
+      "import": 1.076,
+      "tests": 6.535
+     }
+    },
+    {
+     "file": "src/routes/compose-modal.test.tsx",
+     "tests": 44,
+     "phases": {
+      "environment": 0.586,
+      "setup": 0.178,
+      "import": 0.426,
+      "tests": 6.146
+     }
+    },
+    {
+     "file": "src/features/compose/ComposePage.test.tsx",
+     "tests": 25,
+     "phases": {
+      "environment": 0.795,
+      "setup": 0.22,
+      "import": 0.346,
+      "tests": 5.406
+     }
+    },
+    {
+     "file": "src/features/stats/stats-requests.test.tsx",
+     "tests": 8,
+     "phases": {
+      "environment": 0.793,
+      "setup": 0.245,
+      "import": 0.43,
+      "tests": 4.642
+     }
+    },
+    {
+     "file": "src/features/stats/RecordsTab.test.tsx",
+     "tests": 50,
+     "phases": {
+      "environment": 0.825,
+      "setup": 0.265,
+      "import": 0.464,
+      "tests": 4.361
+     }
+    },
+    {
+     "file": "src/routes/modal-flow.test.tsx",
+     "tests": 28,
+     "phases": {
+      "environment": 0.827,
+      "setup": 0.248,
+      "import": 0.45,
+      "tests": 4.329
+     }
+    },
+    {
+     "file": "src/features/stats/records-requests.test.tsx",
+     "tests": 6,
+     "phases": {
+      "environment": 0.762,
+      "setup": 0.24,
+      "import": 0.427,
+      "tests": 4.041
+     }
+    },
+    {
+     "file": "src/routes/detail-flow.test.tsx",
+     "tests": 24,
+     "phases": {
+      "environment": 0.727,
+      "setup": 0.222,
+      "import": 0.425,
+      "tests": 4.074
+     }
+    },
+    {
+     "file": "src/features/stats/RecordLevel.test.tsx",
+     "tests": 45,
+     "phases": {
+      "environment": 0.794,
+      "setup": 0.272,
+      "import": 0.445,
+      "tests": 3.908
+     }
+    },
+    {
+     "file": "src/routes/home-rail.test.tsx",
+     "tests": 46,
+     "phases": {
+      "environment": 0.757,
+      "setup": 0.262,
+      "import": 0.473,
+      "tests": 3.898
+     }
+    },
+    {
+     "file": "src/features/compose/stats-picker-requests.test.tsx",
+     "tests": 8,
+     "phases": {
+      "environment": 0.74,
+      "setup": 0.195,
+      "import": 0.439,
+      "tests": 3.686
+     }
+    },
+    {
+     "file": "src/features/predictions/RankingsPage.test.tsx",
+     "tests": 62,
+     "phases": {
+      "environment": 0.81,
+      "setup": 0.231,
+      "import": 0.464,
+      "tests": 3.544
+     }
+    },
+    {
+     "file": "src/features/feed/post-menu.test.tsx",
+     "tests": 32,
+     "phases": {
+      "environment": 0.761,
+      "setup": 0.234,
+      "import": 0.458,
+      "tests": 3.589
+     }
+    },
+    {
+     "file": "src/auth/ForgotPasswordPage.test.tsx",
+     "tests": 29,
+     "phases": {
+      "environment": 0.813,
+      "setup": 0.247,
+      "import": 0.248,
+      "tests": 3.553
+     }
+    },
+    {
+     "file": "src/features/thread/ThreadModal.test.tsx",
+     "tests": 28,
+     "phases": {
+      "environment": 0.832,
+      "setup": 0.214,
+      "import": 0.46,
+      "tests": 3.262
+     }
+    },
+    {
+     "file": "src/routes/routes.test.tsx",
+     "tests": 24,
+     "phases": {
+      "environment": 0.689,
+      "setup": 0.209,
+      "import": 0.334,
+      "tests": 3.236
+     }
+    },
+    {
+     "file": "src/features/stats/SeasonalCards.test.tsx",
+     "tests": 20,
+     "phases": {
+      "environment": 0.626,
+      "setup": 0.224,
+      "import": 0.461,
+      "tests": 3.09
+     }
+    },
+    {
+     "file": "src/features/schedule/SchedulePage.test.tsx",
+     "tests": 54,
+     "phases": {
+      "environment": 0.604,
+      "setup": 0.248,
+      "import": 0.388,
+      "tests": 3.097
+     }
+    },
+    {
+     "file": "src/features/notifications/notifications-dropdown.test.tsx",
+     "tests": 26,
+     "phases": {
+      "environment": 0.732,
+      "setup": 0.214,
+      "import": 0.365,
+      "tests": 2.968
+     }
+    },
+    {
+     "file": "src/features/feed/no-reshuffle.test.tsx",
+     "tests": 7,
+     "phases": {
+      "environment": 0.777,
+      "setup": 0.261,
+      "import": 0.429,
+      "tests": 2.788
+     }
+    },
+    {
+     "file": "src/features/predictions/picks-this-week.test.tsx",
+     "tests": 27,
+     "phases": {
+      "environment": 0.799,
+      "setup": 0.222,
+      "import": 0.437,
+      "tests": 2.758
+     }
+    },
+    {
+     "file": "src/routes/deactivated.test.tsx",
+     "tests": 23,
+     "phases": {
+      "environment": 0.757,
+      "setup": 0.246,
+      "import": 0.441,
+      "tests": 2.57
+     }
+    },
+    {
+     "file": "src/features/stats/detail-modal.test.tsx",
+     "tests": 11,
+     "phases": {
+      "environment": 0.734,
+      "setup": 0.214,
+      "import": 0.494,
+      "tests": 2.489
+     }
+    },
+    {
+     "file": "src/features/players/player-stats-page.test.tsx",
+     "tests": 34,
+     "phases": {
+      "environment": 0.701,
+      "setup": 0.233,
+      "import": 0.461,
+      "tests": 2.499
+     }
+    },
+    {
+     "file": "src/features/stats/seasons-feedback.test.tsx",
+     "tests": 20,
+     "phases": {
+      "environment": 0.749,
+      "setup": 0.286,
+      "import": 0.438,
+      "tests": 2.375
+     }
+    },
+    {
+     "file": "src/features/stats/SeasonsTab.test.tsx",
+     "tests": 28,
+     "phases": {
+      "environment": 0.778,
+      "setup": 0.272,
+      "import": 0.455,
+      "tests": 2.323
+     }
+    },
+    {
+     "file": "src/auth/SignUpPage.test.tsx",
+     "tests": 14,
+     "phases": {
+      "environment": 0.73,
+      "setup": 0.225,
+      "import": 0.197,
+      "tests": 2.659
+     }
+    },
+    {
+     "file": "src/features/stats/RecordCardsTop.test.tsx",
+     "tests": 20,
+     "phases": {
+      "environment": 0.766,
+      "setup": 0.204,
+      "import": 0.392,
+      "tests": 2.438
+     }
+    },
+    {
+     "file": "src/features/thread/post-menu.test.tsx",
+     "tests": 10,
+     "phases": {
+      "environment": 0.745,
+      "setup": 0.229,
+      "import": 0.409,
+      "tests": 2.373
+     }
+    },
+    {
+     "file": "src/features/games/GamePage.test.tsx",
+     "tests": 36,
+     "phases": {
+      "environment": 0.577,
+      "setup": 0.189,
+      "import": 0.372,
+      "tests": 2.427
+     }
+    },
+    {
+     "file": "src/features/stats/TeamSearch.test.tsx",
+     "tests": 19,
+     "phases": {
+      "environment": 0.711,
+      "setup": 0.247,
+      "import": 0.417,
+      "tests": 2.133
+     }
+    },
+    {
+     "file": "src/features/stats/record-level-rows.test.tsx",
+     "tests": 30,
+     "phases": {
+      "environment": 0.748,
+      "setup": 0.244,
+      "import": 0.431,
+      "tests": 2.073
+     }
+    },
+    {
+     "file": "src/features/players/player-page-order.test.tsx",
+     "tests": 30,
+     "phases": {
+      "environment": 0.71,
+      "setup": 0.188,
+      "import": 0.35,
+      "tests": 2.094
+     }
+    },
+    {
+     "file": "src/features/stats/SeasonsNavigation.test.tsx",
+     "tests": 16,
+     "phases": {
+      "environment": 0.798,
+      "setup": 0.285,
+      "import": 0.392,
+      "tests": 1.858
+     }
+    },
+    {
+     "file": "src/auth/no-secret-leak.test.tsx",
+     "tests": 12,
+     "phases": {
+      "environment": 0.644,
+      "setup": 0.212,
+      "import": 0.205,
+      "tests": 2.246
+     }
+    },
+    {
+     "file": "src/features/stats/top-records-holder.test.tsx",
+     "tests": 16,
+     "phases": {
+      "environment": 0.781,
+      "setup": 0.197,
+      "import": 0.358,
+      "tests": 1.903
+     }
+    },
+    {
+     "file": "src/routes/thread-route.test.tsx",
+     "tests": 14,
+     "phases": {
+      "environment": 0.783,
+      "setup": 0.239,
+      "import": 0.403,
+      "tests": 1.77
+     }
+    },
+    {
+     "file": "src/features/predictions/ModelRecordPage.test.tsx",
+     "tests": 21,
+     "phases": {
+      "environment": 0.647,
+      "setup": 0.195,
+      "import": 0.428,
+      "tests": 1.855
+     }
+    },
+    {
+     "file": "src/features/stats/team-recent-games.test.tsx",
+     "tests": 14,
+     "phases": {
+      "environment": 0.799,
+      "setup": 0.261,
+      "import": 0.47,
+      "tests": 1.577
+     }
+    },
+    {
+     "file": "src/features/feed/home-feed-sequence.test.tsx",
+     "tests": 26,
+     "phases": {
+      "environment": 0.679,
+      "setup": 0.232,
+      "import": 0.384,
+      "tests": 1.801
+     }
+    },
+    {
+     "file": "src/features/compose/rate-limit.test.tsx",
+     "tests": 18,
+     "phases": {
+      "environment": 0.731,
+      "setup": 0.236,
+      "import": 0.418,
+      "tests": 1.709
+     }
+    },
+    {
+     "file": "src/features/profile/ProfileSettings.test.tsx",
+     "tests": 17,
+     "phases": {
+      "environment": 0.711,
+      "setup": 0.246,
+      "import": 0.342,
+      "tests": 1.74
+     }
+    },
+    {
+     "file": "src/features/games/post-about.test.tsx",
+     "tests": 13,
+     "phases": {
+      "environment": 0.736,
+      "setup": 0.204,
+      "import": 0.38,
+      "tests": 1.624
+     }
+    },
+    {
+     "file": "src/features/compose/MediaWidget.test.tsx",
+     "tests": 13,
+     "phases": {
+      "environment": 0.764,
+      "setup": 0.223,
+      "import": 0.201,
+      "tests": 1.726
+     }
+    },
+    {
+     "file": "src/features/stats/PlayersTab.test.tsx",
+     "tests": 13,
+     "phases": {
+      "environment": 0.761,
+      "setup": 0.256,
+      "import": 0.41,
+      "tests": 1.485
+     }
+    },
+    {
+     "file": "src/features/feed/previews.test.tsx",
+     "tests": 29,
+     "phases": {
+      "environment": 0.782,
+      "setup": 0.256,
+      "import": 0.325,
+      "tests": 1.539
+     }
+    },
+    {
+     "file": "src/features/stats/RecordValues.test.tsx",
+     "tests": 19,
+     "phases": {
+      "environment": 0.648,
+      "setup": 0.232,
+      "import": 0.38,
+      "tests": 1.617
+     }
+    },
+    {
+     "file": "src/features/stats/leader-dialog-rows.test.tsx",
+     "tests": 8,
+     "phases": {
+      "environment": 0.685,
+      "setup": 0.207,
+      "import": 0.451,
+      "tests": 1.504
+     }
+    },
+    {
+     "file": "src/features/schedule/schedule-predictions.test.tsx",
+     "tests": 25,
+     "phases": {
+      "environment": 0.765,
+      "setup": 0.174,
+      "import": 0.374,
+      "tests": 1.529
+     }
+    },
+    {
+     "file": "src/features/thread/delete-focus.test.tsx",
+     "tests": 4,
+     "phases": {
+      "environment": 0.818,
+      "setup": 0.197,
+      "import": 0.374,
+      "tests": 1.448
+     }
+    },
+    {
+     "file": "src/features/predictions/your-picks.test.tsx",
+     "tests": 32,
+     "phases": {
+      "environment": 0.818,
+      "setup": 0.268,
+      "import": 0.355,
+      "tests": 1.385
+     }
+    },
+    {
+     "file": "src/components/ui/standalone-links.test.tsx",
+     "tests": 9,
+     "phases": {
+      "environment": 0.726,
+      "setup": 0.258,
+      "import": 0.479,
+      "tests": 1.336
+     }
+    },
+    {
+     "file": "src/routes/auth-flow.test.tsx",
+     "tests": 6,
+     "phases": {
+      "environment": 0.789,
+      "setup": 0.251,
+      "import": 0.392,
+      "tests": 1.364
+     }
+    },
+    {
+     "file": "src/features/feed/reply-card.test.tsx",
+     "tests": 26,
+     "phases": {
+      "environment": 0.813,
+      "setup": 0.289,
+      "import": 0.446,
+      "tests": 1.235
+     }
+    },
+    {
+     "file": "src/features/compose/prefilled-link.test.tsx",
+     "tests": 43,
+     "phases": {
+      "environment": 0.756,
+      "setup": 0.207,
+      "import": 0.292,
+      "tests": 1.51
+     }
+    },
+    {
+     "file": "src/features/games/game-tabs.test.tsx",
+     "tests": 16,
+     "phases": {
+      "environment": 0.672,
+      "setup": 0.252,
+      "import": 0.328,
+      "tests": 1.503
+     }
+    },
+    {
+     "file": "src/routes/rankings-nav.test.tsx",
+     "tests": 12,
+     "phases": {
+      "environment": 0.782,
+      "setup": 0.229,
+      "import": 0.433,
+      "tests": 1.31
+     }
+    },
+    {
+     "file": "src/features/account/delete-account.test.tsx",
+     "tests": 5,
+     "phases": {
+      "environment": 0.735,
+      "setup": 0.271,
+      "import": 0.454,
+      "tests": 1.249
+     }
+    },
+    {
+     "file": "src/features/stats/StatsPage.test.tsx",
+     "tests": 15,
+     "phases": {
+      "environment": 0.695,
+      "setup": 0.225,
+      "import": 0.459,
+      "tests": 1.315
+     }
+    },
+    {
+     "file": "src/features/stats/team-chart-labels.test.tsx",
+     "tests": 6,
+     "phases": {
+      "environment": 0.67,
+      "setup": 0.179,
+      "import": 0.357,
+      "tests": 1.48
+     }
+    },
+    {
+     "file": "src/features/feed/FeedPage.test.tsx",
+     "tests": 19,
+     "phases": {
+      "environment": 0.764,
+      "setup": 0.255,
+      "import": 0.364,
+      "tests": 1.291
+     }
+    },
+    {
+     "file": "src/features/compose/image-check.test.tsx",
+     "tests": 22,
+     "phases": {
+      "environment": 0.767,
+      "setup": 0.241,
+      "import": 0.424,
+      "tests": 1.216
+     }
+    },
+    {
+     "file": "src/features/games/post-about-overlay.test.tsx",
+     "tests": 4,
+     "phases": {
+      "environment": 0.76,
+      "setup": 0.267,
+      "import": 0.379,
+      "tests": 1.234
+     }
+    },
+    {
+     "file": "src/features/stats/records-bars.test.tsx",
+     "tests": 8,
+     "phases": {
+      "environment": 0.709,
+      "setup": 0.27,
+      "import": 0.394,
+      "tests": 1.252
+     }
+    },
+    {
+     "file": "src/features/profile/profile-style.test.tsx",
+     "tests": 14,
+     "phases": {
+      "environment": 0.817,
+      "setup": 0.261,
+      "import": 0.391,
+      "tests": 1.143
+     }
+    },
+    {
+     "file": "src/auth/SignInPage.test.tsx",
+     "tests": 11,
+     "phases": {
+      "environment": 0.659,
+      "setup": 0.221,
+      "import": 0.213,
+      "tests": 1.516
+     }
+    },
+    {
+     "file": "src/features/stats/leader-boards-default.test.tsx",
+     "tests": 6,
+     "phases": {
+      "environment": 0.763,
+      "setup": 0.229,
+      "import": 0.352,
+      "tests": 1.256
+     }
+    },
+    {
+     "file": "src/features/stats/standings-rows.test.tsx",
+     "tests": 9,
+     "phases": {
+      "environment": 0.698,
+      "setup": 0.25,
+      "import": 0.45,
+      "tests": 1.202
+     }
+    },
+    {
+     "file": "src/features/games/box-score-rows.test.tsx",
+     "tests": 19,
+     "phases": {
+      "environment": 0.724,
+      "setup": 0.198,
+      "import": 0.339,
+      "tests": 1.33
+     }
+    },
+    {
+     "file": "src/features/stats/leader-cards.test.tsx",
+     "tests": 9,
+     "phases": {
+      "environment": 0.788,
+      "setup": 0.323,
+      "import": 0.404,
+      "tests": 1.063
+     }
+    },
+    {
+     "file": "src/features/games/no-matchup-artwork.test.tsx",
+     "tests": 7,
+     "phases": {
+      "environment": 0.751,
+      "setup": 0.257,
+      "import": 0.414,
+      "tests": 1.149
+     }
+    },
+    {
+     "file": "src/features/profile/follow-resets-feed.test.tsx",
+     "tests": 4,
+     "phases": {
+      "environment": 0.768,
+      "setup": 0.245,
+      "import": 0.371,
+      "tests": 1.185
+     }
+    },
+    {
+     "file": "src/components/stats-nav/StatsNavigator.test.tsx",
+     "tests": 14,
+     "phases": {
+      "environment": 0.697,
+      "setup": 0.263,
+      "import": 0.388,
+      "tests": 1.218
+     }
+    },
+    {
+     "file": "src/features/compose/compose-style.test.tsx",
+     "tests": 12,
+     "phases": {
+      "environment": 0.782,
+      "setup": 0.263,
+      "import": 0.378,
+      "tests": 1.118
+     }
+    },
+    {
+     "file": "src/auth/auth-pages-style.test.tsx",
+     "tests": 23,
+     "phases": {
+      "environment": 0.63,
+      "setup": 0.225,
+      "import": 0.195,
+      "tests": 1.491
+     }
+    },
+    {
+     "file": "src/features/stats/season-results.test.tsx",
+     "tests": 9,
+     "phases": {
+      "environment": 0.776,
+      "setup": 0.265,
+      "import": 0.385,
+      "tests": 1.101
+     }
+    },
+    {
+     "file": "src/routes/schedule-nav.test.tsx",
+     "tests": 15,
+     "phases": {
+      "environment": 0.747,
+      "setup": 0.236,
+      "import": 0.406,
+      "tests": 1.108
+     }
+    },
+    {
+     "file": "src/features/feed/delete-focus.test.tsx",
+     "tests": 4,
+     "phases": {
+      "environment": 0.736,
+      "setup": 0.226,
+      "import": 0.378,
+      "tests": 1.138
+     }
+    },
+    {
+     "file": "src/routes/deletion-finish.test.tsx",
+     "tests": 1,
+     "phases": {
+      "environment": 0.767,
+      "setup": 0.231,
+      "import": 0.497,
+      "tests": 0.945
+     }
+    },
+    {
+     "file": "src/features/compose/pick-link.test.tsx",
+     "tests": 42,
+     "phases": {
+      "environment": 0.802,
+      "setup": 0.226,
+      "import": 0.395,
+      "tests": 1.01
+     }
+    },
+    {
+     "file": "src/features/feed/post-card.test.tsx",
+     "tests": 27,
+     "phases": {
+      "environment": 0.758,
+      "setup": 0.22,
+      "import": 0.357,
+      "tests": 1.09
+     }
+    },
+    {
+     "file": "src/features/players/post-about.test.tsx",
+     "tests": 7,
+     "phases": {
+      "environment": 0.721,
+      "setup": 0.255,
+      "import": 0.444,
+      "tests": 0.996
+     }
+    },
+    {
+     "file": "src/routes/notifications-bell.test.tsx",
+     "tests": 14,
+     "phases": {
+      "environment": 0.696,
+      "setup": 0.244,
+      "import": 0.342,
+      "tests": 1.123
+     }
+    },
+    {
+     "file": "src/routes/home-search.test.tsx",
+     "tests": 7,
+     "phases": {
+      "environment": 0.764,
+      "setup": 0.235,
+      "import": 0.421,
+      "tests": 0.975
+     }
+    },
+    {
+     "file": "src/features/compose/ComposeRoute.test.tsx",
+     "tests": 6,
+     "phases": {
+      "environment": 0.779,
+      "setup": 0.26,
+      "import": 0.391,
+      "tests": 0.962
+     }
+    },
+    {
+     "file": "src/routes/home-rail-picks.test.tsx",
+     "tests": 4,
+     "phases": {
+      "environment": 0.652,
+      "setup": 0.198,
+      "import": 0.461,
+      "tests": 1.07
+     }
+    },
+    {
+     "file": "src/features/search/search-menu.test.tsx",
+     "tests": 4,
+     "phases": {
+      "environment": 0.808,
+      "setup": 0.225,
+      "import": 0.423,
+      "tests": 0.901
+     }
+    },
+    {
+     "file": "src/features/predictions/share-pick.test.tsx",
+     "tests": 9,
+     "phases": {
+      "environment": 0.754,
+      "setup": 0.246,
+      "import": 0.445,
+      "tests": 0.911
+     }
+    },
+    {
+     "file": "src/features/profile/profile-picks.test.tsx",
+     "tests": 7,
+     "phases": {
+      "environment": 0.812,
+      "setup": 0.227,
+      "import": 0.402,
+      "tests": 0.894
+     }
+    },
+    {
+     "file": "src/features/account/AccountSettings.test.tsx",
+     "tests": 11,
+     "phases": {
+      "environment": 0.757,
+      "setup": 0.222,
+      "import": 0.219,
+      "tests": 1.134
+     }
+    },
+    {
+     "file": "src/features/account/deactivate.test.tsx",
+     "tests": 4,
+     "phases": {
+      "environment": 0.735,
+      "setup": 0.253,
+      "import": 0.214,
+      "tests": 1.127
+     }
+    },
+    {
+     "file": "src/features/games/team-icons.test.tsx",
+     "tests": 5,
+     "phases": {
+      "environment": 0.777,
+      "setup": 0.297,
+      "import": 0.431,
+      "tests": 0.819
+     }
+    },
+    {
+     "file": "src/features/history/HistoryPage.test.tsx",
+     "tests": 13,
+     "phases": {
+      "environment": 0.849,
+      "setup": 0.255,
+      "import": 0.345,
+      "tests": 0.866
+     }
+    },
+    {
+     "file": "src/api/ratings.test.ts",
+     "tests": 13,
+     "phases": {
+      "environment": 0.699,
+      "setup": 0.197,
+      "import": 0.13,
+      "tests": 1.288
+     }
+    },
+    {
+     "file": "src/features/feed/repost-card.test.tsx",
+     "tests": 19,
+     "phases": {
+      "environment": 0.695,
+      "setup": 0.248,
+      "import": 0.383,
+      "tests": 0.97
+     }
+    },
+    {
+     "file": "src/features/compose/InlineComposer.test.tsx",
+     "tests": 3,
+     "phases": {
+      "environment": 0.728,
+      "setup": 0.233,
+      "import": 0.377,
+      "tests": 0.937
+     }
+    },
+    {
+     "file": "src/components/stats-nav/team-icons.test.tsx",
+     "tests": 6,
+     "phases": {
+      "environment": 0.763,
+      "setup": 0.217,
+      "import": 0.373,
+      "tests": 0.906
+     }
+    },
+    {
+     "file": "src/features/search/search-previews.test.tsx",
+     "tests": 1,
+     "phases": {
+      "environment": 0.824,
+      "setup": 0.26,
+      "import": 0.382,
+      "tests": 0.79
+     }
+    },
+    {
+     "file": "src/features/players/player-rating-block.test.tsx",
+     "tests": 5,
+     "phases": {
+      "environment": 0.751,
+      "setup": 0.192,
+      "import": 0.339,
+      "tests": 0.97
+     }
+    },
+    {
+     "file": "src/features/stats/RecordsSeasonal.test.tsx",
+     "tests": 6,
+     "phases": {
+      "environment": 0.755,
+      "setup": 0.272,
+      "import": 0.448,
+      "tests": 0.774
+     }
+    },
+    {
+     "file": "src/routes/home-rail-skip.test.tsx",
+     "tests": 5,
+     "phases": {
+      "environment": 0.785,
+      "setup": 0.246,
+      "import": 0.344,
+      "tests": 0.871
+     }
+    },
+    {
+     "file": "src/features/players/PlayerPage.test.tsx",
+     "tests": 13,
+     "phases": {
+      "environment": 0.838,
+      "setup": 0.237,
+      "import": 0.372,
+      "tests": 0.789
+     }
+    },
+    {
+     "file": "src/features/stats/season-in-progress.test.tsx",
+     "tests": 6,
+     "phases": {
+      "environment": 0.804,
+      "setup": 0.209,
+      "import": 0.37,
+      "tests": 0.846
+     }
+    },
+    {
+     "file": "src/features/feed/repost-rate-limit.test.tsx",
+     "tests": 10,
+     "phases": {
+      "environment": 0.769,
+      "setup": 0.306,
+      "import": 0.321,
+      "tests": 0.826
+     }
+    },
+    {
+     "file": "src/features/search/SearchPage.test.tsx",
+     "tests": 17,
+     "phases": {
+      "environment": 0.623,
+      "setup": 0.242,
+      "import": 0.363,
+      "tests": 0.989
+     }
+    },
+    {
+     "file": "src/features/players/post-about-overlay.test.tsx",
+     "tests": 2,
+     "phases": {
+      "environment": 0.733,
+      "setup": 0.241,
+      "import": 0.454,
+      "tests": 0.786
+     }
+    },
+    {
+     "file": "src/auth/predictions-cache.test.tsx",
+     "tests": 2,
+     "phases": {
+      "environment": 0.75,
+      "setup": 0.273,
+      "import": 0.456,
+      "tests": 0.707
+     }
+    },
+    {
+     "file": "src/auth/accessibility.test.tsx",
+     "tests": 10,
+     "phases": {
+      "environment": 0.741,
+      "setup": 0.26,
+      "import": 0.174,
+      "tests": 1.01
+     }
+    },
+    {
+     "file": "src/features/compose/picker-result-cards.test.tsx",
+     "tests": 3,
+     "phases": {
+      "environment": 0.791,
+      "setup": 0.231,
+      "import": 0.324,
+      "tests": 0.832
+     }
+    },
+    {
+     "file": "src/features/stats/RecordsTabLayout.test.tsx",
+     "tests": 8,
+     "phases": {
+      "environment": 0.782,
+      "setup": 0.237,
+      "import": 0.416,
+      "tests": 0.743
+     }
+    },
+    {
+     "file": "src/features/profile/FollowButton.test.tsx",
+     "tests": 13,
+     "phases": {
+      "environment": 0.692,
+      "setup": 0.231,
+      "import": 0.335,
+      "tests": 0.911
+     }
+    },
+    {
+     "file": "src/features/games/player-links.test.tsx",
+     "tests": 3,
+     "phases": {
+      "environment": 0.823,
+      "setup": 0.224,
+      "import": 0.414,
+      "tests": 0.702
+     }
+    },
+    {
+     "file": "src/features/predictions/GameForecast.test.tsx",
+     "tests": 21,
+     "phases": {
+      "environment": 0.83,
+      "setup": 0.275,
+      "import": 0.134,
+      "tests": 0.908
+     }
+    },
+    {
+     "file": "src/features/feed/preview-figures.test.tsx",
+     "tests": 12,
+     "phases": {
+      "environment": 0.757,
+      "setup": 0.259,
+      "import": 0.319,
+      "tests": 0.796
+     }
+    },
+    {
+     "file": "src/features/stats/RatingsBoard.test.tsx",
+     "tests": 13,
+     "phases": {
+      "environment": 0.732,
+      "setup": 0.225,
+      "import": 0.223,
+      "tests": 0.945
+     }
+    },
+    {
+     "file": "src/features/search/search-thread.test.tsx",
+     "tests": 3,
+     "phases": {
+      "environment": 0.784,
+      "setup": 0.198,
+      "import": 0.37,
+      "tests": 0.762
+     }
+    },
+    {
+     "file": "src/features/compose/attach-row.test.tsx",
+     "tests": 15,
+     "phases": {
+      "environment": 0.769,
+      "setup": 0.271,
+      "import": 0.389,
+      "tests": 0.673
+     }
+    },
+    {
+     "file": "src/features/stats/standings-all-view.test.tsx",
+     "tests": 3,
+     "phases": {
+      "environment": 0.764,
+      "setup": 0.203,
+      "import": 0.455,
+      "tests": 0.677
+     }
+    },
+    {
+     "file": "src/features/profile/profile-posts.test.tsx",
+     "tests": 5,
+     "phases": {
+      "environment": 0.832,
+      "setup": 0.26,
+      "import": 0.314,
+      "tests": 0.688
+     }
+    },
+    {
+     "file": "src/features/feed/feed-reveal.test.tsx",
+     "tests": 11,
+     "phases": {
+      "environment": 0.772,
+      "setup": 0.259,
+      "import": 0.307,
+      "tests": 0.754
+     }
+    },
+    {
+     "file": "src/features/profile/profile-loading.test.tsx",
+     "tests": 6,
+     "phases": {
+      "environment": 0.696,
+      "setup": 0.252,
+      "import": 0.404,
+      "tests": 0.724
+     }
+    },
+    {
+     "file": "src/features/compose/no-quick-posts.test.tsx",
+     "tests": 6,
+     "phases": {
+      "environment": 0.791,
+      "setup": 0.264,
+      "import": 0.385,
+      "tests": 0.635
+     }
+    },
+    {
+     "file": "src/auth/ProfileSetupPage.test.tsx",
+     "tests": 11,
+     "phases": {
+      "environment": 0.662,
+      "setup": 0.224,
+      "import": 0.186,
+      "tests": 0.994
+     }
+    },
+    {
+     "file": "src/features/search/search-players.test.tsx",
+     "tests": 13,
+     "phases": {
+      "environment": 0.569,
+      "setup": 0.197,
+      "import": 0.294,
+      "tests": 1
+     }
+    },
+    {
+     "file": "src/features/stats/unplayed-games.test.tsx",
+     "tests": 4,
+     "phases": {
+      "environment": 0.754,
+      "setup": 0.235,
+      "import": 0.375,
+      "tests": 0.694
+     }
+    },
+    {
+     "file": "src/components/stats-nav/era-seasons.test.tsx",
+     "tests": 7,
+     "phases": {
+      "environment": 0.76,
+      "setup": 0.249,
+      "import": 0.256,
+      "tests": 0.774
+     }
+    },
+    {
+     "file": "src/features/account/account-menu.test.tsx",
+     "tests": 8,
+     "phases": {
+      "environment": 0.802,
+      "setup": 0.249,
+      "import": 0.244,
+      "tests": 0.737
+     }
+    },
+    {
+     "file": "src/features/profile/ProfilePage.test.tsx",
+     "tests": 12,
+     "phases": {
+      "environment": 0.749,
+      "setup": 0.199,
+      "import": 0.352,
+      "tests": 0.689
+     }
+    },
+    {
+     "file": "src/features/games/game-forecast.test.tsx",
+     "tests": 6,
+     "phases": {
+      "environment": 0.648,
+      "setup": 0.225,
+      "import": 0.381,
+      "tests": 0.729
+     }
+    },
+    {
+     "file": "src/auth/ConfirmPage.test.tsx",
+     "tests": 15,
+     "phases": {
+      "environment": 0.78,
+      "setup": 0.257,
+      "import": 0.189,
+      "tests": 0.728
+     }
+    },
+    {
+     "file": "src/features/feed/open-thread.test.tsx",
+     "tests": 19,
+     "phases": {
+      "environment": 0.795,
+      "setup": 0.274,
+      "import": 0.345,
+      "tests": 0.537
+     }
+    },
+    {
+     "file": "src/routes/ratings-nav.test.tsx",
+     "tests": 2,
+     "phases": {
+      "environment": 0.84,
+      "setup": 0.26,
+      "import": 0.319,
+      "tests": 0.508
+     }
+    },
+    {
+     "file": "src/features/profile/profile-cache.test.tsx",
+     "tests": 5,
+     "phases": {
+      "environment": 0.717,
+      "setup": 0.321,
+      "import": 0.382,
+      "tests": 0.493
+     }
+    },
+    {
+     "file": "src/features/notifications/picks-settled-row.test.tsx",
+     "tests": 9,
+     "phases": {
+      "environment": 0.751,
+      "setup": 0.228,
+      "import": 0.158,
+      "tests": 0.752
+     }
+    },
+    {
+     "file": "src/features/predictions/rankings-empty.test.tsx",
+     "tests": 12,
+     "phases": {
+      "environment": 0.694,
+      "setup": 0.192,
+      "import": 0.325,
+      "tests": 0.662
+     }
+    },
+    {
+     "file": "src/features/compose/picker-reopen.test.tsx",
+     "tests": 1,
+     "phases": {
+      "environment": 0.825,
+      "setup": 0.25,
+      "import": 0.372,
+      "tests": 0.385
+     }
+    },
+    {
+     "file": "src/features/account/deactivate-focus.test.tsx",
+     "tests": 2,
+     "phases": {
+      "environment": 0.748,
+      "setup": 0.253,
+      "import": 0.244,
+      "tests": 0.583
+     }
+    },
+    {
+     "file": "src/auth/account.test.tsx",
+     "tests": 22,
+     "phases": {
+      "environment": 0.734,
+      "setup": 0.223,
+      "import": 0.15,
+      "tests": 0.714
+     }
+    },
+    {
+     "file": "src/features/feed/FeedRoute.test.tsx",
+     "tests": 3,
+     "phases": {
+      "environment": 0.801,
+      "setup": 0.231,
+      "import": 0.359,
+      "tests": 0.427
+     }
+    },
+    {
+     "file": "src/features/search/SearchBar.test.tsx",
+     "tests": 13,
+     "phases": {
+      "environment": 0.768,
+      "setup": 0.255,
+      "import": 0.185,
+      "tests": 0.604
+     }
+    },
+    {
+     "file": "src/features/notifications/notifications-style.test.tsx",
+     "tests": 15,
+     "phases": {
+      "environment": 0.776,
+      "setup": 0.241,
+      "import": 0.143,
+      "tests": 0.631
+     }
+    },
+    {
+     "file": "src/features/notifications/NotificationsPage.test.tsx",
+     "tests": 8,
+     "phases": {
+      "environment": 0.808,
+      "setup": 0.247,
+      "import": 0.138,
+      "tests": 0.589
+     }
+    },
+    {
+     "file": "src/features/search/search-reveal.test.tsx",
+     "tests": 1,
+     "phases": {
+      "environment": 0.872,
+      "setup": 0.181,
+      "import": 0.368,
+      "tests": 0.356
+     }
+    },
+    {
+     "file": "src/components/ui/Dialog.test.tsx",
+     "tests": 23,
+     "phases": {
+      "environment": 0.802,
+      "setup": 0.224,
+      "import": 0.146,
+      "tests": 0.598
+     }
+    },
+    {
+     "file": "src/features/predictions/picks-record.test.tsx",
+     "tests": 17,
+     "phases": {
+      "environment": 0.726,
+      "setup": 0.245,
+      "import": 0.153,
+      "tests": 0.643
+     }
+    },
+    {
+     "file": "src/features/notifications/EmailPreference.test.tsx",
+     "tests": 17,
+     "phases": {
+      "environment": 0.606,
+      "setup": 0.187,
+      "import": 0.18,
+      "tests": 0.789
+     }
+    },
+    {
+     "file": "src/features/feed/feed-style.test.tsx",
+     "tests": 16,
+     "phases": {
+      "environment": 0.751,
+      "setup": 0.221,
+      "import": 0.318,
+      "tests": 0.463
+     }
+    },
+    {
+     "file": "src/components/stats-nav/era-team-name.test.tsx",
+     "tests": 3,
+     "phases": {
+      "environment": 0.746,
+      "setup": 0.236,
+      "import": 0.286,
+      "tests": 0.472
+     }
+    },
+    {
+     "file": "src/features/players/team-icons.test.tsx",
+     "tests": 1,
+     "phases": {
+      "environment": 0.774,
+      "setup": 0.189,
+      "import": 0.401,
+      "tests": 0.375
+     }
+    },
+    {
+     "file": "src/components/ui/prose-links.test.tsx",
+     "tests": 5,
+     "phases": {
+      "environment": 0.733,
+      "setup": 0.264,
+      "import": 0.372,
+      "tests": 0.369
+     }
+    },
+    {
+     "file": "src/features/notifications/ClearNotification.test.tsx",
+     "tests": 3,
+     "phases": {
+      "environment": 0.756,
+      "setup": 0.248,
+      "import": 0.207,
+      "tests": 0.5
+     }
+    },
+    {
+     "file": "src/features/compose/picker-retry.test.tsx",
+     "tests": 1,
+     "phases": {
+      "environment": 0.791,
+      "setup": 0.254,
+      "import": 0.341,
+      "tests": 0.32
+     }
+    },
+    {
+     "file": "src/components/ui/Menu.test.tsx",
+     "tests": 18,
+     "phases": {
+      "environment": 0.786,
+      "setup": 0.219,
+      "import": 0.128,
+      "tests": 0.566
+     }
+    },
+    {
+     "file": "src/features/games/RecentGames.test.tsx",
+     "tests": 5,
+     "phases": {
+      "environment": 0.792,
+      "setup": 0.253,
+      "import": 0.308,
+      "tests": 0.342
+     }
+    },
+    {
+     "file": "src/features/feed/game-mentions.test.tsx",
+     "tests": 7,
+     "phases": {
+      "environment": 0.811,
+      "setup": 0.244,
+      "import": 0.361,
+      "tests": 0.278
+     }
+    },
+    {
+     "file": "src/routes/lazy-page-arrival.test.tsx",
+     "tests": 5,
+     "phases": {
+      "environment": 0.805,
+      "setup": 0.245,
+      "import": 0.11,
+      "tests": 0.526
+     }
+    },
+    {
+     "file": "src/features/profile/profile-route-loading.test.tsx",
+     "tests": 2,
+     "phases": {
+      "environment": 0.777,
+      "setup": 0.232,
+      "import": 0.355,
+      "tests": 0.296
+     }
+    },
+    {
+     "file": "src/auth/app-wiring.test.tsx",
+     "tests": 2,
+     "phases": {
+      "environment": 0.785,
+      "setup": 0.294,
+      "import": 0.361,
+      "tests": 0.213
+     }
+    },
+    {
+     "file": "src/features/feed/pick-preview.test.tsx",
+     "tests": 15,
+     "phases": {
+      "environment": 0.792,
+      "setup": 0.211,
+      "import": 0.353,
+      "tests": 0.292
+     }
+    },
+    {
+     "file": "src/components/stats-nav/team-results.test.tsx",
+     "tests": 2,
+     "phases": {
+      "environment": 0.764,
+      "setup": 0.189,
+      "import": 0.321,
+      "tests": 0.371
+     }
+    },
+    {
+     "file": "src/features/thread/thread-reveal.test.tsx",
+     "tests": 1,
+     "phases": {
+      "environment": 0.702,
+      "setup": 0.176,
+      "import": 0.369,
+      "tests": 0.39
+     }
+    },
+    {
+     "file": "src/features/feed/PostNode.test.tsx",
+     "tests": 5,
+     "phases": {
+      "environment": 0.793,
+      "setup": 0.244,
+      "import": 0.336,
+      "tests": 0.261
+     }
+    },
+    {
+     "file": "src/features/feed/card-ready.test.tsx",
+     "tests": 16,
+     "phases": {
+      "environment": 0.674,
+      "setup": 0.249,
+      "import": 0.296,
+      "tests": 0.395
+     }
+    },
+    {
+     "file": "src/features/compose/attachments-context.test.tsx",
+     "tests": 2,
+     "phases": {
+      "environment": 0.779,
+      "setup": 0.275,
+      "import": 0.267,
+      "tests": 0.265
+     }
+    },
+    {
+     "file": "src/features/feed/deleted-placeholder.test.tsx",
+     "tests": 7,
+     "phases": {
+      "environment": 0.761,
+      "setup": 0.242,
+      "import": 0.33,
+      "tests": 0.252
+     }
+    },
+    {
+     "file": "src/components/ui/SegmentedTabs.test.tsx",
+     "tests": 24,
+     "phases": {
+      "environment": 0.796,
+      "setup": 0.266,
+      "import": 0.14,
+      "tests": 0.37
+     }
+    },
+    {
+     "file": "src/components/ui/TeamIcon.test.tsx",
+     "tests": 473,
+     "phases": {
+      "environment": 0.676,
+      "setup": 0.18,
+      "import": 0.052,
+      "tests": 0.66
+     }
+    },
+    {
+     "file": "src/auth/AuthContext.test.tsx",
+     "tests": 10,
+     "phases": {
+      "environment": 0.809,
+      "setup": 0.256,
+      "import": 0.185,
+      "tests": 0.31
+     }
+    },
+    {
+     "file": "src/App.test.tsx",
+     "tests": 2,
+     "phases": {
+      "environment": 0.731,
+      "setup": 0.226,
+      "import": 0.315,
+      "tests": 0.286
+     }
+    },
+    {
+     "file": "src/auth/profile.test.ts",
+     "tests": 10,
+     "phases": {
+      "environment": 0.78,
+      "setup": 0.265,
+      "import": 0.142,
+      "tests": 0.358
+     }
+    },
+    {
+     "file": "src/components/stats-nav/player-result-rows.test.tsx",
+     "tests": 5,
+     "phases": {
+      "environment": 0.821,
+      "setup": 0.226,
+      "import": 0.133,
+      "tests": 0.322
+     }
+    },
+    {
+     "file": "src/components/ui/Button.test.tsx",
+     "tests": 18,
+     "phases": {
+      "environment": 0.776,
+      "setup": 0.291,
+      "import": 0.145,
+      "tests": 0.279
+     }
+    },
+    {
+     "file": "src/features/notifications/like-row.test.tsx",
+     "tests": 3,
+     "phases": {
+      "environment": 0.725,
+      "setup": 0.223,
+      "import": 0.149,
+      "tests": 0.388
+     }
+    },
+    {
+     "file": "src/components/stats-nav/caller-level.test.tsx",
+     "tests": 3,
+     "phases": {
+      "environment": 0.758,
+      "setup": 0.208,
+      "import": 0.305,
+      "tests": 0.202
+     }
+    },
+    {
+     "file": "src/test/bundle-budget.test.ts",
+     "tests": 7,
+     "phases": {
+      "environment": 0.007,
+      "setup": 0.315,
+      "import": 0.223,
+      "tests": 0.922
+     }
+    },
+    {
+     "file": "src/components/ui/Popover.test.tsx",
+     "tests": 4,
+     "phases": {
+      "environment": 0.788,
+      "setup": 0.252,
+      "import": 0.109,
+      "tests": 0.311
+     }
+    },
+    {
+     "file": "src/routes/compose-retry.test.tsx",
+     "tests": 1,
+     "phases": {
+      "environment": 0.825,
+      "setup": 0.233,
+      "import": 0.11,
+      "tests": 0.291
+     }
+    },
+    {
+     "file": "src/features/notifications/picks-day-link.test.tsx",
+     "tests": 2,
+     "phases": {
+      "environment": 0.742,
+      "setup": 0.238,
+      "import": 0.155,
+      "tests": 0.32
+     }
+    },
+    {
+     "file": "src/routes/guards.test.tsx",
+     "tests": 16,
+     "phases": {
+      "environment": 0.665,
+      "setup": 0.213,
+      "import": 0.116,
+      "tests": 0.436
+     }
+    },
+    {
+     "file": "src/auth/CognitoAuthService.test.ts",
+     "tests": 13,
+     "phases": {
+      "environment": 0.868,
+      "setup": 0.276,
+      "import": 0.111,
+      "tests": 0.161
+     }
+    },
+    {
+     "file": "src/components/ui/SearchInput.test.tsx",
+     "tests": 21,
+     "phases": {
+      "environment": 0.735,
+      "setup": 0.237,
+      "import": 0.131,
+      "tests": 0.312
+     }
+    },
+    {
+     "file": "src/components/ui/Tabs.test.tsx",
+     "tests": 8,
+     "phases": {
+      "environment": 0.786,
+      "setup": 0.224,
+      "import": 0.148,
+      "tests": 0.257
+     }
+    },
+    {
+     "file": "src/features/feed/previews/team-icons.test.tsx",
+     "tests": 3,
+     "phases": {
+      "environment": 0.795,
+      "setup": 0.213,
+      "import": 0.276,
+      "tests": 0.126
+     }
+    },
+    {
+     "file": "src/styles/tokens.test.ts",
+     "tests": 233,
+     "phases": {
+      "environment": 0.834,
+      "setup": 0.293,
+      "import": 0.074,
+      "tests": 0.205
+     }
+    },
+    {
+     "file": "src/api/records.test.ts",
+     "tests": 12,
+     "phases": {
+      "environment": 0.869,
+      "setup": 0.24,
+      "import": 0.115,
+      "tests": 0.171
+     }
+    },
+    {
+     "file": "src/components/ui/ExpandToggle.test.tsx",
+     "tests": 7,
+     "phases": {
+      "environment": 0.751,
+      "setup": 0.244,
+      "import": 0.114,
+      "tests": 0.251
+     }
+    },
+    {
+     "file": "src/api/stats.test.ts",
+     "tests": 24,
+     "phases": {
+      "environment": 0.807,
+      "setup": 0.266,
+      "import": 0.103,
+      "tests": 0.182
+     }
+    },
+    {
+     "file": "src/features/predictions/api.test.ts",
+     "tests": 77,
+     "phases": {
+      "environment": 0.638,
+      "setup": 0.215,
+      "import": 0.118,
+      "tests": 0.375
+     }
+    },
+    {
+     "file": "src/features/predictions/forecast-label.test.tsx",
+     "tests": 3,
+     "phases": {
+      "environment": 0.622,
+      "setup": 0.265,
+      "import": 0.125,
+      "tests": 0.326
+     }
+    },
+    {
+     "file": "src/features/stats/team-icons.test.tsx",
+     "tests": 1,
+     "phases": {
+      "environment": 0.718,
+      "setup": 0.236,
+      "import": 0.134,
+      "tests": 0.217
+     }
+    },
+    {
+     "file": "src/components/ui/FloatingButton.test.tsx",
+     "tests": 9,
+     "phases": {
+      "environment": 0.701,
+      "setup": 0.241,
+      "import": 0.15,
+      "tests": 0.211
+     }
+    },
+    {
+     "file": "src/features/stats/links.test.tsx",
+     "tests": 4,
+     "phases": {
+      "environment": 0.766,
+      "setup": 0.237,
+      "import": 0.121,
+      "tests": 0.173
+     }
+    },
+    {
+     "file": "src/components/FormField.test.tsx",
+     "tests": 19,
+     "phases": {
+      "environment": 0.767,
+      "setup": 0.259,
+      "import": 0.081,
+      "tests": 0.186
+     }
+    },
+    {
+     "file": "src/auth/tokenProvider.test.ts",
+     "tests": 4,
+     "phases": {
+      "environment": 0.825,
+      "setup": 0.251,
+      "import": 0.117,
+      "tests": 0.099
+     }
+    },
+    {
+     "file": "src/components/stats-nav/recordLabels.test.ts",
+     "tests": 3,
+     "phases": {
+      "environment": 0.84,
+      "setup": 0.261,
+      "import": 0.174,
+      "tests": 0.017
+     }
+    },
+    {
+     "file": "src/test/auth-preload.test.ts",
+     "tests": 9,
+     "phases": {
+      "environment": 0.008,
+      "setup": 0.345,
+      "import": 0.173,
+      "tests": 0.763
+     }
+    },
+    {
+     "file": "src/features/compose/typographic-apostrophes.test.ts",
+     "tests": 2,
+     "phases": {
+      "environment": 0.793,
+      "setup": 0.198,
+      "import": 0.232,
+      "tests": 0.064
+     }
+    },
+    {
+     "file": "src/features/compose/pick-link-minimal.test.ts",
+     "tests": 3,
+     "phases": {
+      "environment": 0.766,
+      "setup": 0.26,
+      "import": 0.248,
+      "tests": 0.011
+     }
+    },
+    {
+     "file": "src/features/profile/follower-count.test.tsx",
+     "tests": 6,
+     "phases": {
+      "environment": 0.699,
+      "setup": 0.252,
+      "import": 0.12,
+      "tests": 0.205
+     }
+    },
+    {
+     "file": "src/lib/format-player.test.ts",
+     "tests": 11,
+     "phases": {
+      "environment": 0.803,
+      "setup": 0.272,
+      "import": 0.178,
+      "tests": 0.015
+     }
+    },
+    {
+     "file": "src/features/feed/feed-isolation.test.ts",
+     "tests": 17,
+     "phases": {
+      "environment": 0.841,
+      "setup": 0.226,
+      "import": 0.039,
+      "tests": 0.155
+     }
+    },
+    {
+     "file": "src/api/schedule.test.ts",
+     "tests": 6,
+     "phases": {
+      "environment": 0.793,
+      "setup": 0.223,
+      "import": 0.121,
+      "tests": 0.114
+     }
+    },
+    {
+     "file": "src/features/predictions/predictions-isolation.test.ts",
+     "tests": 16,
+     "phases": {
+      "environment": 0.895,
+      "setup": 0.24,
+      "import": 0.027,
+      "tests": 0.089
+     }
+    },
+    {
+     "file": "src/lib/format.test.ts",
+     "tests": 35,
+     "phases": {
+      "environment": 0.788,
+      "setup": 0.237,
+      "import": 0.175,
+      "tests": 0.036
+     }
+    },
+    {
+     "file": "src/routes/compose-reopen.test.tsx",
+     "tests": 1,
+     "phases": {
+      "environment": 0.745,
+      "setup": 0.252,
+      "import": 0.056,
+      "tests": 0.181
+     }
+    },
+    {
+     "file": "src/lib/team-short-name.test.ts",
+     "tests": 14,
+     "phases": {
+      "environment": 0.716,
+      "setup": 0.272,
+      "import": 0.23,
+      "tests": 0.011
+     }
+    },
+    {
+     "file": "src/test/server.test.ts",
+     "tests": 3,
+     "phases": {
+      "environment": 0.812,
+      "setup": 0.224,
+      "import": 0.023,
+      "tests": 0.166
+     }
+    },
+    {
+     "file": "src/test/card-ready.test.ts",
+     "tests": 11,
+     "phases": {
+      "environment": 0.828,
+      "setup": 0.261,
+      "import": 0.02,
+      "tests": 0.116
+     }
+    },
+    {
+     "file": "src/components/ui/Avatar.test.tsx",
+     "tests": 26,
+     "phases": {
+      "environment": 0.773,
+      "setup": 0.257,
+      "import": 0.055,
+      "tests": 0.135
+     }
+    },
+    {
+     "file": "src/features/feed/home-feed-api.test.ts",
+     "tests": 7,
+     "phases": {
+      "environment": 0.721,
+      "setup": 0.238,
+      "import": 0.09,
+      "tests": 0.171
+     }
+    },
+    {
+     "file": "src/components/ui/icons/calendar-icon.test.tsx",
+     "tests": 6,
+     "phases": {
+      "environment": 0.817,
+      "setup": 0.256,
+      "import": 0.039,
+      "tests": 0.107
+     }
+    },
+    {
+     "file": "src/features/stats/stats-isolation.test.ts",
+     "tests": 26,
+     "phases": {
+      "environment": 0.831,
+      "setup": 0.246,
+      "import": 0.033,
+      "tests": 0.107
+     }
+    },
+    {
+     "file": "src/features/feed/card-ready-settled.test.tsx",
+     "tests": 1,
+     "phases": {
+      "environment": 0.763,
+      "setup": 0.27,
+      "import": 0.1,
+      "tests": 0.081
+     }
+    },
+    {
+     "file": "src/features/compose/ComposeMediator.test.ts",
+     "tests": 24,
+     "phases": {
+      "environment": 0.786,
+      "setup": 0.351,
+      "import": 0.035,
+      "tests": 0.038
+     }
+    },
+    {
+     "file": "src/test/render.test.tsx",
+     "tests": 5,
+     "phases": {
+      "environment": 0.793,
+      "setup": 0.219,
+      "import": 0.109,
+      "tests": 0.082
+     }
+    },
+    {
+     "file": "src/components/ui/LinkChevron.test.tsx",
+     "tests": 4,
+     "phases": {
+      "environment": 0.81,
+      "setup": 0.263,
+      "import": 0.027,
+      "tests": 0.099
+     }
+    },
+    {
+     "file": "src/components/ui/icons/icons.test.tsx",
+     "tests": 67,
+     "phases": {
+      "environment": 0.735,
+      "setup": 0.223,
+      "import": 0.05,
+      "tests": 0.182
+     }
+    },
+    {
+     "file": "src/test/harness.test.ts",
+     "tests": 17,
+     "phases": {
+      "environment": 0.666,
+      "setup": 0.229,
+      "import": 0.036,
+      "tests": 0.252
+     }
+    },
+    {
+     "file": "src/auth/form-field.test.tsx",
+     "tests": 8,
+     "phases": {
+      "environment": 0.729,
+      "setup": 0.269,
+      "import": 0.043,
+      "tests": 0.141
+     }
+    },
+    {
+     "file": "src/test/env-usage.test.ts",
+     "tests": 3,
+     "phases": {
+      "environment": 0.783,
+      "setup": 0.252,
+      "import": 0.016,
+      "tests": 0.119
+     }
+    },
+    {
+     "file": "src/components/ui/messages.test.tsx",
+     "tests": 8,
+     "phases": {
+      "environment": 0.736,
+      "setup": 0.202,
+      "import": 0.037,
+      "tests": 0.188
+     }
+    },
+    {
+     "file": "src/routes/schedule-lazy.test.ts",
+     "tests": 16,
+     "phases": {
+      "environment": 0.725,
+      "setup": 0.25,
+      "import": 0.036,
+      "tests": 0.146
+     }
+    },
+    {
+     "file": "src/first-load.test.ts",
+     "tests": 6,
+     "phases": {
+      "environment": 0.77,
+      "setup": 0.206,
+      "import": 0.045,
+      "tests": 0.134
+     }
+    },
+    {
+     "file": "src/routes/brand-files.test.ts",
+     "tests": 7,
+     "phases": {
+      "environment": 0.818,
+      "setup": 0.278,
+      "import": 0.027,
+      "tests": 0.032
+     }
+    },
+    {
+     "file": "src/features/predictions/your-picks-css.test.ts",
+     "tests": 5,
+     "phases": {
+      "environment": 0.844,
+      "setup": 0.252,
+      "import": 0.027,
+      "tests": 0.031
+     }
+    },
+    {
+     "file": "src/auth/DeferredAuthService.test.ts",
+     "tests": 28,
+     "phases": {
+      "environment": 0.739,
+      "setup": 0.284,
+      "import": 0.069,
+      "tests": 0.059
+     }
+    },
+    {
+     "file": "src/lib/pickState.test.ts",
+     "tests": 26,
+     "phases": {
+      "environment": 0.757,
+      "setup": 0.27,
+      "import": 0.081,
+      "tests": 0.04
+     }
+    },
+    {
+     "file": "src/features/players/postLinks.test.ts",
+     "tests": 8,
+     "phases": {
+      "environment": 0.82,
+      "setup": 0.262,
+      "import": 0.027,
+      "tests": 0.039
+     }
+    },
+    {
+     "file": "src/features/feed/post-hover-css.test.ts",
+     "tests": 13,
+     "phases": {
+      "environment": 0.807,
+      "setup": 0.24,
+      "import": 0.041,
+      "tests": 0.052
+     }
+    },
+    {
+     "file": "src/features/feed/api.test.ts",
+     "tests": 19,
+     "phases": {
+      "environment": 0.629,
+      "setup": 0.27,
+      "import": 0.088,
+      "tests": 0.151
+     }
+    },
+    {
+     "file": "src/features/feed/counts.test.ts",
+     "tests": 9,
+     "phases": {
+      "environment": 0.808,
+      "setup": 0.246,
+      "import": 0.022,
+      "tests": 0.058
+     }
+    },
+    {
+     "file": "src/auth/AuthService.test.ts",
+     "tests": 5,
+     "phases": {
+      "environment": 0.737,
+      "setup": 0.247,
+      "import": 0.13,
+      "tests": 0.019
+     }
+    },
+    {
+     "file": "src/features/search/search-css.test.ts",
+     "tests": 4,
+     "phases": {
+      "environment": 0.805,
+      "setup": 0.251,
+      "import": 0.044,
+      "tests": 0.032
+     }
+    },
+    {
+     "file": "src/api/client.test.ts",
+     "tests": 6,
+     "phases": {
+      "environment": 0.678,
+      "setup": 0.241,
+      "import": 0.015,
+      "tests": 0.197
+     }
+    },
+    {
+     "file": "src/components/ui/Card.test.tsx",
+     "tests": 4,
+     "phases": {
+      "environment": 0.738,
+      "setup": 0.254,
+      "import": 0.029,
+      "tests": 0.109
+     }
+    },
+    {
+     "file": "src/features/notifications/notifications-css.test.ts",
+     "tests": 8,
+     "phases": {
+      "environment": 0.773,
+      "setup": 0.276,
+      "import": 0.05,
+      "tests": 0.026
+     }
+    },
+    {
+     "file": "src/styles/entry.test.ts",
+     "tests": 3,
+     "phases": {
+      "environment": 0.791,
+      "setup": 0.279,
+      "import": 0.034,
+      "tests": 0.02
+     }
+    },
+    {
+     "file": "src/components/ui/ui-css.test.ts",
+     "tests": 57,
+     "phases": {
+      "environment": 0.771,
+      "setup": 0.215,
+      "import": 0.03,
+      "tests": 0.105
+     }
+    },
+    {
+     "file": "src/brand-assets.test.ts",
+     "tests": 24,
+     "phases": {
+      "environment": 0.797,
+      "setup": 0.23,
+      "import": 0.044,
+      "tests": 0.046
+     }
+    },
+    {
+     "file": "src/features/feed/previews-folder.test.ts",
+     "tests": 11,
+     "phases": {
+      "environment": 0.791,
+      "setup": 0.284,
+      "import": 0.026,
+      "tests": 0.014
+     }
+    },
+    {
+     "file": "src/features/search/search-scope.test.ts",
+     "tests": 4,
+     "phases": {
+      "environment": 0.734,
+      "setup": 0.236,
+      "import": 0.026,
+      "tests": 0.119
+     }
+    },
+    {
+     "file": "src/features/predictions/rankings-css.test.ts",
+     "tests": 11,
+     "phases": {
+      "environment": 0.761,
+      "setup": 0.269,
+      "import": 0.043,
+      "tests": 0.039
+     }
+    },
+    {
+     "file": "src/routes/lazy-routes.test.ts",
+     "tests": 66,
+     "phases": {
+      "environment": 0.745,
+      "setup": 0.243,
+      "import": 0.061,
+      "tests": 0.063
+     }
+    },
+    {
+     "file": "src/components/ui/placeholders.test.tsx",
+     "tests": 9,
+     "phases": {
+      "environment": 0.73,
+      "setup": 0.246,
+      "import": 0.04,
+      "tests": 0.096
+     }
+    },
+    {
+     "file": "src/components/ui/stat-row-css.test.ts",
+     "tests": 24,
+     "phases": {
+      "environment": 0.757,
+      "setup": 0.258,
+      "import": 0.04,
+      "tests": 0.056
+     }
+    },
+    {
+     "file": "src/auth/sdk-isolation.test.ts",
+     "tests": 6,
+     "phases": {
+      "environment": 0.703,
+      "setup": 0.257,
+      "import": 0.022,
+      "tests": 0.128
+     }
+    },
+    {
+     "file": "src/features/feed/preview-box-css.test.ts",
+     "tests": 8,
+     "phases": {
+      "environment": 0.816,
+      "setup": 0.237,
+      "import": 0.032,
+      "tests": 0.022
+     }
+    },
+    {
+     "file": "src/auth/auth-css.test.ts",
+     "tests": 5,
+     "phases": {
+      "environment": 0.739,
+      "setup": 0.265,
+      "import": 0.044,
+      "tests": 0.057
+     }
+    },
+    {
+     "file": "src/components/ui/Badge.test.tsx",
+     "tests": 4,
+     "phases": {
+      "environment": 0.752,
+      "setup": 0.254,
+      "import": 0.019,
+      "tests": 0.08
+     }
+    },
+    {
+     "file": "src/test/css.test.ts",
+     "tests": 7,
+     "phases": {
+      "environment": 0.768,
+      "setup": 0.275,
+      "import": 0.023,
+      "tests": 0.038
+     }
+    },
+    {
+     "file": "src/features/notifications/picks-settled.test.ts",
+     "tests": 6,
+     "phases": {
+      "environment": 0.808,
+      "setup": 0.251,
+      "import": 0.014,
+      "tests": 0.029
+     }
+    },
+    {
+     "file": "src/features/predictions/model-record-literals.test.ts",
+     "tests": 4,
+     "phases": {
+      "environment": 0.836,
+      "setup": 0.218,
+      "import": 0.016,
+      "tests": 0.031
+     }
+    },
+    {
+     "file": "src/routes/useMediaQuery.test.ts",
+     "tests": 12,
+     "phases": {
+      "environment": 0.706,
+      "setup": 0.241,
+      "import": 0.034,
+      "tests": 0.116
+     }
+    },
+    {
+     "file": "src/features/search/search-isolation.test.ts",
+     "tests": 16,
+     "phases": {
+      "environment": 0.806,
+      "setup": 0.214,
+      "import": 0.03,
+      "tests": 0.045
+     }
+    },
+    {
+     "file": "src/config.test.ts",
+     "tests": 12,
+     "phases": {
+      "environment": 0.782,
+      "setup": 0.252,
+      "import": 0.013,
+      "tests": 0.047
+     }
+    },
+    {
+     "file": "src/lib/teamColors.test.ts",
+     "tests": 37,
+     "phases": {
+      "environment": 0.772,
+      "setup": 0.246,
+      "import": 0.03,
+      "tests": 0.045
+     }
+    },
+    {
+     "file": "src/features/compose/inline-composer-isolation.test.ts",
+     "tests": 10,
+     "phases": {
+      "environment": 0.764,
+      "setup": 0.242,
+      "import": 0.051,
+      "tests": 0.035
+     }
+    },
+    {
+     "file": "src/features/predictions/model-record-css.test.ts",
+     "tests": 5,
+     "phases": {
+      "environment": 0.751,
+      "setup": 0.256,
+      "import": 0.032,
+      "tests": 0.051
+     }
+    },
+    {
+     "file": "src/components/ui/Skeleton.test.tsx",
+     "tests": 4,
+     "phases": {
+      "environment": 0.746,
+      "setup": 0.234,
+      "import": 0.025,
+      "tests": 0.084
+     }
+    },
+    {
+     "file": "src/test/bundle-budget-combine.test.ts",
+     "tests": 14,
+     "phases": {
+      "environment": 0.783,
+      "setup": 0.245,
+      "import": 0.025,
+      "tests": 0.036
+     }
+    },
+    {
+     "file": "src/components/visuals/CourtScoreboard.test.tsx",
+     "tests": 2,
+     "phases": {
+      "environment": 0.766,
+      "setup": 0.258,
+      "import": 0.037,
+      "tests": 0.026
+     }
+    },
+    {
+     "file": "src/features/games/games-css.test.ts",
+     "tests": 5,
+     "phases": {
+      "environment": 0.783,
+      "setup": 0.24,
+      "import": 0.029,
+      "tests": 0.035
+     }
+    },
+    {
+     "file": "src/test/bundle-budget-entry.test.ts",
+     "tests": 5,
+     "phases": {
+      "environment": 0.848,
+      "setup": 0.193,
+      "import": 0.019,
+      "tests": 0.027
+     }
+    },
+    {
+     "file": "src/lib/season.test.ts",
+     "tests": 12,
+     "phases": {
+      "environment": 0.699,
+      "setup": 0.275,
+      "import": 0.032,
+      "tests": 0.077
+     }
+    },
+    {
+     "file": "src/features/predictions/community-text.test.ts",
+     "tests": 17,
+     "phases": {
+      "environment": 0.807,
+      "setup": 0.228,
+      "import": 0.025,
+      "tests": 0.022
+     }
+    },
+    {
+     "file": "src/features/compose/compose-css.test.ts",
+     "tests": 11,
+     "phases": {
+      "environment": 0.732,
+      "setup": 0.291,
+      "import": 0.034,
+      "tests": 0.023
+     }
+    },
+    {
+     "file": "src/features/compose/DraftSnapshot.test.ts",
+     "tests": 7,
+     "phases": {
+      "environment": 0.793,
+      "setup": 0.255,
+      "import": 0.017,
+      "tests": 0.011
+     }
+    },
+    {
+     "file": "src/test/router-version.test.ts",
+     "tests": 6,
+     "phases": {
+      "environment": 0.72,
+      "setup": 0.244,
+      "import": 0.021,
+      "tests": 0.091
+     }
+    },
+    {
+     "file": "src/features/predictions/periods.test.ts",
+     "tests": 7,
+     "phases": {
+      "environment": 0.822,
+      "setup": 0.209,
+      "import": 0.027,
+      "tests": 0.018
+     }
+    },
+    {
+     "file": "src/features/feed/feed-css.test.ts",
+     "tests": 11,
+     "phases": {
+      "environment": 0.802,
+      "setup": 0.217,
+      "import": 0.021,
+      "tests": 0.035
+     }
+    },
+    {
+     "file": "src/features/compose/component-isolation.test.ts",
+     "tests": 15,
+     "phases": {
+      "environment": 0.746,
+      "setup": 0.246,
+      "import": 0.02,
+      "tests": 0.062
+     }
+    },
+    {
+     "file": "src/auth/errors.test.ts",
+     "tests": 7,
+     "phases": {
+      "environment": 0.753,
+      "setup": 0.277,
+      "import": 0.026,
+      "tests": 0.014
+     }
+    },
+    {
+     "file": "src/test/module-css.test.ts",
+     "tests": 31,
+     "phases": {
+      "environment": 0.759,
+      "setup": 0.233,
+      "import": 0.03,
+      "tests": 0.043
+     }
+    },
+    {
+     "file": "src/features/predictions/predictions-css.test.ts",
+     "tests": 10,
+     "phases": {
+      "environment": 0.778,
+      "setup": 0.221,
+      "import": 0.027,
+      "tests": 0.037
+     }
+    },
+    {
+     "file": "src/features/compose/stats-picker-css.test.ts",
+     "tests": 4,
+     "phases": {
+      "environment": 0.787,
+      "setup": 0.238,
+      "import": 0.017,
+      "tests": 0.02
+     }
+    },
+    {
+     "file": "src/dev-server-config.test.ts",
+     "tests": 3,
+     "phases": {
+      "environment": 0.753,
+      "setup": 0.269,
+      "import": 0.018,
+      "tests": 0.021
+     }
+    },
+    {
+     "file": "src/styles/forced-colors.test.ts",
+     "tests": 14,
+     "phases": {
+      "environment": 0.716,
+      "setup": 0.265,
+      "import": 0.037,
+      "tests": 0.04
+     }
+    },
+    {
+     "file": "src/features/schedule/schedule-css.test.ts",
+     "tests": 4,
+     "phases": {
+      "environment": 0.75,
+      "setup": 0.244,
+      "import": 0.032,
+      "tests": 0.031
+     }
+    },
+    {
+     "file": "src/auth/stored-session.test.ts",
+     "tests": 1,
+     "phases": {
+      "environment": 0.816,
+      "setup": 0.183,
+      "import": 0.041,
+      "tests": 0.016
+     }
+    },
+    {
+     "file": "src/styles/links.test.ts",
+     "tests": 39,
+     "phases": {
+      "environment": 0.733,
+      "setup": 0.245,
+      "import": 0.022,
+      "tests": 0.055
+     }
+    },
+    {
+     "file": "src/features/games/postLinks.test.ts",
+     "tests": 10,
+     "phases": {
+      "environment": 0.743,
+      "setup": 0.253,
+      "import": 0.026,
+      "tests": 0.032
+     }
+    },
+    {
+     "file": "src/routes/floating-clearance.test.ts",
+     "tests": 4,
+     "phases": {
+      "environment": 0.773,
+      "setup": 0.208,
+      "import": 0.051,
+      "tests": 0.017
+     }
+    },
+    {
+     "file": "src/features/profile/profile-css.test.ts",
+     "tests": 3,
+     "phases": {
+      "environment": 0.763,
+      "setup": 0.239,
+      "import": 0.02,
+      "tests": 0.023
+     }
+    },
+    {
+     "file": "src/features/stats/stats-css.test.ts",
+     "tests": 11,
+     "phases": {
+      "environment": 0.687,
+      "setup": 0.252,
+      "import": 0.072,
+      "tests": 0.03
+     }
+    },
+    {
+     "file": "src/styles/base.test.ts",
+     "tests": 59,
+     "phases": {
+      "environment": 0.624,
+      "setup": 0.223,
+      "import": 0.05,
+      "tests": 0.144
+     }
+    },
+    {
+     "file": "src/features/predictions/pick-control-css.test.ts",
+     "tests": 4,
+     "phases": {
+      "environment": 0.779,
+      "setup": 0.211,
+      "import": 0.026,
+      "tests": 0.022
+     }
+    },
+    {
+     "file": "src/routes/compose-dialog-anchor.test.ts",
+     "tests": 2,
+     "phases": {
+      "environment": 0.789,
+      "setup": 0.22,
+      "import": 0.014,
+      "tests": 0.014
+     }
+    },
+    {
+     "file": "src/features/predictions/rank.test.ts",
+     "tests": 18,
+     "phases": {
+      "environment": 0.77,
+      "setup": 0.238,
+      "import": 0.014,
+      "tests": 0.011
+     }
+    },
+    {
+     "file": "src/features/predictions/pick-badges.test.ts",
+     "tests": 3,
+     "phases": {
+      "environment": 0.769,
+      "setup": 0.207,
+      "import": 0.025,
+      "tests": 0.028
+     }
+    },
+    {
+     "file": "src/components/stats-nav/stats-nav-lazy.test.ts",
+     "tests": 15,
+     "phases": {
+      "environment": 0.719,
+      "setup": 0.212,
+      "import": 0.036,
+      "tests": 0.055
+     }
+    },
+    {
+     "file": "src/features/feed/card-ready-structure.test.ts",
+     "tests": 12,
+     "phases": {
+      "environment": 0.716,
+      "setup": 0.234,
+      "import": 0.025,
+      "tests": 0.046
+     }
+    },
+    {
+     "file": "src/components/stats-nav/records-grid.test.ts",
+     "tests": 5,
+     "phases": {
+      "environment": 0.708,
+      "setup": 0.244,
+      "import": 0.022,
+      "tests": 0.043
+     }
+    },
+    {
+     "file": "src/lib/messages.test.ts",
+     "tests": 6,
+     "phases": {
+      "environment": 0.711,
+      "setup": 0.239,
+      "import": 0.038,
+      "tests": 0.028
+     }
+    },
+    {
+     "file": "src/styles/native-buttons.test.ts",
+     "tests": 4,
+     "phases": {
+      "environment": 0.718,
+      "setup": 0.237,
+      "import": 0.018,
+      "tests": 0.042
+     }
+    },
+    {
+     "file": "src/styles/no-italics.test.ts",
+     "tests": 7,
+     "phases": {
+      "environment": 0.745,
+      "setup": 0.195,
+      "import": 0.028,
+      "tests": 0.046
+     }
+    },
+    {
+     "file": "src/routes/shell-css.test.ts",
+     "tests": 22,
+     "phases": {
+      "environment": 0.672,
+      "setup": 0.202,
+      "import": 0.065,
+      "tests": 0.069
+     }
+    },
+    {
+     "file": "src/features/predictions/figures.test.ts",
+     "tests": 33,
+     "phases": {
+      "environment": 0.71,
+      "setup": 0.224,
+      "import": 0.041,
+      "tests": 0.031
+     }
+    },
+    {
+     "file": "src/features/profile/avatar-palette-schema.test.ts",
+     "tests": 1,
+     "phases": {
+      "environment": 0.738,
+      "setup": 0.231,
+      "import": 0.017,
+      "tests": 0.014
+     }
+    },
+    {
+     "file": "src/features/thread/thread-css.test.ts",
+     "tests": 2,
+     "phases": {
+      "environment": 0.738,
+      "setup": 0.203,
+      "import": 0.035,
+      "tests": 0.02
+     }
+    },
+    {
+     "file": "src/features/games/box-score-css.test.ts",
+     "tests": 9,
+     "phases": {
+      "environment": 0.673,
+      "setup": 0.216,
+      "import": 0.029,
+      "tests": 0.063
+     }
+    },
+    {
+     "file": "src/features/players/player-page-css.test.ts",
+     "tests": 12,
+     "phases": {
+      "environment": 0.677,
+      "setup": 0.215,
+      "import": 0.025,
+      "tests": 0.044
+     }
+    },
+    {
+     "file": "src/features/games/games-isolation.test.ts",
+     "tests": 17,
+     "phases": {
+      "environment": 0.697,
+      "setup": 0.177,
+      "import": 0.02,
+      "tests": 0.066
+     }
+    },
+    {
+     "file": "src/features/stats/seasons-feedback-css.test.ts",
+     "tests": 4,
+     "phases": {
+      "environment": 0.714,
+      "setup": 0.202,
+      "import": 0.017,
+      "tests": 0.022
+     }
+    },
+    {
+     "file": "src/features/thread/thread-isolation.test.ts",
+     "tests": 10,
+     "phases": {
+      "environment": 0.654,
+      "setup": 0.204,
+      "import": 0.024,
+      "tests": 0.036
+     }
+    },
+    {
+     "file": "src/features/compose/PostBuilder.test.ts",
+     "tests": 32,
+     "phases": {
+      "environment": 0.653,
+      "setup": 0.175,
+      "import": 0.024,
+      "tests": 0.034
+     }
+    },
+    {
+     "file": "src/api/ok.test.ts",
+     "tests": 2,
+     "phases": {
+      "environment": 0.55,
+      "setup": 0.17,
+      "import": 0.01,
+      "tests": 0.013
+     }
+    }
+   ],
+   "slowest_tests": [
+    {
+     "id": "src/features/stats/RecordsHome.test.tsx > Team and Player: the group's whole library, 24 at a time > asks once per page, with that page's ids sorted, and nothing for a page already read",
+     "file": "src/features/stats/RecordsHome.test.tsx",
+     "seconds": 2.001
+    },
+    {
+     "id": "src/features/stats/RecordsHome.test.tsx > the search: where it looks > filters in the browser: typing asks for the catalog never again, and makes at most one holders read",
+     "file": "src/features/stats/RecordsHome.test.tsx",
+     "seconds": 1.341
+    },
+    {
+     "id": "src/features/stats/RecordsHome.test.tsx > the count, announced > is debounced: a ten-character query changes what it says at most twice",
+     "file": "src/features/stats/RecordsHome.test.tsx",
+     "seconds": 1.119
+    },
+    {
+     "id": "src/features/compose/ComposePage.test.tsx > a refused data_link keeps the draft and says why (criterion 7) > gives each of the six codes a different message",
+     "file": "src/features/compose/ComposePage.test.tsx",
+     "seconds": 1.101
+    },
+    {
+     "id": "src/features/stats/records-requests.test.tsx > requests per screen on Records (Baseline c; FRONTEND-030's counts) > switching to Team and to Player makes 1 each, its first page; back to either, or to Top records, makes 0",
+     "file": "src/features/stats/records-requests.test.tsx",
+     "seconds": 1.097
+    },
+    {
+     "id": "src/features/compose/MediaWidget.test.tsx > only processed media is attached > polls GET /media/{id} until it is processed, then attaches it by itself",
+     "file": "src/features/compose/MediaWidget.test.tsx",
+     "seconds": 1.03
+    },
+    {
+     "id": "src/features/compose/stats-picker-requests.test.tsx > picker API request counts and private navigation > Back does not refetch search after its freshness window expires on a player",
+     "file": "src/features/compose/stats-picker-requests.test.tsx",
+     "seconds": 0.999
+    },
+    {
+     "id": "src/features/stats/RecordsHome.test.tsx > no match > shows an empty state naming the query, with a button that clears it, and asks for no holders",
+     "file": "src/features/stats/RecordsHome.test.tsx",
+     "seconds": 0.963
+    },
+    {
+     "id": "src/routes/deletion-finish.test.tsx > finishing an account deletion > ends at home, and the next page is shown, not the finishing line",
+     "file": "src/routes/deletion-finish.test.tsx",
+     "seconds": 0.939
+    },
+    {
+     "id": "src/features/stats/records-requests.test.tsx > requests per screen on Records (Baseline c; FRONTEND-030's counts) > opening a card makes exactly 1, its list at limit=100; Back makes 0; the same card again makes 0",
+     "file": "src/features/stats/records-requests.test.tsx",
+     "seconds": 0.914
+    },
+    {
+     "id": "src/features/stats/detail-modal.test.tsx > a team level's game card > opens the game in the modal over the team level, its href (with ?season=) unchanged",
+     "file": "src/features/stats/detail-modal.test.tsx",
+     "seconds": 0.845
+    },
+    {
+     "id": "src/features/stats/stats-requests.test.tsx > the same counts with predictions on (FRONTEND-080) > East, West and back to All make 0; opening a team makes 1 (its season); Back makes 0",
+     "file": "src/features/stats/stats-requests.test.tsx",
+     "seconds": 0.802
+    },
+    {
+     "id": "src/features/stats/stats-requests.test.tsx > requests per screen (Baseline c) > /stats/players makes 1, the ratings page, until a query is typed, and one debounced query makes 1 more",
+     "file": "src/features/stats/stats-requests.test.tsx",
+     "seconds": 0.791
+    },
+    {
+     "id": "src/features/search/search-previews.test.tsx > a search result's data-link preview > shows the game and opens it in the modal over the search page",
+     "file": "src/features/search/search-previews.test.tsx",
+     "seconds": 0.782
+    },
+    {
+     "id": "src/features/compose/stats-picker-requests.test.tsx > picker API request counts and private navigation > uses shared paging, debounce, minimum length and API order for player search",
+     "file": "src/features/compose/stats-picker-requests.test.tsx",
+     "seconds": 0.767
+    },
+    {
+     "id": "src/features/stats/team-chart-labels.test.tsx > the team chart's labels never scale (F5) > fixes the chart's height in rem and gives the axis labels a 4rem column",
+     "file": "src/features/stats/team-chart-labels.test.tsx",
+     "seconds": 0.767
+    },
+    {
+     "id": "src/routes/detail-flow.test.tsx > thread, then game, then player: one flow in one modal > has exactly one dialog, the same element, at every step, with the feed underneath",
+     "file": "src/routes/detail-flow.test.tsx",
+     "seconds": 0.745
+    },
+    {
+     "id": "src/routes/home-rail.test.tsx > recent games in the mounted home rail > makes no read below R and mounts the section when crossing R",
+     "file": "src/routes/home-rail.test.tsx",
+     "seconds": 0.74
+    },
+    {
+     "id": "src/features/schedule/schedule-picks.test.tsx > an open game's card, signed in > holds a radio group named Pick the winner, under the Our prediction line",
+     "file": "src/features/schedule/schedule-picks.test.tsx",
+     "seconds": 0.73
+    },
+    {
+     "id": "src/features/predictions/picks-this-week.test.tsx > the card > is a section in the rail named by its h2 Your picks this week",
+     "file": "src/features/predictions/picks-this-week.test.tsx",
+     "seconds": 0.724
+    }
+   ]
+  }
+ }
+}
