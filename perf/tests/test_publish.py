@@ -97,6 +97,15 @@ def test_a_directory_in_the_report_is_refused(tmp_path):
         publish.publish(source, tmp_path / "data")
 
 
+def test_a_weekly_runs_file_is_filed(tmp_path):
+    """20 iterations of every scenario made a run.json of 3.5 MB on 2026-12-28; it was refused."""
+    source = report(tmp_path)
+    run = json.loads((source / "run.json").read_text(encoding="utf-8"))
+    (source / "run.json").write_text(json.dumps({**run, "samples": "x" * 3_600_000}))
+    filed = publish.publish(source, tmp_path / "data")
+    assert (filed / "run.json").stat().st_size > 3_600_000
+
+
 def test_an_oversized_file_is_refused(tmp_path):
     source = report(tmp_path)
     (source / "summary.md").write_bytes(b"x" * (publish.MAX_FILE_BYTES + 1))

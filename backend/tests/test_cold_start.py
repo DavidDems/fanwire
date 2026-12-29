@@ -249,25 +249,26 @@ def cold_start(fakes):
 def test_warm_up_if_lambda_warms_up_once_on_lambda(monkeypatch):
     cold_start = importlib.import_module("app.cold_start")
     calls = []
-    monkeypatch.setattr(cold_start, "warm_up", lambda: calls.append(True))
+    monkeypatch.setattr(cold_start, "warm_up", calls.append)
     monkeypatch.setenv("AWS_LAMBDA_FUNCTION_NAME", "fanwire-Api")
+    handler = object()
 
-    cold_start.warm_up_if_lambda()
+    cold_start.warm_up_if_lambda(handler)
 
-    assert calls == [True]
+    assert calls == [handler]
 
 
 @pytest.mark.parametrize("function_name", [None, ""])
 def test_warm_up_if_lambda_does_nothing_off_lambda(monkeypatch, function_name):
     cold_start = importlib.import_module("app.cold_start")
     calls = []
-    monkeypatch.setattr(cold_start, "warm_up", lambda: calls.append(True))
+    monkeypatch.setattr(cold_start, "warm_up", calls.append)
     if function_name is None:
         monkeypatch.delenv("AWS_LAMBDA_FUNCTION_NAME", raising=False)
     else:
         monkeypatch.setenv("AWS_LAMBDA_FUNCTION_NAME", function_name)
 
-    cold_start.warm_up_if_lambda()
+    cold_start.warm_up_if_lambda(object())
 
     assert calls == []
 
@@ -298,6 +299,7 @@ def test_app_main_calls_warm_up_if_lambda_at_module_level_after_the_handler():
 
     assert len(calls) == 1, "app.main must call warm_up_if_lambda() once at module level"
     assert handler and calls[0] > handler[0], "the warm-up runs after `handler = Mangum(app)`"
+    assert ast.unparse(body[calls[0]]) == "warm_up_if_lambda(handler)"
 
 
 # ---------------------------------------------------------------- happy path
