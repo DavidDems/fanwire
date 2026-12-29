@@ -224,15 +224,44 @@ export class CdnStack extends cdk.Stack {
     // handle above rather than `props.frontendBucket` -- the real bucket lives
     // in another stack, and granting on it would drag that stack's KMS key
     // actions into this role's policy.
+    //
+    // One deployment per lifetime in the browser's cache, because a deployment
+    // sets one Cache-Control on all its files. The header is on the objects
+    // rather than in a response headers policy: a policy would also put it on
+    // the 403 for a missing file, which a browser would then keep for a year.
     if (config.deployFrontend) {
-      new s3deploy.BucketDeployment(this, 'FrontendDeployment', {
-        sources: [s3deploy.Source.asset(FRONTEND_DIST)],
+      const sources = [s3deploy.Source.asset(FRONTEND_DIST)];
+      // Never pruned: a page opened before this deploy still loads its chunks.
+      const hashed = new s3deploy.BucketDeployment(this, 'FrontendAssets', {
+        sources,
         destinationBucket: frontendBucket,
+        exclude: ['*'],
+        include: ['assets/*'],
+        prune: false,
+        cacheControl: [s3deploy.CacheControl.fromString('public, max-age=31536000, immutable')],
+      });
+      // Icons and manifest: the content may change under the same name.
+      const fixedNames = new s3deploy.BucketDeployment(this, 'FrontendFixedNames', {
+        sources,
+        destinationBucket: frontendBucket,
+        exclude: ['assets/*', 'index.html'],
+        cacheControl: [s3deploy.CacheControl.fromString('public, max-age=86400')],
+      });
+      const index = new s3deploy.BucketDeployment(this, 'FrontendDeployment', {
+        sources,
+        destinationBucket: frontendBucket,
+        exclude: ['*'],
+        include: ['index.html'],
+        prune: false,
+        // `s-maxage` is for CloudFront, which the invalidation below reaches.
+        cacheControl: [s3deploy.CacheControl.fromString('public, max-age=0, s-maxage=86400, must-revalidate')],
         // Without the invalidation CloudFront keeps serving the cached
         // index.html and the deploy looks like it did nothing.
         distribution: this.distribution,
         distributionPaths: ['/*'],
       });
+      // Last, so that index.html never names a file that is not there yet.
+      index.node.addDependency(hashed, fixedNames);
     }
 
     if (config.domainName && config.hostedZoneId) {
