@@ -1,0 +1,24 @@
+api-feed-guest at commit e81f091012737864e4d980e3458076727234a026
+Trace b68656f9e6548a42e8f57cfc5e2e7794, 55.21 ms: the completed iteration with the median duration.
+
+Each line is one step, below and to the right of the step that started it. Times are in
+milliseconds, and the start counts from the start of the iteration. Every time taken is
+measured. The kind is that of the start: the browser and the backend have different
+clocks, so a backend step's start is estimated by placing it in the middle of its request.
+The bars show the iteration only: a step that outlasts it is cut off at the right edge.
+
+     start       time  kind       |                                        |  step
+      0.00      55.21  measured   |########################################|  the whole iteration
+      0.03      55.17  measured   |####################################### |    request GET /feed
+      0.97      53.29  estimated  |####################################### |      GET /feed
+      1.13       0.64  estimated  |#                                       |        fastapi.dependencies
+      1.91      51.75  estimated  | #####################################  |        fastapi.endpoint
+      2.07       0.26  estimated  | #                                      |          db.connect
+      2.52      44.12  estimated  | ################################       |          db.query cef5d7711aeed9b2 WITH weighted AS MATERIALIZED (SELECT counted.id AS id, counted.author_id AS author_id, counted.l...
+     47.76       1.67  estimated  |                                  #     |          db.query e9ddfdf037a90053 SELECT users.id, users.cognito_sub, users.username, users.description, users.date_of_birth, users...
+     49.90       0.31  estimated  |                                    #   |          db.query 410ef4dafe61270a SELECT post_likes.post_id, count(*) AS count_1 FROM post_likes WHERE post_likes.post_id IN (...) ...
+     50.64       0.59  estimated  |                                    #   |          db.query 1d0bd4496b8a9bc1 SELECT posts.parent_post_id, count(*) AS count_1 FROM posts WHERE posts.parent_post_id IN (...) A...
+     51.63       0.56  estimated  |                                     #  |          db.query 4c2584649ad41cf1 SELECT posts.original_post_id, count(*) AS count_1 FROM posts WHERE posts.original_post_id IN (.....
+     52.50       0.30  estimated  |                                      # |          db.query 0e5d1ed7c88a419d SELECT event_mentions.post_id, event_mentions.game_id FROM event_mentions WHERE event_mentions.po...
+     53.12       0.26  estimated  |                                      # |          db.query 95cb5a9ec5c1fcc1 SELECT media.id, media.uploader_id, media.post_id, media.s3_key_quarantine, media.s3_key_thumbnai...
+     53.82       0.17  estimated  |                                      # |        fastapi.serialization

@@ -1,0 +1,7861 @@
+{
+  "bottlenecks": [
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 1004.7393
+      },
+      "fingerprint": null,
+      "id": "home-guest-mobile.network.3f6c6fbc65",
+      "route": "static:script",
+      "scenario": "home-guest-mobile",
+      "score": {
+        "kind": "derived",
+        "value": 10047.393
+      },
+      "trace_ids": [
+        "dde72dd7d63564afb042546feeb1a115"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 305.4472
+      },
+      "fingerprint": null,
+      "id": "home-guest-mobile.network.f1f5af045f",
+      "route": "static:image",
+      "scenario": "home-guest-mobile",
+      "score": {
+        "kind": "derived",
+        "value": 3054.472
+      },
+      "trace_ids": [
+        "dde72dd7d63564afb042546feeb1a115"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 169.4182
+      },
+      "fingerprint": null,
+      "id": "home-guest-mobile.network.28344b719b",
+      "route": "static:document",
+      "scenario": "home-guest-mobile",
+      "score": {
+        "kind": "derived",
+        "value": 1694.182
+      },
+      "trace_ids": [
+        "dde72dd7d63564afb042546feeb1a115"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 153.1386
+      },
+      "fingerprint": null,
+      "id": "home-guest-mobile.network.5a0753e9b4",
+      "route": "/events/games/recent",
+      "scenario": "home-guest-mobile",
+      "score": {
+        "kind": "estimated",
+        "value": 1531.386
+      },
+      "trace_ids": [
+        "dde72dd7d63564afb042546feeb1a115"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 89.9448
+      },
+      "fingerprint": "ee92da9c0e2ae736",
+      "id": "home-user.statement.ab61997c79",
+      "route": "/feed",
+      "scenario": "home-user",
+      "score": {
+        "kind": "estimated",
+        "value": 899.448
+      },
+      "trace_ids": [
+        "69a05d2162d112c35441f4648be92c76"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 81.6845
+      },
+      "fingerprint": null,
+      "id": "schedule-open.network.427cc946de",
+      "route": "static:script",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "derived",
+        "value": 816.845
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 75.1842
+      },
+      "fingerprint": "cef5d7711aeed9b2",
+      "id": "home-guest-cold.statement.8cda9dc778",
+      "route": "/feed",
+      "scenario": "home-guest-cold",
+      "score": {
+        "kind": "estimated",
+        "value": 751.842
+      },
+      "trace_ids": [
+        "2c3e5389e294600a1661dd9531b96518"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "browser",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 65.0245
+      },
+      "fingerprint": null,
+      "id": "home-user.browser.388d41a515",
+      "route": null,
+      "scenario": "home-user",
+      "score": {
+        "kind": "derived",
+        "value": 650.245
+      },
+      "trace_ids": [
+        "69a05d2162d112c35441f4648be92c76"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 118.889
+      },
+      "fingerprint": null,
+      "id": "player-ratings-open.network.967fc7c55d",
+      "route": "static:script",
+      "scenario": "player-ratings-open",
+      "score": {
+        "kind": "derived",
+        "value": 594.445
+      },
+      "trace_ids": [
+        "19929d29ec22187cbb0b2b1c54c1f61e"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "browser",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 50.764
+      },
+      "fingerprint": null,
+      "id": "home-guest-mobile.browser.418228b992",
+      "route": null,
+      "scenario": "home-guest-mobile",
+      "score": {
+        "kind": "derived",
+        "value": 507.64
+      },
+      "trace_ids": [
+        "dde72dd7d63564afb042546feeb1a115"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 99.8474
+      },
+      "fingerprint": null,
+      "id": "season-open.network.42a2109ff0",
+      "route": "static:script",
+      "scenario": "season-open",
+      "score": {
+        "kind": "derived",
+        "value": 499.237
+      },
+      "trace_ids": [
+        "4bf3b0075826cc54f62f4f0ef05942ea"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 43.8333
+      },
+      "fingerprint": null,
+      "id": "home-user.network.3f941ba8a4",
+      "route": "static:script",
+      "scenario": "home-user",
+      "score": {
+        "kind": "derived",
+        "value": 438.333
+      },
+      "trace_ids": [
+        "69a05d2162d112c35441f4648be92c76"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 85.2099
+      },
+      "fingerprint": null,
+      "id": "rankings-open.network.e42f2e47c9",
+      "route": "static:script",
+      "scenario": "rankings-open",
+      "score": {
+        "kind": "derived",
+        "value": 426.0495
+      },
+      "trace_ids": [
+        "431d3ecc1877be44b7d40f14d077d55a"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "browser",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 40.1313
+      },
+      "fingerprint": null,
+      "id": "schedule-open.browser.a9e4188e49",
+      "route": null,
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "derived",
+        "value": 401.313
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 37.5575
+      },
+      "fingerprint": null,
+      "id": "home-guest-cold.network.66cc6458cd",
+      "route": "/feed",
+      "scenario": "home-guest-cold",
+      "score": {
+        "kind": "estimated",
+        "value": 375.575
+      },
+      "trace_ids": [
+        "2c3e5389e294600a1661dd9531b96518"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "browser",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 37.2945
+      },
+      "fingerprint": null,
+      "id": "pick-make.browser.54ae6d412d",
+      "route": null,
+      "scenario": "pick-make",
+      "score": {
+        "kind": "derived",
+        "value": 372.945
+      },
+      "trace_ids": [
+        "84078edc42afc4df3782793b93b34905"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 121.8389
+      },
+      "fingerprint": null,
+      "id": "records-top.network.e0b0d24c0b",
+      "route": "static:script",
+      "scenario": "records-top",
+      "score": {
+        "kind": "derived",
+        "value": 365.5167
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 97.6358
+      },
+      "fingerprint": null,
+      "id": "game-open.network.73e1a817bb",
+      "route": "static:script",
+      "scenario": "game-open",
+      "score": {
+        "kind": "derived",
+        "value": 292.9074
+      },
+      "trace_ids": [
+        "f190251d5c19a2630fc7f71a66eecf91"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 95.5694
+      },
+      "fingerprint": null,
+      "id": "player-open.network.8f30a21dc9",
+      "route": "static:script",
+      "scenario": "player-open",
+      "score": {
+        "kind": "derived",
+        "value": 286.7082
+      },
+      "trace_ids": [
+        "e5e26663eac7523dd72507395042911e"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 26.9256
+      },
+      "fingerprint": null,
+      "id": "home-guest-cold.network.e87fe56370",
+      "route": "static:other",
+      "scenario": "home-guest-cold",
+      "score": {
+        "kind": "derived",
+        "value": 269.256
+      },
+      "trace_ids": [
+        "2c3e5389e294600a1661dd9531b96518"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 22.5715
+      },
+      "fingerprint": null,
+      "id": "home-guest-cold.network.4305e7414a",
+      "route": "/predictions/model",
+      "scenario": "home-guest-cold",
+      "score": {
+        "kind": "estimated",
+        "value": 225.715
+      },
+      "trace_ids": [
+        "2c3e5389e294600a1661dd9531b96518"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 21.3594
+      },
+      "fingerprint": null,
+      "id": "home-guest-cold.network.5f133e0936",
+      "route": "static:document",
+      "scenario": "home-guest-cold",
+      "score": {
+        "kind": "derived",
+        "value": 213.594
+      },
+      "trace_ids": [
+        "2c3e5389e294600a1661dd9531b96518"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "browser",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 42.2888
+      },
+      "fingerprint": null,
+      "id": "season-open.browser.53955dd8b7",
+      "route": null,
+      "scenario": "season-open",
+      "score": {
+        "kind": "derived",
+        "value": 211.444
+      },
+      "trace_ids": [
+        "4bf3b0075826cc54f62f4f0ef05942ea"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 19.072
+      },
+      "fingerprint": null,
+      "id": "home-user.network.e01f97d044",
+      "route": "static:document",
+      "scenario": "home-user",
+      "score": {
+        "kind": "derived",
+        "value": 190.72
+      },
+      "trace_ids": [
+        "69a05d2162d112c35441f4648be92c76"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 19.0628
+      },
+      "fingerprint": null,
+      "id": "schedule-open.network.347bb0d801",
+      "route": "static:document",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "derived",
+        "value": 190.628
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 57.1909
+      },
+      "fingerprint": "fea454f35b84f483",
+      "id": "feed-more.statement.dee89a6b71",
+      "route": "/feed",
+      "scenario": "feed-more",
+      "score": {
+        "kind": "estimated",
+        "value": 171.5727
+      },
+      "trace_ids": [
+        "e944450196e7a43a356b0f6791b164db"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 29.4211
+      },
+      "fingerprint": null,
+      "id": "player-ratings-open.network.17cd340305",
+      "route": "/notifications",
+      "scenario": "player-ratings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 147.1055
+      },
+      "trace_ids": [
+        "19929d29ec22187cbb0b2b1c54c1f61e"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "browser",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 43.8129
+      },
+      "fingerprint": null,
+      "id": "feed-more.browser.268ac08c6f",
+      "route": null,
+      "scenario": "feed-more",
+      "score": {
+        "kind": "derived",
+        "value": 131.4387
+      },
+      "trace_ids": [
+        "e944450196e7a43a356b0f6791b164db"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 12.8481
+      },
+      "fingerprint": null,
+      "id": "home-guest-cold.network.3a7690a702",
+      "route": "static:script",
+      "scenario": "home-guest-cold",
+      "score": {
+        "kind": "derived",
+        "value": 128.481
+      },
+      "trace_ids": [
+        "2c3e5389e294600a1661dd9531b96518"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 10.8994
+      },
+      "fingerprint": null,
+      "id": "schedule-open.network.7fd8090495",
+      "route": "/predictions/model",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "estimated",
+        "value": 108.994
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "browser",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 20.837
+      },
+      "fingerprint": null,
+      "id": "player-ratings-open.browser.1d7a174d24",
+      "route": null,
+      "scenario": "player-ratings-open",
+      "score": {
+        "kind": "derived",
+        "value": 104.185
+      },
+      "trace_ids": [
+        "19929d29ec22187cbb0b2b1c54c1f61e"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 33.8029
+      },
+      "fingerprint": null,
+      "id": "records-top.network.c5c8ca9db9",
+      "route": "static:document",
+      "scenario": "records-top",
+      "score": {
+        "kind": "derived",
+        "value": 101.4087
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 20.149
+      },
+      "fingerprint": null,
+      "id": "rankings-open.network.cb910eefa4",
+      "route": "static:document",
+      "scenario": "rankings-open",
+      "score": {
+        "kind": "derived",
+        "value": 100.745
+      },
+      "trace_ids": [
+        "431d3ecc1877be44b7d40f14d077d55a"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "browser",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 19.607
+      },
+      "fingerprint": null,
+      "id": "rankings-open.browser.f5fe093070",
+      "route": null,
+      "scenario": "rankings-open",
+      "score": {
+        "kind": "derived",
+        "value": 98.035
+      },
+      "trace_ids": [
+        "431d3ecc1877be44b7d40f14d077d55a"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 94.4382
+      },
+      "fingerprint": null,
+      "id": "search-open.network.7a957d7f11",
+      "route": "static:script",
+      "scenario": "search-open",
+      "score": {
+        "kind": "derived",
+        "value": 94.4382
+      },
+      "trace_ids": [
+        "c77bec261a092aa8ecea375e12204125"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 18.7574
+      },
+      "fingerprint": null,
+      "id": "player-ratings-open.network.687570c005",
+      "route": "static:document",
+      "scenario": "player-ratings-open",
+      "score": {
+        "kind": "derived",
+        "value": 93.787
+      },
+      "trace_ids": [
+        "19929d29ec22187cbb0b2b1c54c1f61e"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "browser",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 27.112
+      },
+      "fingerprint": null,
+      "id": "records-top.browser.1b3b26f684",
+      "route": null,
+      "scenario": "records-top",
+      "score": {
+        "kind": "derived",
+        "value": 81.336
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "handler",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 7.5525
+      },
+      "fingerprint": null,
+      "id": "home-guest-cold.handler.f74fa0642c",
+      "route": "/feed",
+      "scenario": "home-guest-cold",
+      "score": {
+        "kind": "estimated",
+        "value": 75.525
+      },
+      "trace_ids": [
+        "2c3e5389e294600a1661dd9531b96518"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "browser",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 24.473
+      },
+      "fingerprint": null,
+      "id": "player-open.browser.e2ef979760",
+      "route": null,
+      "scenario": "player-open",
+      "score": {
+        "kind": "derived",
+        "value": 73.419
+      },
+      "trace_ids": [
+        "e5e26663eac7523dd72507395042911e"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 72.4397
+      },
+      "fingerprint": null,
+      "id": "thread-open.network.9f1106007d",
+      "route": "static:script",
+      "scenario": "thread-open",
+      "score": {
+        "kind": "derived",
+        "value": 72.4397
+      },
+      "trace_ids": [
+        "52710db81aebaa9ef0abee22b337ee35"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 13.9876
+      },
+      "fingerprint": null,
+      "id": "season-open.network.6614b37696",
+      "route": "static:document",
+      "scenario": "season-open",
+      "score": {
+        "kind": "derived",
+        "value": 69.938
+      },
+      "trace_ids": [
+        "4bf3b0075826cc54f62f4f0ef05942ea"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "handler",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 6.7725
+      },
+      "fingerprint": null,
+      "id": "home-user.handler.023fdd4047",
+      "route": "/feed",
+      "scenario": "home-user",
+      "score": {
+        "kind": "estimated",
+        "value": 67.725
+      },
+      "trace_ids": [
+        "69a05d2162d112c35441f4648be92c76"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "handler",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 6.5875
+      },
+      "fingerprint": null,
+      "id": "schedule-open.handler.16aaf23e03",
+      "route": "/predictions/games",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "estimated",
+        "value": 65.875
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 6.5785
+      },
+      "fingerprint": null,
+      "id": "schedule-open.network.7bf9519d5a",
+      "route": "/predictions/games",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "estimated",
+        "value": 65.785
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 6.5248
+      },
+      "fingerprint": null,
+      "id": "schedule-open.framework.d7e5534fdc",
+      "route": "/predictions/games",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "estimated",
+        "value": 65.248
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "browser",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 64.2016
+      },
+      "fingerprint": null,
+      "id": "search-open.browser.cb731dfdd2",
+      "route": null,
+      "scenario": "search-open",
+      "score": {
+        "kind": "derived",
+        "value": 64.2016
+      },
+      "trace_ids": [
+        "c77bec261a092aa8ecea375e12204125"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 12.196
+      },
+      "fingerprint": null,
+      "id": "season-open.network.2084183695",
+      "route": "/predictions/model",
+      "scenario": "season-open",
+      "score": {
+        "kind": "estimated",
+        "value": 60.98
+      },
+      "trace_ids": [
+        "4bf3b0075826cc54f62f4f0ef05942ea"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 59.1195
+      },
+      "fingerprint": "fea454f35b84f483",
+      "id": "post-like.statement.872032505f",
+      "route": "/feed",
+      "scenario": "post-like",
+      "score": {
+        "kind": "estimated",
+        "value": 59.1195
+      },
+      "trace_ids": [
+        "e0e338cfb39e1674983fd4a70ed806f0"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 58.01265
+      },
+      "fingerprint": "cef5d7711aeed9b2",
+      "id": "thread-open.statement.d69bc0031d",
+      "route": "/feed",
+      "scenario": "thread-open",
+      "score": {
+        "kind": "estimated",
+        "value": 58.01265
+      },
+      "trace_ids": [
+        "52710db81aebaa9ef0abee22b337ee35"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 11.2022
+      },
+      "fingerprint": null,
+      "id": "player-ratings-open.network.db706c2ec0",
+      "route": "/predictions/model",
+      "scenario": "player-ratings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 56.011
+      },
+      "trace_ids": [
+        "19929d29ec22187cbb0b2b1c54c1f61e"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 5.5939
+      },
+      "fingerprint": null,
+      "id": "home-user.network.200c0f86fe",
+      "route": "/feed",
+      "scenario": "home-user",
+      "score": {
+        "kind": "estimated",
+        "value": 55.939
+      },
+      "trace_ids": [
+        "69a05d2162d112c35441f4648be92c76"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 53.164
+      },
+      "fingerprint": "ee92da9c0e2ae736",
+      "id": "api-feed-user.statement.a323d09e26",
+      "route": "/feed",
+      "scenario": "api-feed-user",
+      "score": {
+        "kind": "estimated",
+        "value": 53.164
+      },
+      "trace_ids": [
+        "8caaa32256f10ba035f90a026386148d"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 17.4589
+      },
+      "fingerprint": null,
+      "id": "game-open.network.ac2d179136",
+      "route": "static:document",
+      "scenario": "game-open",
+      "score": {
+        "kind": "derived",
+        "value": 52.3767
+      },
+      "trace_ids": [
+        "f190251d5c19a2630fc7f71a66eecf91"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 10.1583
+      },
+      "fingerprint": null,
+      "id": "player-ratings-open.network.41eb91d7b8",
+      "route": "/users/me",
+      "scenario": "player-ratings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 50.7915
+      },
+      "trace_ids": [
+        "19929d29ec22187cbb0b2b1c54c1f61e"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 16.3038
+      },
+      "fingerprint": null,
+      "id": "player-open.network.97af5c2e49",
+      "route": "static:document",
+      "scenario": "player-open",
+      "score": {
+        "kind": "derived",
+        "value": 48.9114
+      },
+      "trace_ids": [
+        "e5e26663eac7523dd72507395042911e"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "browser",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 47.032
+      },
+      "fingerprint": null,
+      "id": "post-create.browser.2f1652975a",
+      "route": null,
+      "scenario": "post-create",
+      "score": {
+        "kind": "derived",
+        "value": 47.032
+      },
+      "trace_ids": [
+        "b36cdc54e978a493ae55263c3adfb54e"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 4.6198
+      },
+      "fingerprint": null,
+      "id": "pick-make.network.83ab13c0a8",
+      "route": "/predictions/picks/{nba_game_id}",
+      "scenario": "pick-make",
+      "score": {
+        "kind": "estimated",
+        "value": 46.198
+      },
+      "trace_ids": [
+        "84078edc42afc4df3782793b93b34905"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "browser",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 4.5847
+      },
+      "fingerprint": null,
+      "id": "home-guest-cold.browser.3a1ff31041",
+      "route": null,
+      "scenario": "home-guest-cold",
+      "score": {
+        "kind": "derived",
+        "value": 45.847
+      },
+      "trace_ids": [
+        "2c3e5389e294600a1661dd9531b96518"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "handler",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 4.5255
+      },
+      "fingerprint": null,
+      "id": "pick-make.handler.73c3745312",
+      "route": "/predictions/picks/{nba_game_id}",
+      "scenario": "pick-make",
+      "score": {
+        "kind": "estimated",
+        "value": 45.255
+      },
+      "trace_ids": [
+        "84078edc42afc4df3782793b93b34905"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 4.4268
+      },
+      "fingerprint": null,
+      "id": "home-user.framework.c7c33f30a6",
+      "route": "/feed",
+      "scenario": "home-user",
+      "score": {
+        "kind": "estimated",
+        "value": 44.268
+      },
+      "trace_ids": [
+        "69a05d2162d112c35441f4648be92c76"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 8.8309
+      },
+      "fingerprint": null,
+      "id": "season-open.network.31acde1cc3",
+      "route": "/events/seasons/{season}/standings",
+      "scenario": "season-open",
+      "score": {
+        "kind": "estimated",
+        "value": 44.1545
+      },
+      "trace_ids": [
+        "4bf3b0075826cc54f62f4f0ef05942ea"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 44.12
+      },
+      "fingerprint": "cef5d7711aeed9b2",
+      "id": "api-feed-guest.statement.0ce5d2cbae",
+      "route": "/feed",
+      "scenario": "api-feed-guest",
+      "score": {
+        "kind": "estimated",
+        "value": 44.12
+      },
+      "trace_ids": [
+        "b68656f9e6548a42e8f57cfc5e2e7794"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 3.9771
+      },
+      "fingerprint": null,
+      "id": "home-guest-cold.network.babb754cd9",
+      "route": "/events/games/recent",
+      "scenario": "home-guest-cold",
+      "score": {
+        "kind": "estimated",
+        "value": 39.771
+      },
+      "trace_ids": [
+        "2c3e5389e294600a1661dd9531b96518"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "browser",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 13.0594
+      },
+      "fingerprint": null,
+      "id": "game-open.browser.25e1059652",
+      "route": null,
+      "scenario": "game-open",
+      "score": {
+        "kind": "derived",
+        "value": 39.1782
+      },
+      "trace_ids": [
+        "f190251d5c19a2630fc7f71a66eecf91"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 7.77385
+      },
+      "fingerprint": null,
+      "id": "rankings-open.network.ae08ce91c0",
+      "route": "/predictions/model",
+      "scenario": "rankings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 38.86925
+      },
+      "trace_ids": [
+        "431d3ecc1877be44b7d40f14d077d55a"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 3.6261
+      },
+      "fingerprint": null,
+      "id": "pick-make.framework.841008f547",
+      "route": "/predictions/picks/{nba_game_id}",
+      "scenario": "pick-make",
+      "score": {
+        "kind": "estimated",
+        "value": 36.261
+      },
+      "trace_ids": [
+        "84078edc42afc4df3782793b93b34905"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "handler",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 3.3509
+      },
+      "fingerprint": null,
+      "id": "home-guest-mobile.handler.a37db6cf0a",
+      "route": "/events/games/recent",
+      "scenario": "home-guest-mobile",
+      "score": {
+        "kind": "estimated",
+        "value": 33.509
+      },
+      "trace_ids": [
+        "dde72dd7d63564afb042546feeb1a115"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "browser",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 33.4491
+      },
+      "fingerprint": null,
+      "id": "thread-open.browser.8df9111189",
+      "route": null,
+      "scenario": "thread-open",
+      "score": {
+        "kind": "derived",
+        "value": 33.4491
+      },
+      "trace_ids": [
+        "52710db81aebaa9ef0abee22b337ee35"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 3.2304
+      },
+      "fingerprint": null,
+      "id": "schedule-open.network.10a6e8597a",
+      "route": "/users/me",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "estimated",
+        "value": 32.304
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 10.4918
+      },
+      "fingerprint": null,
+      "id": "player-open.network.07f17ef0a4",
+      "route": "/predictions/model",
+      "scenario": "player-open",
+      "score": {
+        "kind": "estimated",
+        "value": 31.4754
+      },
+      "trace_ids": [
+        "e5e26663eac7523dd72507395042911e"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 3.1463
+      },
+      "fingerprint": null,
+      "id": "schedule-open.framework.48258209d1",
+      "route": "/users/me",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "estimated",
+        "value": 31.463
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 3.1084
+      },
+      "fingerprint": null,
+      "id": "home-guest-cold.framework.3c02b2dde2",
+      "route": "/feed",
+      "scenario": "home-guest-cold",
+      "score": {
+        "kind": "estimated",
+        "value": 31.084
+      },
+      "trace_ids": [
+        "2c3e5389e294600a1661dd9531b96518"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 2.9563
+      },
+      "fingerprint": null,
+      "id": "schedule-open.network.4250e2ddbc",
+      "route": "static:other",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "derived",
+        "value": 29.563
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 9.7622
+      },
+      "fingerprint": null,
+      "id": "game-open.network.01fc0e0fcf",
+      "route": "/predictions/model",
+      "scenario": "game-open",
+      "score": {
+        "kind": "estimated",
+        "value": 29.2866
+      },
+      "trace_ids": [
+        "f190251d5c19a2630fc7f71a66eecf91"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 2.8961
+      },
+      "fingerprint": "f4c9737056eb2111",
+      "id": "home-guest-cold.statement.cd0348cb09",
+      "route": "/feed",
+      "scenario": "home-guest-cold",
+      "score": {
+        "kind": "estimated",
+        "value": 28.961
+      },
+      "trace_ids": [
+        "2c3e5389e294600a1661dd9531b96518"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 2.8953
+      },
+      "fingerprint": null,
+      "id": "schedule-open.network.10e8741815",
+      "route": "static:image",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "derived",
+        "value": 28.953
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "handler",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 9.2588
+      },
+      "fingerprint": null,
+      "id": "records-top.handler.b6e9f75038",
+      "route": "/events/records/holders",
+      "scenario": "records-top",
+      "score": {
+        "kind": "estimated",
+        "value": 27.7764
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 5.4216
+      },
+      "fingerprint": null,
+      "id": "season-open.network.c7b51d4462",
+      "route": "static:other",
+      "scenario": "season-open",
+      "score": {
+        "kind": "derived",
+        "value": 27.108
+      },
+      "trace_ids": [
+        "4bf3b0075826cc54f62f4f0ef05942ea"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 9.0352
+      },
+      "fingerprint": "145405e417ef35f0",
+      "id": "records-top.statement.c3f333bb43",
+      "route": "/events/records/holders",
+      "scenario": "records-top",
+      "score": {
+        "kind": "estimated",
+        "value": 27.1056
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 8.6848
+      },
+      "fingerprint": "97b6e43ce9df1052",
+      "id": "records-top.statement.c04478d769",
+      "route": "/events/records/holders",
+      "scenario": "records-top",
+      "score": {
+        "kind": "estimated",
+        "value": 26.0544
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 8.3026
+      },
+      "fingerprint": null,
+      "id": "records-top.network.ff9724c332",
+      "route": "/predictions/model",
+      "scenario": "records-top",
+      "score": {
+        "kind": "estimated",
+        "value": 24.9078
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 8.0758
+      },
+      "fingerprint": "d646d68a6970e682",
+      "id": "records-top.statement.e6683d39ac",
+      "route": "/events/records/holders",
+      "scenario": "records-top",
+      "score": {
+        "kind": "estimated",
+        "value": 24.2274
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "handler",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 2.4066
+      },
+      "fingerprint": null,
+      "id": "home-guest-cold.handler.33e1018476",
+      "route": "/predictions/model",
+      "scenario": "home-guest-cold",
+      "score": {
+        "kind": "estimated",
+        "value": 24.066
+      },
+      "trace_ids": [
+        "2c3e5389e294600a1661dd9531b96518"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 2.3575
+      },
+      "fingerprint": null,
+      "id": "home-guest-cold.framework.f09ae67700",
+      "route": "/predictions/model",
+      "scenario": "home-guest-cold",
+      "score": {
+        "kind": "estimated",
+        "value": 23.575
+      },
+      "trace_ids": [
+        "2c3e5389e294600a1661dd9531b96518"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 4.6549
+      },
+      "fingerprint": null,
+      "id": "season-open.network.48827b6303",
+      "route": "/events/teams",
+      "scenario": "season-open",
+      "score": {
+        "kind": "estimated",
+        "value": 23.2745
+      },
+      "trace_ids": [
+        "4bf3b0075826cc54f62f4f0ef05942ea"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 7.7182
+      },
+      "fingerprint": "16857c33e95fffe1",
+      "id": "records-top.statement.348c3a43a0",
+      "route": "/events/records/holders",
+      "scenario": "records-top",
+      "score": {
+        "kind": "estimated",
+        "value": 23.1546
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 4.5479
+      },
+      "fingerprint": null,
+      "id": "rankings-open.network.4d48a71fe6",
+      "route": "/notifications",
+      "scenario": "rankings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 22.7395
+      },
+      "trace_ids": [
+        "431d3ecc1877be44b7d40f14d077d55a"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 7.4631
+      },
+      "fingerprint": null,
+      "id": "records-top.network.4b7af72a85",
+      "route": "/events/records",
+      "scenario": "records-top",
+      "score": {
+        "kind": "estimated",
+        "value": 22.3893
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 7.4447
+      },
+      "fingerprint": null,
+      "id": "records-top.network.9bfcd519c1",
+      "route": "static:other",
+      "scenario": "records-top",
+      "score": {
+        "kind": "derived",
+        "value": 22.3341
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 4.4537
+      },
+      "fingerprint": null,
+      "id": "player-ratings-open.framework.73148b6800",
+      "route": "/notifications",
+      "scenario": "player-ratings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 22.2685
+      },
+      "trace_ids": [
+        "19929d29ec22187cbb0b2b1c54c1f61e"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 4.3118
+      },
+      "fingerprint": null,
+      "id": "rankings-open.framework.b1e8bc6114",
+      "route": "/notifications",
+      "scenario": "rankings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 21.559
+      },
+      "trace_ids": [
+        "431d3ecc1877be44b7d40f14d077d55a"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 7.1409
+      },
+      "fingerprint": null,
+      "id": "game-open.network.1c95459ae4",
+      "route": "static:other",
+      "scenario": "game-open",
+      "score": {
+        "kind": "derived",
+        "value": 21.4227
+      },
+      "trace_ids": [
+        "f190251d5c19a2630fc7f71a66eecf91"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 4.2741
+      },
+      "fingerprint": null,
+      "id": "rankings-open.framework.f7f3f0c20d",
+      "route": "/users/me",
+      "scenario": "rankings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 21.3705
+      },
+      "trace_ids": [
+        "431d3ecc1877be44b7d40f14d077d55a"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 2.1241
+      },
+      "fingerprint": "63673a857a581565",
+      "id": "schedule-open.statement.ac1fbc1836",
+      "route": "/predictions/games",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "estimated",
+        "value": 21.241
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 4.236
+      },
+      "fingerprint": null,
+      "id": "player-ratings-open.network.cfe7d8b749",
+      "route": "/ratings/players",
+      "scenario": "player-ratings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 21.18
+      },
+      "trace_ids": [
+        "19929d29ec22187cbb0b2b1c54c1f61e"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 20.9627
+      },
+      "fingerprint": null,
+      "id": "thread-open.network.ef96813572",
+      "route": "static:document",
+      "scenario": "thread-open",
+      "score": {
+        "kind": "derived",
+        "value": 20.9627
+      },
+      "trace_ids": [
+        "52710db81aebaa9ef0abee22b337ee35"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 4.0853
+      },
+      "fingerprint": null,
+      "id": "player-ratings-open.framework.551c2654dc",
+      "route": "/users/me",
+      "scenario": "player-ratings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 20.4265
+      },
+      "trace_ids": [
+        "19929d29ec22187cbb0b2b1c54c1f61e"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 2.0322
+      },
+      "fingerprint": "f4c9737056eb2111",
+      "id": "home-user.statement.60e850c9e9",
+      "route": "/feed",
+      "scenario": "home-user",
+      "score": {
+        "kind": "estimated",
+        "value": 20.322
+      },
+      "trace_ids": [
+        "69a05d2162d112c35441f4648be92c76"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 3.8838
+      },
+      "fingerprint": null,
+      "id": "rankings-open.framework.60c6bac88b",
+      "route": "/predictions/leaderboards",
+      "scenario": "rankings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 19.419
+      },
+      "trace_ids": [
+        "431d3ecc1877be44b7d40f14d077d55a"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 3.7304
+      },
+      "fingerprint": null,
+      "id": "player-ratings-open.network.251ac0d873",
+      "route": "static:other",
+      "scenario": "player-ratings-open",
+      "score": {
+        "kind": "derived",
+        "value": 18.652
+      },
+      "trace_ids": [
+        "19929d29ec22187cbb0b2b1c54c1f61e"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "handler",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 3.6079
+      },
+      "fingerprint": null,
+      "id": "season-open.handler.ccb777ca63",
+      "route": "/events/seasons/{season}/standings",
+      "scenario": "season-open",
+      "score": {
+        "kind": "estimated",
+        "value": 18.0395
+      },
+      "trace_ids": [
+        "4bf3b0075826cc54f62f4f0ef05942ea"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.7508
+      },
+      "fingerprint": "fb7b7ef90560867e",
+      "id": "schedule-open.statement.d0bfd5d20c",
+      "route": "/predictions/games",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "estimated",
+        "value": 17.508
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "handler",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.6626
+      },
+      "fingerprint": null,
+      "id": "schedule-open.handler.4ee6ca841b",
+      "route": "/predictions/model",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "estimated",
+        "value": 16.626
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 5.502
+      },
+      "fingerprint": null,
+      "id": "player-open.network.c2d0342c9a",
+      "route": "static:other",
+      "scenario": "player-open",
+      "score": {
+        "kind": "derived",
+        "value": 16.506
+      },
+      "trace_ids": [
+        "e5e26663eac7523dd72507395042911e"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 5.488
+      },
+      "fingerprint": null,
+      "id": "feed-more.network.cacca4353a",
+      "route": "/feed",
+      "scenario": "feed-more",
+      "score": {
+        "kind": "estimated",
+        "value": 16.464
+      },
+      "trace_ids": [
+        "e944450196e7a43a356b0f6791b164db"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 3.2553
+      },
+      "fingerprint": null,
+      "id": "rankings-open.network.901e649939",
+      "route": "/users/me",
+      "scenario": "rankings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 16.2765
+      },
+      "trace_ids": [
+        "431d3ecc1877be44b7d40f14d077d55a"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "handler",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 5.3586
+      },
+      "fingerprint": null,
+      "id": "feed-more.handler.6f7d5d0ea3",
+      "route": "/feed",
+      "scenario": "feed-more",
+      "score": {
+        "kind": "estimated",
+        "value": 16.0758
+      },
+      "trace_ids": [
+        "e944450196e7a43a356b0f6791b164db"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.5686
+      },
+      "fingerprint": null,
+      "id": "schedule-open.framework.0351499ee0",
+      "route": "/predictions/model",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "estimated",
+        "value": 15.686
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 5.2219
+      },
+      "fingerprint": null,
+      "id": "player-open.network.9f79b516c7",
+      "route": "/events/players/{player_id}",
+      "scenario": "player-open",
+      "score": {
+        "kind": "estimated",
+        "value": 15.6657
+      },
+      "trace_ids": [
+        "e5e26663eac7523dd72507395042911e"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 5.1954
+      },
+      "fingerprint": null,
+      "id": "records-top.network.4217e04c8a",
+      "route": "/events/records/holders",
+      "scenario": "records-top",
+      "score": {
+        "kind": "estimated",
+        "value": 15.5862
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 5.1732
+      },
+      "fingerprint": "38781b215bd0ba48",
+      "id": "records-top.statement.415e4ab0e7",
+      "route": "/events/records/holders",
+      "scenario": "records-top",
+      "score": {
+        "kind": "estimated",
+        "value": 15.5196
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 3.0513
+      },
+      "fingerprint": null,
+      "id": "rankings-open.network.b6ffcbb23c",
+      "route": "static:image",
+      "scenario": "rankings-open",
+      "score": {
+        "kind": "derived",
+        "value": 15.2565
+      },
+      "trace_ids": [
+        "431d3ecc1877be44b7d40f14d077d55a"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.4992
+      },
+      "fingerprint": "f410dd8a150240c1",
+      "id": "schedule-open.statement.c2a51f8275",
+      "route": "/predictions/games",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "estimated",
+        "value": 14.992
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 14.7397
+      },
+      "fingerprint": null,
+      "id": "search-open.network.fb27a709f5",
+      "route": "static:document",
+      "scenario": "search-open",
+      "score": {
+        "kind": "derived",
+        "value": 14.7397
+      },
+      "trace_ids": [
+        "c77bec261a092aa8ecea375e12204125"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 4.9035
+      },
+      "fingerprint": "04d29e082a77ed2d",
+      "id": "records-top.statement.4a2555caa7",
+      "route": "/events/records/holders",
+      "scenario": "records-top",
+      "score": {
+        "kind": "estimated",
+        "value": 14.7105
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.4111
+      },
+      "fingerprint": "63673a857a581565",
+      "id": "home-user.statement.d76ed356e8",
+      "route": "/feed",
+      "scenario": "home-user",
+      "score": {
+        "kind": "estimated",
+        "value": 14.111
+      },
+      "trace_ids": [
+        "69a05d2162d112c35441f4648be92c76"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 2.76945
+      },
+      "fingerprint": null,
+      "id": "rankings-open.network.33f8a0dba2",
+      "route": "/predictions/leaderboards",
+      "scenario": "rankings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 13.84725
+      },
+      "trace_ids": [
+        "431d3ecc1877be44b7d40f14d077d55a"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.3744
+      },
+      "fingerprint": null,
+      "id": "home-guest-mobile.framework.fc611c3888",
+      "route": "/events/games/recent",
+      "scenario": "home-guest-mobile",
+      "score": {
+        "kind": "estimated",
+        "value": 13.744
+      },
+      "trace_ids": [
+        "dde72dd7d63564afb042546feeb1a115"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 4.3535
+      },
+      "fingerprint": "3184bb910bb46152",
+      "id": "records-top.statement.2bb79c4122",
+      "route": "/events/records/holders",
+      "scenario": "records-top",
+      "score": {
+        "kind": "estimated",
+        "value": 13.0605
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.2576
+      },
+      "fingerprint": null,
+      "id": "home-guest-cold.framework.03b004e808",
+      "route": "/events/games/recent",
+      "scenario": "home-guest-cold",
+      "score": {
+        "kind": "estimated",
+        "value": 12.576
+      },
+      "trace_ids": [
+        "2c3e5389e294600a1661dd9531b96518"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "handler",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 4.10965
+      },
+      "fingerprint": null,
+      "id": "game-open.handler.fd69847f24",
+      "route": "/predictions/games/{nba_game_id}",
+      "scenario": "game-open",
+      "score": {
+        "kind": "estimated",
+        "value": 12.32895
+      },
+      "trace_ids": [
+        "f190251d5c19a2630fc7f71a66eecf91"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 11.7494
+      },
+      "fingerprint": null,
+      "id": "search-open.network.7da3fa8078",
+      "route": "/search/posts",
+      "scenario": "search-open",
+      "score": {
+        "kind": "estimated",
+        "value": 11.7494
+      },
+      "trace_ids": [
+        "c77bec261a092aa8ecea375e12204125"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.1633
+      },
+      "fingerprint": "c424fbe9cef7d909",
+      "id": "schedule-open.statement.d882b11880",
+      "route": "/predictions/games",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "estimated",
+        "value": 11.633
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 3.6416
+      },
+      "fingerprint": "f08a32fc30008d61",
+      "id": "records-top.statement.b8db3d40ba",
+      "route": "/events/records/holders",
+      "scenario": "records-top",
+      "score": {
+        "kind": "estimated",
+        "value": 10.9248
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "handler",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 2.1848
+      },
+      "fingerprint": null,
+      "id": "player-ratings-open.handler.5072e8454c",
+      "route": "/predictions/model",
+      "scenario": "player-ratings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 10.924
+      },
+      "trace_ids": [
+        "19929d29ec22187cbb0b2b1c54c1f61e"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 3.6375
+      },
+      "fingerprint": "27d9853112daad0c",
+      "id": "records-top.statement.cafe972594",
+      "route": "/events/records/holders",
+      "scenario": "records-top",
+      "score": {
+        "kind": "estimated",
+        "value": 10.9125
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "handler",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 3.6176
+      },
+      "fingerprint": null,
+      "id": "player-open.handler.5e92fdf626",
+      "route": "/events/players/{player_id}",
+      "scenario": "player-open",
+      "score": {
+        "kind": "estimated",
+        "value": 10.8528
+      },
+      "trace_ids": [
+        "e5e26663eac7523dd72507395042911e"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "handler",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 2.16
+      },
+      "fingerprint": null,
+      "id": "season-open.handler.83048ed89c",
+      "route": "/predictions/model",
+      "scenario": "season-open",
+      "score": {
+        "kind": "estimated",
+        "value": 10.8
+      },
+      "trace_ids": [
+        "4bf3b0075826cc54f62f4f0ef05942ea"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 2.1185
+      },
+      "fingerprint": "63673a857a581565",
+      "id": "rankings-open.statement.11c42d4c8e",
+      "route": "/notifications",
+      "scenario": "rankings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 10.5925
+      },
+      "trace_ids": [
+        "431d3ecc1877be44b7d40f14d077d55a"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 3.507
+      },
+      "fingerprint": null,
+      "id": "game-open.network.bb13235fda",
+      "route": "/events/games/{game_id}",
+      "scenario": "game-open",
+      "score": {
+        "kind": "estimated",
+        "value": 10.521
+      },
+      "trace_ids": [
+        "f190251d5c19a2630fc7f71a66eecf91"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "connection",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.0507
+      },
+      "fingerprint": null,
+      "id": "schedule-open.connection.6edc05fb49",
+      "route": "/predictions/games",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "estimated",
+        "value": 10.507
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.0168
+      },
+      "fingerprint": "3a4b47fec37a2fc7",
+      "id": "schedule-open.statement.12cdefd0be",
+      "route": "/users/me",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "estimated",
+        "value": 10.168
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 3.3375
+      },
+      "fingerprint": "1a59846943b9f29a",
+      "id": "records-top.statement.8239678e0d",
+      "route": "/events/records/holders",
+      "scenario": "records-top",
+      "score": {
+        "kind": "estimated",
+        "value": 10.0125
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.0012
+      },
+      "fingerprint": "e95365367b1322f8",
+      "id": "schedule-open.statement.d32ee10602",
+      "route": "/predictions/games",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "estimated",
+        "value": 10.012
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.947
+      },
+      "fingerprint": null,
+      "id": "season-open.framework.83e0fc6081",
+      "route": "/events/seasons/{season}/standings",
+      "scenario": "season-open",
+      "score": {
+        "kind": "estimated",
+        "value": 9.735
+      },
+      "trace_ids": [
+        "4bf3b0075826cc54f62f4f0ef05942ea"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 3.2314
+      },
+      "fingerprint": null,
+      "id": "feed-more.framework.c20bd3ea0d",
+      "route": "/feed",
+      "scenario": "feed-more",
+      "score": {
+        "kind": "estimated",
+        "value": 9.6942
+      },
+      "trace_ids": [
+        "e944450196e7a43a356b0f6791b164db"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 1.9241
+      },
+      "fingerprint": null,
+      "id": "player-ratings-open.network.1fe3f93df9",
+      "route": "static:image",
+      "scenario": "player-ratings-open",
+      "score": {
+        "kind": "derived",
+        "value": 9.6205
+      },
+      "trace_ids": [
+        "19929d29ec22187cbb0b2b1c54c1f61e"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 9.5514
+      },
+      "fingerprint": "e5d53d3f1e3d0138",
+      "id": "search-open.statement.358502dbd7",
+      "route": "/search/posts",
+      "scenario": "search-open",
+      "score": {
+        "kind": "estimated",
+        "value": 9.5514
+      },
+      "trace_ids": [
+        "c77bec261a092aa8ecea375e12204125"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.9008
+      },
+      "fingerprint": "63673a857a581565",
+      "id": "player-ratings-open.statement.6cb39769c7",
+      "route": "/users/me",
+      "scenario": "player-ratings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 9.504
+      },
+      "trace_ids": [
+        "19929d29ec22187cbb0b2b1c54c1f61e"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.8718
+      },
+      "fingerprint": null,
+      "id": "season-open.framework.bfd6c58fd3",
+      "route": "/predictions/model",
+      "scenario": "season-open",
+      "score": {
+        "kind": "estimated",
+        "value": 9.359
+      },
+      "trace_ids": [
+        "4bf3b0075826cc54f62f4f0ef05942ea"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.8511
+      },
+      "fingerprint": "9530e37a5f1415fd",
+      "id": "player-ratings-open.statement.ade4dd4178",
+      "route": "/predictions/model",
+      "scenario": "player-ratings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 9.2555
+      },
+      "trace_ids": [
+        "19929d29ec22187cbb0b2b1c54c1f61e"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 3.044
+      },
+      "fingerprint": "fa709feead1d9612",
+      "id": "records-top.statement.45c6557ead",
+      "route": "/events/records/holders",
+      "scenario": "records-top",
+      "score": {
+        "kind": "estimated",
+        "value": 9.132
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.9111
+      },
+      "fingerprint": "4c2584649ad41cf1",
+      "id": "home-guest-cold.statement.bfd01d6910",
+      "route": "/feed",
+      "scenario": "home-guest-cold",
+      "score": {
+        "kind": "estimated",
+        "value": 9.111
+      },
+      "trace_ids": [
+        "2c3e5389e294600a1661dd9531b96518"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 3.0218
+      },
+      "fingerprint": "6a11f450c9348ada",
+      "id": "player-open.statement.0cf06e207f",
+      "route": "/events/players/{player_id}",
+      "scenario": "player-open",
+      "score": {
+        "kind": "estimated",
+        "value": 9.0654
+      },
+      "trace_ids": [
+        "e5e26663eac7523dd72507395042911e"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 2.9668
+      },
+      "fingerprint": null,
+      "id": "records-top.framework.5940ced9f3",
+      "route": "/predictions/model",
+      "scenario": "records-top",
+      "score": {
+        "kind": "estimated",
+        "value": 8.9004
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.8845
+      },
+      "fingerprint": "63673a857a581565",
+      "id": "schedule-open.statement.e5ff5bf0a3",
+      "route": "/users/me",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "estimated",
+        "value": 8.845
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.861
+      },
+      "fingerprint": "9530e37a5f1415fd",
+      "id": "home-guest-cold.statement.0e80418ab3",
+      "route": "/predictions/model",
+      "scenario": "home-guest-cold",
+      "score": {
+        "kind": "estimated",
+        "value": 8.61
+      },
+      "trace_ids": [
+        "2c3e5389e294600a1661dd9531b96518"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "handler",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 2.8552
+      },
+      "fingerprint": null,
+      "id": "game-open.handler.a090c2636a",
+      "route": "/events/games/{game_id}",
+      "scenario": "game-open",
+      "score": {
+        "kind": "estimated",
+        "value": 8.5656
+      },
+      "trace_ids": [
+        "f190251d5c19a2630fc7f71a66eecf91"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.6826
+      },
+      "fingerprint": null,
+      "id": "player-ratings-open.framework.b98d36e457",
+      "route": "/predictions/model",
+      "scenario": "player-ratings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 8.413
+      },
+      "trace_ids": [
+        "19929d29ec22187cbb0b2b1c54c1f61e"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.8388
+      },
+      "fingerprint": "3891ad9204a8fc67",
+      "id": "home-guest-mobile.statement.2fef11be18",
+      "route": "/events/games/recent",
+      "scenario": "home-guest-mobile",
+      "score": {
+        "kind": "estimated",
+        "value": 8.388
+      },
+      "trace_ids": [
+        "dde72dd7d63564afb042546feeb1a115"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.8373
+      },
+      "fingerprint": "1d0bd4496b8a9bc1",
+      "id": "home-guest-cold.statement.d5b3a8c57d",
+      "route": "/feed",
+      "scenario": "home-guest-cold",
+      "score": {
+        "kind": "estimated",
+        "value": 8.373
+      },
+      "trace_ids": [
+        "2c3e5389e294600a1661dd9531b96518"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "handler",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.8195
+      },
+      "fingerprint": null,
+      "id": "schedule-open.handler.eb224909d0",
+      "route": "/users/me",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "estimated",
+        "value": 8.195
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.6184
+      },
+      "fingerprint": "ef2fb35cdd8a76ca",
+      "id": "rankings-open.statement.a7e278bd86",
+      "route": "/notifications",
+      "scenario": "rankings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 8.092
+      },
+      "trace_ids": [
+        "431d3ecc1877be44b7d40f14d077d55a"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.7985
+      },
+      "fingerprint": "0e5d1ed7c88a419d",
+      "id": "home-guest-cold.statement.b79872e049",
+      "route": "/feed",
+      "scenario": "home-guest-cold",
+      "score": {
+        "kind": "estimated",
+        "value": 7.985
+      },
+      "trace_ids": [
+        "2c3e5389e294600a1661dd9531b96518"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "handler",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.559
+      },
+      "fingerprint": null,
+      "id": "rankings-open.handler.2480384e73",
+      "route": "/predictions/model",
+      "scenario": "rankings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 7.795
+      },
+      "trace_ids": [
+        "431d3ecc1877be44b7d40f14d077d55a"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "handler",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.5516
+      },
+      "fingerprint": null,
+      "id": "rankings-open.handler.ceb92436ea",
+      "route": "/predictions/leaderboards",
+      "scenario": "rankings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 7.758
+      },
+      "trace_ids": [
+        "431d3ecc1877be44b7d40f14d077d55a"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 0.7745
+      },
+      "fingerprint": null,
+      "id": "home-guest-mobile.network.7e161d5fcb",
+      "route": "static:stylesheet",
+      "scenario": "home-guest-mobile",
+      "score": {
+        "kind": "derived",
+        "value": 7.745
+      },
+      "trace_ids": [
+        "dde72dd7d63564afb042546feeb1a115"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "browser",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 7.7263
+      },
+      "fingerprint": null,
+      "id": "post-like.browser.d68b9792eb",
+      "route": null,
+      "scenario": "post-like",
+      "score": {
+        "kind": "derived",
+        "value": 7.7263
+      },
+      "trace_ids": [
+        "e0e338cfb39e1674983fd4a70ed806f0"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 2.5482
+      },
+      "fingerprint": "bbddb12ccfc080b9",
+      "id": "records-top.statement.a66ed49f69",
+      "route": "/events/records/holders",
+      "scenario": "records-top",
+      "score": {
+        "kind": "estimated",
+        "value": 7.6446
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.524
+      },
+      "fingerprint": null,
+      "id": "season-open.framework.b535ef2de9",
+      "route": "/events/teams",
+      "scenario": "season-open",
+      "score": {
+        "kind": "estimated",
+        "value": 7.62
+      },
+      "trace_ids": [
+        "4bf3b0075826cc54f62f4f0ef05942ea"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 2.4882
+      },
+      "fingerprint": "2ebcc751821c2b19",
+      "id": "records-top.statement.4625e5a2fa",
+      "route": "/events/records/holders",
+      "scenario": "records-top",
+      "score": {
+        "kind": "estimated",
+        "value": 7.4646
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.7445
+      },
+      "fingerprint": "669ef55f2d330f96",
+      "id": "home-user.statement.ac9e018867",
+      "route": "/feed",
+      "scenario": "home-user",
+      "score": {
+        "kind": "estimated",
+        "value": 7.445
+      },
+      "trace_ids": [
+        "69a05d2162d112c35441f4648be92c76"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.7399
+      },
+      "fingerprint": "8687ff34ed2e072c",
+      "id": "schedule-open.statement.a0c5751e1d",
+      "route": "/predictions/games",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "estimated",
+        "value": 7.399
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.7396
+      },
+      "fingerprint": null,
+      "id": "schedule-open.network.a36d91e8ae",
+      "route": "/events/seasons/{season}/schedule",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "estimated",
+        "value": 7.396
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 2.4611
+      },
+      "fingerprint": "f036a7065b650b1c",
+      "id": "records-top.statement.13a35bbb98",
+      "route": "/events/records/holders",
+      "scenario": "records-top",
+      "score": {
+        "kind": "estimated",
+        "value": 7.3833
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.7348
+      },
+      "fingerprint": "0b240a80fb773534",
+      "id": "home-guest-mobile.statement.3232a05661",
+      "route": "/events/games/recent",
+      "scenario": "home-guest-mobile",
+      "score": {
+        "kind": "estimated",
+        "value": 7.348
+      },
+      "trace_ids": [
+        "dde72dd7d63564afb042546feeb1a115"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 2.4228
+      },
+      "fingerprint": "b8edb9d1b985b5f2",
+      "id": "player-open.statement.484ec4504b",
+      "route": "/events/players/{player_id}",
+      "scenario": "player-open",
+      "score": {
+        "kind": "estimated",
+        "value": 7.2684
+      },
+      "trace_ids": [
+        "e5e26663eac7523dd72507395042911e"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.7096
+      },
+      "fingerprint": "9530e37a5f1415fd",
+      "id": "schedule-open.statement.ccb96f3e74",
+      "route": "/predictions/model",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "estimated",
+        "value": 7.096
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.4185
+      },
+      "fingerprint": "9530e37a5f1415fd",
+      "id": "season-open.statement.08e3970dd9",
+      "route": "/predictions/model",
+      "scenario": "season-open",
+      "score": {
+        "kind": "estimated",
+        "value": 7.0925
+      },
+      "trace_ids": [
+        "4bf3b0075826cc54f62f4f0ef05942ea"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 2.3523
+      },
+      "fingerprint": "0dc1e9109d04e164",
+      "id": "records-top.statement.3bfe123857",
+      "route": "/events/records/holders",
+      "scenario": "records-top",
+      "score": {
+        "kind": "estimated",
+        "value": 7.0569
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.704
+      },
+      "fingerprint": "4804884ecd6b7bae",
+      "id": "pick-make.statement.8c961ea734",
+      "route": "/predictions/picks/{nba_game_id}",
+      "scenario": "pick-make",
+      "score": {
+        "kind": "estimated",
+        "value": 7.04
+      },
+      "trace_ids": [
+        "84078edc42afc4df3782793b93b34905"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.7006
+      },
+      "fingerprint": "775c69aaffc6ebef",
+      "id": "schedule-open.statement.7d788822c6",
+      "route": "/predictions/games",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "estimated",
+        "value": 7.006
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 2.3033
+      },
+      "fingerprint": null,
+      "id": "records-top.framework.47cfd8505f",
+      "route": "/events/records",
+      "scenario": "records-top",
+      "score": {
+        "kind": "estimated",
+        "value": 6.9099
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "handler",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 2.2931
+      },
+      "fingerprint": null,
+      "id": "records-top.handler.26cb1d2f4c",
+      "route": "/predictions/model",
+      "scenario": "records-top",
+      "score": {
+        "kind": "estimated",
+        "value": 6.8793
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.371
+      },
+      "fingerprint": "f0bbfd47dcb03c96",
+      "id": "season-open.statement.1aa9186cf5",
+      "route": "/events/seasons/{season}/standings",
+      "scenario": "season-open",
+      "score": {
+        "kind": "estimated",
+        "value": 6.855
+      },
+      "trace_ids": [
+        "4bf3b0075826cc54f62f4f0ef05942ea"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 2.2448
+      },
+      "fingerprint": "eb02e358a9ea613b",
+      "id": "player-open.statement.6aa5d17f64",
+      "route": "/events/players/{player_id}",
+      "scenario": "player-open",
+      "score": {
+        "kind": "estimated",
+        "value": 6.7344
+      },
+      "trace_ids": [
+        "e5e26663eac7523dd72507395042911e"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.672
+      },
+      "fingerprint": "63673a857a581565",
+      "id": "pick-make.statement.2d25071461",
+      "route": "/predictions/picks/{nba_game_id}",
+      "scenario": "pick-make",
+      "score": {
+        "kind": "estimated",
+        "value": 6.72
+      },
+      "trace_ids": [
+        "84078edc42afc4df3782793b93b34905"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "handler",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 6.6607
+      },
+      "fingerprint": null,
+      "id": "search-open.handler.50f44944cc",
+      "route": "/search/posts",
+      "scenario": "search-open",
+      "score": {
+        "kind": "estimated",
+        "value": 6.6607
+      },
+      "trace_ids": [
+        "c77bec261a092aa8ecea375e12204125"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.6597
+      },
+      "fingerprint": "04d04023c90f7f3e",
+      "id": "schedule-open.statement.08f86c566d",
+      "route": "/predictions/games",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "estimated",
+        "value": 6.597
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "connection",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.6502
+      },
+      "fingerprint": null,
+      "id": "home-guest-cold.connection.605730b51b",
+      "route": "/feed",
+      "scenario": "home-guest-cold",
+      "score": {
+        "kind": "estimated",
+        "value": 6.502
+      },
+      "trace_ids": [
+        "2c3e5389e294600a1661dd9531b96518"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.648
+      },
+      "fingerprint": "52151a36a761ea23",
+      "id": "home-guest-cold.statement.247c8866b2",
+      "route": "/predictions/model",
+      "scenario": "home-guest-cold",
+      "score": {
+        "kind": "estimated",
+        "value": 6.48
+      },
+      "trace_ids": [
+        "2c3e5389e294600a1661dd9531b96518"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 2.1084
+      },
+      "fingerprint": null,
+      "id": "records-top.framework.3595ad9e77",
+      "route": "/events/records/holders",
+      "scenario": "records-top",
+      "score": {
+        "kind": "estimated",
+        "value": 6.3252
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.6274
+      },
+      "fingerprint": "14fee08409f2402f",
+      "id": "home-user.statement.ef3461b493",
+      "route": "/feed",
+      "scenario": "home-user",
+      "score": {
+        "kind": "estimated",
+        "value": 6.274
+      },
+      "trace_ids": [
+        "69a05d2162d112c35441f4648be92c76"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.2542
+      },
+      "fingerprint": "3891ad9204a8fc67",
+      "id": "season-open.statement.cee5e6c5c6",
+      "route": "/events/seasons/{season}/standings",
+      "scenario": "season-open",
+      "score": {
+        "kind": "estimated",
+        "value": 6.271
+      },
+      "trace_ids": [
+        "4bf3b0075826cc54f62f4f0ef05942ea"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.6259
+      },
+      "fingerprint": "060ffb3ecbf439d6",
+      "id": "pick-make.statement.bb37b2d144",
+      "route": "/predictions/picks/{nba_game_id}",
+      "scenario": "pick-make",
+      "score": {
+        "kind": "estimated",
+        "value": 6.259
+      },
+      "trace_ids": [
+        "84078edc42afc4df3782793b93b34905"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.2391
+      },
+      "fingerprint": null,
+      "id": "player-ratings-open.framework.eeed0f97a0",
+      "route": "/ratings/players",
+      "scenario": "player-ratings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 6.1955
+      },
+      "trace_ids": [
+        "19929d29ec22187cbb0b2b1c54c1f61e"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.6075
+      },
+      "fingerprint": "e9ddfdf037a90053",
+      "id": "home-guest-cold.statement.053f1fffac",
+      "route": "/feed",
+      "scenario": "home-guest-cold",
+      "score": {
+        "kind": "estimated",
+        "value": 6.075
+      },
+      "trace_ids": [
+        "2c3e5389e294600a1661dd9531b96518"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "connection",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.2014
+      },
+      "fingerprint": null,
+      "id": "player-ratings-open.connection.8400ef9de7",
+      "route": "/users/me",
+      "scenario": "player-ratings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 6.007
+      },
+      "trace_ids": [
+        "19929d29ec22187cbb0b2b1c54c1f61e"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.9943
+      },
+      "fingerprint": "1efa8784f23c8fa6",
+      "id": "records-top.statement.c53f2f4e48",
+      "route": "/events/records/holders",
+      "scenario": "records-top",
+      "score": {
+        "kind": "estimated",
+        "value": 5.9829
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.1863
+      },
+      "fingerprint": "9530e37a5f1415fd",
+      "id": "rankings-open.statement.0e1a52e0cf",
+      "route": "/predictions/model",
+      "scenario": "rankings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 5.9315
+      },
+      "trace_ids": [
+        "431d3ecc1877be44b7d40f14d077d55a"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.1825
+      },
+      "fingerprint": "c424fbe9cef7d909",
+      "id": "rankings-open.statement.200f78b768",
+      "route": "/users/me",
+      "scenario": "rankings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 5.9125
+      },
+      "trace_ids": [
+        "431d3ecc1877be44b7d40f14d077d55a"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.5876
+      },
+      "fingerprint": "4c2584649ad41cf1",
+      "id": "home-user.statement.2ae0768d69",
+      "route": "/feed",
+      "scenario": "home-user",
+      "score": {
+        "kind": "estimated",
+        "value": 5.876
+      },
+      "trace_ids": [
+        "69a05d2162d112c35441f4648be92c76"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.5872
+      },
+      "fingerprint": "a0bc57044f11f57a",
+      "id": "pick-make.statement.1dd936589c",
+      "route": "/predictions/picks/{nba_game_id}",
+      "scenario": "pick-make",
+      "score": {
+        "kind": "estimated",
+        "value": 5.872
+      },
+      "trace_ids": [
+        "84078edc42afc4df3782793b93b34905"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.5734
+      },
+      "fingerprint": "1d0bd4496b8a9bc1",
+      "id": "home-user.statement.5dded6b72d",
+      "route": "/feed",
+      "scenario": "home-user",
+      "score": {
+        "kind": "estimated",
+        "value": 5.734
+      },
+      "trace_ids": [
+        "69a05d2162d112c35441f4648be92c76"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.5686
+      },
+      "fingerprint": "d7bd6b6aa33102a5",
+      "id": "schedule-open.statement.c9bce4af4b",
+      "route": "/predictions/games",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "estimated",
+        "value": 5.686
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.8174
+      },
+      "fingerprint": null,
+      "id": "game-open.framework.b62db722b4",
+      "route": "/predictions/model",
+      "scenario": "game-open",
+      "score": {
+        "kind": "estimated",
+        "value": 5.4522
+      },
+      "trace_ids": [
+        "f190251d5c19a2630fc7f71a66eecf91"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.81145
+      },
+      "fingerprint": null,
+      "id": "game-open.network.f9f71d216f",
+      "route": "/predictions/games/{nba_game_id}",
+      "scenario": "game-open",
+      "score": {
+        "kind": "estimated",
+        "value": 5.43435
+      },
+      "trace_ids": [
+        "f190251d5c19a2630fc7f71a66eecf91"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.7854
+      },
+      "fingerprint": "e9ddfdf037a90053",
+      "id": "feed-more.statement.9d6564a32f",
+      "route": "/feed",
+      "scenario": "feed-more",
+      "score": {
+        "kind": "estimated",
+        "value": 5.3562
+      },
+      "trace_ids": [
+        "e944450196e7a43a356b0f6791b164db"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "handler",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.7738
+      },
+      "fingerprint": null,
+      "id": "player-open.handler.1fcf686391",
+      "route": "/predictions/model",
+      "scenario": "player-open",
+      "score": {
+        "kind": "estimated",
+        "value": 5.3214
+      },
+      "trace_ids": [
+        "e5e26663eac7523dd72507395042911e"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.5219
+      },
+      "fingerprint": "378e51a3f03797fb",
+      "id": "home-guest-cold.statement.70cb4e42b5",
+      "route": "/feed",
+      "scenario": "home-guest-cold",
+      "score": {
+        "kind": "estimated",
+        "value": 5.219
+      },
+      "trace_ids": [
+        "2c3e5389e294600a1661dd9531b96518"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.0358
+      },
+      "fingerprint": "8687ff34ed2e072c",
+      "id": "season-open.statement.058a9fd25b",
+      "route": "/events/seasons/{season}/standings",
+      "scenario": "season-open",
+      "score": {
+        "kind": "estimated",
+        "value": 5.179
+      },
+      "trace_ids": [
+        "4bf3b0075826cc54f62f4f0ef05942ea"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "handler",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 5.0971
+      },
+      "fingerprint": null,
+      "id": "api-feed-user.handler.48453598b6",
+      "route": "/feed",
+      "scenario": "api-feed-user",
+      "score": {
+        "kind": "estimated",
+        "value": 5.0971
+      },
+      "trace_ids": [
+        "8caaa32256f10ba035f90a026386148d"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "handler",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.6405
+      },
+      "fingerprint": null,
+      "id": "game-open.handler.072ae88e28",
+      "route": "/predictions/model",
+      "scenario": "game-open",
+      "score": {
+        "kind": "estimated",
+        "value": 4.9215
+      },
+      "trace_ids": [
+        "f190251d5c19a2630fc7f71a66eecf91"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.4879
+      },
+      "fingerprint": "e9ddfdf037a90053",
+      "id": "home-user.statement.ec134587b8",
+      "route": "/feed",
+      "scenario": "home-user",
+      "score": {
+        "kind": "estimated",
+        "value": 4.879
+      },
+      "trace_ids": [
+        "69a05d2162d112c35441f4648be92c76"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.622
+      },
+      "fingerprint": null,
+      "id": "player-open.framework.c5ce0f92bb",
+      "route": "/predictions/model",
+      "scenario": "player-open",
+      "score": {
+        "kind": "estimated",
+        "value": 4.866
+      },
+      "trace_ids": [
+        "e5e26663eac7523dd72507395042911e"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "handler",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.9658
+      },
+      "fingerprint": null,
+      "id": "player-ratings-open.handler.b7f766318b",
+      "route": "/users/me",
+      "scenario": "player-ratings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 4.829
+      },
+      "trace_ids": [
+        "19929d29ec22187cbb0b2b1c54c1f61e"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.6081
+      },
+      "fingerprint": null,
+      "id": "player-open.framework.c762b0f8dc",
+      "route": "/events/players/{player_id}",
+      "scenario": "player-open",
+      "score": {
+        "kind": "estimated",
+        "value": 4.8243
+      },
+      "trace_ids": [
+        "e5e26663eac7523dd72507395042911e"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 4.7565
+      },
+      "fingerprint": null,
+      "id": "search-open.framework.6daca5d74a",
+      "route": "/search/posts",
+      "scenario": "search-open",
+      "score": {
+        "kind": "estimated",
+        "value": 4.7565
+      },
+      "trace_ids": [
+        "c77bec261a092aa8ecea375e12204125"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.9512
+      },
+      "fingerprint": "3a4b47fec37a2fc7",
+      "id": "player-ratings-open.statement.4d6b9b5b5c",
+      "route": "/users/me",
+      "scenario": "player-ratings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 4.756
+      },
+      "trace_ids": [
+        "19929d29ec22187cbb0b2b1c54c1f61e"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.9357
+      },
+      "fingerprint": null,
+      "id": "rankings-open.framework.6349ee01d6",
+      "route": "/predictions/model",
+      "scenario": "rankings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 4.6785
+      },
+      "trace_ids": [
+        "431d3ecc1877be44b7d40f14d077d55a"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.892
+      },
+      "fingerprint": "63673a857a581565",
+      "id": "rankings-open.statement.bcba32b1e7",
+      "route": "/users/me",
+      "scenario": "rankings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 4.46
+      },
+      "trace_ids": [
+        "431d3ecc1877be44b7d40f14d077d55a"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.4851
+      },
+      "fingerprint": "1fb0b2c89c24a00b",
+      "id": "game-open.statement.9b8ccc86a9",
+      "route": "/events/games/{game_id}",
+      "scenario": "game-open",
+      "score": {
+        "kind": "estimated",
+        "value": 4.4553
+      },
+      "trace_ids": [
+        "f190251d5c19a2630fc7f71a66eecf91"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.8868
+      },
+      "fingerprint": "603486c8fd217c25",
+      "id": "rankings-open.statement.4efe17f6ee",
+      "route": "/notifications",
+      "scenario": "rankings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 4.434
+      },
+      "trace_ids": [
+        "431d3ecc1877be44b7d40f14d077d55a"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 4.3387
+      },
+      "fingerprint": null,
+      "id": "post-create.network.a22fd3ee53",
+      "route": "/posts",
+      "scenario": "post-create",
+      "score": {
+        "kind": "estimated",
+        "value": 4.3387
+      },
+      "trace_ids": [
+        "b36cdc54e978a493ae55263c3adfb54e"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.4288
+      },
+      "fingerprint": "9aae0dc9bc2a25db",
+      "id": "schedule-open.statement.f47f8f1552",
+      "route": "/predictions/games",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "estimated",
+        "value": 4.288
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 1.427
+      },
+      "fingerprint": null,
+      "id": "player-open.network.da843c7cc7",
+      "route": "/ratings/players/{player_id}",
+      "scenario": "player-open",
+      "score": {
+        "kind": "derived",
+        "value": 4.281
+      },
+      "trace_ids": [
+        "e5e26663eac7523dd72507395042911e"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "handler",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 4.2197
+      },
+      "fingerprint": null,
+      "id": "api-search-posts.handler.96a5802521",
+      "route": "/search/posts",
+      "scenario": "api-search-posts",
+      "score": {
+        "kind": "estimated",
+        "value": 4.2197
+      },
+      "trace_ids": [
+        "cb9d2a8d26429beb348bfac4c0db0f48"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 4.1505
+      },
+      "fingerprint": null,
+      "id": "post-create.framework.1d04427808",
+      "route": "/posts",
+      "scenario": "post-create",
+      "score": {
+        "kind": "estimated",
+        "value": 4.1505
+      },
+      "trace_ids": [
+        "b36cdc54e978a493ae55263c3adfb54e"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.4015
+      },
+      "fingerprint": "410ef4dafe61270a",
+      "id": "home-guest-cold.statement.bb20a755e4",
+      "route": "/feed",
+      "scenario": "home-guest-cold",
+      "score": {
+        "kind": "estimated",
+        "value": 4.015
+      },
+      "trace_ids": [
+        "2c3e5389e294600a1661dd9531b96518"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.3366
+      },
+      "fingerprint": null,
+      "id": "game-open.framework.428243ee26",
+      "route": "/events/games/{game_id}",
+      "scenario": "game-open",
+      "score": {
+        "kind": "estimated",
+        "value": 4.0098
+      },
+      "trace_ids": [
+        "f190251d5c19a2630fc7f71a66eecf91"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.4009
+      },
+      "fingerprint": "e04203d04d636374",
+      "id": "schedule-open.statement.341dcea911",
+      "route": "/predictions/games",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "estimated",
+        "value": 4.009
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.4004
+      },
+      "fingerprint": "fce1a5cdc0a70bb9",
+      "id": "home-user.statement.8f3d30f14f",
+      "route": "/feed",
+      "scenario": "home-user",
+      "score": {
+        "kind": "estimated",
+        "value": 4.004
+      },
+      "trace_ids": [
+        "69a05d2162d112c35441f4648be92c76"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.78795
+      },
+      "fingerprint": "23bea799fcaf1567",
+      "id": "rankings-open.statement.7e095a2724",
+      "route": "/predictions/leaderboards",
+      "scenario": "rankings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 3.93975
+      },
+      "trace_ids": [
+        "431d3ecc1877be44b7d40f14d077d55a"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "handler",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.772
+      },
+      "fingerprint": null,
+      "id": "season-open.handler.a32ae961bc",
+      "route": "/events/teams",
+      "scenario": "season-open",
+      "score": {
+        "kind": "estimated",
+        "value": 3.86
+      },
+      "trace_ids": [
+        "4bf3b0075826cc54f62f4f0ef05942ea"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 1.2296
+      },
+      "fingerprint": null,
+      "id": "player-open.network.2199389631",
+      "route": "static:image",
+      "scenario": "player-open",
+      "score": {
+        "kind": "derived",
+        "value": 3.6888
+      },
+      "trace_ids": [
+        "e5e26663eac7523dd72507395042911e"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 3.6886
+      },
+      "fingerprint": null,
+      "id": "post-like.framework.f0254fa548",
+      "route": "/feed",
+      "scenario": "post-like",
+      "score": {
+        "kind": "estimated",
+        "value": 3.6886
+      },
+      "trace_ids": [
+        "e0e338cfb39e1674983fd4a70ed806f0"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3683
+      },
+      "fingerprint": "c424fbe9cef7d909",
+      "id": "home-user.statement.44387741b9",
+      "route": "/feed",
+      "scenario": "home-user",
+      "score": {
+        "kind": "estimated",
+        "value": 3.683
+      },
+      "trace_ids": [
+        "69a05d2162d112c35441f4648be92c76"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3679
+      },
+      "fingerprint": "e95365367b1322f8",
+      "id": "home-user.statement.82cad963a5",
+      "route": "/feed",
+      "scenario": "home-user",
+      "score": {
+        "kind": "estimated",
+        "value": 3.679
+      },
+      "trace_ids": [
+        "69a05d2162d112c35441f4648be92c76"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "handler",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 3.6786
+      },
+      "fingerprint": null,
+      "id": "api-feed-guest.handler.7f3f9d8b25",
+      "route": "/feed",
+      "scenario": "api-feed-guest",
+      "score": {
+        "kind": "estimated",
+        "value": 3.6786
+      },
+      "trace_ids": [
+        "b68656f9e6548a42e8f57cfc5e2e7794"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3632
+      },
+      "fingerprint": "269bf8611ebc1497",
+      "id": "home-guest-cold.statement.96b1dbb4d7",
+      "route": "/predictions/model",
+      "scenario": "home-guest-cold",
+      "score": {
+        "kind": "estimated",
+        "value": 3.632
+      },
+      "trace_ids": [
+        "2c3e5389e294600a1661dd9531b96518"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.363
+      },
+      "fingerprint": "8687ff34ed2e072c",
+      "id": "pick-make.statement.c9d76724d0",
+      "route": "/predictions/picks/{nba_game_id}",
+      "scenario": "pick-make",
+      "score": {
+        "kind": "estimated",
+        "value": 3.63
+      },
+      "trace_ids": [
+        "84078edc42afc4df3782793b93b34905"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "handler",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 3.6289
+      },
+      "fingerprint": null,
+      "id": "api-leaderboard.handler.110def1f6c",
+      "route": "/predictions/leaderboards",
+      "scenario": "api-leaderboard",
+      "score": {
+        "kind": "estimated",
+        "value": 3.6289
+      },
+      "trace_ids": [
+        "219e03045bb08cd6a9326aabcc01b703"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.7249
+      },
+      "fingerprint": "63673a857a581565",
+      "id": "rankings-open.statement.197f0eb79d",
+      "route": "/predictions/leaderboards",
+      "scenario": "rankings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 3.6245
+      },
+      "trace_ids": [
+        "431d3ecc1877be44b7d40f14d077d55a"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.6976
+      },
+      "fingerprint": "63673a857a581565",
+      "id": "player-ratings-open.statement.4549049104",
+      "route": "/notifications",
+      "scenario": "player-ratings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 3.488
+      },
+      "trace_ids": [
+        "19929d29ec22187cbb0b2b1c54c1f61e"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3457
+      },
+      "fingerprint": "d4a8ab549f980851",
+      "id": "pick-make.statement.b2ccd0fcd3",
+      "route": "/predictions/picks/{nba_game_id}",
+      "scenario": "pick-make",
+      "score": {
+        "kind": "estimated",
+        "value": 3.457
+      },
+      "trace_ids": [
+        "84078edc42afc4df3782793b93b34905"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "connection",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3387
+      },
+      "fingerprint": null,
+      "id": "home-guest-cold.connection.665ab567a3",
+      "route": "/predictions/model",
+      "scenario": "home-guest-cold",
+      "score": {
+        "kind": "estimated",
+        "value": 3.387
+      },
+      "trace_ids": [
+        "2c3e5389e294600a1661dd9531b96518"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "connection",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3336
+      },
+      "fingerprint": null,
+      "id": "home-user.connection.7bd138f2ba",
+      "route": "/feed",
+      "scenario": "home-user",
+      "score": {
+        "kind": "estimated",
+        "value": 3.336
+      },
+      "trace_ids": [
+        "69a05d2162d112c35441f4648be92c76"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 3.3337
+      },
+      "fingerprint": "fa02c80d4116816b",
+      "id": "api-leaderboard.statement.c5d0647bde",
+      "route": "/predictions/leaderboards",
+      "scenario": "api-leaderboard",
+      "score": {
+        "kind": "estimated",
+        "value": 3.3337
+      },
+      "trace_ids": [
+        "219e03045bb08cd6a9326aabcc01b703"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3333
+      },
+      "fingerprint": "95cb5a9ec5c1fcc1",
+      "id": "home-guest-cold.statement.7e69440b91",
+      "route": "/feed",
+      "scenario": "home-guest-cold",
+      "score": {
+        "kind": "estimated",
+        "value": 3.333
+      },
+      "trace_ids": [
+        "2c3e5389e294600a1661dd9531b96518"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3292
+      },
+      "fingerprint": "8687ff34ed2e072c",
+      "id": "home-guest-mobile.statement.8740f6a4eb",
+      "route": "/events/games/recent",
+      "scenario": "home-guest-mobile",
+      "score": {
+        "kind": "estimated",
+        "value": 3.292
+      },
+      "trace_ids": [
+        "dde72dd7d63564afb042546feeb1a115"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.629
+      },
+      "fingerprint": "7990830da09eac0c",
+      "id": "player-ratings-open.statement.738a0ed26d",
+      "route": "/users/me",
+      "scenario": "player-ratings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 3.145
+      },
+      "trace_ids": [
+        "19929d29ec22187cbb0b2b1c54c1f61e"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3143
+      },
+      "fingerprint": "0e5d1ed7c88a419d",
+      "id": "home-user.statement.91ea08c40c",
+      "route": "/feed",
+      "scenario": "home-user",
+      "score": {
+        "kind": "estimated",
+        "value": 3.143
+      },
+      "trace_ids": [
+        "69a05d2162d112c35441f4648be92c76"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3139
+      },
+      "fingerprint": "378e51a3f03797fb",
+      "id": "home-user.statement.3a6ff521f6",
+      "route": "/feed",
+      "scenario": "home-user",
+      "score": {
+        "kind": "estimated",
+        "value": 3.139
+      },
+      "trace_ids": [
+        "69a05d2162d112c35441f4648be92c76"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3076
+      },
+      "fingerprint": "410ef4dafe61270a",
+      "id": "home-user.statement.d03fccc046",
+      "route": "/feed",
+      "scenario": "home-user",
+      "score": {
+        "kind": "estimated",
+        "value": 3.076
+      },
+      "trace_ids": [
+        "69a05d2162d112c35441f4648be92c76"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3072
+      },
+      "fingerprint": "ef2fb35cdd8a76ca",
+      "id": "schedule-open.statement.73c4918043",
+      "route": "/users/me",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "estimated",
+        "value": 3.072
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3014
+      },
+      "fingerprint": "7990830da09eac0c",
+      "id": "schedule-open.statement.5a4fa73f51",
+      "route": "/users/me",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "estimated",
+        "value": 3.014
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 2.9406
+      },
+      "fingerprint": null,
+      "id": "thread-open.framework.bf0bd324a2",
+      "route": "/feed",
+      "scenario": "thread-open",
+      "score": {
+        "kind": "estimated",
+        "value": 2.9406
+      },
+      "trace_ids": [
+        "52710db81aebaa9ef0abee22b337ee35"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.9764
+      },
+      "fingerprint": "3959cad6984cba5e",
+      "id": "records-top.statement.4be1dfb357",
+      "route": "/events/records",
+      "scenario": "records-top",
+      "score": {
+        "kind": "estimated",
+        "value": 2.9292
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2857
+      },
+      "fingerprint": "c424fbe9cef7d909",
+      "id": "schedule-open.statement.1c78458fcf",
+      "route": "/users/me",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "estimated",
+        "value": 2.857
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 2.8358
+      },
+      "fingerprint": null,
+      "id": "post-like.network.f66b36a737",
+      "route": "/feed",
+      "scenario": "post-like",
+      "score": {
+        "kind": "estimated",
+        "value": 2.8358
+      },
+      "trace_ids": [
+        "e0e338cfb39e1674983fd4a70ed806f0"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 2.7951
+      },
+      "fingerprint": null,
+      "id": "api-leaderboard.framework.868e15c3c9",
+      "route": "/predictions/leaderboards",
+      "scenario": "api-leaderboard",
+      "score": {
+        "kind": "estimated",
+        "value": 2.7951
+      },
+      "trace_ids": [
+        "219e03045bb08cd6a9326aabcc01b703"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "connection",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2786
+      },
+      "fingerprint": null,
+      "id": "schedule-open.connection.0755e273d5",
+      "route": "/predictions/model",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "estimated",
+        "value": 2.786
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 2.7827
+      },
+      "fingerprint": "4c2584649ad41cf1",
+      "id": "search-open.statement.2cd5a3096f",
+      "route": "/search/posts",
+      "scenario": "search-open",
+      "score": {
+        "kind": "estimated",
+        "value": 2.7827
+      },
+      "trace_ids": [
+        "c77bec261a092aa8ecea375e12204125"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "handler",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 2.7803
+      },
+      "fingerprint": null,
+      "id": "post-create.handler.e2dbce8e18",
+      "route": "/posts",
+      "scenario": "post-create",
+      "score": {
+        "kind": "estimated",
+        "value": 2.7803
+      },
+      "trace_ids": [
+        "b36cdc54e978a493ae55263c3adfb54e"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2777
+      },
+      "fingerprint": "52151a36a761ea23",
+      "id": "schedule-open.statement.eca5b29f73",
+      "route": "/predictions/model",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "estimated",
+        "value": 2.777
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "connection",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2774
+      },
+      "fingerprint": null,
+      "id": "schedule-open.connection.1a5876ac15",
+      "route": "/users/me",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "estimated",
+        "value": 2.774
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.274
+      },
+      "fingerprint": "269bf8611ebc1497",
+      "id": "schedule-open.statement.2ab7c58c9c",
+      "route": "/predictions/model",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "estimated",
+        "value": 2.74
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 2.7316
+      },
+      "fingerprint": null,
+      "id": "api-feed-user.framework.eb23785e00",
+      "route": "/feed",
+      "scenario": "api-feed-user",
+      "score": {
+        "kind": "estimated",
+        "value": 2.7316
+      },
+      "trace_ids": [
+        "8caaa32256f10ba035f90a026386148d"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "connection",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2714
+      },
+      "fingerprint": null,
+      "id": "pick-make.connection.008e3208c0",
+      "route": "/predictions/picks/{nba_game_id}",
+      "scenario": "pick-make",
+      "score": {
+        "kind": "estimated",
+        "value": 2.714
+      },
+      "trace_ids": [
+        "84078edc42afc4df3782793b93b34905"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2667
+      },
+      "fingerprint": "becce2e7014b7977",
+      "id": "pick-make.statement.b8b275b721",
+      "route": "/predictions/picks/{nba_game_id}",
+      "scenario": "pick-make",
+      "score": {
+        "kind": "estimated",
+        "value": 2.667
+      },
+      "trace_ids": [
+        "84078edc42afc4df3782793b93b34905"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.8725
+      },
+      "fingerprint": "060ffb3ecbf439d6",
+      "id": "game-open.statement.58fdf9a2e6",
+      "route": "/predictions/games/{nba_game_id}",
+      "scenario": "game-open",
+      "score": {
+        "kind": "estimated",
+        "value": 2.6175
+      },
+      "trace_ids": [
+        "f190251d5c19a2630fc7f71a66eecf91"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.5195
+      },
+      "fingerprint": null,
+      "id": "season-open.network.40dfc68aa0",
+      "route": "/events/seasons",
+      "scenario": "season-open",
+      "score": {
+        "kind": "estimated",
+        "value": 2.5975
+      },
+      "trace_ids": [
+        "4bf3b0075826cc54f62f4f0ef05942ea"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.8648
+      },
+      "fingerprint": "9530e37a5f1415fd",
+      "id": "records-top.statement.ca087099b4",
+      "route": "/predictions/model",
+      "scenario": "records-top",
+      "score": {
+        "kind": "estimated",
+        "value": 2.5944
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "connection",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.8597
+      },
+      "fingerprint": null,
+      "id": "records-top.connection.085992517c",
+      "route": "/events/records/holders",
+      "scenario": "records-top",
+      "score": {
+        "kind": "estimated",
+        "value": 2.5791
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 2.572
+      },
+      "fingerprint": "e5d53d3f1e3d0138",
+      "id": "api-search-posts.statement.089c0f8151",
+      "route": "/search/posts",
+      "scenario": "api-search-posts",
+      "score": {
+        "kind": "estimated",
+        "value": 2.572
+      },
+      "trace_ids": [
+        "cb9d2a8d26429beb348bfac4c0db0f48"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.514
+      },
+      "fingerprint": "c424fbe9cef7d909",
+      "id": "rankings-open.statement.a965e26f5b",
+      "route": "/predictions/leaderboards",
+      "scenario": "rankings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 2.57
+      },
+      "trace_ids": [
+        "431d3ecc1877be44b7d40f14d077d55a"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2555
+      },
+      "fingerprint": "4ed1f1c6e4e171aa",
+      "id": "schedule-open.statement.6b6d337a09",
+      "route": "/predictions/games",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "estimated",
+        "value": 2.555
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2548
+      },
+      "fingerprint": "c424fbe9cef7d909",
+      "id": "pick-make.statement.2802759f99",
+      "route": "/predictions/picks/{nba_game_id}",
+      "scenario": "pick-make",
+      "score": {
+        "kind": "estimated",
+        "value": 2.548
+      },
+      "trace_ids": [
+        "84078edc42afc4df3782793b93b34905"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.8425
+      },
+      "fingerprint": null,
+      "id": "game-open.framework.cdc8b51996",
+      "route": "/predictions/games/{nba_game_id}",
+      "scenario": "game-open",
+      "score": {
+        "kind": "estimated",
+        "value": 2.5275
+      },
+      "trace_ids": [
+        "f190251d5c19a2630fc7f71a66eecf91"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 2.52745
+      },
+      "fingerprint": null,
+      "id": "thread-open.network.e4dcc77d92",
+      "route": "/feed",
+      "scenario": "thread-open",
+      "score": {
+        "kind": "estimated",
+        "value": 2.52745
+      },
+      "trace_ids": [
+        "52710db81aebaa9ef0abee22b337ee35"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "handler",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.5051
+      },
+      "fingerprint": null,
+      "id": "player-ratings-open.handler.7875aea7f6",
+      "route": "/notifications",
+      "scenario": "player-ratings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 2.5255
+      },
+      "trace_ids": [
+        "19929d29ec22187cbb0b2b1c54c1f61e"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "handler",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.5007
+      },
+      "fingerprint": null,
+      "id": "rankings-open.handler.f0fe506b9c",
+      "route": "/notifications",
+      "scenario": "rankings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 2.5035
+      },
+      "trace_ids": [
+        "431d3ecc1877be44b7d40f14d077d55a"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "connection",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2486
+      },
+      "fingerprint": null,
+      "id": "home-guest-mobile.connection.15bf966476",
+      "route": "/events/games/recent",
+      "scenario": "home-guest-mobile",
+      "score": {
+        "kind": "estimated",
+        "value": 2.486
+      },
+      "trace_ids": [
+        "dde72dd7d63564afb042546feeb1a115"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 2.4842
+      },
+      "fingerprint": "410ef4dafe61270a",
+      "id": "search-open.statement.c3c731e9a1",
+      "route": "/search/posts",
+      "scenario": "search-open",
+      "score": {
+        "kind": "estimated",
+        "value": 2.4842
+      },
+      "trace_ids": [
+        "c77bec261a092aa8ecea375e12204125"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "handler",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.4874
+      },
+      "fingerprint": null,
+      "id": "rankings-open.handler.df24fc8484",
+      "route": "/users/me",
+      "scenario": "rankings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 2.437
+      },
+      "trace_ids": [
+        "431d3ecc1877be44b7d40f14d077d55a"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2432
+      },
+      "fingerprint": "95cb5a9ec5c1fcc1",
+      "id": "home-user.statement.58eed4d411",
+      "route": "/feed",
+      "scenario": "home-user",
+      "score": {
+        "kind": "estimated",
+        "value": 2.432
+      },
+      "trace_ids": [
+        "69a05d2162d112c35441f4648be92c76"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2407
+      },
+      "fingerprint": "ef2fb35cdd8a76ca",
+      "id": "pick-make.statement.10bca5c0ac",
+      "route": "/predictions/picks/{nba_game_id}",
+      "scenario": "pick-make",
+      "score": {
+        "kind": "estimated",
+        "value": 2.407
+      },
+      "trace_ids": [
+        "84078edc42afc4df3782793b93b34905"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.236
+      },
+      "fingerprint": "ef717d1053f74217",
+      "id": "home-user.statement.c97f0cf92a",
+      "route": "/feed",
+      "scenario": "home-user",
+      "score": {
+        "kind": "estimated",
+        "value": 2.36
+      },
+      "trace_ids": [
+        "69a05d2162d112c35441f4648be92c76"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.772
+      },
+      "fingerprint": "9530e37a5f1415fd",
+      "id": "game-open.statement.7458410aee",
+      "route": "/predictions/model",
+      "scenario": "game-open",
+      "score": {
+        "kind": "estimated",
+        "value": 2.316
+      },
+      "trace_ids": [
+        "f190251d5c19a2630fc7f71a66eecf91"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "handler",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.7667
+      },
+      "fingerprint": null,
+      "id": "records-top.handler.616ff27f21",
+      "route": "/events/records",
+      "scenario": "records-top",
+      "score": {
+        "kind": "estimated",
+        "value": 2.3001
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.7481
+      },
+      "fingerprint": "269bf8611ebc1497",
+      "id": "records-top.statement.76b918a092",
+      "route": "/predictions/model",
+      "scenario": "records-top",
+      "score": {
+        "kind": "estimated",
+        "value": 2.2443
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "connection",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.7398
+      },
+      "fingerprint": null,
+      "id": "records-top.connection.50452ae54d",
+      "route": "/events/records",
+      "scenario": "records-top",
+      "score": {
+        "kind": "estimated",
+        "value": 2.2194
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2187
+      },
+      "fingerprint": "8dbbbdbadd5eae29",
+      "id": "pick-make.statement.d55f989745",
+      "route": "/predictions/picks/{nba_game_id}",
+      "scenario": "pick-make",
+      "score": {
+        "kind": "estimated",
+        "value": 2.187
+      },
+      "trace_ids": [
+        "84078edc42afc4df3782793b93b34905"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2176
+      },
+      "fingerprint": "2685d46490744f3f",
+      "id": "schedule-open.statement.aad09907cd",
+      "route": "/predictions/games",
+      "scenario": "schedule-open",
+      "score": {
+        "kind": "estimated",
+        "value": 2.176
+      },
+      "trace_ids": [
+        "f7229ba58d53665b2978bd3bd71a9801"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.7107
+      },
+      "fingerprint": "9530e37a5f1415fd",
+      "id": "player-open.statement.e0303c5d93",
+      "route": "/predictions/model",
+      "scenario": "player-open",
+      "score": {
+        "kind": "estimated",
+        "value": 2.1321
+      },
+      "trace_ids": [
+        "e5e26663eac7523dd72507395042911e"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2115
+      },
+      "fingerprint": "f410dd8a150240c1",
+      "id": "home-guest-mobile.statement.d837bedfa7",
+      "route": "/events/games/recent",
+      "scenario": "home-guest-mobile",
+      "score": {
+        "kind": "estimated",
+        "value": 2.115
+      },
+      "trace_ids": [
+        "dde72dd7d63564afb042546feeb1a115"
+      ],
+      "weight": 10
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.4226
+      },
+      "fingerprint": "ef2fb35cdd8a76ca",
+      "id": "rankings-open.statement.1fb7126eea",
+      "route": "/users/me",
+      "scenario": "rankings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 2.113
+      },
+      "trace_ids": [
+        "431d3ecc1877be44b7d40f14d077d55a"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 2.0598
+      },
+      "fingerprint": "63673a857a581565",
+      "id": "post-create.statement.b7ee79556f",
+      "route": "/posts",
+      "scenario": "post-create",
+      "score": {
+        "kind": "estimated",
+        "value": 2.0598
+      },
+      "trace_ids": [
+        "b36cdc54e978a493ae55263c3adfb54e"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.4111
+      },
+      "fingerprint": "f410dd8a150240c1",
+      "id": "season-open.statement.1af00d7d2e",
+      "route": "/events/teams",
+      "scenario": "season-open",
+      "score": {
+        "kind": "estimated",
+        "value": 2.0555
+      },
+      "trace_ids": [
+        "4bf3b0075826cc54f62f4f0ef05942ea"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.6753
+      },
+      "fingerprint": "63673a857a581565",
+      "id": "feed-more.statement.294cb0199d",
+      "route": "/feed",
+      "scenario": "feed-more",
+      "score": {
+        "kind": "estimated",
+        "value": 2.0259
+      },
+      "trace_ids": [
+        "e944450196e7a43a356b0f6791b164db"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.6367
+      },
+      "fingerprint": "6fe61af4ac54292a",
+      "id": "game-open.statement.0c65159cbf",
+      "route": "/events/games/{game_id}",
+      "scenario": "game-open",
+      "score": {
+        "kind": "estimated",
+        "value": 1.9101
+      },
+      "trace_ids": [
+        "f190251d5c19a2630fc7f71a66eecf91"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "connection",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3815
+      },
+      "fingerprint": null,
+      "id": "rankings-open.connection.588b9fbef5",
+      "route": "/predictions/leaderboards",
+      "scenario": "rankings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 1.9075
+      },
+      "trace_ids": [
+        "431d3ecc1877be44b7d40f14d077d55a"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.8754
+      },
+      "fingerprint": null,
+      "id": "api-feed-guest.network.42c60f7cc3",
+      "route": "/feed",
+      "scenario": "api-feed-guest",
+      "score": {
+        "kind": "estimated",
+        "value": 1.8754
+      },
+      "trace_ids": [
+        "b68656f9e6548a42e8f57cfc5e2e7794"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.6112
+      },
+      "fingerprint": "1d0bd4496b8a9bc1",
+      "id": "feed-more.statement.43b86bab4e",
+      "route": "/feed",
+      "scenario": "feed-more",
+      "score": {
+        "kind": "estimated",
+        "value": 1.8336
+      },
+      "trace_ids": [
+        "e944450196e7a43a356b0f6791b164db"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3635
+      },
+      "fingerprint": "ef2fb35cdd8a76ca",
+      "id": "player-ratings-open.statement.f6eb3083b4",
+      "route": "/notifications",
+      "scenario": "player-ratings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 1.8175
+      },
+      "trace_ids": [
+        "19929d29ec22187cbb0b2b1c54c1f61e"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.5952
+      },
+      "fingerprint": "669ef55f2d330f96",
+      "id": "feed-more.statement.f8a3105a24",
+      "route": "/feed",
+      "scenario": "feed-more",
+      "score": {
+        "kind": "estimated",
+        "value": 1.7856
+      },
+      "trace_ids": [
+        "e944450196e7a43a356b0f6791b164db"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.742
+      },
+      "fingerprint": "e9ddfdf037a90053",
+      "id": "api-feed-user.statement.fb86892734",
+      "route": "/feed",
+      "scenario": "api-feed-user",
+      "score": {
+        "kind": "estimated",
+        "value": 1.742
+      },
+      "trace_ids": [
+        "8caaa32256f10ba035f90a026386148d"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.5799
+      },
+      "fingerprint": "8687ff34ed2e072c",
+      "id": "game-open.statement.77b1504557",
+      "route": "/events/games/{game_id}",
+      "scenario": "game-open",
+      "score": {
+        "kind": "estimated",
+        "value": 1.7397
+      },
+      "trace_ids": [
+        "f190251d5c19a2630fc7f71a66eecf91"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3477
+      },
+      "fingerprint": "269bf8611ebc1497",
+      "id": "season-open.statement.c0ea220afc",
+      "route": "/predictions/model",
+      "scenario": "season-open",
+      "score": {
+        "kind": "estimated",
+        "value": 1.7385
+      },
+      "trace_ids": [
+        "4bf3b0075826cc54f62f4f0ef05942ea"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.344
+      },
+      "fingerprint": "603486c8fd217c25",
+      "id": "player-ratings-open.statement.371c601a66",
+      "route": "/notifications",
+      "scenario": "player-ratings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 1.72
+      },
+      "trace_ids": [
+        "19929d29ec22187cbb0b2b1c54c1f61e"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.5682
+      },
+      "fingerprint": "4c2584649ad41cf1",
+      "id": "feed-more.statement.9ec3544f1c",
+      "route": "/feed",
+      "scenario": "feed-more",
+      "score": {
+        "kind": "estimated",
+        "value": 1.7046
+      },
+      "trace_ids": [
+        "e944450196e7a43a356b0f6791b164db"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3378
+      },
+      "fingerprint": "c424fbe9cef7d909",
+      "id": "rankings-open.statement.987d78b2c2",
+      "route": "/notifications",
+      "scenario": "rankings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 1.689
+      },
+      "trace_ids": [
+        "431d3ecc1877be44b7d40f14d077d55a"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.5598
+      },
+      "fingerprint": "a2ebfda64b15affe",
+      "id": "game-open.statement.211468fda0",
+      "route": "/predictions/games/{nba_game_id}",
+      "scenario": "game-open",
+      "score": {
+        "kind": "estimated",
+        "value": 1.6794
+      },
+      "trace_ids": [
+        "f190251d5c19a2630fc7f71a66eecf91"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.673
+      },
+      "fingerprint": "e9ddfdf037a90053",
+      "id": "api-feed-guest.statement.bd512dbde0",
+      "route": "/feed",
+      "scenario": "api-feed-guest",
+      "score": {
+        "kind": "estimated",
+        "value": 1.673
+      },
+      "trace_ids": [
+        "b68656f9e6548a42e8f57cfc5e2e7794"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.331
+      },
+      "fingerprint": "269bf8611ebc1497",
+      "id": "player-ratings-open.statement.8cbedbf4ef",
+      "route": "/predictions/model",
+      "scenario": "player-ratings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 1.655
+      },
+      "trace_ids": [
+        "19929d29ec22187cbb0b2b1c54c1f61e"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "connection",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3295
+      },
+      "fingerprint": null,
+      "id": "rankings-open.connection.af3f3edfab",
+      "route": "/users/me",
+      "scenario": "rankings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 1.6475
+      },
+      "trace_ids": [
+        "431d3ecc1877be44b7d40f14d077d55a"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3287
+      },
+      "fingerprint": "ef2fb35cdd8a76ca",
+      "id": "player-ratings-open.statement.b82326522c",
+      "route": "/users/me",
+      "scenario": "player-ratings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 1.6435
+      },
+      "trace_ids": [
+        "19929d29ec22187cbb0b2b1c54c1f61e"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3186
+      },
+      "fingerprint": "52151a36a761ea23",
+      "id": "season-open.statement.78699788ca",
+      "route": "/predictions/model",
+      "scenario": "season-open",
+      "score": {
+        "kind": "estimated",
+        "value": 1.593
+      },
+      "trace_ids": [
+        "4bf3b0075826cc54f62f4f0ef05942ea"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "connection",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3157
+      },
+      "fingerprint": null,
+      "id": "player-ratings-open.connection.8fc22b9be4",
+      "route": "/notifications",
+      "scenario": "player-ratings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 1.5785
+      },
+      "trace_ids": [
+        "19929d29ec22187cbb0b2b1c54c1f61e"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3108
+      },
+      "fingerprint": "c424fbe9cef7d909",
+      "id": "player-ratings-open.statement.6e790eee8a",
+      "route": "/users/me",
+      "scenario": "player-ratings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 1.554
+      },
+      "trace_ids": [
+        "19929d29ec22187cbb0b2b1c54c1f61e"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.5398
+      },
+      "fingerprint": null,
+      "id": "api-feed-guest.framework.39341ec18a",
+      "route": "/feed",
+      "scenario": "api-feed-guest",
+      "score": {
+        "kind": "estimated",
+        "value": 1.5398
+      },
+      "trace_ids": [
+        "b68656f9e6548a42e8f57cfc5e2e7794"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "connection",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3059
+      },
+      "fingerprint": null,
+      "id": "player-ratings-open.connection.6d4ff64b05",
+      "route": "/predictions/model",
+      "scenario": "player-ratings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 1.5295
+      },
+      "trace_ids": [
+        "19929d29ec22187cbb0b2b1c54c1f61e"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.305
+      },
+      "fingerprint": "c424fbe9cef7d909",
+      "id": "player-ratings-open.statement.a42fe1b27c",
+      "route": "/notifications",
+      "scenario": "player-ratings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 1.525
+      },
+      "trace_ids": [
+        "19929d29ec22187cbb0b2b1c54c1f61e"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3039
+      },
+      "fingerprint": "e95365367b1322f8",
+      "id": "rankings-open.statement.59503d5aed",
+      "route": "/predictions/leaderboards",
+      "scenario": "rankings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 1.5195
+      },
+      "trace_ids": [
+        "431d3ecc1877be44b7d40f14d077d55a"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2994
+      },
+      "fingerprint": "52151a36a761ea23",
+      "id": "player-ratings-open.statement.a3df756f86",
+      "route": "/predictions/model",
+      "scenario": "player-ratings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 1.497
+      },
+      "trace_ids": [
+        "19929d29ec22187cbb0b2b1c54c1f61e"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "connection",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2992
+      },
+      "fingerprint": null,
+      "id": "season-open.connection.69f0f3db7a",
+      "route": "/predictions/model",
+      "scenario": "season-open",
+      "score": {
+        "kind": "estimated",
+        "value": 1.496
+      },
+      "trace_ids": [
+        "4bf3b0075826cc54f62f4f0ef05942ea"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.4885
+      },
+      "fingerprint": "78af02737dc92579",
+      "id": "player-open.statement.8371d9b4e6",
+      "route": "/events/players/{player_id}",
+      "scenario": "player-open",
+      "score": {
+        "kind": "estimated",
+        "value": 1.4655
+      },
+      "trace_ids": [
+        "e5e26663eac7523dd72507395042911e"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.4812
+      },
+      "fingerprint": "14fee08409f2402f",
+      "id": "feed-more.statement.1962780bf2",
+      "route": "/feed",
+      "scenario": "feed-more",
+      "score": {
+        "kind": "estimated",
+        "value": 1.4436
+      },
+      "trace_ids": [
+        "e944450196e7a43a356b0f6791b164db"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "connection",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2839
+      },
+      "fingerprint": null,
+      "id": "rankings-open.connection.cddaa9c966",
+      "route": "/predictions/model",
+      "scenario": "rankings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 1.4195
+      },
+      "trace_ids": [
+        "431d3ecc1877be44b7d40f14d077d55a"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.4485
+      },
+      "fingerprint": "8687ff34ed2e072c",
+      "id": "game-open.statement.ef788f6a63",
+      "route": "/predictions/games/{nba_game_id}",
+      "scenario": "game-open",
+      "score": {
+        "kind": "estimated",
+        "value": 1.3455
+      },
+      "trace_ids": [
+        "f190251d5c19a2630fc7f71a66eecf91"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "handler",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.3222
+      },
+      "fingerprint": null,
+      "id": "post-like.handler.ea581a041d",
+      "route": "/feed",
+      "scenario": "post-like",
+      "score": {
+        "kind": "estimated",
+        "value": 1.3222
+      },
+      "trace_ids": [
+        "e0e338cfb39e1674983fd4a70ed806f0"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "connection",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2642
+      },
+      "fingerprint": null,
+      "id": "season-open.connection.5d68b04b40",
+      "route": "/events/teams",
+      "scenario": "season-open",
+      "score": {
+        "kind": "estimated",
+        "value": 1.321
+      },
+      "trace_ids": [
+        "4bf3b0075826cc54f62f4f0ef05942ea"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.4236
+      },
+      "fingerprint": "e04203d04d636374",
+      "id": "game-open.statement.d94c14d1d3",
+      "route": "/predictions/games/{nba_game_id}",
+      "scenario": "game-open",
+      "score": {
+        "kind": "estimated",
+        "value": 1.2708
+      },
+      "trace_ids": [
+        "f190251d5c19a2630fc7f71a66eecf91"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2508
+      },
+      "fingerprint": null,
+      "id": "season-open.network.3e06c27f9e",
+      "route": "/events/seasons/{season}/champion",
+      "scenario": "season-open",
+      "score": {
+        "kind": "estimated",
+        "value": 1.254
+      },
+      "trace_ids": [
+        "4bf3b0075826cc54f62f4f0ef05942ea"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.1955
+      },
+      "fingerprint": null,
+      "id": "api-leaderboard.network.0b7f87ac58",
+      "route": "/predictions/leaderboards",
+      "scenario": "api-leaderboard",
+      "score": {
+        "kind": "estimated",
+        "value": 1.1955
+      },
+      "trace_ids": [
+        "219e03045bb08cd6a9326aabcc01b703"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "framework",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.1723
+      },
+      "fingerprint": null,
+      "id": "api-search-posts.framework.b77cd74999",
+      "route": "/search/posts",
+      "scenario": "api-search-posts",
+      "score": {
+        "kind": "estimated",
+        "value": 1.1723
+      },
+      "trace_ids": [
+        "cb9d2a8d26429beb348bfac4c0db0f48"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "connection",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2335
+      },
+      "fingerprint": null,
+      "id": "rankings-open.connection.090bf54e12",
+      "route": "/notifications",
+      "scenario": "rankings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 1.1675
+      },
+      "trace_ids": [
+        "431d3ecc1877be44b7d40f14d077d55a"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.1648
+      },
+      "fingerprint": "1d0bd4496b8a9bc1",
+      "id": "search-open.statement.298f334b21",
+      "route": "/search/posts",
+      "scenario": "search-open",
+      "score": {
+        "kind": "estimated",
+        "value": 1.1648
+      },
+      "trace_ids": [
+        "c77bec261a092aa8ecea375e12204125"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2304
+      },
+      "fingerprint": "4ed1f1c6e4e171aa",
+      "id": "rankings-open.statement.5c33a8acfb",
+      "route": "/predictions/leaderboards",
+      "scenario": "rankings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 1.152
+      },
+      "trace_ids": [
+        "431d3ecc1877be44b7d40f14d077d55a"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3754
+      },
+      "fingerprint": "fce1a5cdc0a70bb9",
+      "id": "feed-more.statement.778ae21ccb",
+      "route": "/feed",
+      "scenario": "feed-more",
+      "score": {
+        "kind": "estimated",
+        "value": 1.1262
+      },
+      "trace_ids": [
+        "e944450196e7a43a356b0f6791b164db"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 1.1243
+      },
+      "fingerprint": null,
+      "id": "api-feed-user.network.29e75b16b2",
+      "route": "/feed",
+      "scenario": "api-feed-user",
+      "score": {
+        "kind": "estimated",
+        "value": 1.1243
+      },
+      "trace_ids": [
+        "8caaa32256f10ba035f90a026386148d"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "connection",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3662
+      },
+      "fingerprint": null,
+      "id": "records-top.connection.620a21a670",
+      "route": "/predictions/model",
+      "scenario": "records-top",
+      "score": {
+        "kind": "estimated",
+        "value": 1.0986
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "connection",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2145
+      },
+      "fingerprint": null,
+      "id": "season-open.connection.2b0ec6c647",
+      "route": "/events/seasons/{season}/standings",
+      "scenario": "season-open",
+      "score": {
+        "kind": "estimated",
+        "value": 1.0725
+      },
+      "trace_ids": [
+        "4bf3b0075826cc54f62f4f0ef05942ea"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3522
+      },
+      "fingerprint": "52151a36a761ea23",
+      "id": "records-top.statement.5ab5351a04",
+      "route": "/predictions/model",
+      "scenario": "records-top",
+      "score": {
+        "kind": "estimated",
+        "value": 1.0566
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3472
+      },
+      "fingerprint": "269bf8611ebc1497",
+      "id": "player-open.statement.a76b71b2f9",
+      "route": "/predictions/model",
+      "scenario": "player-open",
+      "score": {
+        "kind": "estimated",
+        "value": 1.0416
+      },
+      "trace_ids": [
+        "e5e26663eac7523dd72507395042911e"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.9846
+      },
+      "fingerprint": "0e5d1ed7c88a419d",
+      "id": "search-open.statement.9c3c42eeec",
+      "route": "/search/posts",
+      "scenario": "search-open",
+      "score": {
+        "kind": "estimated",
+        "value": 0.9846
+      },
+      "trace_ids": [
+        "c77bec261a092aa8ecea375e12204125"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.9691
+      },
+      "fingerprint": null,
+      "id": "api-search-posts.network.e16ad11b31",
+      "route": "/search/posts",
+      "scenario": "api-search-posts",
+      "score": {
+        "kind": "estimated",
+        "value": 0.9691
+      },
+      "trace_ids": [
+        "cb9d2a8d26429beb348bfac4c0db0f48"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 0.311
+      },
+      "fingerprint": null,
+      "id": "records-top.network.8eb2712511",
+      "route": "static:image",
+      "scenario": "records-top",
+      "score": {
+        "kind": "derived",
+        "value": 0.933
+      },
+      "trace_ids": [
+        "df9f3bb46f89355bf4248accc69d82be"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.18365
+      },
+      "fingerprint": "52151a36a761ea23",
+      "id": "rankings-open.statement.3abb8ef67d",
+      "route": "/predictions/model",
+      "scenario": "rankings-open",
+      "score": {
+        "kind": "estimated",
+        "value": 0.91825
+      },
+      "trace_ids": [
+        "431d3ecc1877be44b7d40f14d077d55a"
+      ],
+      "weight": 5
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2977
+      },
+      "fingerprint": "269bf8611ebc1497",
+      "id": "game-open.statement.e97c5c75d5",
+      "route": "/predictions/model",
+      "scenario": "game-open",
+      "score": {
+        "kind": "estimated",
+        "value": 0.8931
+      },
+      "trace_ids": [
+        "f190251d5c19a2630fc7f71a66eecf91"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.8863
+      },
+      "fingerprint": "669ef55f2d330f96",
+      "id": "post-like.statement.122961dbf5",
+      "route": "/feed",
+      "scenario": "post-like",
+      "score": {
+        "kind": "estimated",
+        "value": 0.8863
+      },
+      "trace_ids": [
+        "e0e338cfb39e1674983fd4a70ed806f0"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "connection",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2954
+      },
+      "fingerprint": null,
+      "id": "player-open.connection.12b4bd2cdc",
+      "route": "/predictions/model",
+      "scenario": "player-open",
+      "score": {
+        "kind": "estimated",
+        "value": 0.8862
+      },
+      "trace_ids": [
+        "e5e26663eac7523dd72507395042911e"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "connection",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2927
+      },
+      "fingerprint": null,
+      "id": "player-open.connection.7c22003a34",
+      "route": "/events/players/{player_id}",
+      "scenario": "player-open",
+      "score": {
+        "kind": "estimated",
+        "value": 0.8781
+      },
+      "trace_ids": [
+        "e5e26663eac7523dd72507395042911e"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2923
+      },
+      "fingerprint": "410ef4dafe61270a",
+      "id": "feed-more.statement.2cee0d5f4e",
+      "route": "/feed",
+      "scenario": "feed-more",
+      "score": {
+        "kind": "estimated",
+        "value": 0.8769
+      },
+      "trace_ids": [
+        "e944450196e7a43a356b0f6791b164db"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2903
+      },
+      "fingerprint": "52151a36a761ea23",
+      "id": "game-open.statement.05d0058638",
+      "route": "/predictions/model",
+      "scenario": "game-open",
+      "score": {
+        "kind": "estimated",
+        "value": 0.8709
+      },
+      "trace_ids": [
+        "f190251d5c19a2630fc7f71a66eecf91"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.286
+      },
+      "fingerprint": "0e5d1ed7c88a419d",
+      "id": "feed-more.statement.b6f7b476a5",
+      "route": "/feed",
+      "scenario": "feed-more",
+      "score": {
+        "kind": "estimated",
+        "value": 0.858
+      },
+      "trace_ids": [
+        "e944450196e7a43a356b0f6791b164db"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "connection",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2706
+      },
+      "fingerprint": null,
+      "id": "feed-more.connection.01514507cc",
+      "route": "/feed",
+      "scenario": "feed-more",
+      "score": {
+        "kind": "estimated",
+        "value": 0.8118
+      },
+      "trace_ids": [
+        "e944450196e7a43a356b0f6791b164db"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.809
+      },
+      "fingerprint": "e9ddfdf037a90053",
+      "id": "api-leaderboard.statement.35d28171a1",
+      "route": "/predictions/leaderboards",
+      "scenario": "api-leaderboard",
+      "score": {
+        "kind": "estimated",
+        "value": 0.809
+      },
+      "trace_ids": [
+        "219e03045bb08cd6a9326aabcc01b703"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.8013
+      },
+      "fingerprint": "e9ddfdf037a90053",
+      "id": "search-open.statement.4adb026731",
+      "route": "/search/posts",
+      "scenario": "search-open",
+      "score": {
+        "kind": "estimated",
+        "value": 0.8013
+      },
+      "trace_ids": [
+        "c77bec261a092aa8ecea375e12204125"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "connection",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.265
+      },
+      "fingerprint": null,
+      "id": "game-open.connection.f03f92fca6",
+      "route": "/predictions/model",
+      "scenario": "game-open",
+      "score": {
+        "kind": "estimated",
+        "value": 0.795
+      },
+      "trace_ids": [
+        "f190251d5c19a2630fc7f71a66eecf91"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2619
+      },
+      "fingerprint": "52151a36a761ea23",
+      "id": "player-open.statement.ecbeb79727",
+      "route": "/predictions/model",
+      "scenario": "player-open",
+      "score": {
+        "kind": "estimated",
+        "value": 0.7857
+      },
+      "trace_ids": [
+        "e5e26663eac7523dd72507395042911e"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.7846
+      },
+      "fingerprint": "63673a857a581565",
+      "id": "post-like.statement.6bd4de034d",
+      "route": "/feed",
+      "scenario": "post-like",
+      "score": {
+        "kind": "estimated",
+        "value": 0.7846
+      },
+      "trace_ids": [
+        "e0e338cfb39e1674983fd4a70ed806f0"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2588
+      },
+      "fingerprint": "e95365367b1322f8",
+      "id": "feed-more.statement.b70791e71d",
+      "route": "/feed",
+      "scenario": "feed-more",
+      "score": {
+        "kind": "estimated",
+        "value": 0.7764
+      },
+      "trace_ids": [
+        "e944450196e7a43a356b0f6791b164db"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "connection",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2545
+      },
+      "fingerprint": null,
+      "id": "game-open.connection.eb9340fa5f",
+      "route": "/events/games/{game_id}",
+      "scenario": "game-open",
+      "score": {
+        "kind": "estimated",
+        "value": 0.7635
+      },
+      "trace_ids": [
+        "f190251d5c19a2630fc7f71a66eecf91"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2496
+      },
+      "fingerprint": "95cb5a9ec5c1fcc1",
+      "id": "feed-more.statement.f351a64729",
+      "route": "/feed",
+      "scenario": "feed-more",
+      "score": {
+        "kind": "estimated",
+        "value": 0.7488
+      },
+      "trace_ids": [
+        "e944450196e7a43a356b0f6791b164db"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2421
+      },
+      "fingerprint": "c424fbe9cef7d909",
+      "id": "feed-more.statement.f8699d093a",
+      "route": "/feed",
+      "scenario": "feed-more",
+      "score": {
+        "kind": "estimated",
+        "value": 0.7263
+      },
+      "trace_ids": [
+        "e944450196e7a43a356b0f6791b164db"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.7063
+      },
+      "fingerprint": "14fee08409f2402f",
+      "id": "post-like.statement.b82e6b0671",
+      "route": "/feed",
+      "scenario": "post-like",
+      "score": {
+        "kind": "estimated",
+        "value": 0.7063
+      },
+      "trace_ids": [
+        "e0e338cfb39e1674983fd4a70ed806f0"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2296
+      },
+      "fingerprint": "ef717d1053f74217",
+      "id": "feed-more.statement.ee50ec910a",
+      "route": "/feed",
+      "scenario": "feed-more",
+      "score": {
+        "kind": "estimated",
+        "value": 0.6888
+      },
+      "trace_ids": [
+        "e944450196e7a43a356b0f6791b164db"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "connection",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.6692
+      },
+      "fingerprint": null,
+      "id": "post-create.connection.cb74c19ed2",
+      "route": "/posts",
+      "scenario": "post-create",
+      "score": {
+        "kind": "estimated",
+        "value": 0.6692
+      },
+      "trace_ids": [
+        "b36cdc54e978a493ae55263c3adfb54e"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.6546
+      },
+      "fingerprint": "8a76ac3d7494247c",
+      "id": "post-create.statement.05fb1ce03e",
+      "route": "/posts",
+      "scenario": "post-create",
+      "score": {
+        "kind": "estimated",
+        "value": 0.6546
+      },
+      "trace_ids": [
+        "b36cdc54e978a493ae55263c3adfb54e"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.6233
+      },
+      "fingerprint": "1d0bd4496b8a9bc1",
+      "id": "api-search-posts.statement.07637b926d",
+      "route": "/search/posts",
+      "scenario": "api-search-posts",
+      "score": {
+        "kind": "estimated",
+        "value": 0.6233
+      },
+      "trace_ids": [
+        "cb9d2a8d26429beb348bfac4c0db0f48"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.601
+      },
+      "fingerprint": "1d0bd4496b8a9bc1",
+      "id": "api-feed-user.statement.da324c8782",
+      "route": "/feed",
+      "scenario": "api-feed-user",
+      "score": {
+        "kind": "estimated",
+        "value": 0.601
+      },
+      "trace_ids": [
+        "8caaa32256f10ba035f90a026386148d"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.5907
+      },
+      "fingerprint": "1d0bd4496b8a9bc1",
+      "id": "api-feed-guest.statement.43d7650bc3",
+      "route": "/feed",
+      "scenario": "api-feed-guest",
+      "score": {
+        "kind": "estimated",
+        "value": 0.5907
+      },
+      "trace_ids": [
+        "b68656f9e6548a42e8f57cfc5e2e7794"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.5895
+      },
+      "fingerprint": "4c2584649ad41cf1",
+      "id": "api-search-posts.statement.96e71df5c9",
+      "route": "/search/posts",
+      "scenario": "api-search-posts",
+      "score": {
+        "kind": "estimated",
+        "value": 0.5895
+      },
+      "trace_ids": [
+        "cb9d2a8d26429beb348bfac4c0db0f48"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.5863
+      },
+      "fingerprint": "669ef55f2d330f96",
+      "id": "api-feed-user.statement.878457b427",
+      "route": "/feed",
+      "scenario": "api-feed-user",
+      "score": {
+        "kind": "estimated",
+        "value": 0.5863
+      },
+      "trace_ids": [
+        "8caaa32256f10ba035f90a026386148d"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "connection",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.192
+      },
+      "fingerprint": null,
+      "id": "game-open.connection.3f79cdcb3c",
+      "route": "/predictions/games/{nba_game_id}",
+      "scenario": "game-open",
+      "score": {
+        "kind": "estimated",
+        "value": 0.576
+      },
+      "trace_ids": [
+        "f190251d5c19a2630fc7f71a66eecf91"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.5743
+      },
+      "fingerprint": "4c2584649ad41cf1",
+      "id": "api-feed-user.statement.8205ce3616",
+      "route": "/feed",
+      "scenario": "api-feed-user",
+      "score": {
+        "kind": "estimated",
+        "value": 0.5743
+      },
+      "trace_ids": [
+        "8caaa32256f10ba035f90a026386148d"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.5709
+      },
+      "fingerprint": "e9ddfdf037a90053",
+      "id": "api-search-posts.statement.2d7385a562",
+      "route": "/search/posts",
+      "scenario": "api-search-posts",
+      "score": {
+        "kind": "estimated",
+        "value": 0.5709
+      },
+      "trace_ids": [
+        "cb9d2a8d26429beb348bfac4c0db0f48"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.5621
+      },
+      "fingerprint": "4c2584649ad41cf1",
+      "id": "api-feed-guest.statement.f4d5feaf0b",
+      "route": "/feed",
+      "scenario": "api-feed-guest",
+      "score": {
+        "kind": "estimated",
+        "value": 0.5621
+      },
+      "trace_ids": [
+        "b68656f9e6548a42e8f57cfc5e2e7794"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.5293
+      },
+      "fingerprint": "95cb5a9ec5c1fcc1",
+      "id": "search-open.statement.5d46cd2494",
+      "route": "/search/posts",
+      "scenario": "search-open",
+      "score": {
+        "kind": "estimated",
+        "value": 0.5293
+      },
+      "trace_ids": [
+        "c77bec261a092aa8ecea375e12204125"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.5281
+      },
+      "fingerprint": "c424fbe9cef7d909",
+      "id": "post-like.statement.eccf060a05",
+      "route": "/feed",
+      "scenario": "post-like",
+      "score": {
+        "kind": "estimated",
+        "value": 0.5281
+      },
+      "trace_ids": [
+        "e0e338cfb39e1674983fd4a70ed806f0"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.512
+      },
+      "fingerprint": "63673a857a581565",
+      "id": "api-feed-user.statement.9afd0ec380",
+      "route": "/feed",
+      "scenario": "api-feed-user",
+      "score": {
+        "kind": "estimated",
+        "value": 0.512
+      },
+      "trace_ids": [
+        "8caaa32256f10ba035f90a026386148d"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "connection",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.5117
+      },
+      "fingerprint": null,
+      "id": "search-open.connection.b322129984",
+      "route": "/search/posts",
+      "scenario": "search-open",
+      "score": {
+        "kind": "estimated",
+        "value": 0.5117
+      },
+      "trace_ids": [
+        "c77bec261a092aa8ecea375e12204125"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.4996
+      },
+      "fingerprint": "c424fbe9cef7d909",
+      "id": "post-create.statement.7bd5eb5383",
+      "route": "/posts",
+      "scenario": "post-create",
+      "score": {
+        "kind": "estimated",
+        "value": 0.4996
+      },
+      "trace_ids": [
+        "b36cdc54e978a493ae55263c3adfb54e"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "connection",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.4693
+      },
+      "fingerprint": null,
+      "id": "thread-open.connection.5f21c35f9d",
+      "route": "/feed",
+      "scenario": "thread-open",
+      "score": {
+        "kind": "estimated",
+        "value": 0.4693
+      },
+      "trace_ids": [
+        "52710db81aebaa9ef0abee22b337ee35"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.4674
+      },
+      "fingerprint": "63673a857a581565",
+      "id": "api-leaderboard.statement.6015e0b376",
+      "route": "/predictions/leaderboards",
+      "scenario": "api-leaderboard",
+      "score": {
+        "kind": "estimated",
+        "value": 0.4674
+      },
+      "trace_ids": [
+        "219e03045bb08cd6a9326aabcc01b703"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.4432
+      },
+      "fingerprint": "14fee08409f2402f",
+      "id": "api-feed-user.statement.3483fdbeb6",
+      "route": "/feed",
+      "scenario": "api-feed-user",
+      "score": {
+        "kind": "estimated",
+        "value": 0.4432
+      },
+      "trace_ids": [
+        "8caaa32256f10ba035f90a026386148d"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.4237
+      },
+      "fingerprint": "37539108e76eff86",
+      "id": "api-leaderboard.statement.23dbe61fc1",
+      "route": "/predictions/leaderboards",
+      "scenario": "api-leaderboard",
+      "score": {
+        "kind": "estimated",
+        "value": 0.4237
+      },
+      "trace_ids": [
+        "219e03045bb08cd6a9326aabcc01b703"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "network",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.4148
+      },
+      "fingerprint": null,
+      "id": "search-open.network.de1a1af6d0",
+      "route": "/search/accounts",
+      "scenario": "search-open",
+      "score": {
+        "kind": "estimated",
+        "value": 0.4148
+      },
+      "trace_ids": [
+        "c77bec261a092aa8ecea375e12204125"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.1339
+      },
+      "fingerprint": "2685d46490744f3f",
+      "id": "game-open.statement.d8ae949726",
+      "route": "/predictions/games/{nba_game_id}",
+      "scenario": "game-open",
+      "score": {
+        "kind": "estimated",
+        "value": 0.4017
+      },
+      "trace_ids": [
+        "f190251d5c19a2630fc7f71a66eecf91"
+      ],
+      "weight": 3
+    },
+    {
+      "component": "connection",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3853
+      },
+      "fingerprint": null,
+      "id": "post-like.connection.61fb7cc19d",
+      "route": "/feed",
+      "scenario": "post-like",
+      "score": {
+        "kind": "estimated",
+        "value": 0.3853
+      },
+      "trace_ids": [
+        "e0e338cfb39e1674983fd4a70ed806f0"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.381
+      },
+      "fingerprint": "fce1a5cdc0a70bb9",
+      "id": "api-feed-user.statement.2046f6637f",
+      "route": "/feed",
+      "scenario": "api-feed-user",
+      "score": {
+        "kind": "estimated",
+        "value": 0.381
+      },
+      "trace_ids": [
+        "8caaa32256f10ba035f90a026386148d"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3766
+      },
+      "fingerprint": "8f9b12610907b079",
+      "id": "post-create.statement.f3b2dbcc00",
+      "route": "/posts",
+      "scenario": "post-create",
+      "score": {
+        "kind": "estimated",
+        "value": 0.3766
+      },
+      "trace_ids": [
+        "b36cdc54e978a493ae55263c3adfb54e"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3502
+      },
+      "fingerprint": "410ef4dafe61270a",
+      "id": "api-search-posts.statement.3198f41ed4",
+      "route": "/search/posts",
+      "scenario": "api-search-posts",
+      "score": {
+        "kind": "estimated",
+        "value": 0.3502
+      },
+      "trace_ids": [
+        "cb9d2a8d26429beb348bfac4c0db0f48"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3397
+      },
+      "fingerprint": "751bc5a1ecb2a49b",
+      "id": "post-create.statement.d315d3256e",
+      "route": "/posts",
+      "scenario": "post-create",
+      "score": {
+        "kind": "estimated",
+        "value": 0.3397
+      },
+      "trace_ids": [
+        "b36cdc54e978a493ae55263c3adfb54e"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "handler",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3345
+      },
+      "fingerprint": null,
+      "id": "thread-open.handler.0733778582",
+      "route": "/feed",
+      "scenario": "thread-open",
+      "score": {
+        "kind": "estimated",
+        "value": 0.3345
+      },
+      "trace_ids": [
+        "52710db81aebaa9ef0abee22b337ee35"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3338
+      },
+      "fingerprint": "e95365367b1322f8",
+      "id": "post-like.statement.ca481e33dc",
+      "route": "/feed",
+      "scenario": "post-like",
+      "score": {
+        "kind": "estimated",
+        "value": 0.3338
+      },
+      "trace_ids": [
+        "e0e338cfb39e1674983fd4a70ed806f0"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3246
+      },
+      "fingerprint": "0e5d1ed7c88a419d",
+      "id": "api-search-posts.statement.01f0cfc454",
+      "route": "/search/posts",
+      "scenario": "api-search-posts",
+      "score": {
+        "kind": "estimated",
+        "value": 0.3246
+      },
+      "trace_ids": [
+        "cb9d2a8d26429beb348bfac4c0db0f48"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.311
+      },
+      "fingerprint": "410ef4dafe61270a",
+      "id": "api-feed-guest.statement.281e2fe28e",
+      "route": "/feed",
+      "scenario": "api-feed-guest",
+      "score": {
+        "kind": "estimated",
+        "value": 0.311
+      },
+      "trace_ids": [
+        "b68656f9e6548a42e8f57cfc5e2e7794"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3108
+      },
+      "fingerprint": "410ef4dafe61270a",
+      "id": "api-feed-user.statement.dc567c43d0",
+      "route": "/feed",
+      "scenario": "api-feed-user",
+      "score": {
+        "kind": "estimated",
+        "value": 0.3108
+      },
+      "trace_ids": [
+        "8caaa32256f10ba035f90a026386148d"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.3033
+      },
+      "fingerprint": "0e5d1ed7c88a419d",
+      "id": "api-feed-guest.statement.73e90e48bb",
+      "route": "/feed",
+      "scenario": "api-feed-guest",
+      "score": {
+        "kind": "estimated",
+        "value": 0.3033
+      },
+      "trace_ids": [
+        "b68656f9e6548a42e8f57cfc5e2e7794"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2875
+      },
+      "fingerprint": "0e5d1ed7c88a419d",
+      "id": "api-feed-user.statement.e7b91a798d",
+      "route": "/feed",
+      "scenario": "api-feed-user",
+      "score": {
+        "kind": "estimated",
+        "value": 0.2875
+      },
+      "trace_ids": [
+        "8caaa32256f10ba035f90a026386148d"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2809
+      },
+      "fingerprint": "95cb5a9ec5c1fcc1",
+      "id": "api-search-posts.statement.a589e71ec3",
+      "route": "/search/posts",
+      "scenario": "api-search-posts",
+      "score": {
+        "kind": "estimated",
+        "value": 0.2809
+      },
+      "trace_ids": [
+        "cb9d2a8d26429beb348bfac4c0db0f48"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "connection",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2576
+      },
+      "fingerprint": null,
+      "id": "api-feed-guest.connection.24a8c84c79",
+      "route": "/feed",
+      "scenario": "api-feed-guest",
+      "score": {
+        "kind": "estimated",
+        "value": 0.2576
+      },
+      "trace_ids": [
+        "b68656f9e6548a42e8f57cfc5e2e7794"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2575
+      },
+      "fingerprint": "95cb5a9ec5c1fcc1",
+      "id": "api-feed-guest.statement.1a264f3e7e",
+      "route": "/feed",
+      "scenario": "api-feed-guest",
+      "score": {
+        "kind": "estimated",
+        "value": 0.2575
+      },
+      "trace_ids": [
+        "b68656f9e6548a42e8f57cfc5e2e7794"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2564
+      },
+      "fingerprint": "ef2fb35cdd8a76ca",
+      "id": "post-create.statement.aafb814483",
+      "route": "/posts",
+      "scenario": "post-create",
+      "score": {
+        "kind": "estimated",
+        "value": 0.2564
+      },
+      "trace_ids": [
+        "b36cdc54e978a493ae55263c3adfb54e"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2409
+      },
+      "fingerprint": "5dacbfdc4e3f164f",
+      "id": "post-create.statement.7bb9940216",
+      "route": "/posts",
+      "scenario": "post-create",
+      "score": {
+        "kind": "estimated",
+        "value": 0.2409
+      },
+      "trace_ids": [
+        "b36cdc54e978a493ae55263c3adfb54e"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2407
+      },
+      "fingerprint": "e95365367b1322f8",
+      "id": "api-feed-user.statement.c557b8bd12",
+      "route": "/feed",
+      "scenario": "api-feed-user",
+      "score": {
+        "kind": "estimated",
+        "value": 0.2407
+      },
+      "trace_ids": [
+        "8caaa32256f10ba035f90a026386148d"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2346
+      },
+      "fingerprint": "c424fbe9cef7d909",
+      "id": "api-leaderboard.statement.d70bfc542d",
+      "route": "/predictions/leaderboards",
+      "scenario": "api-leaderboard",
+      "score": {
+        "kind": "estimated",
+        "value": 0.2346
+      },
+      "trace_ids": [
+        "219e03045bb08cd6a9326aabcc01b703"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.234
+      },
+      "fingerprint": "95cb5a9ec5c1fcc1",
+      "id": "api-feed-user.statement.52a22213c2",
+      "route": "/feed",
+      "scenario": "api-feed-user",
+      "score": {
+        "kind": "estimated",
+        "value": 0.234
+      },
+      "trace_ids": [
+        "8caaa32256f10ba035f90a026386148d"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2337
+      },
+      "fingerprint": "e95365367b1322f8",
+      "id": "api-leaderboard.statement.6762d7648e",
+      "route": "/predictions/leaderboards",
+      "scenario": "api-leaderboard",
+      "score": {
+        "kind": "estimated",
+        "value": 0.2337
+      },
+      "trace_ids": [
+        "219e03045bb08cd6a9326aabcc01b703"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.233
+      },
+      "fingerprint": "ef717d1053f74217",
+      "id": "api-feed-user.statement.2d1e05d31e",
+      "route": "/feed",
+      "scenario": "api-feed-user",
+      "score": {
+        "kind": "estimated",
+        "value": 0.233
+      },
+      "trace_ids": [
+        "8caaa32256f10ba035f90a026386148d"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2314
+      },
+      "fingerprint": "c424fbe9cef7d909",
+      "id": "api-feed-user.statement.0f59f83981",
+      "route": "/feed",
+      "scenario": "api-feed-user",
+      "score": {
+        "kind": "estimated",
+        "value": 0.2314
+      },
+      "trace_ids": [
+        "8caaa32256f10ba035f90a026386148d"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.2253
+      },
+      "fingerprint": "ec145ef4ade2e8ac",
+      "id": "post-create.statement.ee2d67c8f0",
+      "route": "/posts",
+      "scenario": "post-create",
+      "score": {
+        "kind": "estimated",
+        "value": 0.2253
+      },
+      "trace_ids": [
+        "b36cdc54e978a493ae55263c3adfb54e"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "statement",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.1825
+      },
+      "fingerprint": "4ed1f1c6e4e171aa",
+      "id": "api-leaderboard.statement.e788b9cff5",
+      "route": "/predictions/leaderboards",
+      "scenario": "api-leaderboard",
+      "score": {
+        "kind": "estimated",
+        "value": 0.1825
+      },
+      "trace_ids": [
+        "219e03045bb08cd6a9326aabcc01b703"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "connection",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.1606
+      },
+      "fingerprint": null,
+      "id": "api-feed-user.connection.e0291b7791",
+      "route": "/feed",
+      "scenario": "api-feed-user",
+      "score": {
+        "kind": "estimated",
+        "value": 0.1606
+      },
+      "trace_ids": [
+        "8caaa32256f10ba035f90a026386148d"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "connection",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.1507
+      },
+      "fingerprint": null,
+      "id": "api-leaderboard.connection.57de0cc77e",
+      "route": "/predictions/leaderboards",
+      "scenario": "api-leaderboard",
+      "score": {
+        "kind": "estimated",
+        "value": 0.1507
+      },
+      "trace_ids": [
+        "219e03045bb08cd6a9326aabcc01b703"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "connection",
+      "critical_path_ms": {
+        "kind": "estimated",
+        "value": 0.136
+      },
+      "fingerprint": null,
+      "id": "api-search-posts.connection.031e68ec9b",
+      "route": "/search/posts",
+      "scenario": "api-search-posts",
+      "score": {
+        "kind": "estimated",
+        "value": 0.136
+      },
+      "trace_ids": [
+        "cb9d2a8d26429beb348bfac4c0db0f48"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "runner",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 0.0454
+      },
+      "fingerprint": null,
+      "id": "api-feed-guest.runner.0eb4375285",
+      "route": null,
+      "scenario": "api-feed-guest",
+      "score": {
+        "kind": "derived",
+        "value": 0.0454
+      },
+      "trace_ids": [
+        "b68656f9e6548a42e8f57cfc5e2e7794"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "runner",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 0.0303
+      },
+      "fingerprint": null,
+      "id": "api-leaderboard.runner.c74691b557",
+      "route": null,
+      "scenario": "api-leaderboard",
+      "score": {
+        "kind": "derived",
+        "value": 0.0303
+      },
+      "trace_ids": [
+        "219e03045bb08cd6a9326aabcc01b703"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "runner",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 0.0279
+      },
+      "fingerprint": null,
+      "id": "api-search-posts.runner.2094c08aa9",
+      "route": null,
+      "scenario": "api-search-posts",
+      "score": {
+        "kind": "derived",
+        "value": 0.0279
+      },
+      "trace_ids": [
+        "cb9d2a8d26429beb348bfac4c0db0f48"
+      ],
+      "weight": 1
+    },
+    {
+      "component": "runner",
+      "critical_path_ms": {
+        "kind": "derived",
+        "value": 0.0241
+      },
+      "fingerprint": null,
+      "id": "api-feed-user.runner.6b7ce36962",
+      "route": null,
+      "scenario": "api-feed-user",
+      "score": {
+        "kind": "derived",
+        "value": 0.0241
+      },
+      "trace_ids": [
+        "8caaa32256f10ba035f90a026386148d"
+      ],
+      "weight": 1
+    }
+  ],
+  "formula": "score = critical_path_ms * weight. critical_path_ms is the component's time on the critical path of the scenario's typical trace, which is the completed iteration with the median duration. weight is the scenario's weight in the budgets file, or 1 if it has none. Equal scores are ordered by id.",
+  "not_measured": [
+    {
+      "component": "CloudFront",
+      "kind": "uninstrumented"
+    },
+    {
+      "component": "API Gateway",
+      "kind": "uninstrumented"
+    },
+    {
+      "component": "Lambda",
+      "kind": "uninstrumented"
+    },
+    {
+      "component": "RDS",
+      "kind": "uninstrumented"
+    },
+    {
+      "component": "React components",
+      "kind": "uninstrumented"
+    }
+  ],
+  "run": {
+    "commit": "e81f091012737864e4d980e3458076727234a026",
+    "dirty": false,
+    "started_at": "2026-12-29T17:00:00Z"
+  },
+  "schema": 1
+}
