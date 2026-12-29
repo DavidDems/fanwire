@@ -1,0 +1,52 @@
+home-guest-cold at commit 78fbf1dba7ee882adbbcccd3b67116fd507b8ebc
+Trace 732e73fc16f91fdc6aa1b7bc03bda722, 279.84 ms: the completed iteration with the median duration.
+
+Each line is one step, below and to the right of the step that started it. Times are in
+milliseconds, and the start counts from the start of the iteration. Every time taken is
+measured. The kind is that of the start: the browser and the backend have different
+clocks, so a backend step's start is estimated by placing it in the middle of its request.
+The bars show the iteration only: a step that outlasts it is cut off at the right edge.
+
+     start       time  kind       |                                        |  step
+      0.00     279.84  measured   |########################################|  the whole iteration
+      6.68      52.12  measured   |########                                |    request GET static:document
+     35.59      79.81  measured   |     ###########                        |    request GET static:script
+     36.94      41.63  measured   |     ######                             |    request GET static:script
+     37.14      50.50  measured   |     #######                            |    request GET static:script
+     37.29      50.33  measured   |     #######                            |    request GET static:script
+     42.56      56.44  measured   |      ########                          |    request GET static:script
+     50.10      38.77  measured   |       #####                            |    request GET static:script
+     52.06      46.96  measured   |       #######                          |    request GET static:script
+     52.23      41.04  measured   |       ######                           |    request GET static:stylesheet
+     52.37      36.02  measured   |       #####                            |    request GET static:stylesheet
+     64.41     187.86  measured   |         ###########################    |    request GET /feed
+    108.64      99.40  estimated  |               ##############           |      GET /feed
+    108.90       3.09  estimated  |               #                        |        fastapi.dependencies
+    112.23      94.92  estimated  |                #############           |        fastapi.endpoint
+    112.48       0.36  estimated  |                #                       |          db.connect
+    113.12      80.84  estimated  |                ###########             |          db.query cef5d7711aeed9b2 WITH weighted AS MATERIALIZED (SELECT counted.id AS id, counted.author_id AS author_id, counted.l...
+    195.54       3.71  estimated  |                           #            |          db.query e9ddfdf037a90053 SELECT users.id, users.cognito_sub, users.username, users.description, users.date_of_birth, users...
+    200.27       0.52  estimated  |                            #           |          db.query 410ef4dafe61270a SELECT post_likes.post_id, count(*) AS count_1 FROM post_likes WHERE post_likes.post_id IN (...) ...
+    201.56       1.22  estimated  |                            #           |          db.query 1d0bd4496b8a9bc1 SELECT posts.parent_post_id, count(*) AS count_1 FROM posts WHERE posts.parent_post_id IN (...) A...
+    203.48       1.13  estimated  |                             #          |          db.query 4c2584649ad41cf1 SELECT posts.original_post_id, count(*) AS count_1 FROM posts WHERE posts.original_post_id IN (.....
+    205.12       0.57  estimated  |                             #          |          db.query 0e5d1ed7c88a419d SELECT event_mentions.post_id, event_mentions.game_id FROM event_mentions WHERE event_mentions.po...
+    206.26       0.39  estimated  |                             #          |          db.query 95cb5a9ec5c1fcc1 SELECT media.id, media.uploader_id, media.post_id, media.s3_key_quarantine, media.s3_key_thumbnai...
+    207.35       0.24  estimated  |                             #          |        fastapi.serialization
+    163.91      56.74  measured   |                       ########         |    request GET static:script
+    168.23      63.94  measured   |                        #########       |    request GET static:script
+    209.21      40.59  measured   |                             ######     |    request GET static:script
+    209.46      42.81  measured   |                             #######    |    request GET static:script
+    210.00      39.81  measured   |                              #####     |    request GET static:script
+    210.13      20.08  measured   |                              ##        |    request GET static:stylesheet
+    210.23      21.92  measured   |                              ###       |    request GET static:stylesheet
+    220.69      11.50  measured   |                               ##       |    request GET static:image
+    221.09      35.18  measured   |                               #####    |    request GET /predictions/model
+    234.77       7.83  estimated  |                                 #      |      GET /predictions/model
+    235.06       1.03  estimated  |                                 #      |        fastapi.dependencies
+    236.43       5.04  estimated  |                                 #      |        fastapi.endpoint
+    236.93       0.45  estimated  |                                 #      |          db.connect
+    237.87       1.14  estimated  |                                  #     |          db.query 9530e37a5f1415fd SELECT prediction_models.id, prediction_models.key, prediction_models.name, prediction_models.des...
+    239.82       0.37  estimated  |                                  #     |          db.query 52151a36a761ea23 SELECT model_predictions.season, model_predictions.home_win_prob, model_predictions.home_won FROM...
+    240.73       0.39  estimated  |                                  #     |          db.query 269bf8611ebc1497 SELECT prediction_backtests.id, prediction_backtests.model_id, prediction_backtests.first_season,...
+    241.67       0.24  estimated  |                                  #     |        fastapi.serialization
+    247.89      10.68  measured   |                                   #    |    request GET static:other

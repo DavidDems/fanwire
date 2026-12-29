@@ -1,0 +1,79 @@
+thread-open at commit 78fbf1dba7ee882adbbcccd3b67116fd507b8ebc
+Trace 9760245776baef85e31adc51ce884791, 227.17 ms: the completed iteration with the median duration.
+
+Each line is one step, below and to the right of the step that started it. Times are in
+milliseconds, and the start counts from the start of the iteration. Every time taken is
+measured. The kind is that of the start: the browser and the backend have different
+clocks, so a backend step's start is estimated by placing it in the middle of its request.
+The bars show the iteration only: a step that outlasts it is cut off at the right edge.
+
+     start       time  kind       |                                        |  step
+      0.00     227.17  measured   |########################################|  the whole iteration
+      5.78      28.00  measured   | ####                                   |    request GET static:document
+     27.39      41.63  measured   |    ########                            |    request GET static:script
+     29.02      29.63  measured   |     #####                              |    request GET static:script
+     29.24      29.44  measured   |     #####                              |    request GET static:script
+     29.39      29.30  measured   |     #####                              |    request GET static:script
+     29.55      29.16  measured   |     #####                              |    request GET static:script
+     29.74      28.99  measured   |     #####                              |    request GET static:script
+     29.89      28.86  measured   |     #####                              |    request GET static:script
+     30.05      23.33  measured   |     ####                               |    request GET static:stylesheet
+     30.21      23.72  measured   |     ####                               |    request GET static:stylesheet
+    118.81      56.18  measured   |                    ##########          |    request GET static:script
+    118.94      56.02  measured   |                    ##########          |    request GET static:script
+    153.17      39.71  measured   |                          #######       |    request GET static:script
+    153.87      39.03  measured   |                           ######       |    request GET static:script
+    154.92      38.00  measured   |                           ######       |    request GET static:script
+    155.12      19.13  measured   |                           ###          |    request GET static:stylesheet
+    155.30      18.98  measured   |                           ###          |    request GET static:stylesheet
+    158.78      15.51  measured   |                           ###          |    request GET static:image
+    159.08     116.08  measured   |                            ############|    request GET /feed
+    163.85     106.54  estimated  |                            ############|      GET /feed
+    164.26       1.89  estimated  |                            #           |        fastapi.dependencies
+    166.39     103.13  estimated  |                             ###########|        fastapi.endpoint
+    166.57       0.33  estimated  |                             #          |          db.connect
+    167.27      93.05  estimated  |                             ###########|          db.query cef5d7711aeed9b2 WITH weighted AS MATERIALIZED (SELECT counted.id AS id, counted.author_id AS author_id, counted.l...
+    261.60       1.91  estimated  |                                       #|          db.query e9ddfdf037a90053 SELECT users.id, users.cognito_sub, users.username, users.description, users.date_of_birth, users...
+    264.19       0.37  estimated  |                                       #|          db.query 410ef4dafe61270a SELECT post_likes.post_id, count(*) AS count_1 FROM post_likes WHERE post_likes.post_id IN (...) ...
+    265.16       0.82  estimated  |                                       #|          db.query 1d0bd4496b8a9bc1 SELECT posts.parent_post_id, count(*) AS count_1 FROM posts WHERE posts.parent_post_id IN (...) A...
+    266.51       0.79  estimated  |                                       #|          db.query 4c2584649ad41cf1 SELECT posts.original_post_id, count(*) AS count_1 FROM posts WHERE posts.original_post_id IN (.....
+    267.71       0.57  estimated  |                                       #|          db.query 0e5d1ed7c88a419d SELECT event_mentions.post_id, event_mentions.game_id FROM event_mentions WHERE event_mentions.po...
+    268.81       0.36  estimated  |                                       #|          db.query 95cb5a9ec5c1fcc1 SELECT media.id, media.uploader_id, media.post_id, media.s3_key_quarantine, media.s3_key_thumbnai...
+    269.70       0.22  estimated  |                                       #|        fastapi.serialization
+    160.75      39.30  measured   |                            #######     |    request GET /predictions/model
+    175.56       9.66  estimated  |                              ##        |      GET /predictions/model
+    175.77       1.21  estimated  |                              #         |        fastapi.dependencies
+    177.40       6.82  estimated  |                               #        |        fastapi.endpoint
+    177.95       1.05  estimated  |                               #        |          db.connect
+    179.41       2.10  estimated  |                               #        |          db.query 9530e37a5f1415fd SELECT prediction_models.id, prediction_models.key, prediction_models.name, prediction_models.des...
+    182.19       0.39  estimated  |                                #       |          db.query 52151a36a761ea23 SELECT model_predictions.season, model_predictions.home_win_prob, model_predictions.home_won FROM...
+    183.04       0.84  estimated  |                                #       |          db.query 269bf8611ebc1497 SELECT prediction_backtests.id, prediction_backtests.model_id, prediction_backtests.first_season,...
+    184.39       0.28  estimated  |                                #       |        fastapi.serialization
+    161.32      44.11  measured   |                            ########    |    request GET /feed/thread/{post_id}
+    171.00      24.75  estimated  |                              ####      |      GET /feed/thread/{post_id}
+    171.29       3.07  estimated  |                              #         |        fastapi.dependencies
+    174.57      20.03  estimated  |                              ####      |        fastapi.endpoint
+    174.76       0.88  estimated  |                              #         |          db.connect
+    175.88       0.64  estimated  |                              #         |          db.query a823b1462d20a2c2 SELECT posts.id, posts.author_id, posts.text, posts.is_reply, posts.parent_post_id, posts.is_repo...
+    177.39       1.80  estimated  |                               #        |          db.query 378e51a3f03797fb SELECT posts.id FROM posts WHERE posts.id IN (...) AND posts.deleted_at IS NOT NULL
+    179.77       1.90  estimated  |                               #        |          db.query c556a6d692bd4210 SELECT posts.id, posts.author_id, posts.text, posts.is_reply, posts.parent_post_id, posts.is_repo...
+    182.35       2.10  estimated  |                                #       |          db.query f4c9737056eb2111 SELECT posts.id, posts.author_id, posts.text, posts.is_reply, posts.parent_post_id, posts.is_repo...
+    185.07       0.39  estimated  |                                #       |          db.query 378e51a3f03797fb SELECT posts.id FROM posts WHERE posts.id IN (...) AND posts.deleted_at IS NOT NULL
+    186.08       1.13  estimated  |                                #       |          db.query e9ddfdf037a90053 SELECT users.id, users.cognito_sub, users.username, users.description, users.date_of_birth, users...
+    187.89       0.51  estimated  |                                 #      |          db.query 410ef4dafe61270a SELECT post_likes.post_id, count(*) AS count_1 FROM post_likes WHERE post_likes.post_id IN (...) ...
+    189.20       1.08  estimated  |                                 #      |          db.query 1d0bd4496b8a9bc1 SELECT posts.parent_post_id, count(*) AS count_1 FROM posts WHERE posts.parent_post_id IN (...) A...
+    191.09       1.14  estimated  |                                 #      |          db.query 4c2584649ad41cf1 SELECT posts.original_post_id, count(*) AS count_1 FROM posts WHERE posts.original_post_id IN (.....
+    192.76       0.52  estimated  |                                 #      |          db.query 0e5d1ed7c88a419d SELECT event_mentions.post_id, event_mentions.game_id FROM event_mentions WHERE event_mentions.po...
+    193.86       0.38  estimated  |                                  #     |          db.query 95cb5a9ec5c1fcc1 SELECT media.id, media.uploader_id, media.post_id, media.s3_key_quarantine, media.s3_key_thumbnai...
+    194.80       0.26  estimated  |                                  #     |        fastapi.serialization
+    194.18       9.88  measured   |                                  #     |    request GET static:other
+    210.92      23.12  measured   |                                     ###|    request GET /events/games/recent
+    214.93      15.10  estimated  |                                     ###|      GET /events/games/recent
+    215.19       0.65  estimated  |                                     #  |        fastapi.dependencies
+    216.08      12.02  estimated  |                                      ##|        fastapi.endpoint
+    216.96       0.34  estimated  |                                      # |          db.connect
+    217.71       1.08  estimated  |                                      # |          db.query 0b240a80fb773534 SELECT games.id, games.nba_game_id, games.home_team_id, games.away_team_id, games.date, games.sea...
+    219.46       0.37  estimated  |                                      # |          db.query f410dd8a150240c1 SELECT teams.id, teams.nba_team_id, teams.name, teams.abbreviation, teams.conference, teams.divis...
+    221.62       0.59  estimated  |                                       #|          db.query 8687ff34ed2e072c SELECT teams.id, teams.nba_team_id, teams.name, teams.abbreviation, teams.conference, teams.divis...
+    224.59       1.57  estimated  |                                       #|          db.query 3891ad9204a8fc67 SELECT teams.id, teams.nba_team_id, teams.name, teams.abbreviation, teams.conference, teams.divis...
+    228.34       0.34  estimated  |                                       #|        fastapi.serialization
