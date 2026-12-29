@@ -1,0 +1,90 @@
+season-open at commit 7a0346d37800d6aa97b113547609460faac5be1a
+Trace 5840dd838398e692f667e12dcf0741a9, 205.14 ms: the completed iteration with the median duration.
+
+Each line is one step, below and to the right of the step that started it. Times are in
+milliseconds, and the start counts from the start of the iteration. Every time taken is
+measured. The kind is that of the start: the browser and the backend have different
+clocks, so a backend step's start is estimated by placing it in the middle of its request.
+The bars show the iteration only: a step that outlasts it is cut off at the right edge.
+
+     start       time  kind       |                                        |  step
+      0.00     205.14  measured   |########################################|  the whole iteration
+      4.73      21.55  measured   |#####                                   |    request GET static:document
+     26.31      40.65  measured   |     ########                           |    request GET static:script
+     26.55      22.57  measured   |     ####                               |    request GET static:script
+     26.67      30.74  measured   |     ######                             |    request GET static:script
+     26.78      30.64  measured   |     ######                             |    request GET static:script
+     26.88      32.99  measured   |     ######                             |    request GET static:script
+     26.99      30.45  measured   |     ######                             |    request GET static:script
+     27.10      30.33  measured   |     ######                             |    request GET static:script
+     27.20      30.19  measured   |     ######                             |    request GET static:stylesheet
+     27.30      30.08  measured   |     ######                             |    request GET static:stylesheet
+     99.72      29.97  measured   |                   ######               |    request GET static:script
+    100.37      29.31  measured   |                   ######               |    request GET static:script
+    113.24      16.47  measured   |                      ###               |    request GET static:script
+    113.54       6.40  measured   |                      #                 |    request GET static:stylesheet
+    118.90       9.71  measured   |                       ##               |    request GET static:image
+    120.11      19.16  measured   |                       ####             |    request GET /predictions/model
+    126.91       5.55  estimated  |                        #               |      GET /predictions/model
+    127.11       0.46  estimated  |                        #               |        fastapi.dependencies
+    127.73       3.66  estimated  |                        #               |        fastapi.endpoint
+    128.15       0.31  estimated  |                        #               |          db.connect
+    128.79       0.70  estimated  |                         #              |          db.query 9530e37a5f1415fd SELECT prediction_models.id, prediction_models.key, prediction_models.name, prediction_models.des...
+    130.08       0.26  estimated  |                         #              |          db.query 52151a36a761ea23 SELECT model_predictions.season, model_predictions.home_win_prob, model_predictions.home_won FROM...
+    130.79       0.33  estimated  |                         #              |          db.query 269bf8611ebc1497 SELECT prediction_backtests.id, prediction_backtests.model_id, prediction_backtests.first_season,...
+    131.54       0.31  estimated  |                         #              |        fastapi.serialization
+    135.73       5.86  measured   |                          #             |    request GET static:other
+    145.37       9.18  measured   |                            ##          |    request GET static:script
+    145.82       9.53  measured   |                            ##          |    request GET static:script
+    146.23      10.42  measured   |                            ##          |    request GET static:script
+    146.58      10.17  measured   |                            ##          |    request GET static:script
+    146.71      11.36  measured   |                            ##          |    request GET static:script
+    146.83      11.42  measured   |                            ##          |    request GET static:script
+    149.48       9.10  measured   |                             #          |    request GET static:stylesheet
+    150.24       9.41  measured   |                             ##         |    request GET static:script
+    150.71      11.97  measured   |                             ##         |    request GET static:script
+    150.84       8.77  measured   |                             ##         |    request GET static:stylesheet
+    150.91      11.77  measured   |                             ##         |    request GET static:script
+    151.54       8.11  measured   |                             ##         |    request GET static:stylesheet
+    151.66      11.13  measured   |                             ##         |    request GET static:script
+    151.75      11.41  measured   |                             ##         |    request GET static:script
+    151.84      10.96  measured   |                             ##         |    request GET static:script
+    151.93      10.98  measured   |                             ##         |    request GET static:script
+    152.02      10.67  measured   |                             ##         |    request GET static:stylesheet
+    166.35       8.72  measured   |                                ##      |    request GET /events/seasons
+    168.92       3.58  estimated  |                                #       |      GET /events/seasons
+    169.13       0.39  estimated  |                                #       |        fastapi.dependencies
+    169.69       2.33  estimated  |                                 #      |        fastapi.endpoint
+    169.95       0.28  estimated  |                                 #      |          db.connect
+    170.49       1.32  estimated  |                                 #      |          db.query 49ad7eb0efb69d4a SELECT DISTINCT games.season FROM games ORDER BY games.season DESC
+    172.14       0.12  estimated  |                                 #      |        fastapi.serialization
+    166.53       9.03  measured   |                                ##      |    request GET /events/teams
+    169.12       3.85  estimated  |                                #       |      GET /events/teams
+    169.27       0.39  estimated  |                                 #      |        fastapi.dependencies
+    169.88       2.32  estimated  |                                 #      |        fastapi.endpoint
+    170.01       0.34  estimated  |                                 #      |          db.connect
+    170.54       0.79  estimated  |                                 #      |          db.query f410dd8a150240c1 SELECT teams.id, teams.nba_team_id, teams.name, teams.abbreviation, teams.conference, teams.divis...
+    172.33       0.30  estimated  |                                 #      |        fastapi.serialization
+    178.69      11.41  measured   |                                  ###   |    request GET /events/seasons/{season}/champion
+    182.36       4.07  estimated  |                                   #    |      GET /events/seasons/{season}/champion
+    182.50       0.29  estimated  |                                   #    |        fastapi.dependencies
+    182.93       2.77  estimated  |                                   #    |        fastapi.endpoint
+    183.16       0.21  estimated  |                                   #    |          db.connect
+    183.57       0.51  estimated  |                                   #    |          db.query f0bbfd47dcb03c96 SELECT EXISTS (SELECT * FROM games WHERE games.season = %(season_1)s::VARCHAR) AS anon_1
+    184.77       0.72  estimated  |                                    #   |          db.query 1977ef5cb13ae97d SELECT teams.id, teams.nba_team_id, teams.name, teams.abbreviation, teams.conference, teams.divis...
+    185.81       0.23  estimated  |                                    #   |        fastapi.serialization
+    178.93      15.88  measured   |                                  ###   |    request GET /events/seasons/{season}/standings
+    181.30      11.14  estimated  |                                   ##   |      GET /events/seasons/{season}/standings
+    181.44       0.72  estimated  |                                   #    |        fastapi.dependencies
+    182.33       9.39  estimated  |                                   ##   |        fastapi.endpoint
+    182.55       0.19  estimated  |                                   #    |          db.connect
+    182.96       2.56  estimated  |                                   #    |          db.query f0bbfd47dcb03c96 SELECT EXISTS (SELECT * FROM games WHERE games.season = %(season_1)s::VARCHAR) AS anon_1
+    185.97       0.98  estimated  |                                    #   |          db.query 8687ff34ed2e072c SELECT teams.id, teams.nba_team_id, teams.name, teams.abbreviation, teams.conference, teams.divis...
+    189.57       1.26  estimated  |                                    #   |          db.query 3891ad9204a8fc67 SELECT teams.id, teams.nba_team_id, teams.name, teams.abbreviation, teams.conference, teams.divis...
+    191.86       0.30  estimated  |                                     #  |        fastapi.serialization
+    179.05      16.25  measured   |                                  ####  |    request GET /ratings/teams
+    181.52      11.32  estimated  |                                   ##   |      GET /ratings/teams
+    181.61       1.30  estimated  |                                   #    |        fastapi.dependencies
+    183.07       3.46  estimated  |                                   #    |        fastapi.endpoint
+    183.16       1.10  estimated  |                                   #    |          db.connect
+    184.44       1.88  estimated  |                                   #    |          db.query 5577debdd88af10c SELECT DISTINCT team_season_ratings.season FROM team_season_ratings
