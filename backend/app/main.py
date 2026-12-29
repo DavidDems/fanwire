@@ -65,4 +65,4 @@ handler = Mangum(app)
 
 # Build the per-container pieces during Lambda's init phase, not inside the
 # first request (INFRA-014, app.cold_start).
-warm_up_if_lambda()
+warm_up_if_lambda(handler)
