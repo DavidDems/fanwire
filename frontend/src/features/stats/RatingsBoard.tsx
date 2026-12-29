@@ -8,7 +8,7 @@ import {
   type RatingScope,
 } from "../../api/ratings";
 import { seasonsQuery } from "../../api/stats";
-import { Field } from "../../components/FormField";
+import { RatingHeading } from "../../components/RatingHeading";
 import {
   NoSeason,
   SeasonSelect,
@@ -16,7 +16,6 @@ import {
 import navStyles from "../../components/stats-nav/StatsNav.module.css";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
-import { InfoHeading } from "../../components/ui/InfoHeading";
 import { InlineAlert } from "../../components/ui/InlineAlert";
 import { ColumnHeader, ScrollTable } from "../../components/ui/ScrollTable";
 import { SegmentedTabs } from "../../components/ui/SegmentedTabs";
@@ -44,17 +43,14 @@ function tabOf(value: string | null): (typeof TABS)[number] {
  * `GET /ratings/players`, 50 a page.
  *
  * **The address holds the state**: `?tab=` (Current is the default and is not
- * written), `?season=` (the Season tab; absent means the newest), `?page=`
- * (1-based) and `?provisional=1`. Every control replaces the history entry.
- * Provisional ratings (a player not yet seen for long enough) are hidden
- * unless asked for; All-time always includes them, so its checkbox is checked
- * and disabled, and the address keeps the other tabs' choice. Every figure and the rank are the response's.
+ * written), `?season=` (the Season tab; absent means the newest) and `?page=`
+ * (1-based). Every control replaces the history entry. Every figure and the
+ * rank are the response's.
  */
 export function RatingsBoard() {
   const [params, setParams] = useSearchParams();
   const tab = tabOf(params.get("tab"));
   const allTime = tab.scope === "all-time";
-  const includeProvisional = allTime || params.get("provisional") === "1";
   const rawPage = Number(params.get("page"));
   const page = Number.isSafeInteger(rawPage) && rawPage > 1 ? rawPage : 1;
 
@@ -68,7 +64,7 @@ export function RatingsBoard() {
   const season = params.get("season") ?? options[0] ?? null;
   const waitingForSeason = tab.scope === "season" && season === null;
   const read = usePlayerRatings(
-    { scope: tab.scope, season, includeProvisional, page },
+    { scope: tab.scope, season, page },
     !waitingForSeason,
   );
 
@@ -93,12 +89,7 @@ export function RatingsBoard() {
 
   return (
     <section className={styles.board}>
-      <InfoHeading
-        heading={<h2>Fanwire Rating</h2>}
-        to="/predictions/model"
-        label="How the Fanwire Rating works"
-        tip="Every player rated from how his team does while he is on the floor. Click on 'i' to read more about the Fanwire Rating."
-      />
+      <RatingHeading />
       <SegmentedTabs
         label="Leaderboard"
         tabs={TABS.map(({ id, label }) => ({ id, label }))}
@@ -109,26 +100,6 @@ export function RatingsBoard() {
             season: null,
             page: null,
           })
-        }
-        end={
-          <Field
-            id="ratings-provisional"
-            label="Show provisional ratings"
-            layout="checkbox"
-          >
-            <input
-              id="ratings-provisional"
-              type="checkbox"
-              checked={includeProvisional}
-              disabled={allTime}
-              onChange={(event) =>
-                write({
-                  provisional: event.target.checked ? "1" : null,
-                  page: null,
-                })
-              }
-            />
-          </Field>
         }
       >
         <div className={styles.board}>

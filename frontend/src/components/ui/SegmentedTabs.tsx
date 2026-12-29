@@ -23,11 +23,6 @@ export interface SegmentedTabsProps {
    * in another bar's row).
    */
   children?: ReactNode | ((bar: ReactNode) => ReactNode);
-  /**
-   * Something to set after the tablist, in one row, at the row's end (the
-   * records tab's view bar). The row wraps when the two do not fit.
-   */
-  end?: ReactNode;
 }
 
 /**
@@ -44,7 +39,6 @@ export function SegmentedTabs({
   value,
   onChange,
   children,
-  end,
 }: SegmentedTabsProps) {
   const base = useId();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -98,41 +92,19 @@ export function SegmentedTabs({
       })}
     </div>
   );
-  const bar =
-    end === undefined ? tablist : <SegmentedRow start={tablist} end={end} />;
   const placed = typeof children === "function";
 
   return (
     <div className={styles.segmented}>
-      {placed ? null : bar}
+      {placed ? null : tablist}
       <div
         role="tabpanel"
         id={panelId}
         aria-labelledby={tabId(value)}
         tabIndex={0}
       >
-        {placed ? children(bar) : children}
+        {placed ? children(tablist) : children}
       </div>
-    </div>
-  );
-}
-
-/**
- * The row `end` lays out, for a caller that sets a bar beside other things
- * (the records tab's season picker): `start` at the row's start, `end` at
- * its end, wrapping to a line of its own when the two do not fit.
- */
-export function SegmentedRow({
-  start,
-  end,
-}: {
-  start?: ReactNode;
-  end: ReactNode;
-}) {
-  return (
-    <div className={styles.row}>
-      {start}
-      <div className={styles.end}>{end}</div>
     </div>
   );
 }
