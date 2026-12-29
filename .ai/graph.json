@@ -5017,6 +5017,7 @@
     {"source": "wiki/CodeContext/FrontendUI/components-map-pages.md", "target": "wiki/CodeContext/FrontendUI/layout.md", "kind": "cites-section", "detail": "\u00a73"},
     {"source": "wiki/CodeContext/FrontendUI/components-map-pages.md", "target": "wiki/CodeContext/FrontendUI/tokens.md", "kind": "link"},
     {"source": "wiki/CodeContext/FrontendUI/components-map-pages.md", "target": "wiki/CodeContext/Modules/0x08i-frontend-stats.md", "kind": "link"},
+    {"source": "wiki/CodeContext/FrontendUI/components-map-pages.md", "target": "wiki/CodeContext/Modules/0x08m-frontend-ratings.md", "kind": "link"},
     {"source": "wiki/CodeContext/FrontendUI/components-map-posts.md", "target": "wiki/CodeContext/FrontendUI/components.md", "kind": "link"},
     {"source": "wiki/CodeContext/FrontendUI/components-map-posts.md", "target": "wiki/CodeContext/FrontendUI/tokens.md", "kind": "link"},
     {"source": "wiki/CodeContext/FrontendUI/components-map-posts.md", "target": "wiki/CodeContext/Modules/0x08k-frontend-account.md", "kind": "link"},
