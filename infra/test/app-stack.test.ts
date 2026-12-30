@@ -417,6 +417,44 @@ describe('App stack: triggers', () => {
     });
   });
 
+  test('the access log holds times and a request id, never an address or a caller (ADR 0062)', () => {
+    const [stage] = Object.values(resourcesOfType(raw(), 'AWS::ApiGatewayV2::Stage'));
+    const settings = stage!.Properties?.AccessLogSettings as { Format: string };
+    expect(JSON.parse(settings.Format)).toEqual({
+      request_id: '$context.requestId',
+      status: '$context.status',
+      total_ms: '$context.responseLatency',
+      lambda_ms: '$context.integrationLatency',
+      bytes: '$context.responseLength',
+    });
+  });
+
+  test('one rule keeps an Api container warm: GET /health every five minutes, no retries (ADR 0062)', () => {
+    const [apiId] = fn('api');
+    const rules = Object.values(resourcesOfType(raw(), 'AWS::Events::Rule')).filter((r) =>
+      JSON.stringify(r.Properties?.Targets).includes(`"${apiId}"`),
+    );
+    expect(rules).toHaveLength(1);
+    expect(rules[0]!.Properties?.ScheduleExpression).toBe('rate(5 minutes)');
+    const targets = rules[0]!.Properties?.Targets as { Arn: unknown; Input: string; RetryPolicy: unknown }[];
+    expect(targets).toHaveLength(1);
+    expect(targets[0]!.Arn).toEqual({ 'Fn::GetAtt': [apiId, 'Arn'] });
+    expect(targets[0]!.RetryPolicy).toEqual({ MaximumRetryAttempts: 0 });
+    // The shape of an HTTP API event, which Mangum needs to answer it. It carries no
+    // gateway request id and no credentials.
+    expect(JSON.parse(targets[0]!.Input)).toEqual({
+      version: '2.0',
+      rawPath: '/health',
+      rawQueryString: '',
+      headers: {},
+      requestContext: {
+        http: { method: 'GET', path: '/health', protocol: 'HTTP/1.1', sourceIp: '127.0.0.1' },
+        stage: '$default',
+      },
+      isBase64Encoded: false,
+    });
+  });
+
   test('every route requires the origin-verify Lambda authorizer (header identity source, cached)', () => {
     tpl().hasResourceProperties('AWS::ApiGatewayV2::Authorizer', {
       AuthorizerType: 'REQUEST',
@@ -583,17 +621,18 @@ describe('App stack: migration runner', () => {
     const hits = invokersOf(refreshId).filter((h) => h.includes('AWS::Events::Rule'));
     expect(hits).toHaveLength(1);
     const rules = Object.values(resourcesOfType(raw(), 'AWS::Events::Rule'));
-    // AccountDeletionSchedule plus the refresh schedule, nothing else
-    expect(rules).toHaveLength(2);
+    // AccountDeletionSchedule, the Api's keep-warm rule and the refresh schedule, nothing else
+    expect(rules).toHaveLength(3);
     const refreshRules = rules.filter((r) => r.Properties?.ScheduleExpression === 'cron(0 9 * * ? *)');
     expect(refreshRules).toHaveLength(1);
     const targets = refreshRules[0]!.Properties?.Targets as { Arn: unknown; RetryPolicy?: unknown }[];
     expect(targets).toHaveLength(1);
     expect(targets[0]!.Arn).toEqual({ 'Fn::GetAtt': [refreshId, 'Arn'] });
     expect(targets[0]!.RetryPolicy).toEqual({ MaximumRetryAttempts: 0 });
-    // the other rule still targets only the account deletion function
-    const other = rules.find((r) => r !== refreshRules[0])!;
-    expect(JSON.stringify(other.Properties?.Targets)).not.toContain(refreshId);
+    // the other rules do not target it
+    for (const other of rules.filter((r) => r !== refreshRules[0])) {
+      expect(JSON.stringify(other.Properties?.Targets)).not.toContain(refreshId);
+    }
     // and nothing schedules the load or the migration
     expect(invokersOf(fn('sportsDataLoad')[0])).toEqual([]);
     expect(invokersOf(fn('migration')[0])).toEqual([]);

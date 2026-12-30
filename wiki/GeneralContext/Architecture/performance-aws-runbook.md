@@ -4,13 +4,13 @@ type: runbook
 
 # Production performance evidence from AWS
 
-How to read what production already records about its own speed, and the three optional changes that would record more. Local traces ([ADR 0061](../Decisions/0061-performance-measurement-infrastructure.md), `perf/README.md`) cannot show CloudFront, API Gateway, Lambda cold starts or RDS latency. This is where that evidence comes from.
+How to read what production already records about its own speed, and the optional changes that would record more. Local traces ([ADR 0061](../Decisions/0061-performance-measurement-infrastructure.md), `perf/README.md`) cannot show CloudFront, API Gateway, Lambda cold starts or RDS latency. This is where that evidence comes from.
 
 Read [deploy-traps](deploy-traps.md) first. Never load test production from this runbook.
 
 ## Part A: read-only
 
-Every command in this part only reads. None interrupts the service, none needs a rollback, and none returns a request body, token or user text. The logs do hold caller IP addresses, so keep outputs in `$env:TEMP` and paste only the numbers. Run them in one PowerShell window, in order: later steps use variables set in step 2.
+Every command in this part only reads. None interrupts the service, none needs a rollback, and none returns a request body, token or user text. Access log lines from before ADR 0062 hold caller IP addresses, so keep outputs in `$env:TEMP` and paste only the numbers. Run them in one PowerShell window, in order: later steps use variables set in step 2.
 
 **Permissions:** `cloudformation:DescribeStackResources`, `logs:StartQuery`, `logs:GetQueryResults`, `cloudwatch:GetMetricStatistics`, `rds:DescribeDBInstances`, `lambda:GetFunctionConfiguration`. AWS's managed `ReadOnlyAccess` covers them; the account's current SSO permission set is wider than that.
 
@@ -39,7 +39,7 @@ Every command in this part only reads. None interrupts the service, none needs a
    ```powershell
    $dbId = aws cloudformation describe-stack-resources --profile fanwire-workload --region ca-central-1 --stack-name Fanwire-Data --query "StackResources[?ResourceType=='AWS::RDS::DBInstance' && starts_with(LogicalResourceId,'Postgres')].PhysicalResourceId | [0]" --output text; $dbId
    ```
-3. **Lambda duration, cold starts and memory**, last seven days. `cold` is the number of invocations that started a new container; `initP50` is that start's cost, which the caller waits for on top of the duration. An empty `results` with `status` `Running` means wait and repeat the second half with the same `$q`.
+3. **Lambda duration, cold starts and memory**, last seven days. `cold` is the number of invocations that started a new container; `initP50` is that start's cost, which the caller waits for on top of the duration. The keep-warm call every five minutes is counted too, so `cold` over `calls` is not the visitors' share. An empty `results` with `status` `Running` means wait and repeat the second half with the same `$q`.
    ```powershell
    $q = aws logs start-query --profile fanwire-workload --region ca-central-1 --log-group-name $apiLog --start-time ([DateTimeOffset]::UtcNow.AddDays(-7).ToUnixTimeSeconds()) --end-time ([DateTimeOffset]::UtcNow.ToUnixTimeSeconds()) --query-string "filter @type = 'REPORT' | stats count(*) as calls, count(@initDuration) as cold, pct(@duration,50) as p50, pct(@duration,95) as p95, pct(@duration,99) as p99, pct(@initDuration,50) as initP50, max(@maxMemoryUsed/1000/1000) as maxMB" --query queryId --output text; Start-Sleep -Seconds 10; aws logs get-query-results --profile fanwire-workload --region ca-central-1 --query-id $q --output json | Out-File -Encoding utf8 "$env:TEMP\perf-api.json"; Get-Content "$env:TEMP\perf-api.json"
    ```
@@ -73,7 +73,11 @@ Every command in this part only reads. None interrupts the service, none needs a
    ```powershell
    aws cloudwatch get-metric-statistics --profile fanwire-workload --region ca-central-1 --namespace AWS/RDS --metric-name DatabaseConnections --dimensions "Name=DBInstanceIdentifier,Value=$dbId" --start-time (Get-Date).ToUniversalTime().AddDays(-7).ToString('yyyy-MM-ddTHH:mm:ssZ') --end-time (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ') --period 86400 --statistics Maximum --query "sort_by(Datapoints,&Timestamp)" --output json
    ```
-7. **What is switched on.** Expected today: `PassThrough`, then `False`.
+7. **The slowest requests by route**, last day ([ADR 0062](../Decisions/0062-one-warm-server-and-a-request-log.md)). `total` is the gateway's whole time, `lambda` includes a container's start, `app` is the app's own work: a large `lambda` with a small `app` is a cold start.
+   ```powershell
+   $access = aws cloudformation describe-stack-resources --profile fanwire-workload --region ca-central-1 --stack-name Fanwire-App --query "StackResources[?ResourceType=='AWS::Logs::LogGroup' && starts_with(LogicalResourceId,'HttpApiAccessLogs')].PhysicalResourceId | [0]" --output text; $q = aws logs start-query --profile fanwire-workload --region ca-central-1 --log-group-names $apiLog $access --start-time ([DateTimeOffset]::UtcNow.AddDays(-1).ToUnixTimeSeconds()) --end-time ([DateTimeOffset]::UtcNow.ToUnixTimeSeconds()) --query-string "filter ispresent(request_id) | stats max(route) as path, max(app_ms) as app, max(lambda_ms) as lambda, max(total_ms) as total by request_id | sort total desc | limit 25" --query queryId --output text; Start-Sleep -Seconds 10; aws logs get-query-results --profile fanwire-workload --region ca-central-1 --query-id $q --output json
+   ```
+8. **What is switched on.** Expected today: `PassThrough`, then `False`.
    ```powershell
    aws lambda get-function-configuration --profile fanwire-workload --region ca-central-1 --function-name $apiFn --query TracingConfig.Mode --output text
    ```
@@ -85,19 +89,19 @@ Record the numbers, the dates and the deployed revision (`/api/health/version`) 
 
 ## Part B: optional changes
 
-None is made. Each needs the human's yes, then an ordinary pull request to `infra/` and the reviewed deploy. Do not use a mutating CLI command: it would show up as stack drift.
+B2 was made with [ADR 0062](../Decisions/0062-one-warm-server-and-a-request-log.md), with the route from the app because `routeKey` is always `$default`; it is step 7 and left out here. The others are not made. Each needs the human's yes, then an ordinary pull request to `infra/` and the reviewed deploy. Do not use a mutating CLI command: it would show up as stack drift.
 
-| | B1. RDS query metrics | B2. Latency in the API access log | B3. X-Ray on the Api function |
-|---|---|---|---|
-| Purpose | Which production statements take the time | Slowness by route, not only for the whole API | Lambda's own phases per request |
-| Resource | `infra/lib/data-stack.ts`, `enablePerformanceInsights: true` with the default 7-day retention | `infra/lib/app-stack.ts`, a JSON `format` with `routeKey`, `status`, `responseLatency` and `integrationLatency` | `tracing: ACTIVE` on `Api` |
-| Interruption | None: AWS documents no downtime, reboot or failover | None expected; the stage's settings update in place | None expected; a configuration update replaces warm containers |
-| IAM | None at run time. Before deploying, check that the CloudFormation role and any KMS key choice are allowed | None new | `xray:PutTraceSegments` and `xray:PutTelemetryRecords` on the function role **and** in the permissions boundary |
-| Security | Statement text is stored by AWS; readers need `pi:*` read rights | Drops the caller's IP address, so it stores less than today | New data leaves the function; the statement text must stay out |
-| Cost per month | 0: seven days and one million API calls are included. Longer retention is USD 0.002205 per vCPU-hour, about USD 3.22 for this 2-vCPU instance | About 0.2 KB per call at USD 0.55 per GB: about USD 0.11 per million calls, replacing today's line | Free to 100,000 stored traces, then USD 5 per million. Sampling is fixed at 1 per second plus 5 % |
-| Verify | Step 7 prints `True`; top SQL appears in the console | A new log line has both latencies | Traces appear in the console |
-| Rollback | Revert the pull request | Revert the pull request | Revert the pull request |
-| Advice | **Worth doing first** | **Worth doing** | Not now: HTTP APIs do not support X-Ray, so a trace starts at Lambda, and steps 3 to 6 already answer most of it |
+| | B1. RDS query metrics | B3. X-Ray on the Api function |
+|---|---|---|
+| Purpose | Which production statements take the time | Lambda's own phases per request |
+| Resource | `infra/lib/data-stack.ts`, `enablePerformanceInsights: true` with the default 7-day retention | `tracing: ACTIVE` on `Api` |
+| Interruption | None: AWS documents no downtime, reboot or failover | None expected; a configuration update replaces warm containers |
+| IAM | None at run time. Before deploying, check that the CloudFormation role and any KMS key choice are allowed | `xray:PutTraceSegments` and `xray:PutTelemetryRecords` on the function role **and** in the permissions boundary |
+| Security | Statement text is stored by AWS; readers need `pi:*` read rights | New data leaves the function; the statement text must stay out |
+| Cost per month | 0: seven days and one million API calls are included. Longer retention is USD 0.002205 per vCPU-hour, about USD 3.22 for this 2-vCPU instance | Free to 100,000 stored traces, then USD 5 per million. Sampling is fixed at 1 per second plus 5 % |
+| Verify | Step 8 prints `True`; top SQL appears in the console | Traces appear in the console |
+| Rollback | Revert the pull request | Revert the pull request |
+| Advice | **Worth doing first** | Not now: HTTP APIs do not support X-Ray, so a trace starts at Lambda, and steps 3 to 6 already answer most of it |
 
 ## Keeping the cost bounded
 

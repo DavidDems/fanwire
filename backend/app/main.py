@@ -17,6 +17,7 @@ with collector_paused():
     from app.posts.routes import router as posts_router
     from app.predictions.routes import router as predictions_router
     from app.ratings.routes import router as ratings_router
+    from app.request_log import RequestLog
     from app.search.routes import router as search_router
     from app.users.routes import router as users_router
 
@@ -34,6 +35,8 @@ app = FastAPI(
     openapi_url="/openapi.json" if os.environ.get("ENVIRONMENT") == "development" else None,
     telemetry=telemetry_config(),
 )
+
+app.add_middleware(RequestLog)
 
 app.include_router(events_router)
 app.include_router(users_router)
