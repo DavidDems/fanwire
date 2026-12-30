@@ -53,6 +53,15 @@
   overscroll-behavior: contain;
 }
 
+/* size="sm": the content still scrolls, within a lower limit. */
+.small {
+  width: min(100% - 2 * var(--space-4), 24rem);
+}
+
+.small .content {
+  max-height: min(100dvh - 2 * var(--space-5), 28rem);
+}
+
 /* The title and Close stay in view while the body scrolls under them. */
 .header {
   position: sticky;

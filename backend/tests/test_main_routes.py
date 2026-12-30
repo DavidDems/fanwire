@@ -5,7 +5,7 @@ real FastAPI routes wired into app.main, and GET /openapi.json ... reflects
 all of them"). Written before app.main includes any router.
 
 Checks the live OpenAPI schema (FastAPI's own auto-generated
-/openapi.json) rather than re-asserting each route's own behavior --
+document) rather than re-asserting each route's own behavior --
 that's each module's own test_routes.py's job. This test only proves the
 routers are actually registered on the one shared `app` instance, not
 just importable/working in isolation.
@@ -17,8 +17,7 @@ from app.main import app
 
 
 def test_openapi_schema_includes_events_routes():
-    client = TestClient(app)
-    schema = client.get("/openapi.json").json()
+    schema = app.openapi()
     paths = schema["paths"]
 
     assert "/events/teams" in paths
@@ -28,8 +27,7 @@ def test_openapi_schema_includes_events_routes():
 
 
 def test_openapi_schema_includes_users_routes():
-    client = TestClient(app)
-    schema = client.get("/openapi.json").json()
+    schema = app.openapi()
     paths = schema["paths"]
 
     assert "/users" in paths
@@ -39,8 +37,7 @@ def test_openapi_schema_includes_users_routes():
 
 
 def test_openapi_schema_includes_media_routes():
-    client = TestClient(app)
-    schema = client.get("/openapi.json").json()
+    schema = app.openapi()
     paths = schema["paths"]
 
     assert "/media/uploads" in paths
@@ -48,8 +45,7 @@ def test_openapi_schema_includes_media_routes():
 
 
 def test_openapi_schema_includes_posts_routes():
-    client = TestClient(app)
-    schema = client.get("/openapi.json").json()
+    schema = app.openapi()
     paths = schema["paths"]
 
     assert "/posts" in paths
@@ -61,8 +57,7 @@ def test_openapi_schema_includes_posts_routes():
 
 def test_openapi_schema_includes_the_repost_toggle_routes():
     """POSTS-001: POST and DELETE /posts/{post_id}/repost."""
-    client = TestClient(app)
-    paths = client.get("/openapi.json").json()["paths"]
+    paths = app.openapi()["paths"]
 
     assert "/posts/{post_id}/repost" in paths
     assert {"post", "delete"} <= set(paths["/posts/{post_id}/repost"])
@@ -71,8 +66,7 @@ def test_openapi_schema_includes_the_repost_toggle_routes():
 def test_openapi_post_view_carries_the_counters_and_the_reposted_post():
     """POSTS-001: reply_count, repost_count, reposted_by_viewer and
     reposted_post on PostView."""
-    client = TestClient(app)
-    post_view = client.get("/openapi.json").json()["components"]["schemas"]["PostView"]
+    post_view = app.openapi()["components"]["schemas"]["PostView"]
 
     assert {"reply_count", "repost_count", "reposted_by_viewer", "reposted_post"} <= set(
         post_view["properties"]
@@ -81,8 +75,7 @@ def test_openapi_post_view_carries_the_counters_and_the_reposted_post():
 
 
 def test_openapi_schema_includes_feed_routes():
-    client = TestClient(app)
-    schema = client.get("/openapi.json").json()
+    schema = app.openapi()
     paths = schema["paths"]
 
     assert "/feed" in paths
@@ -94,7 +87,7 @@ def test_openapi_get_feed_answers_home_feed_page_through_a_cursor():
     """FEED-004 (ADR 0056): GET /feed takes `cursor` and `limit` (default 4,
     1 to 50) and answers HomeFeedPage; GET /feed/user/{user_id} keeps
     FeedPage and before_id. The frontend's generated types read this."""
-    schema = TestClient(app).get("/openapi.json").json()
+    schema = app.openapi()
     feed = schema["paths"]["/feed"]["get"]
     params = {param["name"]: param for param in feed["parameters"]}
 
@@ -122,8 +115,7 @@ def test_openapi_get_feed_answers_home_feed_page_through_a_cursor():
 
 
 def test_openapi_schema_includes_search_routes():
-    client = TestClient(app)
-    schema = client.get("/openapi.json").json()
+    schema = app.openapi()
     paths = schema["paths"]
 
     assert "/search/accounts" in paths
@@ -133,8 +125,7 @@ def test_openapi_schema_includes_search_routes():
 
 
 def test_health_check_still_works_alongside_the_new_routers():
-    client = TestClient(app)
-    response = client.get("/health")
+    response = TestClient(app).get("/health")
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
 
@@ -142,8 +133,7 @@ def test_health_check_still_works_alongside_the_new_routers():
 def test_openapi_schema_documents_429_on_the_post_creating_routes():
     """POSTS-002: both routes that publish a post answer 429 when the
     author's rate limit refuses it, and the contract says so."""
-    client = TestClient(app)
-    paths = client.get("/openapi.json").json()["paths"]
+    paths = app.openapi()["paths"]
 
     assert "429" in paths["/posts"]["post"]["responses"]
     assert "429" in paths["/posts/{post_id}/repost"]["post"]["responses"]
@@ -151,8 +141,7 @@ def test_openapi_schema_documents_429_on_the_post_creating_routes():
 
 def test_openapi_schema_includes_predictions_routes():
     """PREDICTIONS-001: the predictions router is mounted, flag or no flag."""
-    client = TestClient(app)
-    paths = client.get("/openapi.json").json()["paths"]
+    paths = app.openapi()["paths"]
 
     assert "/predictions/games" in paths
     assert "/predictions/picks/{nba_game_id}" in paths

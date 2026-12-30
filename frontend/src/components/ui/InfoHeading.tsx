@@ -16,6 +16,7 @@ export function InfoHeading({
   to,
   label,
   tip,
+  end,
 }: {
   /** The heading element itself, at the caller's level. */
   heading: ReactNode;
@@ -23,6 +24,8 @@ export function InfoHeading({
   /** The link's accessible name. */
   label: string;
   tip: string;
+  /** Something at the row's end (a section's link). */
+  end?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const id = useId();
@@ -59,6 +62,7 @@ export function InfoHeading({
           </span>
         ) : null}
       </span>
+      {end === undefined ? null : <div className={styles.end}>{end}</div>}
     </div>
   );
 }

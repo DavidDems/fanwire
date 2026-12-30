@@ -79,23 +79,26 @@ export interface PlayerRatingsChoice {
   scope: RatingScope;
   /** The season, for the `season` scope only. */
   season: string | null;
-  includeProvisional: boolean;
   /** 1-based. */
   page: number;
 }
 
-/** One leaderboard page; the previous page stays up while the next loads. */
+/**
+ * One leaderboard page; the previous page stays up while the next loads.
+ * Provisional ratings (a player not yet seen for long enough) are ranked in
+ * All-time only.
+ */
 export function usePlayerRatings(choice: PlayerRatingsChoice, enabled = true) {
-  const { scope, season, includeProvisional, page } = choice;
+  const { scope, season, page } = choice;
   return useQuery({
-    queryKey: ["ratings", "players", scope, season, includeProvisional, page],
+    queryKey: ["ratings", "players", scope, season, page],
     queryFn: async (): Promise<PlayerRatingsOut> => {
       const answer = await apiClient.GET("/ratings/players", {
         params: {
           query: {
             scope,
             ...(scope === "season" && season !== null ? { season } : {}),
-            include_provisional: includeProvisional,
+            include_provisional: scope === "all-time",
             limit: RATINGS_PAGE_SIZE,
             offset: RATINGS_PAGE_SIZE * (page - 1),
           },

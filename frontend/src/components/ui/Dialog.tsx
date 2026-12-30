@@ -45,6 +45,8 @@ export interface DialogProps {
   role?: "dialog" | "alertdialog";
   /** The id of the text that says what the dialog is about (a confirm's question). */
   describedBy?: string;
+  /** `"sm"` for a short list: narrower, and it scrolls well before the viewport's height. */
+  size?: "md" | "sm";
   children: ReactNode;
 }
 
@@ -101,6 +103,7 @@ function OpenDialog({
   detailKey,
   role = "dialog",
   describedBy,
+  size = "md",
   children,
 }: Omit<DialogProps, "open">) {
   const titleId = useId();
@@ -201,7 +204,7 @@ function OpenDialog({
   return (
     <dialog
       ref={ref}
-      className={styles.dialog}
+      className={`${styles.dialog} ${size === "sm" ? styles.small : ""}`}
       role={role === "dialog" ? undefined : role}
       aria-labelledby={titleId}
       aria-describedby={describedBy}

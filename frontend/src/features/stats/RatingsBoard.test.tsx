@@ -7,8 +7,8 @@
  * - An `h2` "Fanwire Rating" and a tablist named "Leaderboard" with Current,
  *   Season and All-time. The address holds the state: `?tab=season|all-time`
  *   (Current is the default and is not written), `?season=` (Season tab only),
- *   `?page=N` (1-based, 1 not written) and `?provisional=1`; every control
- *   replaces the history entry.
+ *   and `?page=N` (1-based, 1 not written); every control replaces the
+ *   history entry.
  * - Each tab is one table, captioned with the tab's name, from
  *   `GET /ratings/players?scope=&season=&include_provisional=&limit=50&offset=`:
  *   columns Rank, Player, Team, Rating (All-time adds Peak season, between
@@ -18,10 +18,9 @@
  *   row (the ui-dev rules). The rating is the whole number sent.
  * - 50 rows a page: "Next" and "Previous" buttons, `offset = 50 × (page − 1)`,
  *   Next only while `page × 50 < total`.
- * - Provisional players are hidden by default (`include_provisional=false`); a
- *   "Show provisional ratings" checkbox asks for them, and such a row says
- *   "Provisional". On All-time it is checked and disabled: that list always
- *   includes them. The other tabs keep the choice made there.
+ * - Provisional players are left out of Current and Season
+ *   (`include_provisional=false`) and always included in All-time, where such
+ *   a row says "Provisional". No tab has a control for it.
  * - The Season tab shows the season picker (`GET /events/seasons`, newest
  *   first, only 1981-82 on) and asks for the address's season, or the newest.
  * - Beside the heading, an "i" icon link "How the Fanwire Rating works" to
@@ -140,35 +139,6 @@ describe("the Current tab", () => {
     expect(query.get("limit")).toBe("50");
     expect(query.get("offset")).toBe("0");
     expect(query.has("season")).toBe(false);
-  });
-
-  it("hides provisional players until asked, and marks them when shown", async () => {
-    const user = userEvent.setup();
-    const players = playerRatingsStub((query) =>
-      page(
-        "current",
-        query.get("include_provisional") === "true"
-          ? [
-              ratingRow(1),
-              ratingRow(2, { name: "Rookie Two", provisional: true }),
-            ]
-          : [ratingRow(1)],
-      ),
-    );
-    server.use(players.handler, seasonsStub().handler);
-    open();
-    await screen.findByRole("table", { name: "Current" });
-    expect(screen.queryByText("Provisional")).not.toBeInTheDocument();
-
-    await user.click(
-      screen.getByRole("checkbox", { name: "Show provisional ratings" }),
-    );
-
-    expect(await screen.findByText("Provisional")).toBeInTheDocument();
-    expect(players.requests.at(-1)!.query.get("include_provisional")).toBe(
-      "true",
-    );
-    expect(address()).toBe("/stats/players?provisional=1");
   });
 
   it("pages fifty at a time, Next only while there is more, and the page is in the address", async () => {
@@ -304,41 +274,20 @@ describe("the All-time tab", () => {
     ).toEqual(["Peak season", "1990-91"]);
   });
 
-  it("always includes provisional ratings: the checkbox is checked and disabled", async () => {
-    const user = userEvent.setup();
-    const players = playerRatingsStub((query) =>
-      page(query.get("scope") as PlayerRatingsOut["scope"], [ratingRow(1)]),
+  it("marks a provisional row", async () => {
+    const players = playerRatingsStub(() =>
+      page("all-time", [
+        ratingRow(1),
+        ratingRow(2, { name: "Rookie Two", provisional: true }),
+      ]),
     );
     server.use(players.handler, seasonsStub().handler);
-    open();
-    await screen.findByRole("table", { name: "Current" });
-    const box = () =>
-      screen.getByRole("checkbox", { name: "Show provisional ratings" });
-    expect(box()).toBeEnabled();
-    expect(box()).not.toBeChecked();
+    open("/stats/players?tab=all-time");
 
-    await user.click(screen.getByRole("tab", { name: "All-time" }));
-
-    await screen.findByRole("table", { name: "All-time" });
-    expect(box()).toBeChecked();
-    expect(box()).toBeDisabled();
-    await waitFor(() =>
-      expect(players.requests.at(-1)!.query.get("scope")).toBe("all-time"),
-    );
-    expect(players.requests.at(-1)!.query.get("include_provisional")).toBe(
-      "true",
-    );
-    const asked = players.requests.length;
-    await user.click(box());
-    expect(box()).toBeChecked();
-    expect(address()).toBe("/stats/players?tab=all-time");
-    expect(players.requests).toHaveLength(asked);
-
-    await user.click(screen.getByRole("tab", { name: "Current" }));
-
-    await screen.findByRole("table", { name: "Current" });
-    expect(box()).toBeEnabled();
-    expect(box()).not.toBeChecked();
+    const table = await screen.findByRole("table", { name: "All-time" });
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(rows[0]).not.toHaveTextContent("Provisional");
+    expect(rows[1]).toHaveTextContent("Provisional");
   });
 
   it("an unknown tab in the address is Current", async () => {
@@ -349,6 +298,31 @@ describe("the All-time tab", () => {
     await screen.findByRole("table", { name: "Current" });
     expect(players.requests[0].query.get("scope")).toBe("current");
   });
+});
+
+describe("provisional ratings", () => {
+  it.each([
+    ["Current", "/stats/players", "false"],
+    ["Season", "/stats/players?tab=season", "false"],
+    ["All-time", "/stats/players?tab=all-time", "true"],
+    // An address saved while there was a checkbox.
+    ["Current", "/stats/players?provisional=1", "false"],
+  ])(
+    "%s at %s has no checkbox and asks with include_provisional=%s",
+    async (name, route, included) => {
+      const players = playerRatingsStub((query) =>
+        page(query.get("scope") as PlayerRatingsOut["scope"], [ratingRow(1)]),
+      );
+      server.use(players.handler, seasonsStub().handler);
+      open(route);
+
+      await screen.findByRole("table", { name });
+      expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+      expect(
+        players.requests.map(({ query }) => query.get("include_provisional")),
+      ).toEqual([included]);
+    },
+  );
 });
 
 describe("the info icon", () => {

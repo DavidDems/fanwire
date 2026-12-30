@@ -405,3 +405,12 @@
   font-weight: var(--font-weight-semibold);
   text-align: right;
 }
+
+/* "Show all": a button drawn as the block's other link, "All ratings". */
+.showAll {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-link);
+}
