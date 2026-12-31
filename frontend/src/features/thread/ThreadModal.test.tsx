@@ -30,7 +30,7 @@
  */
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { RequestHandler } from "msw";
+import { HttpResponse, http, type RequestHandler } from "msw";
 import { describe, expect, it } from "vitest";
 
 import { renderAppAt, type Visitor } from "../../test/app-route";
@@ -41,6 +41,7 @@ import {
   homeFeedStub,
   type PostView,
   testAuthor,
+  testPlainRepost,
   testPostView,
   threadView,
 } from "../../test/feed";
@@ -51,6 +52,7 @@ import {
   threadServer,
   timestampLink,
 } from "../../test/thread";
+import { POST_REMOVED_MESSAGE } from "../../lib/messages";
 
 const ROOT_TEXT = "Raptors in six";
 const EARLY_TEXT = "Bench mob wins it";
@@ -520,7 +522,7 @@ describe("a signed-out reader (criterion 9)", () => {
 /**
  * POSTS-004: a thread whose root the owner deleted. `GET /feed/thread/{id}`
  * answers 200 with `root: null`, `root_deleted: true` and the surviving direct
- * replies; the modal shows a single "Post deleted" line where the root card
+ * replies; the modal shows a single POST_REMOVED_MESSAGE line where the root card
  * would be (no author, text, media or controls), then the replies as usual.
  * Replying to a deleted post is refused by the API (404), so no reply box is
  * offered for it either.
@@ -535,10 +537,10 @@ describe("a thread whose root was deleted (POSTS-004)", () => {
     return dialog;
   }
 
-  it("shows Post deleted above both surviving replies, oldest first", async () => {
+  it("shows the removed-post card above both surviving replies, oldest first", async () => {
     const dialog = await openDeleted("anonymous");
 
-    const placeholder = within(dialog).getByText("Post deleted");
+    const placeholder = within(dialog).getByText(POST_REMOVED_MESSAGE);
     const early = cardIn(dialog, EARLY_TEXT);
     const late = cardIn(dialog, LATE_TEXT);
     expect(precedes(placeholder, early), "the placeholder is first").toBe(true);
@@ -561,6 +563,53 @@ describe("a thread whose root was deleted (POSTS-004)", () => {
     );
     expect(dialog.querySelectorAll("time")).toHaveLength(2);
     expect(within(dialog).queryByRole("textbox")).toBeNull();
+  });
+
+  it("says it in a card of its own, which is no link and opens nothing", async () => {
+    const dialog = await openDeleted("member");
+
+    const message = within(dialog).getByText(POST_REMOVED_MESSAGE);
+    const card = message.closest("article");
+    expect(card).not.toBeNull();
+    expect(card?.textContent).toBe(POST_REMOVED_MESSAGE);
+    expect(card?.querySelector("a, button")).toBeNull();
+  });
+
+  it("with no replies left shows the card alone, not No replies yet", async () => {
+    renderAppAt("/posts/101", "member", [
+      homeFeedStub([homeFeedPage([])]).handler,
+      http.get("*/feed/thread/101", () =>
+        HttpResponse.json(threadView(null, [])),
+      ),
+      gamesAre(),
+    ]);
+    const dialog = await threadDialog();
+
+    expect(
+      await within(dialog).findByText(POST_REMOVED_MESSAGE),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByText("No replies yet.")).toBeNull();
+    expect(within(dialog).queryByRole("textbox")).toBeNull();
+  });
+
+  it("offers no reply to a plain repost whose original was removed", async () => {
+    const repost = testPlainRepost(null, {
+      id: 101,
+      original_post_id: 90,
+      reposted_post_deleted: true,
+    });
+    renderAppAt("/posts/101", "member", [
+      homeFeedStub([homeFeedPage([])]).handler,
+      threadServer([threadView(repost, [])]).handler,
+      gamesAre(),
+    ]);
+    const dialog = await threadDialog();
+
+    expect(
+      await within(dialog).findByText(POST_REMOVED_MESSAGE),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByRole("textbox")).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: "Like" })).toBeNull();
   });
 });
 
@@ -657,7 +706,7 @@ describe("a reply's parent in the thread modal (FRONTEND-034)", () => {
     expect(within(list).queryByText(REPLY_TEXT)).toBeNull();
     expect(within(dialog).getAllByText(REPLY_TEXT)).toHaveLength(1);
     expect(within(list).queryByRole("link", { name: SHOW_THREAD })).toBeNull();
-    expect(within(list).queryByText("Post deleted")).toBeNull();
+    expect(within(list).queryByText(POST_REMOVED_MESSAGE)).toBeNull();
     expect(within(list).queryByText("This post is unavailable")).toBeNull();
   });
 

@@ -30,7 +30,7 @@ import {
   testPlainRepost,
   testPostView,
 } from "../../test/feed";
-import { RATE_LIMITED_MESSAGE } from "../../lib/messages";
+import { POST_REMOVED_MESSAGE, RATE_LIMITED_MESSAGE } from "../../lib/messages";
 import { server } from "../../test/server";
 import { FeedPage } from "./FeedPage";
 import { RepostRateLimited, setReposted } from "./api";
@@ -134,6 +134,37 @@ describe("a repost answered 429", () => {
     await user.click(control("Repost"));
 
     await waitFor(() => expect(within(card()).queryByRole("alert")).toBeNull());
+  });
+});
+
+describe("a post its author has removed since the card loaded", () => {
+  it.each([
+    ["Like", LIKE_PATH],
+    ["Repost", REPOST_PATH],
+  ] as const)(
+    "%s answered 404 says so and rolls the toggle back",
+    async (name, path) => {
+      server.use(http.post(path, refusedWith(404)));
+      const user = await feedShowing(ORIGINAL);
+
+      await user.click(control(name));
+
+      expect(await within(card()).findByRole("alert")).toHaveTextContent(
+        `${POST_REMOVED_MESSAGE}.`,
+      );
+      expect(control(name)).toHaveAttribute("aria-pressed", "false");
+    },
+  );
+
+  it("an unlike answered 404 stays generic: it may only not be liked", async () => {
+    server.use(http.delete(LIKE_PATH, refusedWith(404)));
+    const user = await feedShowing({ ...ORIGINAL, liked_by_viewer: true });
+
+    await user.click(control("Like"));
+
+    expect(await within(card()).findByRole("alert")).toHaveTextContent(
+      GENERIC_TOGGLE_FAILURE,
+    );
   });
 });
 

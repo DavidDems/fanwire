@@ -11,12 +11,19 @@ import { server } from "../../test/server";
 
 describe("Delete my data", () => {
   it("is the last account-settings section and explains what deletion means", async () => {
-    renderSettingsApp("active", new FakeAuthService({ session: testSession() }));
+    renderSettingsApp(
+      "active",
+      new FakeAuthService({ session: testSession() }),
+    );
 
-    const button = await screen.findByRole("button", { name: "Delete my data" });
+    const button = await screen.findByRole("button", {
+      name: "Delete my data",
+    });
     await userEvent.setup().click(button);
 
-    const dialog = screen.getByRole("alertdialog", { name: "Delete all your data?" });
+    const dialog = screen.getByRole("alertdialog", {
+      name: "Delete all your data?",
+    });
     const copy = dialog.textContent ?? "";
     for (const term of [
       "account",
@@ -42,13 +49,18 @@ describe("Delete my data", () => {
   });
 
   it("states the content network's cache limit just before backup expiry, keeping every paragraph", async () => {
-    renderSettingsApp("active", new FakeAuthService({ session: testSession() }));
+    renderSettingsApp(
+      "active",
+      new FakeAuthService({ session: testSession() }),
+    );
 
     await userEvent
       .setup()
       .click(await screen.findByRole("button", { name: "Delete my data" }));
 
-    const dialog = screen.getByRole("alertdialog", { name: "Delete all your data?" });
+    const dialog = screen.getByRole("alertdialog", {
+      name: "Delete all your data?",
+    });
     const elements = Array.from(dialog.querySelectorAll("p"));
     const paragraphs = elements.map((p) =>
       (p.textContent ?? "").replace(/\s+/g, " ").trim(),
@@ -59,7 +71,7 @@ describe("Delete my data", () => {
     for (const existing of [
       "This cannot be undone and recovery is not possible.",
       "Your account, profile, posts, replies, likes, reposts, follows, notifications and images will be deleted.",
-      "Replies other people wrote stay, under an anonymous Post deleted card.",
+      "Replies other people wrote stay, under a card that says the post was removed, with no name on it.",
       backups,
     ]) {
       expect(paragraphs.filter((text) => text === existing)).toHaveLength(1);
@@ -85,10 +97,16 @@ describe("Delete my data", () => {
     );
     renderSettingsApp("active", auth);
 
-    await user.click(await screen.findByRole("button", { name: "Delete my data" }));
-    const dialog = screen.getByRole("alertdialog", { name: "Delete all your data?" });
+    await user.click(
+      await screen.findByRole("button", { name: "Delete my data" }),
+    );
+    const dialog = screen.getByRole("alertdialog", {
+      name: "Delete all your data?",
+    });
     const password = within(dialog).getByLabelText(/password/i);
-    const confirm = within(dialog).getByRole("button", { name: "Delete my data" });
+    const confirm = within(dialog).getByRole("button", {
+      name: "Delete my data",
+    });
     expect(confirm).toBeDisabled();
     await user.type(password, "wrong-password");
     expect(confirm).toBeEnabled();
@@ -97,7 +115,9 @@ describe("Delete my data", () => {
     expect(await within(dialog).findByRole("alert")).toBeInTheDocument();
     expect(auth.callsTo("reauthenticate")).toEqual(["wrong-password"]);
     expect(requests).toEqual([]);
-    expect(screen.getByRole("alertdialog", { name: "Delete all your data?" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("alertdialog", { name: "Delete all your data?" }),
+    ).toBeInTheDocument();
   });
 
   it("reauthenticates, deletes once, signs out, clears the app, and announces success", async () => {
@@ -110,14 +130,23 @@ describe("Delete my data", () => {
       }),
     ]);
     const auth = app.authService as FakeAuthService;
-    app.queryClient.setQueryData(["USERS-008-private-cache-sentinel"], "private");
+    app.queryClient.setQueryData(
+      ["USERS-008-private-cache-sentinel"],
+      "private",
+    );
 
-    await user.click(await screen.findByRole("button", { name: "Delete my data" }));
-    const dialog = screen.getByRole("alertdialog", { name: "Delete all your data?" });
+    await user.click(
+      await screen.findByRole("button", { name: "Delete my data" }),
+    );
+    const dialog = screen.getByRole("alertdialog", {
+      name: "Delete all your data?",
+    });
     await user.type(within(dialog).getByLabelText(/password/i), "my-password");
     const releaseReauthentication = auth.pause();
     try {
-      await user.click(within(dialog).getByRole("button", { name: "Delete my data" }));
+      await user.click(
+        within(dialog).getByRole("button", { name: "Delete my data" }),
+      );
       await waitFor(() => {
         expect(auth.callsTo("reauthenticate")).toEqual(["my-password"]);
       });
@@ -153,12 +182,20 @@ describe("Delete my data", () => {
     );
     renderSettingsApp("active", auth);
 
-    await user.click(await screen.findByRole("button", { name: "Delete my data" }));
-    const dialog = screen.getByRole("alertdialog", { name: "Delete all your data?" });
+    await user.click(
+      await screen.findByRole("button", { name: "Delete my data" }),
+    );
+    const dialog = screen.getByRole("alertdialog", {
+      name: "Delete all your data?",
+    });
     await user.type(within(dialog).getByLabelText(/password/i), "my-password");
-    await user.click(within(dialog).getByRole("button", { name: "Delete my data" }));
+    await user.click(
+      within(dialog).getByRole("button", { name: "Delete my data" }),
+    );
 
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent(/nothing is lost/i);
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      /nothing is lost/i,
+    );
     expect(auth.callsTo("signOut")).toEqual([]);
   });
 });

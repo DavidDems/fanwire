@@ -25,6 +25,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pytest
+from botocore.exceptions import EndpointConnectionError
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
@@ -68,8 +69,29 @@ def publisher():
     return InMemoryEventPublisher()
 
 
+class _Storage:
+    """S3's delete_objects: records the keys, or fails as an outage does."""
+
+    def __init__(self) -> None:
+        self.deleted: set[str] = set()
+        self.down = False
+
+    def delete_objects(self, *, Bucket, Delete):
+        if self.down:
+            raise EndpointConnectionError(endpoint_url="https://s3")
+        self.deleted |= {item["Key"] for item in Delete["Objects"]}
+        return {}
+
+
 @pytest.fixture()
-def app(session_factory, publisher):
+def storage(monkeypatch):
+    fake = _Storage()
+    monkeypatch.setattr("app.posts.dependencies.get_removal_s3_client", lambda: fake)
+    return fake
+
+
+@pytest.fixture()
+def app(session_factory, publisher, storage):
     saved = dict(main_app.dependency_overrides)
 
     def _get_session_override():
@@ -225,7 +247,9 @@ def test_a_second_delete_answers_204_and_keeps_the_first_timestamp(app, client, 
     assert _deleted_at(session_factory, post_id) == first
 
 
-def test_delete_cascades_nothing(app, client, session_factory):
+def test_delete_removes_the_image_and_cascades_to_nothing_else(
+    app, client, session_factory, storage
+):
     with session_factory() as session:
         author = _person(session, "del_cascade")
         other = _person(session, "del_cascade_other")
@@ -236,7 +260,12 @@ def test_delete_cascades_nothing(app, client, session_factory):
                 PostLike(user_id=other.id, post_id=post_id),
                 Report(post_id=post_id, reporter_id=other.id),
                 EventMention(post_id=post_id, game_id=game.id, raw_token="#GameId5501"),
-                Media(uploader_id=author.id, status=MediaStatus.PROCESSED, post_id=post_id),
+                Media(
+                    uploader_id=author.id,
+                    status=MediaStatus.PROCESSED,
+                    post_id=post_id,
+                    s3_key_public="media/1/public.jpg",
+                ),
             ]
         )
         session.commit()
@@ -251,9 +280,65 @@ def test_delete_cascades_nothing(app, client, session_factory):
     assert _count(session_factory, Report, Report.post_id == post_id) == 1
     assert _count(session_factory, EventMention, EventMention.post_id == post_id) == 1
     assert _count(session_factory, Media, Media.post_id == post_id) == 1
+    assert storage.deleted, "the image's files are deleted in the same request"
     assert _count(session_factory, Post, Post.id.in_([reply_id, plain_id, quote_id])) == 3
     for survivor in (reply_id, plain_id, quote_id):
         assert _deleted_at(session_factory, survivor) is None
+
+
+def _with_files(session_factory, media_id: int) -> int:
+    """1 while the image's row still names a file, else 0."""
+    return _count(session_factory, Media, Media.id == media_id, Media.s3_key_public.is_not(None))
+
+
+def _post_with_image(session, author: Person) -> tuple[int, int]:
+    post_id = _post(session, author, text="with an image")
+    media = Media(uploader_id=author.id, status=MediaStatus.PROCESSED, post_id=post_id)
+    session.add(media)
+    session.flush()
+    media.s3_key_public = f"media/{media.id}/public.jpg"
+    media.s3_key_thumbnail = f"media/{media.id}/thumbnail.jpg"
+    session.commit()
+    return post_id, media.id
+
+
+def test_delete_deletes_both_public_files_of_the_image(app, client, session_factory, storage):
+    with session_factory() as session:
+        author = _person(session, "del_files")
+        post_id, media_id = _post_with_image(session, author)
+
+    _delete(app, client, author, post_id)
+
+    assert {f"media/{media_id}/public.jpg", f"media/{media_id}/thumbnail.jpg"} <= storage.deleted
+
+
+def test_a_storage_outage_still_hides_the_post_and_a_repeat_finishes(
+    app, client, session_factory, storage
+):
+    with session_factory() as session:
+        author = _person(session, "del_outage")
+        post_id, media_id = _post_with_image(session, author)
+
+    storage.down = True
+    _delete(app, client, author, post_id)
+    assert client.get(f"/posts/{post_id}").status_code == 404
+    assert _with_files(session_factory, media_id) == 1
+
+    storage.down = False
+    _delete(app, client, author, post_id)
+    assert _with_files(session_factory, media_id) == 0
+
+
+def test_a_refused_delete_touches_no_image(app, client, session_factory, storage):
+    with session_factory() as session:
+        author = _person(session, "del_refused")
+        other = _person(session, "del_refused_other")
+        post_id, media_id = _post_with_image(session, author)
+
+    _as(app, other)
+    assert client.delete(f"/posts/{post_id}", headers=TOKEN).status_code == 403
+    assert storage.deleted == set()
+    assert _with_files(session_factory, media_id) == 1
 
 
 def test_delete_by_someone_else_answers_403_and_leaves_state_and_events_unchanged(

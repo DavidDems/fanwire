@@ -179,3 +179,53 @@ def test_handler_passes_live_runtime_budget_to_shared_runner(lifecycle_case, mon
 
     monkeypatch.setattr(handler, "reconcile_account_deletions", reconcile)
     handler.handler({}, SimpleNamespace(get_remaining_time_in_millis=lambda: remaining[0]))
+
+
+def _idle(*_args, **_kwargs):
+    return {"examined": 0, "completed": 0, "retrying": 0}
+
+
+def _wire(handler, case, monkeypatch, sweep):
+    monkeypatch.setattr(handler, "get_settings", lambda: case.settings)
+    monkeypatch.setattr(handler, "get_s3_client", lambda: case.objects)
+    monkeypatch.setattr(handler, "get_cognito_client", lambda: case.provider)
+    monkeypatch.setattr(handler, "remove_deleted_post_media", sweep)
+
+
+def test_handler_finishes_images_of_deleted_posts_even_when_an_account_needs_a_retry(
+    lifecycle_case, monkeypatch
+):
+    handler = importlib.import_module("app.account_deletion_handler")
+    sweeps = []
+
+    def sweep(_session, **kwargs):
+        sweeps.append(kwargs)
+        return True
+
+    _wire(handler, lifecycle_case, monkeypatch, sweep)
+    monkeypatch.setattr(
+        handler, "reconcile_account_deletions", lambda *_a, **_k: {**_idle(), "retrying": 1}
+    )
+    with pytest.raises(RuntimeError):
+        handler.handler({}, SimpleNamespace(get_remaining_time_in_millis=lambda: 120000))
+    assert len(sweeps) == 1
+    assert sweeps[0]["public_bucket"] == lifecycle_case.settings.media_public_bucket
+    assert sweeps[0]["quarantine_bucket"] == lifecycle_case.settings.media_quarantine_bucket
+    assert "post_id" not in sweeps[0]
+
+
+def test_handler_fails_visibly_when_an_image_could_not_be_deleted(lifecycle_case, monkeypatch):
+    handler = importlib.import_module("app.account_deletion_handler")
+    _wire(handler, lifecycle_case, monkeypatch, lambda _session, **_kwargs: False)
+    monkeypatch.setattr(handler, "reconcile_account_deletions", _idle)
+    with pytest.raises(RuntimeError):
+        handler.handler({}, SimpleNamespace(get_remaining_time_in_millis=lambda: 120000))
+
+
+def test_handler_starts_no_image_removal_without_time_to_finish_it(lifecycle_case, monkeypatch):
+    handler = importlib.import_module("app.account_deletion_handler")
+    sweeps = []
+    _wire(handler, lifecycle_case, monkeypatch, lambda *_a, **_k: sweeps.append(1) or True)
+    monkeypatch.setattr(handler, "reconcile_account_deletions", _idle)
+    handler.handler({}, SimpleNamespace(get_remaining_time_in_millis=lambda: 15000))
+    assert sweeps == []
