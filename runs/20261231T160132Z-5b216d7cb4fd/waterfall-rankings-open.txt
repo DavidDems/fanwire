@@ -1,0 +1,80 @@
+rankings-open at commit 5b216d7cb4fd218fe542386f0188fd9f7b37b786
+Trace f6b6c33bcc7ad0a38b5b614dae01406d, 141.43 ms: the completed iteration with the median duration.
+
+Each line is one step, below and to the right of the step that started it. Times are in
+milliseconds, and the start counts from the start of the iteration. Every time taken is
+measured. The kind is that of the start: the browser and the backend have different
+clocks, so a backend step's start is estimated by placing it in the middle of its request.
+The bars show the iteration only: a step that outlasts it is cut off at the right edge.
+
+     start       time  kind       |                                        |  step
+      0.00     141.43  measured   |########################################|  the whole iteration
+      4.53      18.08  measured   | #####                                  |    request GET static:document
+     17.95      32.56  measured   |     #########                          |    request GET static:script
+     18.84      14.49  measured   |     ####                               |    request GET static:script
+     18.98      16.92  measured   |     #####                              |    request GET static:script
+     21.94      21.90  measured   |      ######                            |    request GET static:script
+     22.10      23.39  measured   |      ######                            |    request GET static:script
+     22.20      23.43  measured   |      ######                            |    request GET static:script
+     22.29      21.57  measured   |      ######                            |    request GET static:script
+     22.38      21.04  measured   |      ######                            |    request GET static:stylesheet
+     22.48      21.36  measured   |      ######                            |    request GET static:stylesheet
+     22.63      23.29  measured   |      ######                            |    request GET static:script
+     22.72      22.98  measured   |      ######                            |    request GET static:script
+     51.25      35.75  measured   |              ##########                |    request GET static:script
+     51.42      35.78  measured   |              ##########                |    request GET static:script
+     52.41      35.47  measured   |              ##########                |    request GET static:script
+     55.70      32.77  measured   |               ##########               |    request GET static:script
+     56.10      32.39  measured   |               ##########               |    request GET static:script
+     56.22      32.58  measured   |               ##########               |    request GET static:script
+     56.29      32.51  measured   |               ##########               |    request GET static:script
+     56.36      32.45  measured   |               ##########               |    request GET static:script
+     56.45      32.37  measured   |               ##########               |    request GET static:script
+     56.53      32.29  measured   |               ##########               |    request GET static:script
+     56.62      29.95  measured   |                ########                |    request GET static:stylesheet
+     56.68      30.11  measured   |                ########                |    request GET static:stylesheet
+    101.21       3.00  measured   |                            #           |    request GET static:image
+    104.00      15.25  measured   |                             ####       |    request GET /predictions/model
+    107.88       7.50  estimated  |                              ##        |      GET /predictions/model
+    108.04       0.64  estimated  |                              #         |        fastapi.dependencies
+    108.99       5.36  estimated  |                              ##        |        fastapi.endpoint
+    109.44       0.52  estimated  |                              #         |          db.connect
+    110.32       1.44  estimated  |                               #        |          db.query 9530e37a5f1415fd SELECT prediction_models.id, prediction_models.key, prediction_models.name, prediction_models.des...
+    112.55       0.44  estimated  |                               #        |          db.query 52151a36a761ea23 SELECT model_predictions.season, model_predictions.home_win_prob, model_predictions.home_won FROM...
+    113.59       0.43  estimated  |                                #       |          db.query 269bf8611ebc1497 SELECT prediction_backtests.id, prediction_backtests.model_id, prediction_backtests.first_season,...
+    114.82       0.26  estimated  |                                #       |        fastapi.serialization
+    111.94       4.89  measured   |                               ##       |    request GET static:other
+    112.39      17.19  measured   |                               #####    |    request GET /users/me
+    116.99       7.97  estimated  |                                 ##     |      GET /users/me
+    117.15       4.56  estimated  |                                 #      |        fastapi.dependencies
+    118.00       0.29  estimated  |                                 #      |          db.connect
+    118.54       0.60  estimated  |                                 #      |          db.query 63673a857a581565 SELECT pg_catalog.pg_class.relname FROM pg_catalog.pg_class JOIN pg_catalog.pg_namespace ON pg_ca...
+    119.61       0.34  estimated  |                                 #      |          db.query c424fbe9cef7d909 SELECT account_authorities.id, account_authorities.issuer, account_authorities.cognito_sub, accou...
+    120.68       0.47  estimated  |                                  #     |          db.query ef2fb35cdd8a76ca SELECT users.id, users.cognito_sub, users.username, users.description, users.date_of_birth, users...
+    121.88       2.53  estimated  |                                  #     |        fastapi.endpoint
+    122.35       0.86  estimated  |                                  #     |          db.query 3a4b47fec37a2fc7 SELECT count(*) AS count_1 FROM follows JOIN users ON users.id = follows.follower_user_id WHERE f...
+    123.69       0.56  estimated  |                                  #     |          db.query 7990830da09eac0c SELECT count(*) AS count_1 FROM follows JOIN users ON users.id = follows.followed_user_id WHERE f...
+    124.57       0.17  estimated  |                                   #    |        fastapi.serialization
+    119.05      22.36  measured   |                                 ###### |    request GET /predictions/leaderboards
+    121.30      17.87  estimated  |                                  ##### |      GET /predictions/leaderboards
+    121.48       4.80  estimated  |                                  #     |        fastapi.dependencies
+    122.66       0.27  estimated  |                                  #     |          db.connect
+    123.27       0.72  estimated  |                                  #     |          db.query 63673a857a581565 SELECT pg_catalog.pg_class.relname FROM pg_catalog.pg_class JOIN pg_catalog.pg_namespace ON pg_ca...
+    124.60       0.34  estimated  |                                   #    |          db.query c424fbe9cef7d909 SELECT account_authorities.id, account_authorities.issuer, account_authorities.cognito_sub, accou...
+    125.52       0.30  estimated  |                                   #    |          db.query e95365367b1322f8 SELECT users.id, users.cognito_sub, users.username, users.description, users.date_of_birth, users...
+    126.48      11.79  estimated  |                                   #### |        fastapi.endpoint
+    126.77       0.25  estimated  |                                   #    |          db.query 4ed1f1c6e4e171aa SELECT users.id FROM users WHERE users.deleted_at IS NOT NULL
+    128.66       5.18  estimated  |                                    #   |          db.query 23bea799fcaf1567 WITH rec AS (SELECT picks.user_id AS user_id, count(*) FILTER (WHERE picks.status = %(status_1)s:...
+    135.14       0.86  estimated  |                                      # |          db.query e9ddfdf037a90053 SELECT users.id, users.cognito_sub, users.username, users.description, users.date_of_birth, users...
+    137.28       0.74  estimated  |                                      # |          db.query bb514e2ea7cf3b4f SELECT prediction_models.key, prediction_models.name, model_predictions.home_win_prob, model_pred...
+    138.41       0.50  estimated  |                                       #|        fastapi.serialization
+    131.34      20.57  measured   |                                     ###|    request GET /notifications
+    136.93       9.40  estimated  |                                      ##|      GET /notifications
+    137.04       7.61  estimated  |                                      ##|        fastapi.dependencies
+    137.92       1.69  estimated  |                                       #|          db.connect
+    139.93       1.71  estimated  |                                       #|          db.query 63673a857a581565 SELECT pg_catalog.pg_class.relname FROM pg_catalog.pg_class JOIN pg_catalog.pg_namespace ON pg_ca...
+    142.16       0.64  estimated  |                                       #|          db.query c424fbe9cef7d909 SELECT account_authorities.id, account_authorities.issuer, account_authorities.cognito_sub, accou...
+    143.84       0.39  estimated  |                                       #|          db.query ef2fb35cdd8a76ca SELECT users.id, users.cognito_sub, users.username, users.description, users.date_of_birth, users...
+    144.87       0.93  estimated  |                                       #|        fastapi.endpoint
+    145.20       0.36  estimated  |                                       #|          db.query 603486c8fd217c25 SELECT notifications.id, notifications.recipient_user_id, notifications.type, notifications.actor...
+    145.97       0.14  estimated  |                                       #|        fastapi.serialization

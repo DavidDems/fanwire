@@ -1,5 +1,5 @@
-player-open at commit 239fe031885c986d0e3166afb50997b00c4c1953
-Trace 50623f9f9f2b71cecf9c8ef3bdafe884, 209.53 ms: the completed iteration with the median duration.
+player-open at commit 5b216d7cb4fd218fe542386f0188fd9f7b37b786
+Trace a4d5c17b8d5469f9d41a3f9fbb9eaacf, 162.75 ms: the completed iteration with the median duration.
 
 Each line is one step, below and to the right of the step that started it. Times are in
 milliseconds, and the start counts from the start of the iteration. Every time taken is
@@ -8,59 +8,59 @@ clocks, so a backend step's start is estimated by placing it in the middle of it
 The bars show the iteration only: a step that outlasts it is cut off at the right edge.
 
      start       time  kind       |                                        |  step
-      0.00     209.53  measured   |########################################|  the whole iteration
-      4.16      25.88  measured   |#####                                   |    request GET static:document
-     31.17      44.76  measured   |     #########                          |    request GET static:script
-     33.25      12.57  measured   |      ##                                |    request GET static:script
-     33.46      24.57  measured   |      #####                             |    request GET static:script
-     33.56      28.85  measured   |      #####                             |    request GET static:script
-     33.64      28.77  measured   |      #####                             |    request GET static:script
-     34.22      24.17  measured   |      #####                             |    request GET static:script
-     34.35      27.92  measured   |      #####                             |    request GET static:script
-     34.44      28.33  measured   |      #####                             |    request GET static:stylesheet
-     34.52      29.64  measured   |      ######                            |    request GET static:stylesheet
-     74.22      40.79  measured   |              #######                   |    request GET static:script
-     74.50      40.52  measured   |              #######                   |    request GET static:script
-     77.86      37.17  measured   |              #######                   |    request GET static:script
-     78.10      37.18  measured   |              ########                  |    request GET static:script
-     78.20      37.10  measured   |              ########                  |    request GET static:script
-     78.28      37.03  measured   |              ########                  |    request GET static:script
-     78.36      36.98  measured   |              ########                  |    request GET static:script
-     78.44      40.01  measured   |              ########                  |    request GET static:script
-     78.54      39.92  measured   |              ########                  |    request GET static:script
-     78.64      39.83  measured   |               #######                  |    request GET static:script
-     79.49      34.42  measured   |               ######                   |    request GET static:stylesheet
-     79.60      35.39  measured   |               ######                   |    request GET static:stylesheet
-    110.35      30.96  measured   |                     #####              |    request GET static:script
-    110.56      22.69  measured   |                     ####               |    request GET static:script
-    131.81       9.48  measured   |                         #              |    request GET static:image
-    133.31      19.15  measured   |                         ####           |    request GET /predictions/model
-    140.13       5.51  estimated  |                          #             |      GET /predictions/model
-    140.31       0.58  estimated  |                          #             |        fastapi.dependencies
-    141.09       3.80  estimated  |                          #             |        fastapi.endpoint
-    141.41       0.27  estimated  |                          #             |          db.connect
-    141.96       0.79  estimated  |                           #            |          db.query 9530e37a5f1415fd SELECT prediction_models.id, prediction_models.key, prediction_models.name, prediction_models.des...
-    143.36       0.35  estimated  |                           #            |          db.query 52151a36a761ea23 SELECT model_predictions.season, model_predictions.home_win_prob, model_predictions.home_won FROM...
-    144.18       0.39  estimated  |                           #            |          db.query 269bf8611ebc1497 SELECT prediction_backtests.id, prediction_backtests.model_id, prediction_backtests.first_season,...
-    145.08       0.19  estimated  |                           #            |        fastapi.serialization
-    149.39       6.06  measured   |                            #           |    request GET static:other
-    162.10      27.43  measured   |                              ######    |    request GET /events/players/{player_id}
-    164.66      22.32  estimated  |                               ####     |      GET /events/players/{player_id}
-    166.16       0.37  estimated  |                               #        |        fastapi.dependencies
-    166.68      19.37  estimated  |                               ####     |        fastapi.endpoint
-    166.88       0.25  estimated  |                               #        |          db.connect
-    167.34       0.35  estimated  |                               #        |          db.query 78af02737dc92579 SELECT players.id, players.nba_person_id, players.first_name, players.last_name, players.birth_da...
-    170.40       2.43  estimated  |                                #       |          db.query b8edb9d1b985b5f2 SELECT games.game_type, count(*) AS games_played, count(*) FILTER (WHERE player_game_stats.starte...
-    175.49       4.39  estimated  |                                 #      |          db.query 6a11f450c9348ada SELECT games.season, games.game_type, coalesce(team_eras.abbreviation, teams.abbreviation) AS coa...
-    183.28       2.26  estimated  |                                  #     |          db.query eb02e358a9ea613b SELECT games.season, games.game_type, count(*) AS games_played, count(*) FILTER (WHERE player_gam...
-    186.26       0.43  estimated  |                                   #    |        fastapi.serialization
-    162.52      17.92  measured   |                               ###      |    request GET /events/players/{player_id}/games
-    164.88      13.21  estimated  |                               ##       |      GET /events/players/{player_id}/games
-    165.06       0.58  estimated  |                               #        |        fastapi.dependencies
-    165.85      10.44  estimated  |                               ##       |        fastapi.endpoint
-    166.03       0.30  estimated  |                               #        |          db.connect
-    166.56       0.49  estimated  |                               #        |          db.query 78af02737dc92579 SELECT players.id, players.nba_person_id, players.first_name, players.last_name, players.birth_da...
-    168.30       0.45  estimated  |                                #       |          db.query 8687ff34ed2e072c SELECT teams.id, teams.nba_team_id, teams.name, teams.abbreviation, teams.conference, teams.divis...
-    170.07       3.26  estimated  |                                #       |          db.query b5855d853615acf5 SELECT player_game_stats.id, player_game_stats.game_id, player_game_stats.player_id, player_game_...
-    176.63       1.00  estimated  |                                 #      |        fastapi.serialization
-    192.72       1.77  measured   |                                    #   |    request GET /ratings/players/{player_id}
+      0.00     162.75  measured   |########################################|  the whole iteration
+      6.37      21.59  measured   | #####                                  |    request GET static:document
+     21.71      31.06  measured   |     #######                            |    request GET static:script
+     22.14      16.86  measured   |     ####                               |    request GET static:script
+     22.30      17.14  measured   |     ####                               |    request GET static:script
+     22.53      21.09  measured   |     #####                              |    request GET static:script
+     22.96      20.67  measured   |     #####                              |    request GET static:script
+     23.12      16.33  measured   |     ####                               |    request GET static:script
+     23.20      20.42  measured   |     #####                              |    request GET static:script
+     23.28      20.33  measured   |     #####                              |    request GET static:stylesheet
+     23.37      19.68  measured   |     #####                              |    request GET static:stylesheet
+     56.15      32.99  measured   |             ########                   |    request GET static:script
+     56.55      32.60  measured   |             ########                   |    request GET static:script
+     56.95      32.60  measured   |             #########                  |    request GET static:script
+     57.09      32.45  measured   |              ########                  |    request GET static:script
+     57.97      31.59  measured   |              ########                  |    request GET static:script
+     58.11      31.53  measured   |              ########                  |    request GET static:script
+     58.20      31.68  measured   |              ########                  |    request GET static:script
+     58.28      31.59  measured   |              ########                  |    request GET static:script
+     58.35      31.68  measured   |              ########                  |    request GET static:script
+     58.42      31.67  measured   |              ########                  |    request GET static:script
+     58.49      30.24  measured   |              #######                   |    request GET static:stylesheet
+     58.55      30.18  measured   |              #######                   |    request GET static:stylesheet
+     85.01      21.24  measured   |                    ######              |    request GET static:script
+     85.29      20.94  measured   |                    ######              |    request GET static:script
+    105.26       7.32  measured   |                         ##             |    request GET static:image
+    106.28      15.84  measured   |                          ####          |    request GET /predictions/model
+    111.37       5.66  estimated  |                           #            |      GET /predictions/model
+    111.52       0.49  estimated  |                           #            |        fastapi.dependencies
+    112.17       4.12  estimated  |                           #            |        fastapi.endpoint
+    112.51       0.27  estimated  |                           #            |          db.connect
+    113.15       0.61  estimated  |                           #            |          db.query 9530e37a5f1415fd SELECT prediction_models.id, prediction_models.key, prediction_models.name, prediction_models.des...
+    114.43       0.32  estimated  |                            #           |          db.query 52151a36a761ea23 SELECT model_predictions.season, model_predictions.home_win_prob, model_predictions.home_won FROM...
+    115.59       0.39  estimated  |                            #           |          db.query 269bf8611ebc1497 SELECT prediction_backtests.id, prediction_backtests.model_id, prediction_backtests.first_season,...
+    116.50       0.21  estimated  |                            #           |        fastapi.serialization
+    118.59       5.47  measured   |                             #          |    request GET static:other
+    129.90      16.66  measured   |                               #####    |    request GET /events/players/{player_id}
+    131.65      13.16  estimated  |                                ###     |      GET /events/players/{player_id}
+    131.80       0.52  estimated  |                                #       |        fastapi.dependencies
+    132.57      11.24  estimated  |                                ###     |        fastapi.endpoint
+    132.82       0.30  estimated  |                                #       |          db.connect
+    133.38       0.46  estimated  |                                #       |          db.query 78af02737dc92579 SELECT players.id, players.nba_person_id, players.first_name, players.last_name, players.birth_da...
+    135.13       2.19  estimated  |                                 #      |          db.query b8edb9d1b985b5f2 SELECT games.game_type, count(*) AS games_played, count(*) FILTER (WHERE player_game_stats.starte...
+    138.49       2.26  estimated  |                                  #     |          db.query 6a11f450c9348ada SELECT games.season, games.game_type, coalesce(team_eras.abbreviation, teams.abbreviation) AS coa...
+    141.57       1.82  estimated  |                                  #     |          db.query eb02e358a9ea613b SELECT games.season, games.game_type, count(*) AS games_played, count(*) FILTER (WHERE player_gam...
+    144.16       0.34  estimated  |                                   #    |        fastapi.serialization
+    130.26      15.72  measured   |                                ###     |    request GET /events/players/{player_id}/games
+    132.95      10.33  estimated  |                                ###     |      GET /events/players/{player_id}/games
+    133.11       0.49  estimated  |                                #       |        fastapi.dependencies
+    133.78       8.26  estimated  |                                ##      |        fastapi.endpoint
+    133.94       0.18  estimated  |                                #       |          db.connect
+    134.39       0.42  estimated  |                                 #      |          db.query 78af02737dc92579 SELECT players.id, players.nba_person_id, players.first_name, players.last_name, players.birth_da...
+    136.04       0.50  estimated  |                                 #      |          db.query 8687ff34ed2e072c SELECT teams.id, teams.nba_team_id, teams.name, teams.abbreviation, teams.conference, teams.divis...
+    137.58       2.23  estimated  |                                 #      |          db.query b5855d853615acf5 SELECT player_game_stats.id, player_game_stats.game_id, player_game_stats.player_id, player_game_...
+    142.21       0.70  estimated  |                                  #     |        fastapi.serialization
+    149.32       1.13  measured   |                                    #   |    request GET /ratings/players/{player_id}
