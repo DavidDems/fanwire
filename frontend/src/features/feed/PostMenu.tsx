@@ -9,11 +9,11 @@ import { StatusLine } from "../../components/ui/StatusLine";
 import { POST_REMOVED_MESSAGE } from "../../lib/messages";
 import {
   FEED_KEY_ROOT,
-  PostRequestError,
   cacheHolds,
   deletePost,
   mapCachedPosts,
   refreshFeedCaches,
+  refusalStatus,
   reportPost,
   threadKey,
   withReplyCount,
@@ -193,9 +193,7 @@ export function PostMenu({ post, deletable, reportable }: PostMenuProps) {
         failure={failure}
       >
         <p>
-          It goes from every feed, search and profile, its image is deleted, and
-          it cannot be brought back. Replies to it stay, under &ldquo;
-          {POST_REMOVED_MESSAGE}&rdquo;.
+          This cannot be undone. Its image is deleted too. Replies to it stay.
         </p>
       </ConfirmDialog>
     </>
@@ -236,10 +234,9 @@ function ManualCopy({ address }: { address: string }) {
 
 /** What a refused delete says: each of the route's refusals by name. */
 function deleteFailure(error: Error): string {
-  const status = error instanceof PostRequestError ? error.status : null;
+  const status = refusalStatus(error);
   if (status === 403) return "This post is not yours, so it cannot be deleted.";
-  if (status === 404)
-    return "This post could not be found. It may already be gone.";
+  if (status === 404) return `${POST_REMOVED_MESSAGE}.`;
   if (status === 409) {
     return "A repost is removed with Undo repost, not deleted.";
   }

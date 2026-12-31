@@ -149,14 +149,34 @@ export async function fetchThread(postId: number): Promise<ThreadView | null> {
 }
 
 /**
- * A like or a repost the server refused because the post is gone: its author
- * deleted it after this page read it. Only a `POST` answering 404 says so; an
- * unlike's 404 can also mean it was not liked.
+ * A write to a post the server refused, with the status it answered: the
+ * menu's confirms and the toggles say what happened from it (`FRONTEND-012`).
  */
-export class PostRemoved extends Error {
-  constructor(message: string) {
+export class PostRequestError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
     super(message);
-    this.name = "PostRemoved";
+  }
+}
+
+/** The status a write to a post was refused with; `null` when none came back. */
+export function refusalStatus(error: Error): number | null {
+  return error instanceof PostRequestError ? error.status : null;
+}
+
+/** Throw `Refusal` for a write to a post that did not succeed. */
+function throwIfRefused(
+  response: Response,
+  request: string,
+  Refusal = PostRequestError,
+): void {
+  if (!response.ok) {
+    throw new Refusal(
+      `${request} answered ${response.status}`,
+      response.status,
+    );
   }
 }
 
@@ -170,24 +190,17 @@ export async function setLiked(postId: number, liked: boolean): Promise<void> {
     ? await apiClient.POST("/posts/{post_id}/like", options)
     : await apiClient.DELETE("/posts/{post_id}/like", options);
 
-  if (!response.ok) {
-    const message = `${liked ? "POST" : "DELETE"} /posts/${postId}/like answered ${response.status}`;
-    throw liked && response.status === 404
-      ? new PostRemoved(message)
-      : new Error(message);
-  }
+  throwIfRefused(
+    response,
+    `${liked ? "POST" : "DELETE"} /posts/${postId}/like`,
+  );
 }
 
 /**
  * A repost the server refused for posting too quickly (`POSTS-002`), which the
  * card says differently from any other failure (`FRONTEND-026`).
  */
-export class RepostRateLimited extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "RepostRateLimited";
-  }
-}
+export class RepostRateLimited extends PostRequestError {}
 
 /**
  * Repost (`POST`) or undo it (`DELETE`) on the one path — the twin of
@@ -209,27 +222,11 @@ export async function setReposted(
     ? await apiClient.POST("/posts/{post_id}/repost", options)
     : await apiClient.DELETE("/posts/{post_id}/repost", options);
 
-  if (!response.ok) {
-    const message = `${reposted ? "POST" : "DELETE"} /posts/${postId}/repost answered ${response.status}`;
-    if (reposted && response.status === 429)
-      throw new RepostRateLimited(message);
-    if (reposted && response.status === 404) throw new PostRemoved(message);
-    throw new Error(message);
-  }
-}
-
-/**
- * A post-lifecycle request the server refused, with the status it answered:
- * the menu's confirms say what happened from it (`FRONTEND-012`).
- */
-export class PostRequestError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-  ) {
-    super(message);
-    this.name = "PostRequestError";
-  }
+  throwIfRefused(
+    response,
+    `${reposted ? "POST" : "DELETE"} /posts/${postId}/repost`,
+    reposted && response.status === 429 ? RepostRateLimited : PostRequestError,
+  );
 }
 
 /**
@@ -241,12 +238,7 @@ export async function reportPost(postId: number): Promise<void> {
   const { response } = await apiClient.POST("/posts/{post_id}/report", {
     params: { path: { post_id: postId } },
   });
-  if (!response.ok) {
-    throw new PostRequestError(
-      `POST /posts/${postId}/report answered ${response.status}`,
-      response.status,
-    );
-  }
+  throwIfRefused(response, `POST /posts/${postId}/report`);
 }
 
 /**
@@ -258,12 +250,7 @@ export async function deletePost(postId: number): Promise<void> {
   const { response } = await apiClient.DELETE("/posts/{post_id}", {
     params: { path: { post_id: postId } },
   });
-  if (!response.ok) {
-    throw new PostRequestError(
-      `DELETE /posts/${postId} answered ${response.status}`,
-      response.status,
-    );
-  }
+  throwIfRefused(response, `DELETE /posts/${postId}`);
 }
 
 /**
