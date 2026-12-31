@@ -63,6 +63,7 @@ import {
 import { server } from "../../test/server";
 import { PostNode } from "./PostNode";
 import styles from "./PostNode.module.css";
+import { POST_REMOVED_MESSAGE } from "../../lib/messages";
 
 /** `PostNode` with the prop this unit adds (`showParent`, default true). */
 type ReplyAwareProps = ComponentProps<typeof PostNode> & {
@@ -430,11 +431,11 @@ describe("Show this thread (criterion 4)", () => {
 });
 
 describe("a parent that cannot be shown (criterion 5)", () => {
-  it("shows the muted Post deleted box for a deleted parent, and still offers Show this thread", () => {
+  it("shows the muted removed-post box for a deleted parent, and still offers Show this thread", () => {
     renderCard(replyTo(null, { replied_post_deleted: true }));
     const article = card();
 
-    const box = boxHolding(article, "Post deleted");
+    const box = boxHolding(article, POST_REMOVED_MESSAGE);
     expect(box).toHaveClass(styles.missing);
     expect(within(box).queryAllByRole("link")).toHaveLength(0);
     expect(within(article).queryByText("This post is unavailable")).toBeNull();
@@ -454,7 +455,7 @@ describe("a parent that cannot be shown (criterion 5)", () => {
     const box = boxHolding(article, "This post is unavailable");
     expect(box).toHaveClass(styles.missing);
     expect(within(box).queryAllByRole("link")).toHaveLength(0);
-    expect(within(article).queryByText("Post deleted")).toBeNull();
+    expect(within(article).queryByText(POST_REMOVED_MESSAGE)).toBeNull();
     expect(showThread(article)).toHaveAttribute("href", "/posts/501");
   });
 });
@@ -482,12 +483,12 @@ describe("where the box does not apply: the thread's Replies list (criterion 6)"
     ).toBeInTheDocument();
   });
 
-  it("shows no Post deleted box either with showParent false", () => {
+  it("shows no removed-post box either with showParent false", () => {
     renderCard(replyTo(null, { replied_post_deleted: true }), {
       showParent: false,
     });
 
-    expect(within(card()).queryByText("Post deleted")).toBeNull();
+    expect(within(card()).queryByText(POST_REMOVED_MESSAGE)).toBeNull();
     expect(
       within(card()).queryByRole("link", { name: SHOW_THREAD }),
     ).toBeNull();

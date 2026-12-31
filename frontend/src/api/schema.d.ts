@@ -732,8 +732,9 @@ export interface paths {
         post?: never;
         /**
          * Delete
-         * @description The owner's soft delete (app.posts.service.delete_post): 204, again
-         *     on a repeat; 403 for someone else's post; 409 for a plain repost, which
+         * @description The owner's delete: the post is hidden (app.posts.service.delete_post),
+         *     then its image is deleted for good (ADR 0063). 204, again on a repeat;
+         *     403 for someone else's post; 409 for a plain repost, which
          *     DELETE /posts/{original}/repost removes instead.
          */
         delete: operations["delete_posts__post_id__delete"];
@@ -3518,7 +3519,7 @@ export interface components {
          * ThreadView
          * @description A post and its direct replies. `root` is null, and `root_deleted`
          *     true, only when its owner deleted the root (POSTS-004): the surviving
-         *     replies stay readable under a "Post deleted" placeholder.
+         *     replies stay readable under a "removed by the author" card.
          */
         ThreadView: {
             /** Replies */

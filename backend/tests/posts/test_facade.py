@@ -225,6 +225,33 @@ def test_publish_with_non_processed_media_raises_and_persists_nothing(session_fa
         assert publisher.published == []
 
 
+def test_publish_with_someone_elses_media_raises_media_not_found_and_moves_nothing(
+    session_factory,
+):
+    with session_factory() as session:
+        author = _make_user()
+        owner = _make_user(cognito_sub="sub-media-owner", username="media_owner")
+        session.add_all([author, owner])
+        session.commit()
+        media = Media(uploader_id=owner.id, status=MediaStatus.PROCESSED)
+        session.add(media)
+        session.commit()
+
+        publisher = InMemoryEventPublisher()
+        facade = PublishPostFacade(
+            session=session, moderation_chain=NeverRejects(), event_bus=PostEventBus(publisher)
+        )
+        with pytest.raises(MediaNotFoundError):
+            facade.publish(
+                CreatePostRequest(author_id=author.id, text="not mine", media_ids=[media.id])
+            )
+
+        session.refresh(media)
+        assert media.post_id is None
+        assert session.scalar(select(Post).where(Post.author_id == author.id)) is None
+        assert publisher.published == []
+
+
 def test_publish_with_nonexistent_media_id_raises_media_not_found(session_factory):
     with session_factory() as session:
         author = _make_user()

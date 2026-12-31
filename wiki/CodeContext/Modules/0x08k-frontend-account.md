@@ -8,7 +8,7 @@ type: reference
 
 ## Post menu, deletion and account lifecycle (`FRONTEND-012`)
 
-On `POSTS-004` (`DELETE /posts/{id}`, the "Post deleted" placeholders) and
+On `POSTS-004` (`DELETE /posts/{id}`, the removed-post placeholders) and
 `USERS-003` (`403 account_deactivated`, `POST /users/me/recover`).
 
 - **One account state, `useAccount()`** (`auth/account.ts`), from `useAuth()`
@@ -132,6 +132,8 @@ On `POSTS-004` (`DELETE /posts/{id}`, the "Post deleted" placeholders) and
   if focus was actually lost. After Deactivate, focus goes to the banner
   (`id="deactivated-banner"`, `tabIndex={-1}`), through `mutateAsync`, because
   the own-profile view that ran it has unmounted by then.
-- **"Post deleted"** replaces an original whose `reposted_post_deleted` is
+- **`POST_REMOVED_MESSAGE`** ("This post has been removed by the author",
+  `lib/messages.ts`, [[wiki/GeneralContext/Decisions/0063-a-deleted-post-loses-its-image|ADR 0063]]) is the deleted thread root's card, with no
+  composer, and what a like, repost or reply answered 404 says. It also replaces an original whose `reposted_post_deleted` is
   true, on a plain repost and in a quote: a muted box with that text only.
   `reposted_post: null` alone still reads "This post is unavailable".

@@ -26,7 +26,7 @@ import {
   uploadTicket,
 } from "../../test/compose";
 import { imageFileInput } from "../../test/compose-modal";
-import { RATE_LIMITED_MESSAGE } from "../../lib/messages";
+import { POST_REMOVED_MESSAGE, RATE_LIMITED_MESSAGE } from "../../lib/messages";
 import { server } from "../../test/server";
 import { ComposePage } from "./ComposePage";
 import { InlineComposer } from "./InlineComposer";
@@ -239,4 +239,21 @@ describe("InlineComposer", () => {
       );
     },
   );
+
+  it("a 404 for the parent says it was removed, and keeps the reply", async () => {
+    expect(
+      await replyAgainst(refusedWith(404, "Post not found")),
+    ).toHaveTextContent(
+      `${POST_REMOVED_MESSAGE}, so your reply was not posted.`,
+    );
+    expect(screen.getByRole("textbox", { name: /your reply/i })).toHaveValue(
+      "Called it",
+    );
+  });
+
+  it("a 404 for an image shows its existing message", async () => {
+    expect(
+      await replyAgainst(refusedWith(404, "No Media with id=3")),
+    ).toHaveTextContent(REPLY_FAILURE);
+  });
 });

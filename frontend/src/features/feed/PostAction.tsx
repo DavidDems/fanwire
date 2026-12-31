@@ -10,7 +10,7 @@ import { useAccount } from "../../auth/account";
 import { useAuth } from "../../auth/AuthContext";
 import { Button, buttonClass } from "../../components/ui/Button";
 import { InlineAlert } from "../../components/ui/InlineAlert";
-import { RATE_LIMITED_MESSAGE } from "../../lib/messages";
+import { POST_REMOVED_MESSAGE, RATE_LIMITED_MESSAGE } from "../../lib/messages";
 import type { ModalFlowState } from "../../routes/modal-flow";
 import styles from "./PostAction.module.css";
 import {
@@ -19,6 +19,7 @@ import {
   cacheHolds,
   mapCachedPosts,
   refreshFeedCaches,
+  refusalStatus,
   type FeedCacheValue,
   type PostView,
 } from "./api";
@@ -214,16 +215,20 @@ export function TogglePostAction({
       return { patched };
     },
 
-    onError: (error, _next, snapshot) => {
+    onError: (error, next, snapshot) => {
       for (const [key, value] of snapshot?.patched ?? []) {
         queryClient.setQueryData(key, value);
       }
+      // A 404 is a post its author has since removed, but only for a like or a
+      // repost: an unlike's can also mean it was not liked.
       // Never the failure's own text: it may carry a URL or a status line the
       // reader cannot act on, and retrying is the one thing they can.
       setFailure(
         error instanceof RepostRateLimited
           ? RATE_LIMITED_MESSAGE
-          : "We could not save that just now. Please try again.",
+          : next && refusalStatus(error) === 404
+            ? `${POST_REMOVED_MESSAGE}.`
+            : "We could not save that just now. Please try again.",
       );
     },
 

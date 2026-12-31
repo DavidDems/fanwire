@@ -167,7 +167,7 @@ export function feedPage(
  *
  * A `root` of `null` is a thread whose root the owner deleted (POSTS-004): the
  * API answers 200 with `root: null`, `root_deleted: true` and the surviving
- * replies, so the conversation stays readable under a "Post deleted" line.
+ * replies, so the conversation stays readable under the removed-post card.
  */
 export function threadView(
   root: PostView | null,

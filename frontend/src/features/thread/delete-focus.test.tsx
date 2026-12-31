@@ -31,6 +31,7 @@ import {
   ownPost,
 } from "../../test/post-menu";
 import { cardUnderneath, threadServer, timestampLink } from "../../test/thread";
+import { POST_REMOVED_MESSAGE } from "../../lib/messages";
 
 const ROOT_TEXT = "My thread starter";
 const EARLY_TEXT = "The early reply";
@@ -137,7 +138,9 @@ describe("after deleting inside the thread modal, focus stays in it", () => {
 
     await deleteCard(user, dialog, ROOT_TEXT);
 
-    expect(await within(dialog).findByText("Post deleted")).toBeInTheDocument();
+    expect(
+      await within(dialog).findByText(POST_REMOVED_MESSAGE),
+    ).toBeInTheDocument();
     await waitFor(() =>
       expect(
         within(dialog).getByRole("button", { name: "Close" }),

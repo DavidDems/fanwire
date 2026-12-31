@@ -17,7 +17,7 @@ import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { SRC_DIR } from "../test/css";
-import { RATE_LIMITED_MESSAGE } from "./messages";
+import { POST_REMOVED_MESSAGE, RATE_LIMITED_MESSAGE } from "./messages";
 
 const CALL_SITES = [
   "features/compose/ComposePage.tsx",
@@ -68,6 +68,14 @@ function withoutComments(source: string): string {
 const swept = SWEPT_FOLDERS.flatMap((folder) =>
   sourceFiles(join(SRC_DIR, ...folder.split("/"))),
 );
+
+describe("POST_REMOVED_MESSAGE", () => {
+  it("is the human's wording (ADR 0063)", () => {
+    expect(POST_REMOVED_MESSAGE).toBe(
+      "This post has been removed by the author",
+    );
+  });
+});
 
 describe("RATE_LIMITED_MESSAGE", () => {
   it("is the one short, calm line, with a typographic apostrophe", () => {

@@ -177,7 +177,7 @@ A card's surface opens its thread, so `.post` and the quoted box show `cursor: p
   avatar, text clamped to four lines, no controls or media; a click in it
   opens the parent's thread), then the reply's own action row, then a "Show
   this thread" link to `/posts/<parent_post_id>` with the flow's state. A
-  null parent is the quote's muted "Post deleted" or "This post is
+  null parent is the quote's muted `POST_REMOVED_MESSAGE` or "This post is
   unavailable" box, and Show this thread stays. A decorative 2 px
   `--color-border` line (`.threaded::before`, a border so forced colours keep
   it) runs in the left gutter from under the avatar to that link. It applies

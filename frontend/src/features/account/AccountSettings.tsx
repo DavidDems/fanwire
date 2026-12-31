@@ -388,7 +388,8 @@ export function AccountSettings() {
           notifications and images will be deleted.
         </p>
         <p>
-          Replies other people wrote stay, under an anonymous Post deleted card.
+          Replies other people wrote stay, under a card that says the post was
+          removed, with no name on it.
         </p>
         <p>
           Images already cached by our content network can still load for up to

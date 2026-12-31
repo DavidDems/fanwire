@@ -11,6 +11,7 @@ import {
   Repeat2FilledIcon,
   Repeat2Icon,
 } from "../../components/ui/icons";
+import { POST_REMOVED_MESSAGE } from "../../lib/messages";
 import { useDetailLinkState } from "../../routes/modal-flow";
 import { PostAction, TogglePostAction } from "./PostAction";
 import { PostMedia } from "./PostMedia";
@@ -75,7 +76,7 @@ import { likesText, repliesText, repostsText } from "./counts";
  * box has none of its own.
  *
  * **An original its owner deleted** (`reposted_post_deleted`, `POSTS-004`) is
- * a muted "Post deleted" card in its place, on a plain repost and in a quote
+ * a muted "This post has been removed by the author" card in its place, on a plain repost and in a quote
  * alike: nothing of it is shown, and nothing links to it. An original that is
  * merely hidden (its author deactivated) still reads "This post is
  * unavailable".
@@ -337,7 +338,7 @@ function QuotedPost({
 }
 
 /**
- * Where an original that cannot be shown would be: "Post deleted" when its
+ * Where an original that cannot be shown would be: `POST_REMOVED_MESSAGE` when its
  * owner deleted it, "This post is unavailable" when it is hidden (its author
  * deactivated). Plain text in a muted box, not a link or a control: there is
  * nothing of it left to open.
@@ -346,7 +347,7 @@ function MissingOriginal({ deleted }: { deleted: boolean }) {
   return (
     <div className={`${styles.quoted} ${styles.missing}`}>
       <p className={styles.unavailable}>
-        {deleted ? "Post deleted" : "This post is unavailable"}
+        {deleted ? POST_REMOVED_MESSAGE : "This post is unavailable"}
       </p>
     </div>
   );

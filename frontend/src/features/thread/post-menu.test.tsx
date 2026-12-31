@@ -12,7 +12,7 @@
  *   the modal flow's address, its depth (no Back at the first detail) and its
  *   Close are exactly as they were.
  * - **Deleting the open thread's root** (criterion 6) leaves the modal open on
- *   `POSTS-004`'s "Post deleted" with the surviving replies under it, and the
+ *   `POSTS-004`'s POST_REMOVED_MESSAGE with the surviving replies under it, and the
  *   card underneath on the feed goes. **Deleting a reply** removes it from the
  *   list, and the thread is read again so the root's counts are the server's.
  *
@@ -41,6 +41,7 @@ import {
   ownPost,
 } from "../../test/post-menu";
 import { cardUnderneath, threadServer, timestampLink } from "../../test/thread";
+import { POST_REMOVED_MESSAGE } from "../../lib/messages";
 
 const ROOT_TEXT = "My thread starter";
 const MY_REPLY_TEXT = "My own reply";
@@ -228,14 +229,16 @@ describe("a confirm in the modal is nested over it (criterion 5)", () => {
 });
 
 describe("deleting inside the open thread (criterion 6)", () => {
-  it("the root: the modal stays open on Post deleted, with the replies under it", async () => {
+  it("the root: the modal stays open on the removed-post card, with the replies under it", async () => {
     const { user, app, dialog, deletion } = await openThread();
 
     const confirm = await chooseDelete(user, cardIn(dialog, ROOT_TEXT));
     await user.click(within(confirm).getByRole("button", { name: "Delete" }));
 
     await waitFor(() => expect(deletion.calls).toEqual([101]));
-    expect(await within(dialog).findByText("Post deleted")).toBeInTheDocument();
+    expect(
+      await within(dialog).findByText(POST_REMOVED_MESSAGE),
+    ).toBeInTheDocument();
     await waitFor(() =>
       expect(within(dialog).queryByText(ROOT_TEXT)).toBeNull(),
     );

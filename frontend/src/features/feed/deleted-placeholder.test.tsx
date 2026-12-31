@@ -1,5 +1,5 @@
 /**
- * FRONTEND-012 criterion 7 — "Post deleted" where a repost's original was
+ * FRONTEND-012 criterion 7 — POST_REMOVED_MESSAGE where a repost's original was
  * deleted by its owner (`POSTS-004`).
  *
  * The API says so with `reposted_post: null` and `reposted_post_deleted: true`
@@ -8,10 +8,10 @@
  * keeps reading "This post is unavailable" (`repost-card.test.tsx`).
  *
  * - **A plain repost** of a deleted original: the reposter's line, unchanged,
- *   then a muted placeholder reading "Post deleted" in the original's place —
+ *   then a muted placeholder reading POST_REMOVED_MESSAGE in the original's place —
  *   no author, text, media, preview, time or link of the original.
  * - **A quote repost** of a deleted original: the quote itself (its author,
- *   text and controls) unchanged, with "Post deleted" where the original's box
+ *   text and controls) unchanged, with POST_REMOVED_MESSAGE where the original's box
  *   would be.
  *
  * A reply whose parent is gone needs nothing here: the thread modal already
@@ -28,6 +28,7 @@ import {
   type PostView,
 } from "../../test/feed";
 import { PostNode } from "./PostNode";
+import { POST_REMOVED_MESSAGE } from "../../lib/messages";
 
 const QUOTE_TEXT = "Told you so";
 
@@ -54,13 +55,13 @@ function normalized(element: Element): string {
   return (element.textContent ?? "").replace(/\s+/g, " ").trim();
 }
 
-/** The smallest element holding exactly "Post deleted". */
+/** The smallest element holding exactly POST_REMOVED_MESSAGE. */
 function placeholderIn(card: HTMLElement): HTMLElement {
-  return within(card).getByText("Post deleted");
+  return within(card).getByText(POST_REMOVED_MESSAGE);
 }
 
 describe("a plain repost whose original was deleted", () => {
-  it("says Post deleted, not This post is unavailable", () => {
+  it("says the post was removed, not This post is unavailable", () => {
     const card = renderNode(PLAIN_OF_DELETED);
 
     expect(placeholderIn(card)).toBeInTheDocument();
@@ -119,7 +120,7 @@ describe("a quote repost whose original was deleted", () => {
     ).toBeInTheDocument();
   });
 
-  it("says Post deleted where the original would be, not This post is unavailable", () => {
+  it("says the post was removed where the original would be, not This post is unavailable", () => {
     const card = renderNode(QUOTE_OF_DELETED);
 
     expect(placeholderIn(card)).toBeInTheDocument();
