@@ -35,6 +35,7 @@ Milliseconds, from a GitHub computer. The difference is about what a cold start 
 
 ## The test suites ([latest](latest-suites/summary.md))
 
+- [20261231T160047Z-5b216d7cb4fd](suites/20261231T160047Z-5b216d7cb4fd/summary.md): frontend 4.1 min, backend 3.4 min
 - [20261230T020804Z-239fe031885c](suites/20261230T020804Z-239fe031885c/summary.md): backend 6.0 min, frontend 5.4 min
 - [20261229T200148Z-72bc3a4149e0](suites/20261229T200148Z-72bc3a4149e0/summary.md): backend 3.3 min, frontend 3.1 min
 - [20261229T190100Z-347d8960a916](suites/20261229T190100Z-347d8960a916/summary.md): backend 4.6 min, frontend 4.5 min
