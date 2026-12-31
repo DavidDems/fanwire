@@ -123,7 +123,9 @@ class PublishPostFacade:
         media_rows: list[Media] = []
         for media_id in request.media_ids:
             media = self._session.get(Media, media_id)
-            if media is None:
+            # Someone else's upload reads as unknown: attaching it would take it
+            # from its post, and deleting this one would delete it (ADR 0063).
+            if media is None or media.uploader_id != request.author_id:
                 raise MediaNotFoundError(f"No Media with id={media_id!r}")
             if media.status is not MediaStatus.PROCESSED:
                 raise MediaNotProcessedError(

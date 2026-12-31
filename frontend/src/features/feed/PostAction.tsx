@@ -10,11 +10,12 @@ import { useAccount } from "../../auth/account";
 import { useAuth } from "../../auth/AuthContext";
 import { Button, buttonClass } from "../../components/ui/Button";
 import { InlineAlert } from "../../components/ui/InlineAlert";
-import { RATE_LIMITED_MESSAGE } from "../../lib/messages";
+import { POST_REMOVED_MESSAGE, RATE_LIMITED_MESSAGE } from "../../lib/messages";
 import type { ModalFlowState } from "../../routes/modal-flow";
 import styles from "./PostAction.module.css";
 import {
   FEED_KEY_ROOT,
+  PostRemoved,
   RepostRateLimited,
   cacheHolds,
   mapCachedPosts,
@@ -223,7 +224,9 @@ export function TogglePostAction({
       setFailure(
         error instanceof RepostRateLimited
           ? RATE_LIMITED_MESSAGE
-          : "We could not save that just now. Please try again.",
+          : error instanceof PostRemoved
+            ? `${POST_REMOVED_MESSAGE}.`
+            : "We could not save that just now. Please try again.",
       );
     },
 

@@ -21,6 +21,7 @@ from functools import lru_cache
 from typing import Any
 
 import boto3  # type: ignore[import-untyped]  # no boto3 stubs/py.typed marker installed
+from botocore.config import Config  # type: ignore[import-untyped]
 from fastapi import Depends
 from sqlalchemy.orm import Session
 
@@ -36,6 +37,22 @@ def get_s3_client() -> Any:
     app.dependencies.get_session's underlying engine/sessionmaker."""
     settings = get_settings()
     return boto3.client("s3", region_name=settings.aws_default_region)
+
+
+@lru_cache(maxsize=1)
+def get_removal_s3_client() -> Any:
+    """The client a post's delete removes its image with. Its waits are short,
+    because the caller is waiting and the scheduled job finishes what this one
+    could not (app.media.service.remove_deleted_post_media)."""
+    return boto3.client(
+        "s3",
+        region_name=get_settings().aws_default_region,
+        config=Config(
+            connect_timeout=2,
+            read_timeout=3,
+            retries={"mode": "standard", "total_max_attempts": 2},
+        ),
+    )
 
 
 def get_upload_rate_limiter(

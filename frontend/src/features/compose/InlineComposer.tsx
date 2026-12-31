@@ -9,7 +9,7 @@ import {
 
 import { Button } from "../../components/ui/Button";
 import { InlineAlert } from "../../components/ui/InlineAlert";
-import { RATE_LIMITED_MESSAGE } from "../../lib/messages";
+import { POST_REMOVED_MESSAGE, RATE_LIMITED_MESSAGE } from "../../lib/messages";
 import { ComposeMediator } from "./ComposeMediator";
 import { ComposeTextBox } from "./ComposeTextBox";
 import { MediaWidget } from "./MediaWidget";
@@ -91,11 +91,7 @@ export function InlineComposer({
       onPosted?.();
     },
     onError: (error) => {
-      setFailure(
-        error instanceof PostNotCreated && error.status === 429
-          ? RATE_LIMITED_MESSAGE
-          : "We could not post your reply. It is still here — please try again.",
-      );
+      setFailure(replyFailure(error));
     },
   });
 
@@ -135,4 +131,17 @@ export function InlineComposer({
       </div>
     </form>
   );
+}
+
+/**
+ * What a refused reply says. An unknown image is a 404 too, so the parent's
+ * is told apart by the API's one "Post not found".
+ */
+function replyFailure(error: Error): string {
+  if (error instanceof PostNotCreated) {
+    if (error.status === 429) return RATE_LIMITED_MESSAGE;
+    if (error.status === 404 && error.detail === "Post not found")
+      return `${POST_REMOVED_MESSAGE}, so your reply was not posted.`;
+  }
+  return "We could not post your reply. It is still here — please try again.";
 }

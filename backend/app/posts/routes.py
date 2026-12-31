@@ -27,6 +27,8 @@ to hide by answering 404.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -34,7 +36,11 @@ from sqlalchemy.orm import Session
 from app.dependencies import get_event_bus, get_session
 from app.eventbus import PostEventBus
 from app.posts.data_link import DataLinkRefused
-from app.posts.dependencies import get_publish_post_facade, get_report_rate_limiter
+from app.posts.dependencies import (
+    get_post_media_remover,
+    get_publish_post_facade,
+    get_report_rate_limiter,
+)
 from app.posts.facade import (
     CreatePostRequest as FacadePostRequest,
 )
@@ -163,9 +169,11 @@ def delete(
     post_id: int,
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
+    remove_media: Callable[[int], None] = Depends(get_post_media_remover),
 ) -> None:
-    """The owner's soft delete (app.posts.service.delete_post): 204, again
-    on a repeat; 403 for someone else's post; 409 for a plain repost, which
+    """The owner's delete: the post is hidden (app.posts.service.delete_post),
+    then its image is deleted for good (ADR 0063). 204, again on a repeat;
+    403 for someone else's post; 409 for a plain repost, which
     DELETE /posts/{original}/repost removes instead."""
     try:
         delete_post(session, user_id=current_user.id, post_id=post_id)
@@ -175,6 +183,7 @@ def delete(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
     except PlainRepostDeleteError as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    remove_media(post_id)
 
 
 @router.get("/{post_id}/replies", response_model=list[PostOut])

@@ -22,17 +22,26 @@ get_report_rate_limiter (POSTS-010) wires POST /posts/{post_id}/report's
 limit, the real ReportCountRateLimiter, its limits from Settings
 (report_rate_limit_per_minute / report_rate_limit_per_hour). Route tests
 override it with FakeRateLimiter.
+
+get_post_media_remover (ADR 0063) is what DELETE /posts/{post_id} calls once
+the post is hidden: media/'s remove_deleted_post_media, bound to the request's
+session and the two buckets.
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
+from aws_lambda_powertools import Logger
 from fastapi import Depends
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.dependencies import get_event_bus, get_session, get_settings
 from app.eventbus import PostEventBus
+from app.media.dependencies import get_removal_s3_client
+from app.media.service import remove_deleted_post_media
 from app.posts.facade import PublishPostFacade
 from app.posts.moderation import (
     DuplicateContentCheck,
@@ -47,6 +56,8 @@ from app.posts.moderation import (
 )
 from app.settings import Settings
 from app.users.service import account_created_at
+
+logger = Logger()
 
 
 def get_moderation_chain(
@@ -101,3 +112,26 @@ def get_report_rate_limiter(
         per_minute=settings.report_rate_limit_per_minute,
         per_hour=settings.report_rate_limit_per_hour,
     )
+
+
+def get_post_media_remover(
+    session: Session = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> Callable[[int], None]:
+    """Never raises: the post is already hidden, and what this could not
+    remove the scheduled job does (app.account_deletion_handler)."""
+
+    def remove(post_id: int) -> None:
+        try:
+            remove_deleted_post_media(
+                session,
+                get_s3_client=get_removal_s3_client,
+                quarantine_bucket=settings.media_quarantine_bucket,
+                public_bucket=settings.media_public_bucket,
+                post_id=post_id,
+            )
+        except SQLAlchemyError as exc:
+            session.rollback()
+            logger.warning("deleted post media kept", extra={"error": type(exc).__name__})
+
+    return remove

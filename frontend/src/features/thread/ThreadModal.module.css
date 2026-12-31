@@ -10,6 +10,16 @@
   gap: var(--space-4);
 }
 
+/* Where a post its author deleted was: one quiet line on the muted surface. */
+.removed {
+  background-color: var(--color-surface-muted);
+  color: var(--color-text-muted);
+}
+
+.removed p {
+  margin: 0;
+}
+
 /*
  * The replies under the composer: the same card stack as the feed, indented
  * behind a rule so they read as answers to the root above them.

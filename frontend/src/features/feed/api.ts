@@ -149,6 +149,18 @@ export async function fetchThread(postId: number): Promise<ThreadView | null> {
 }
 
 /**
+ * A like or a repost the server refused because the post is gone: its author
+ * deleted it after this page read it. Only a `POST` answering 404 says so; an
+ * unlike's 404 can also mean it was not liked.
+ */
+export class PostRemoved extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "PostRemoved";
+  }
+}
+
+/**
  * Like (`POST`) or unlike (`DELETE`) on the one path. Both answer 204, so there
  * is no body to read and `response.ok` is the whole result.
  */
@@ -159,9 +171,10 @@ export async function setLiked(postId: number, liked: boolean): Promise<void> {
     : await apiClient.DELETE("/posts/{post_id}/like", options);
 
   if (!response.ok) {
-    throw new Error(
-      `${liked ? "POST" : "DELETE"} /posts/${postId}/like answered ${response.status}`,
-    );
+    const message = `${liked ? "POST" : "DELETE"} /posts/${postId}/like answered ${response.status}`;
+    throw liked && response.status === 404
+      ? new PostRemoved(message)
+      : new Error(message);
   }
 }
 
@@ -198,9 +211,10 @@ export async function setReposted(
 
   if (!response.ok) {
     const message = `${reposted ? "POST" : "DELETE"} /posts/${postId}/repost answered ${response.status}`;
-    throw reposted && response.status === 429
-      ? new RepostRateLimited(message)
-      : new Error(message);
+    if (reposted && response.status === 429)
+      throw new RepostRateLimited(message);
+    if (reposted && response.status === 404) throw new PostRemoved(message);
+    throw new Error(message);
   }
 }
 
@@ -334,9 +348,9 @@ export function mapCachedPosts(
  * The same cached value with a deleted post taken out of it (`FRONTEND-012`),
  * as the server will answer it once read again ([[0x03b-posts-actions]] "Post
  * deletion"): gone from a page of the feed, search or a profile; a thread's
- * root replaced by the "Post deleted" state with its replies kept; gone from
+ * root replaced by the removed-post card with its replies kept; gone from
  * a thread's replies; and inside any repost of it, the original replaced by
- * `reposted_post_deleted`, which the card shows as "Post deleted".
+ * `reposted_post_deleted`, which the card shows as removed.
  */
 export function withoutPost(
   value: FeedCacheValue | undefined,

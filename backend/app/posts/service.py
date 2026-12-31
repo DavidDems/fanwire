@@ -33,8 +33,8 @@ publish path); un-reposting is the first delete of a post, limited to the
 caller's own plain reposts (wiki/CodeContext/Modules/0x03b-posts-actions.md).
 
 delete_post (POSTS-004) is an owner's soft delete: it sets Post.deleted_at
-and nothing else, and _visible() -- not deleted, author not deactivated --
-is the one visibility rule every read here applies. The repost toggle's own
+and nothing else (the route then has media/ delete the image, ADR 0063), and
+_visible() -- not deleted, author not deactivated -- is the one visibility rule every read here applies. The repost toggle's own
 lookups (_repost_target, _plain_reposts_by) deliberately read rows
 unfiltered, so un-reposting a deleted original still works. No new
 interaction (like, unlike, repost, report, reply, quote) is accepted on a
@@ -957,7 +957,8 @@ def unrepost_post(session: Session, *, user_id: int, post_id: int) -> None:
 
 def delete_post(session: Session, *, user_id: int, post_id: int) -> None:
     """The owner's soft delete (POSTS-004): sets Post.deleted_at and nothing
-    else -- likes, reports, mentions, media, replies and reposts all stay.
+    else -- likes, reports, mentions, replies and reposts all stay. The image
+    is the route's next step (app.media.service.remove_deleted_post_media).
     Idempotent: a repeat keeps the first timestamp. Raises
     PostNotFoundError for an unknown post, NotPostOwnerError when `user_id`
     is not its author, and PlainRepostDeleteError for a plain repost (that

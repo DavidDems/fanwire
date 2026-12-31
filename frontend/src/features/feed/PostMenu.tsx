@@ -6,6 +6,7 @@ import { ConfirmDialog } from "../../components/ui/Dialog";
 import { EllipsisIcon } from "../../components/ui/icons";
 import { Menu, type MenuItem } from "../../components/ui/Menu";
 import { StatusLine } from "../../components/ui/StatusLine";
+import { POST_REMOVED_MESSAGE } from "../../lib/messages";
 import {
   FEED_KEY_ROOT,
   PostRequestError,
@@ -192,8 +193,9 @@ export function PostMenu({ post, deletable, reportable }: PostMenuProps) {
         failure={failure}
       >
         <p>
-          It goes from every feed, search and profile, and cannot be brought
-          back. Replies to it stay, under &ldquo;Post deleted&rdquo;.
+          It goes from every feed, search and profile, its image is deleted, and
+          it cannot be brought back. Replies to it stay, under &ldquo;
+          {POST_REMOVED_MESSAGE}&rdquo;.
         </p>
       </ConfirmDialog>
     </>

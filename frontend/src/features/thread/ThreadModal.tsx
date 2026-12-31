@@ -9,15 +9,18 @@ import {
 import { useAccount } from "../../auth/account";
 import { useAuth } from "../../auth/AuthContext";
 import { Button } from "../../components/ui/Button";
+import { Card } from "../../components/ui/Card";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { InlineAlert } from "../../components/ui/InlineAlert";
 import { LinkChevron } from "../../components/ui/LinkChevron";
 import { StatusLine } from "../../components/ui/StatusLine";
+import { POST_REMOVED_MESSAGE } from "../../lib/messages";
 import { InlineComposer } from "../compose/InlineComposer";
 import {
   FEED_KEY_ROOT,
   cacheHolds,
   fetchThread,
+  isPlainRepost,
   mapCachedPosts,
   refreshFeedCaches,
   threadKey,
@@ -127,15 +130,21 @@ function Thread({ postId, replying }: ThreadProps) {
 
   const { root } = thread.data;
   if (root === null) {
-    // The owner deleted the root (POSTS-004): its surviving replies stay
-    // readable under a plain line, and there is nothing left to reply to.
+    // The owner deleted the root (ADR 0063): a card says so where it was, its
+    // surviving replies stay readable, and there is nothing left to act on.
+    const { replies } = thread.data;
     return (
       <div className={styles.thread}>
-        <p>Post deleted</p>
-        <Replies replies={thread.data.replies} />
+        <Card as="article" className={styles.removed}>
+          <p>{POST_REMOVED_MESSAGE}</p>
+        </Card>
+        {replies.length === 0 ? null : <Replies replies={replies} />}
       </div>
     );
   }
+  // A plain repost stands for its original: once that is gone, so is what a
+  // reply would answer.
+  const originalGone = isPlainRepost(root) && root.reposted_post === null;
 
   function refreshAfterReply(): void {
     // The exact keys that hold the parent, not the whole root prefix: every
@@ -161,7 +170,7 @@ function Thread({ postId, replying }: ThreadProps) {
     <div className={styles.thread}>
       <PreparedPostNode post={root} />
 
-      {deactivated ? null : status === "authenticated" ? (
+      {deactivated || originalGone ? null : status === "authenticated" ? (
         <InlineComposer
           key={postId}
           parentPostId={postId}

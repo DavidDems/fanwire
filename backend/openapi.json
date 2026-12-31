@@ -7039,7 +7039,7 @@
         "type": "object"
       },
       "ThreadView": {
-        "description": "A post and its direct replies. `root` is null, and `root_deleted`\ntrue, only when its owner deleted the root (POSTS-004): the surviving\nreplies stay readable under a \"Post deleted\" placeholder.",
+        "description": "A post and its direct replies. `root` is null, and `root_deleted`\ntrue, only when its owner deleted the root (POSTS-004): the surviving\nreplies stay readable under a \"removed by the author\" card.",
         "properties": {
           "replies": {
             "items": {
@@ -8955,7 +8955,7 @@
     },
     "/posts/{post_id}": {
       "delete": {
-        "description": "The owner's soft delete (app.posts.service.delete_post): 204, again\non a repeat; 403 for someone else's post; 409 for a plain repost, which\nDELETE /posts/{original}/repost removes instead.",
+        "description": "The owner's delete: the post is hidden (app.posts.service.delete_post),\nthen its image is deleted for good (ADR 0063). 204, again on a repeat;\n403 for someone else's post; 409 for a plain repost, which\nDELETE /posts/{original}/repost removes instead.",
         "operationId": "delete_posts__post_id__delete",
         "parameters": [
           {

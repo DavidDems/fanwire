@@ -40,7 +40,7 @@ class HistoryPage(BaseModel):
 class ThreadView(BaseModel):
     """A post and its direct replies. `root` is null, and `root_deleted`
     true, only when its owner deleted the root (POSTS-004): the surviving
-    replies stay readable under a "Post deleted" placeholder."""
+    replies stay readable under a "removed by the author" card."""
 
     root: PostView | None
     root_deleted: bool

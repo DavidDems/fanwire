@@ -7,3 +7,10 @@
  */
 export const RATE_LIMITED_MESSAGE =
   "You’re going a bit fast. Wait a moment and try again.";
+
+/**
+ * What stands where a post its author deleted would be (the human's wording,
+ * ADR 0063): the thread's card, a repost's or a reply's box, and what a control
+ * says when it reaches the server after the post is gone.
+ */
+export const POST_REMOVED_MESSAGE = "This post has been removed by the author";
